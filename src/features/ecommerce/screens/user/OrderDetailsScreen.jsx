@@ -1,0 +1,812 @@
+import React, { useCallback, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  StatusBar,
+  ActivityIndicator,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import Feather from 'react-native-vector-icons/Feather';
+import { showToast } from '../../toast';
+import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import { ECOM } from '../../palette';
+
+import { resolveImage } from '../../imageUrl';
+const COLORS = {
+  headerGreen: ECOM.primary,
+  primaryGreen: ECOM.primary,
+  textDark: '#1A1A1A',
+  textLight: '#8A8A8A',
+  textGray: '#555555',
+  borderColor: '#E8E8E8',
+  background: '#FFFFFF',
+  cardBg: '#FFFFFF',
+  priceGreen: ECOM.primary,
+  starGold: '#FFC107',
+  starGray: '#E0E0E0',
+  inputBg: '#F9F9F9',
+};
+
+// Timeline is read directly off ecommerce_orders_t's milestone *_at columns — there's no
+// separate status-history table in the live schema, so a non-null column IS a completed step.
+const TIMELINE_DEFS = [
+  { key: 'placed_at', title: 'Order Placed', icon: 'text-box-check-outline' },
+  { key: 'confirmed_at', title: 'Order Confirmed', icon: 'check-circle-outline' },
+  { key: 'packed_at', title: 'Packed', icon: 'lock-outline' },
+  { key: 'out_for_delivery_at', title: 'Out For Delivery', icon: 'airplane' },
+  { key: 'delivered_at', title: 'Delivered', icon: 'check-circle-outline' },
+];
+
+const StarRating = ({ rating, size = 12, style, onRate }) => (
+  <View style={[styles.starsRow, style]}>
+    {[1, 2, 3, 4, 5].map((star) => (
+      <TouchableOpacity key={star} disabled={!onRate} onPress={() => onRate?.(star)}>
+        <Icon
+          name="star"
+          size={size}
+          color={star <= rating ? COLORS.starGold : COLORS.starGray}
+          style={{ marginRight: 2 }}
+        />
+      </TouchableOpacity>
+    ))}
+  </View>
+);
+
+const STATUS_LABEL = {
+  1: 'Placed', 2: 'Confirmed', 3: 'Packed', 4: 'Out for Delivery', 5: 'Delivered', 6: 'Cancelled',
+};
+
+function getOrderItemMrp(item) {
+  return item.variant_id && item.variant_mrp !== null && item.variant_mrp !== undefined
+    ? item.variant_mrp
+    : item.mrp;
+}
+
+// Two shapes (multi-vendor, 2026-09-29): { parentId } = one checkout with a section per vendor
+// (each vendor delivers separately, with its own status); { id } = a single vendor order — the
+// full timeline/partner/rating view, also what a parent section's "Track" opens.
+export default function OrderDetailsScreen(props) {
+  return props.route?.params?.parentId ? <ParentOrderView {...props} /> : <SingleOrderView {...props} />;
+}
+
+function ParentOrderView({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  const parentId = route?.params?.parentId;
+  const [order, setOrder] = useState(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      ecommerceApi
+        .getParentOrderDetail(parentId)
+        .then((res) => setOrder(res.data.order))
+        .catch((e) => showToast(e.message));
+    }, [parentId]),
+  );
+
+  if (!order) return <View style={styles.container} />;
+  const vendorOrders = order.vendor_orders || [];
+
+  const onDownloadInvoice = async (vendorOrder) => {
+    if (downloadingInvoiceId != null) return;
+    setDownloadingInvoiceId(vendorOrder.id);
+    try {
+      throw new Error('Invoices are not available in this version');
+    } catch (e) {
+      showToast(e.message || 'Could not download invoice');
+    } finally {
+      setDownloadingInvoiceId(null);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.headerGreen} />
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <TouchableOpacity style={styles.backButton} activeOpacity={0.8} onPress={() => navigation?.goBack()}>
+          <Icon name="arrow-back" size={24} color="#FFFFFF" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Order Details</Text>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+      >
+        <View style={styles.topInfoContainer}>
+          <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
+          <View style={styles.dividerFull} />
+          <Text style={styles.itemsCountText}>
+            {vendorOrders.length > 1 ? `Delivered by ${vendorOrders.length} stores` : 'Order Items'}
+          </Text>
+        </View>
+
+        {vendorOrders.map((vo) => (
+          <View key={vo.id} style={styles.card}>
+            <View style={styles.vendorHead}>
+              <MaterialCommunityIcons name="storefront-outline" size={16} color={COLORS.primaryGreen} />
+              <Text style={styles.vendorHeadName} numberOfLines={1}>{vo.vendor_name}</Text>
+              <View style={[styles.vendorStatusPill, vo.status === 6 && styles.vendorStatusPillCancelled]}>
+                <Text style={[styles.vendorStatusText, vo.status === 6 && styles.vendorStatusTextCancelled]}>
+                  {STATUS_LABEL[vo.status] || 'Placed'}
+                </Text>
+              </View>
+            </View>
+
+            {vo.items.map((item, index) => (
+              <View key={item.id}>
+                <View style={styles.productRow}>
+                  <View style={styles.productDetails}>
+                    <Text style={styles.productTitle}>{item.product_name}</Text>
+                    <View style={styles.priceRow}>
+                      <Text style={styles.priceText}>₹{item.unit_price}</Text>
+                      {getOrderItemMrp(item) && Number(getOrderItemMrp(item)) > Number(item.unit_price) ? (
+                        <Text style={styles.mrpText}>₹{getOrderItemMrp(item)}</Text>
+                      ) : null}
+                      <Text style={styles.qtyText}>× {item.qty}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.productImageCol}>
+                    <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
+                  </View>
+                </View>
+                {index < vo.items.length - 1 && <View style={styles.divider} />}
+              </View>
+            ))}
+
+            <View style={styles.divider} />
+            <View style={styles.billRow}>
+              <Text style={styles.billRowLabel}>Items</Text>
+              <Text style={styles.billRowValue}>₹{Number(vo.items_total).toFixed(2)}</Text>
+            </View>
+            {Number(vo.discount_amount) > 0 ? (
+              <View style={styles.billRow}>
+                <Text style={styles.discountLabel}>Discount</Text>
+                <Text style={styles.discountValue}>-₹{Number(vo.discount_amount).toFixed(2)}</Text>
+              </View>
+            ) : null}
+            <View style={styles.billRow}>
+              <Text style={styles.billRowLabel}>Delivery</Text>
+              <Text style={styles.billRowValue}>
+                {Number(vo.delivery_charge) > 0 ? `₹${Number(vo.delivery_charge).toFixed(2)}` : 'FREE'}
+              </Text>
+            </View>
+            <View style={styles.billRow}>
+              <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>Store total</Text>
+              <Text style={[styles.billRowValue, styles.vendorTotalLabel]}>₹{Number(vo.grand_total).toFixed(2)}</Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.trackBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.push('EcommerceOrderDetails', { id: vo.id })}
+            >
+              <Text style={styles.trackBtnText}>Track this delivery</Text>
+              <Icon name="chevron-forward" size={14} color={COLORS.primaryGreen} />
+            </TouchableOpacity>
+          </View>
+        ))}
+
+        {order.address ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Shipping Details</Text>
+            <View style={styles.infoRow}>
+              <Feather name="user" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>NAME</Text>
+                <Text style={styles.infoValue}>{order.address.contact_name}</Text>
+              </View>
+            </View>
+            <View style={styles.infoRow}>
+              <Feather name="phone-call" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>PH NO</Text>
+                <Text style={styles.infoValue}>+91{order.address.contact_phone}</Text>
+              </View>
+            </View>
+            <View style={styles.infoRow}>
+              <Feather name="map-pin" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>ADDRESS</Text>
+                <Text style={styles.infoValue}>
+                  {order.address.address_line}, {order.address.city}, {order.address.state} -{' '}
+                  {order.address.pincode}
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Bill details</Text>
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="basket-outline" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Items total</Text>
+            </View>
+            <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
+          </View>
+          {Number(order.discount_amount) > 0 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                <Text style={styles.discountLabel}>Discount</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{Number(order.discount_amount).toFixed(2)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="bike" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Delivery</Text>
+            </View>
+            <Text style={styles.billRowValue}>
+              {Number(order.delivery_charge) > 0 ? `₹${Number(order.delivery_charge).toFixed(2)}` : 'FREE'}
+            </Text>
+          </View>
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="cash" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Payment</Text>
+            </View>
+            <Text style={styles.billRowValue}>
+              {order.payment_method === 'online'
+                ? order.payment_status === 2 ? 'Paid online' : order.payment_status === 3 ? 'Payment failed' : 'Online (pending)'
+                : 'Cash on delivery'}
+            </Text>
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.billRow}>
+            <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>Grand total</Text>
+            <Text style={[styles.billRowValue, styles.vendorTotalLabel]}>₹{Number(order.grand_total).toFixed(2)}</Text>
+          </View>
+        </View>
+
+        {/* Invoice download needs the backend -- hidden in the static build. */}
+        {[].map((vo) => (
+          <TouchableOpacity
+            key={`invoice-${vo.id}`}
+            style={[styles.invoiceBtn, downloadingInvoiceId === vo.id && styles.invoiceBtnDisabled]}
+            activeOpacity={0.8}
+            onPress={() => onDownloadInvoice(vo)}
+            disabled={downloadingInvoiceId != null}
+          >
+            {downloadingInvoiceId === vo.id ? (
+              <ActivityIndicator size="small" color={COLORS.primaryGreen} />
+            ) : (
+              <Feather name="download" size={16} color={COLORS.primaryGreen} />
+            )}
+            <Text style={styles.invoiceBtnText}>
+              {downloadingInvoiceId === vo.id
+                ? 'Preparing invoice...'
+                : vendorOrders.length > 1
+                  ? `Download ${vo.vendor_name} Invoice`
+                  : 'Download Invoice'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function SingleOrderView({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  const orderId = route?.params?.id;
+  const [order, setOrder] = useState(null);
+  const [rating, setRating] = useState(0);
+  const [feedback, setFeedback] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const load = useCallback(() => {
+    if (!orderId) return;
+    ecommerceApi
+      .getOrderDetail(orderId)
+      .then((res) => {
+        setOrder(res.data.order);
+        if (res.data.order.review) {
+          setRating(res.data.order.review.rating);
+          setFeedback(res.data.order.review.feedback || '');
+        }
+      })
+      .catch((e) => showToast(e.message));
+  }, [orderId]);
+
+  useFocusEffect(load);
+
+  const submitReview = async (stars) => {
+    setRating(stars);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await ecommerceApi.submitReview(orderId, stars, feedback);
+      showToast('Thank you for your feedback');
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!order) return <View style={styles.container} />;
+
+  const timelineSteps = TIMELINE_DEFS.filter((step) => order[step.key]).map((step) => ({
+    ...step,
+    time: order[step.key] ? new Date(order[step.key]).toLocaleString() : '',
+  }));
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.headerGreen} />
+
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <TouchableOpacity
+          style={styles.backButton}
+          activeOpacity={0.8}
+          onPress={() => navigation?.goBack()}
+        >
+          <Icon name="arrow-back" size={24} color="#FFFFFF" />
+        </TouchableOpacity>
+        {/* "Track Order" (2026-10-02), not "Order Details" -- this is SingleOrderView, what
+            ParentOrderView's "Track this delivery" button opens, so both screens showing the
+            same title back-to-back read as a broken link going nowhere new. */}
+        <Text style={styles.headerTitle}>Track Order</Text>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+      >
+        <View style={styles.topInfoContainer}>
+          <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
+          <View style={styles.dividerFull} />
+          <Text style={styles.itemsCountText}>Order Items {order.items.length}</Text>
+        </View>
+
+        <View style={styles.card}>
+          {order.items.map((item, index) => (
+            <View key={item.id}>
+              <View style={styles.productRow}>
+                <View style={styles.productDetails}>
+                  <Text style={styles.productTitle}>{item.product_name}</Text>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.priceText}>₹{item.unit_price}</Text>
+                    {getOrderItemMrp(item) && Number(getOrderItemMrp(item)) > Number(item.unit_price) ? (
+                      <Text style={styles.mrpText}>₹{getOrderItemMrp(item)}</Text>
+                    ) : null}
+                    {/* Quantity, same "× n" as VendorOrderTrackingScreen — the price alone read as
+                        the line total. */}
+                    <Text style={styles.qtyText}>× {item.qty}</Text>
+                  </View>
+                </View>
+                <View style={styles.productImageCol}>
+                  <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
+                </View>
+              </View>
+              {index < order.items.length - 1 && <View style={styles.divider} />}
+            </View>
+          ))}
+
+          {order.status === 5 ? (
+            <View style={styles.feedbackSection}>
+              <View style={styles.feedbackInputContainer}>
+                <TextInput
+                  style={styles.feedbackInput}
+                  placeholder="Feedback on this..."
+                  placeholderTextColor={COLORS.textLight}
+                  value={feedback}
+                  onChangeText={setFeedback}
+                  multiline
+                />
+              </View>
+              <View style={styles.rateOrderContainer}>
+                <StarRating rating={rating} size={20} style={styles.largeStarsRow} onRate={submitReview} />
+                <Text style={styles.rateOrderText}>
+                  {order.review ? 'Update your rating' : 'Rate this order now'}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        {order.address ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Shipping Details</Text>
+
+            <View style={styles.infoRow}>
+              <Feather name="user" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>NAME</Text>
+                <Text style={styles.infoValue}>{order.address.contact_name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Feather name="phone-call" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>PH NO</Text>
+                <Text style={styles.infoValue}>+91{order.address.contact_phone}</Text>
+              </View>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Feather name="map-pin" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>ADDRESS</Text>
+                <Text style={styles.infoValue}>
+                  {order.address.address_line}, {order.address.city}, {order.address.state} -{' '}
+                  {order.address.pincode}
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {order.delivery_partner_name ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Delivery Partner</Text>
+
+            <View style={styles.infoRow}>
+              <Feather name="user" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>NAME</Text>
+                <Text style={styles.infoValue}>{order.delivery_partner_name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Feather name="phone-call" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>PH NO</Text>
+                <Text style={styles.infoValue}>{order.delivery_partner_phone}</Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Order Status</Text>
+          <View style={styles.timelineContainer}>
+            {timelineSteps.map((step, index) => (
+              <View key={step.key} style={styles.timelineRow}>
+                <View style={styles.timelineIconCol}>
+                  <View style={styles.timelineIconContainer}>
+                    <MaterialCommunityIcons name={step.icon} size={14} color={COLORS.primaryGreen} />
+                  </View>
+                  {index < timelineSteps.length - 1 && (
+                    <View style={styles.timelineLineContainer}>
+                      <View style={styles.timelineDashedLine} />
+                    </View>
+                  )}
+                </View>
+                <View style={styles.timelineTextCol}>
+                  <Text style={styles.timelineTitle}>{step.title}</Text>
+                  {step.time ? <Text style={styles.timelineTime}>{step.time}</Text> : null}
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Bill details</Text>
+
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="basket-outline" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Items total</Text>
+            </View>
+            <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
+          </View>
+
+          {Number(order.discount_amount) > 0 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                <Text style={styles.discountLabel}>Discount</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{Number(order.discount_amount).toFixed(2)}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.divider} />
+          <View style={styles.billRow}>
+            <Text style={[styles.billRowLabel, { fontWeight: '700', color: COLORS.textDark }]}>Grand total</Text>
+            <Text style={[styles.billRowValue, { fontWeight: '700' }]}>
+              ₹{Number(order.grand_total).toFixed(2)}
+            </Text>
+          </View>
+        </View>
+
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+
+  // ---- parent (multi-vendor) view ----
+  vendorHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  vendorHeadName: { flex: 1, fontSize: 13, fontWeight: 'bold', color: COLORS.textDark },
+  vendorStatusPill: { backgroundColor: '#EAF6E4', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  vendorStatusPillCancelled: { backgroundColor: '#FDECEC' },
+  vendorStatusText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
+  vendorStatusTextCancelled: { color: '#D32F2F' },
+  vendorTotalLabel: { fontWeight: '700', color: COLORS.textDark },
+  trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10 },
+  trackBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen },
+
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingBottom: 14,
+    backgroundColor: COLORS.headerGreen,
+  },
+  backButton: {
+    marginRight: 16,
+    padding: 4,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+
+  scrollContent: {
+    paddingBottom: 40,
+  },
+
+  topInfoContainer: {
+    paddingTop: 16,
+    paddingHorizontal: 16,
+  },
+  orderIdText: {
+    fontSize: 12,
+    color: COLORS.textGray,
+    marginBottom: 12,
+  },
+  dividerFull: {
+    height: 1,
+    backgroundColor: COLORS.borderColor,
+    marginHorizontal: -16,
+    marginBottom: 12,
+  },
+  itemsCountText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+    marginBottom: 12,
+  },
+
+  card: {
+    backgroundColor: COLORS.cardBg,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.borderColor,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    padding: 16,
+  },
+  cardTitle: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+    marginBottom: 16,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.borderColor,
+    marginVertical: 16,
+  },
+
+  productRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  productDetails: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  productTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textDark,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginLeft: 6 },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  priceText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.priceGreen,
+    marginRight: 6,
+  },
+  mrpText: {
+    fontSize: 10,
+    color: COLORS.textLight,
+    textDecorationLine: 'line-through',
+  },
+  productImageCol: {
+    alignItems: 'center',
+    width: 64,
+  },
+  productImage: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    backgroundColor: '#EEEEEE',
+  },
+  starsRow: {
+    flexDirection: 'row',
+  },
+
+  feedbackSection: {
+    marginTop: 16,
+  },
+  feedbackInputContainer: {
+    backgroundColor: COLORS.inputBg,
+    borderRadius: 8,
+    padding: 12,
+    minHeight: 60,
+    marginBottom: 16,
+  },
+  feedbackInput: {
+    fontSize: 12,
+    color: COLORS.textDark,
+    padding: 0,
+  },
+  rateOrderContainer: {
+    alignItems: 'center',
+  },
+  largeStarsRow: {
+    marginBottom: 6,
+  },
+  rateOrderText: {
+    fontSize: 11,
+    color: COLORS.textLight,
+  },
+
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  infoIcon: {
+    marginTop: 2,
+    marginRight: 12,
+  },
+  infoTextContainer: {
+    flex: 1,
+  },
+  infoLabel: {
+    fontSize: 10,
+    color: COLORS.textLight,
+    marginBottom: 2,
+    textTransform: 'uppercase',
+  },
+  infoValue: {
+    fontSize: 12,
+    color: COLORS.textDark,
+    lineHeight: 18,
+  },
+
+  timelineContainer: {
+    paddingTop: 4,
+  },
+  timelineRow: {
+    flexDirection: 'row',
+  },
+  timelineIconCol: {
+    width: 24,
+    alignItems: 'center',
+  },
+  timelineIconContainer: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    zIndex: 2,
+  },
+  timelineLineContainer: {
+    flex: 1,
+    width: 2,
+    alignItems: 'center',
+  },
+  timelineDashedLine: {
+    width: 1,
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLORS.textLight,
+    borderStyle: 'dashed',
+    marginVertical: 2,
+  },
+  timelineTextCol: {
+    flex: 1,
+    paddingLeft: 12,
+    paddingBottom: 24,
+  },
+  timelineTitle: {
+    fontSize: 12,
+    color: COLORS.textDark,
+    marginBottom: 2,
+    marginTop: 2,
+  },
+  timelineTime: {
+    fontSize: 10,
+    color: COLORS.textLight,
+    lineHeight: 14,
+    marginTop: 2,
+  },
+
+  invoiceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+  },
+  invoiceBtnDisabled: { opacity: 0.6 },
+  invoiceBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
+
+  billRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  billRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  billRowLabel: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    marginLeft: 8,
+  },
+  billRowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  billRowValue: {
+    fontSize: 13,
+    color: COLORS.textDark,
+    fontWeight: '500',
+  },
+  discountLabel: {
+    fontSize: 12,
+    color: COLORS.primaryGreen,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  discountValue: {
+    fontSize: 13,
+    color: COLORS.primaryGreen,
+    fontWeight: '600',
+  },
+});

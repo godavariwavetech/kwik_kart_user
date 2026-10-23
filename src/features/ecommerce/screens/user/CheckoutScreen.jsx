@@ -1,0 +1,1331 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Image,
+  StatusBar,
+  Modal,
+  Pressable,
+  ActivityIndicator,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { useDispatch, useSelector } from 'react-redux';
+import Icon from 'react-native-vector-icons/Ionicons';
+import Feather from 'react-native-vector-icons/Feather';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { showToast } from '../../toast';
+import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import { getOrg } from '../../../../api/endpoints/orgs';
+import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId } from '../../../../store/slices/ecommerceSlice';
+import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
+
+import { placeEcommerceOrder } from '../../checkoutFlow';
+import { ECOM } from '../../palette';
+import { CheckoutSkeleton } from '../../components/StoreSkeletons';
+
+import { resolveImage } from '../../imageUrl';
+const COLORS = {
+  primaryGreen: ECOM.primary,
+  lightGreenBg: '#E8F5E9',
+  textDark: '#1A1A1A',
+  textLight: '#8A8A8A',
+  border: '#E8E8E8',
+  background: '#FFFFFF',
+  blueText: '#1E88E5',
+  redBorder: '#E5B9B9',
+};
+
+export default function CheckoutScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
+  const dispatch = useDispatch();
+  const { cart, cartOrgId, cartStatus } = useSelector((s) => s.ecommerce);
+  // The cart (and with it serviceability for the chosen address and each item's stock) is being
+  // re-checked with the server -- after load, an address change or a quantity change.
+  const checking = cartStatus === 'loading';
+  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+
+  const [slots, setSlots] = useState([]);
+  const [selectedSlotId, setSelectedSlotId] = useState(null);
+  const [instruction, setInstruction] = useState('');
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState(route?.params?.selectedAddressId || null);
+  const [couponCode, setCouponCode] = useState('');
+  const [discount, setDiscount] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [placing, setPlacing] = useState(false);
+  const [addressModalOpen, setAddressModalOpen] = useState(false);
+  // Set once an order is placed -- drives the success modal.
+  const [placedOrder, setPlacedOrder] = useState(null);
+
+  // Super Admin-controlled Supermart access + COD/Online Payment toggles (org_platform_modules_t
+  // / org_supermart_settings_t, see uapi orgsModel.getOrgById). Fails open on a fetch error
+  // (network hiccup) since the backend re-validates every one of these on placeOrder regardless
+  // — this is only for a responsive checkout UI, not the authoritative gate.
+  const [supermart, setSupermart] = useState(null);
+  const [supermartLoading, setSupermartLoading] = useState(true);
+
+  useEffect(() => {
+    if (!activeOrgId) {
+      setSupermartLoading(false);
+      return;
+    }
+    setSupermartLoading(true);
+    getOrg(activeOrgId)
+      .then((res) => {
+        const s = res.data?.org?.supermart || { access_enabled: true, cod_enabled: true, online_payment_enabled: false };
+        setSupermart(s);
+        setPaymentMethod((prev) => {
+          if (prev === 'cod' && s.cod_enabled) return prev;
+          if (prev === 'online' && s.online_payment_enabled) return prev;
+          if (s.cod_enabled) return 'cod';
+          if (s.online_payment_enabled) return 'online';
+          return prev;
+        });
+      })
+      .catch(() => setSupermart({ access_enabled: true, cod_enabled: true, online_payment_enabled: false }))
+      .finally(() => setSupermartLoading(false));
+  }, [activeOrgId]);
+
+  // Serviceability (2026-10-03): the cart is judged against the chosen delivery address while
+  // this screen is up (fetchCart sends it as address_id), and back to the browsing location after.
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(setCartAddressId(selectedAddressId));
+      dispatch(fetchCart());
+      return () => dispatch(setCartAddressId(null));
+    }, [dispatch, selectedAddressId]),
+  );
+
+  useEffect(() => {
+    ecommerceApi
+      .listDeliverySlots()
+      .then((res) => {
+        setSlots(res.data.slots);
+        if (res.data.slots.length) setSelectedSlotId((prev) => prev || res.data.slots[0].id);
+      })
+      .catch((e) => showToast(e.message));
+  }, []);
+
+  // On focus, not mount: an address added/edited/deleted on the address screens has to be in
+  // this list when we come back, or the one just picked there can't be found and the card keeps
+  // saying "Add a delivery address" (2026-09-29).
+  useFocusEffect(
+    useCallback(() => {
+      ecommerceApi
+        .listAddresses()
+        .then((res) => {
+          const list = res.data.addresses;
+          setAddresses(list);
+          setSelectedAddressId((prev) => {
+            if (prev && list.some((a) => a.id === prev)) return prev;
+            const def = list.find((a) => a.is_default) || list[0];
+            return def ? def.id : null;
+          });
+        })
+        .catch((e) => showToast(e.message));
+    }, []),
+  );
+
+  // AddressListScreen (selectMode) merges selectedAddressId back onto this route.
+  useEffect(() => {
+    if (route?.params?.selectedAddressId) setSelectedAddressId(route.params.selectedAddressId);
+  }, [route?.params?.selectedAddressId]);
+
+  const applyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    try {
+      const res = await ecommerceApi.validateCoupon(couponCode.trim(), itemsTotal);
+      setDiscount(res.data.discount_amount);
+      showToast(`Coupon applied: -₹${res.data.discount_amount}`);
+    } catch (e) {
+      setDiscount(0);
+      showToast(e.message);
+    }
+  };
+
+  const itemsTotal = cart.items.reduce((sum, it) => {
+    const unit = it.variant_id ? Number(it.variant_price) : Number(it.product_price);
+    return sum + unit * it.qty;
+  }, 0);
+  // Each vendor delivers its own part and charges its own delivery (vendor settings); the buyer
+  // sees and pays only the sum, once. Same figure the order will record — the server computes both.
+  const deliveryCharge = Number(cart.deliveryTotal) || 0;
+  const handlingCharge = 0;
+  const grandTotal = Math.max(0, itemsTotal - discount + deliveryCharge + handlingCharge);
+  // Mirrors the two ? : branches below (cod_enabled defaults true while supermart is still
+  // loading, same as the JSX previously inlined this).
+  const codAvailable = !supermart || supermart.cod_enabled;
+  const onlineAvailable = !!(supermart && supermart.online_payment_enabled);
+  const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
+  // Delivery serviceability for the chosen address (2026-10-03). The server re-checks on
+  // placeOrder regardless; this only stops the buyer before they try.
+  const addressLocationMissing = useSelector((s) => s.ecommerce.cartAddressLocationMissing);
+  const unserviceableItems = cart.items.filter(isNotServiceable);
+  const deliveryBlocked = !!selectedAddressId && (addressLocationMissing || unserviceableItems.length > 0);
+  // Stock (2026-10-09), from the server's latest read (getCart: max_qty / stock_status). Any item
+  // out of stock, switched off, or over what's left blocks Place Order until it's fixed; the server
+  // re-checks under row locks when the order is placed regardless.
+  const stockBlockedItems = cart.items.filter((it) => it.stock_status && it.stock_status !== 'ok');
+  const stockBlocked = stockBlockedItems.length > 0;
+  const stockNoteFor = (item) => {
+    if (item.stock_status === 'unavailable') return `${item.name} is no longer available. Remove it to continue.`;
+    if (item.stock_status === 'out_of_stock') return `${item.name} is out of stock. Remove it to continue.`;
+    if (item.stock_status === 'insufficient') return `Only ${item.max_qty} of ${item.name} available. Reduce the quantity.`;
+    return null;
+  };
+  // Place Order needs a serviceable address, orderable stock, a payment mode, and a settled check;
+  // `placing` also stops a second tap submitting twice while the first is in flight.
+  const orderDisabled =
+    placing || checking || deliveryBlocked || stockBlocked ||
+    !!(supermart && !supermart.cod_enabled && !supermart.online_payment_enabled);
+  const changeAddress = () =>
+    navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+
+  const placeOrder = async () => {
+    if (placing) return;
+    if (!cart.items.length) return showToast('Your cart is empty');
+    if (!selectedAddressId) return setAddressModalOpen(true);
+    if (checking) return showToast('Checking availability, please wait…');
+    if (addressLocationMissing) {
+      return showToast('Set this address\'s location on the map so we can check delivery');
+    }
+    if (unserviceableItems.length) {
+      return showToast('Not Serviceable to Selected Delivery Address. Please Change Address.');
+    }
+    if (stockBlocked) return showToast(stockNoteFor(stockBlockedItems[0]));
+    if (supermart && !supermart.cod_enabled && !supermart.online_payment_enabled) {
+      return showToast('No payment method is currently available for this store');
+    }
+    setPlacing(true);
+    try {
+      const result = await placeEcommerceOrder({
+        orgId: cartOrgId ?? undefined,
+        addressId: selectedAddressId,
+        deliverySlotId: selectedSlotId,
+        couponCode: discount > 0 ? couponCode.trim() : undefined,
+        instructions: instruction,
+        paymentMethod,
+        api: { placeOrder: ecommerceApi.placeOrder },
+      });
+      dispatch(fetchCart());
+      // Success modal first (2026-10-03); "View Order" then opens the order as before. Total and
+      // method captured now -- the cart (and so grandTotal) empties as fetchCart lands.
+      setPlacedOrder({
+        parentId: result.parent_order_id || null,
+        orderId: result.order_id,
+        number: result.parent_order_number || result.order_number,
+        total: Number(result.grand_total ?? grandTotal),
+        method: paymentMethod,
+      });
+    } catch (e) {
+      // Paid but the server refused it (e.g. refunded) -- checkoutFlow turns every recoverable
+      // after-payment failure into a success, so this is the server's real answer.
+      if (e.afterPayment) {
+        showToast(e.message || 'There was a problem with your payment. Any amount deducted will be refunded.');
+        return;
+      }
+      // Nothing was ordered. The server refused it because something changed since the cart was
+      // loaded (serviceability, or stock -- e.g. another buyer took the last units), or the
+      // payment sheet was closed and the order released back into the cart: refresh so the
+      // affected items show why, and stay on checkout.
+      const code = e.payload?.code;
+      if (
+        e.paymentCancelled ||
+        ['not_serviceable', 'address_location_required', 'insufficient_stock', 'out_of_stock', 'unavailable'].includes(code)
+      ) {
+        dispatch(fetchCart());
+      }
+      let message = e.message;
+      if (code === 'not_serviceable') {
+        message = 'Not Serviceable to Selected Delivery Address. Please Change Address.';
+      } else if (!e.paymentCancelled && (!e.status || e.status >= 500)) {
+        // Network failure or server error: no success is shown without the server's confirmation.
+        // Retrying can't double-order -- if the first attempt did commit, it already emptied the
+        // cart, so a retry is refused as an empty cart rather than ordering (and deducting) twice.
+        message = 'Could not place your order right now. Please try again.';
+      }
+      showToast(message);
+    } finally {
+      setPlacing(false);
+    }
+  };
+
+  // One checkout = one order for the buyer, whatever number of vendors fulfil it. `replace`, so
+  // Back from the order (or the store) doesn't return to this now-empty checkout.
+  const viewPlacedOrder = () => {
+    const o = placedOrder;
+    setPlacedOrder(null);
+    if (o.parentId) navigation.replace('EcommerceOrderDetails', { parentId: o.parentId });
+    else navigation.replace('EcommerceOrderDetails', { id: o.orderId });
+  };
+
+  // popTo (React Navigation 7): back to the store already under this screen, rather than
+  // stacking a second copy of it; adds it if it isn't in the stack.
+  const continueShopping = () => {
+    setPlacedOrder(null);
+    navigation.popTo('Ecommerce');
+  };
+
+  // + respects the server's stock (2026-10-09). At the limit it stays tappable but dimmed, and says
+  // why instead of calling the server; the server refuses an over-stock increase regardless.
+  const increaseQty = (item) => {
+    if (item.stock_status === 'unavailable') return showToast(`${item.name} is no longer available.`);
+    if (item.stock_status === 'out_of_stock') return showToast(`${item.name} is out of stock.`);
+    if (item.max_qty != null && item.qty >= item.max_qty) {
+      return showToast(`Only ${item.max_qty} ${item.max_qty === 1 ? 'item is' : 'items are'} available in stock.`);
+    }
+    dispatch(updateCartItemThunk({ itemId: item.id, qty: item.qty + 1 }))
+      .unwrap()
+      .catch((message) => showToast(message || 'Could not update quantity. Please try again.'));
+  };
+
+  const renderCartItem = (item) => {
+    const unit = item.variant_id ? Number(item.variant_price) : Number(item.product_price);
+    const atStockLimit =
+      (item.stock_status && item.stock_status !== 'ok') || (item.max_qty != null && item.qty >= item.max_qty);
+    const stockNote = stockNoteFor(item)
+      || (item.max_qty != null && item.qty >= item.max_qty ? `Only ${item.max_qty} available` : null);
+    return (
+      <View
+        key={item.id}
+        style={[
+          styles.cartItemCard,
+          (isNotServiceable(item) || (item.stock_status && item.stock_status !== 'ok')) && styles.cartItemCardBlocked,
+        ]}
+      >
+        <View style={styles.itemImageContainer}>
+          <Image source={{ uri: resolveImage(item.image_url) }} style={styles.itemImage} />
+        </View>
+
+        <View style={styles.itemDetails}>
+          <Text style={styles.itemTitle}>
+            {item.name}
+            {item.variant_name ? ` - ${item.variant_name}` : ''}
+          </Text>
+          <Text style={styles.itemWeight}>{item.weight_label}</Text>
+          <NotServiceableBadge item={item} style={styles.itemBadge} />
+          {stockNote ? (
+            <Text style={[styles.stockNote, item.stock_status === 'ok' && styles.stockNoteSoft]}>{stockNote}</Text>
+          ) : null}
+          <TouchableOpacity
+            style={styles.removeItemBtn}
+            activeOpacity={0.7}
+            onPress={() => dispatch(removeCartItemThunk(item.id))}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="trash-2" size={12} color="#D64545" />
+            <Text style={styles.removeItemText}>Remove</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.itemActionCol}>
+          <View style={styles.qtyControl}>
+            <TouchableOpacity
+              style={styles.qtyBtn}
+              onPress={() =>
+                item.qty > 1
+                  ? dispatch(updateCartItemThunk({ itemId: item.id, qty: item.qty - 1 }))
+                  : dispatch(removeCartItemThunk(item.id))
+              }
+            >
+              <Text style={styles.qtyBtnText}>-</Text>
+            </TouchableOpacity>
+            <Text style={styles.qtyText}>{item.qty}</Text>
+            <TouchableOpacity
+              style={[styles.qtyBtn, (isNotServiceable(item) || atStockLimit) && styles.qtyBtnDisabled]}
+              disabled={isNotServiceable(item)}
+              onPress={() => increaseQty(item)}
+            >
+              <Text style={styles.qtyBtnText}>+</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.priceContainer}>
+            {item.mrp && Number(item.mrp) > unit ? <Text style={styles.mrpText}>₹{item.mrp}</Text> : null}
+            <Text style={styles.priceText}>₹{unit}</Text>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  if (supermartLoading) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
+            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Checkout</Text>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <CheckoutSkeleton />
+        </ScrollView>
+      </View>
+    );
+  }
+
+  if (supermart && !supermart.access_enabled) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
+            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Checkout</Text>
+        </View>
+        <View style={[styles.centerFill, { padding: 24, gap: 8 }]}>
+          <MaterialCommunityIcons name="storefront-outline" size={48} color="#C9C9C9" />
+          <Text style={styles.blockedTitle}>Supermart Unavailable</Text>
+          <Text style={styles.blockedSub}>Supermart is currently unavailable for this organisation.</Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
+          <Icon name="arrow-back" size={20} color={COLORS.textDark} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Checkout</Text>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* One flat list whatever number of vendors fulfil the cart — which vendor sells what,
+            and each one's delivery charge, are back-office detail the buyer doesn't see. */}
+        <View style={styles.cartList}>{cart.items.map(renderCartItem)}</View>
+
+        <TouchableOpacity
+          style={styles.addMoreBtn}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate('Ecommerce')}
+        >
+          <Icon name="add" size={16} color={COLORS.primaryGreen} />
+          <Text style={styles.addMoreText}>Add More Items</Text>
+        </TouchableOpacity>
+
+        {/* Delivery Slot section hidden (client, 2026-09-30) -- selectedSlotId still defaults to
+            the first fetched slot and is sent as deliverySlotId in placeOrder below, just not
+            user-selectable from this screen anymore.
+        <View style={styles.deliverySlotCard}>
+          <View style={styles.slotHeader}>
+            <MaterialCommunityIcons name="timer-outline" size={20} color={COLORS.primaryGreen} />
+            <Text style={styles.slotTitle}>Select Delivery Slot</Text>
+          </View>
+          <View style={styles.slotsRow}>
+            {slots.map((slot) => (
+              <TouchableOpacity
+                key={slot.id}
+                style={[styles.slotChip, selectedSlotId === slot.id && styles.slotChipActive]}
+                onPress={() => setSelectedSlotId(slot.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.slotText, selectedSlotId === slot.id && styles.slotTextActive]}>
+                  {slot.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <Text style={styles.slotNote}>Please book bulk orders 1 day in advance</Text>
+        </View>
+        */}
+
+        {/* Coupon field hidden for now -- uncomment to bring it back.
+        <View style={styles.instructionCard}>
+          <View style={styles.iconCircleBg}>
+            <MaterialCommunityIcons name="brightness-percent" size={16} color={COLORS.primaryGreen} />
+          </View>
+          <TextInput
+            style={styles.instructionInput}
+            placeholder="Have a coupon? Enter code"
+            placeholderTextColor="#B0B0B0"
+            value={couponCode}
+            onChangeText={setCouponCode}
+            onSubmitEditing={applyCoupon}
+            autoCapitalize="characters"
+          />
+          <TouchableOpacity onPress={applyCoupon}>
+            <Text style={styles.applyText}>Apply</Text>
+          </TouchableOpacity>
+        </View>
+        */}
+
+        <View style={styles.instructionCard}>
+          <View style={styles.iconCircleBg}>
+            <Feather name="edit" size={14} color={COLORS.primaryGreen} />
+          </View>
+          <TextInput
+            style={styles.instructionInput}
+            placeholder="Write Instructions"
+            placeholderTextColor="#B0B0B0"
+            value={instruction}
+            onChangeText={setInstruction}
+          />
+        </View>
+
+        <TouchableOpacity
+          style={styles.actionCard}
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' })}
+        >
+          <View style={styles.iconCircleBg}>
+            <Icon name="home-outline" size={16} color={COLORS.primaryGreen} />
+          </View>
+          <View style={styles.actionTextCol}>
+            <Text style={styles.actionTitle}>
+              {selectedAddress ? `Delivering to ${selectedAddress.label}` : 'Add a delivery address'}
+            </Text>
+            {selectedAddress ? (
+              <Text style={styles.actionSubTitle} numberOfLines={1}>
+                {selectedAddress.address_line}, {selectedAddress.city}
+              </Text>
+            ) : null}
+          </View>
+          <Icon name="chevron-forward" size={20} color="#C4C4C4" />
+        </TouchableOpacity>
+
+        <View style={styles.billDetailsCard}>
+          <View style={styles.billHeader}>
+            <Text style={styles.billTitle}>Bill details</Text>
+          </View>
+
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="basket-outline" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Items total</Text>
+            </View>
+            <Text style={styles.billRowValue}>₹{itemsTotal.toFixed(2)}</Text>
+          </View>
+
+          {discount > 0 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                <Text style={styles.discountLabel}>Coupon discount</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{discount.toFixed(2)}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.billRow}>
+            <View style={styles.billRowLeft}>
+              <MaterialCommunityIcons name="bike" size={14} color={COLORS.textLight} />
+              <Text style={styles.billRowLabel}>Delivery charge</Text>
+            </View>
+            {deliveryCharge > 0 ? (
+              <Text style={styles.billRowValue}>₹{deliveryCharge.toFixed(2)}</Text>
+            ) : (
+              <Text style={styles.freeText}>FREE</Text>
+            )}
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.grandTotalRow}>
+            <Text style={styles.grandTotalLabel}>Grand total</Text>
+            <Text style={styles.grandTotalValue}>₹{grandTotal.toFixed(2)}</Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {/* Delivery serviceability (2026-10-03; banner 2026-10-09): why Place Order is blocked,
+            which address it was judged against, and a way to pick another. Picking one re-runs the
+            check straight away (fetchCart on selectedAddressId change). */}
+        {checking && selectedAddressId ? (
+          <View style={styles.checkingRow}>
+            <ActivityIndicator size="small" color={COLORS.primaryGreen} />
+            <Text style={styles.checkingText}>Checking availability…</Text>
+          </View>
+        ) : deliveryBlocked ? (
+          <View style={styles.serviceBanner}>
+            <Icon name="alert-circle" size={18} color="#C62828" />
+            <View style={styles.serviceBannerBody}>
+              <Text style={styles.serviceBannerText}>
+                {addressLocationMissing
+                  ? 'This address has no map location, so delivery can\'t be checked.'
+                  : 'Not Serviceable to Selected Delivery Address. Please Change Address.'}
+              </Text>
+              {selectedAddress ? (
+                <Text style={styles.serviceBannerAddress} numberOfLines={2}>
+                  {selectedAddress.label}: {selectedAddress.address_line}, {selectedAddress.city}
+                </Text>
+              ) : null}
+              {!addressLocationMissing && unserviceableItems.length < cart.items.length ? (
+                <Text style={styles.serviceBannerAddress}>
+                  {unserviceableItems.length === 1 ? '1 item' : `${unserviceableItems.length} items`} can't be
+                  delivered here — or remove {unserviceableItems.length === 1 ? 'it' : 'them'} to continue.
+                </Text>
+              ) : null}
+              <View style={styles.serviceBannerActions}>
+                {addressLocationMissing ? (
+                  <TouchableOpacity
+                    style={styles.serviceBannerBtn}
+                    activeOpacity={0.8}
+                    onPress={() => navigation.navigate('EcommerceAddressForm', { address: selectedAddress })}
+                  >
+                    <Text style={styles.serviceBannerBtnText}>Set Location</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity style={styles.serviceBannerBtn} activeOpacity={0.8} onPress={changeAddress}>
+                  <Text style={styles.serviceBannerBtnText}>Change Address</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        ) : stockBlocked ? (
+          <View style={styles.serviceBanner}>
+            <Icon name="alert-circle" size={18} color="#C62828" />
+            <View style={styles.serviceBannerBody}>
+              <Text style={styles.serviceBannerText}>{stockNoteFor(stockBlockedItems[0])}</Text>
+              {stockBlockedItems.length > 1 ? (
+                <Text style={styles.serviceBannerAddress}>
+                  {stockBlockedItems.length - 1} more {stockBlockedItems.length === 2 ? 'item needs' : 'items need'} updating.
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
+        {supermart && !supermart.cod_enabled && !supermart.online_payment_enabled ? (
+          <Text style={styles.noPaymentText}>No payment method is currently available for this store</Text>
+        ) : codAvailable !== onlineAvailable ? (
+          // Only one mode is actually choosable -- a toggle with nothing to toggle between reads
+          // as a button that does nothing when tapped, so this shows plain text instead (client,
+          // 2026-10-01). paymentMethod itself is already forced to the single available mode by
+          // the effect above; this is display only.
+          <View style={styles.paymentSingleRow}>
+            <MaterialCommunityIcons
+              name={codAvailable ? 'cash' : 'credit-card-outline'}
+              size={16}
+              color={COLORS.primaryGreen}
+            />
+            <Text style={styles.paymentSingleText}>
+              Payment Method: {codAvailable ? 'Cash on Delivery' : 'Pay Online'}
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.paymentToggleRow}>
+            {!supermart || supermart.cod_enabled ? (
+              <TouchableOpacity
+                style={[styles.paymentOption, paymentMethod === 'cod' && styles.paymentOptionActive]}
+                onPress={() => setPaymentMethod('cod')}
+              >
+                <MaterialCommunityIcons
+                  name="cash"
+                  size={16}
+                  color={paymentMethod === 'cod' ? '#FFF' : COLORS.primaryGreen}
+                />
+                <Text style={[styles.paymentOptionText, paymentMethod === 'cod' && styles.paymentOptionTextActive]}>
+                  COD
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            {supermart && supermart.online_payment_enabled ? (
+              <TouchableOpacity
+                style={[styles.paymentOption, paymentMethod === 'online' && styles.paymentOptionActive]}
+                onPress={() => setPaymentMethod('online')}
+              >
+                <MaterialCommunityIcons
+                  name="credit-card-outline"
+                  size={16}
+                  color={paymentMethod === 'online' ? '#FFF' : COLORS.primaryGreen}
+                />
+                <Text
+                  style={[styles.paymentOptionText, paymentMethod === 'online' && styles.paymentOptionTextActive]}
+                >
+                  Pay Online
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={[styles.placeOrderBtn, orderDisabled && { opacity: 0.6 }]}
+          activeOpacity={0.8}
+          onPress={placeOrder}
+          disabled={orderDisabled}
+        >
+          <View style={styles.placeOrderLeft}>
+            <Text style={styles.placeOrderTotal}>₹{grandTotal.toFixed(2)}</Text>
+            <Text style={styles.placeOrderTotalLabel}>Total</Text>
+          </View>
+          <View style={styles.placeOrderRight}>
+            {placing ? <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 6 }} /> : null}
+            <Text style={styles.placeOrderText}>{placing ? 'Placing…' : 'Place Order'}</Text>
+            {!placing ? <Icon name="caret-forward" size={12} color="#FFF" style={{ marginLeft: 6 }} /> : null}
+          </View>
+        </TouchableOpacity>
+      </View>
+
+      <Modal
+        visible={addressModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAddressModalOpen(false)}
+      >
+        <Pressable style={styles.modalBackdrop} onPress={() => setAddressModalOpen(false)}>
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <View style={styles.modalIconCircle}>
+              <Icon name="location-outline" size={28} color={COLORS.primaryGreen} />
+            </View>
+            <Text style={styles.modalTitle}>Delivery Address Required</Text>
+            <Text style={styles.modalMessage}>
+              Please add a delivery address to place your order.
+            </Text>
+            <TouchableOpacity
+              style={styles.modalPrimaryBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                setAddressModalOpen(false);
+                navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+              }}
+            >
+              <Text style={styles.modalPrimaryText}>Add Address</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.modalSecondaryBtn}
+              activeOpacity={0.7}
+              onPress={() => setAddressModalOpen(false)}
+            >
+              <Text style={styles.modalSecondaryText}>Cancel</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Order placed -- no backdrop dismiss: the order exists now, so the only ways out are
+          into it or back to the store (hardware Back = View Order). */}
+      <Modal visible={!!placedOrder} transparent animationType="fade" onRequestClose={viewPlacedOrder}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.successRing}>
+              <View style={styles.successCircle}>
+                <Icon name="checkmark" size={40} color="#FFF" />
+              </View>
+            </View>
+            <Text style={styles.successTitle}>Order Placed Successfully!</Text>
+            <Text style={styles.modalMessage}>
+              Thank you for your order. The store has been notified and will start preparing it soon.
+            </Text>
+            {placedOrder ? (
+              <View style={styles.successDetails}>
+                {placedOrder.number ? (
+                  <View style={styles.successRow}>
+                    <Text style={styles.successLabel}>Order ID</Text>
+                    <Text style={styles.successValue} numberOfLines={1}>#{placedOrder.number}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.successRow}>
+                  <Text style={styles.successLabel}>Amount</Text>
+                  <Text style={styles.successValue}>₹{placedOrder.total.toFixed(2)}</Text>
+                </View>
+                <View style={styles.successRow}>
+                  <Text style={styles.successLabel}>Payment</Text>
+                  <Text style={styles.successValue}>
+                    {placedOrder.method === 'online' ? 'Paid Online' : 'Cash on Delivery'}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
+            <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
+              <Text style={styles.modalPrimaryText}>View Order</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>
+              <Text style={[styles.modalSecondaryText, { color: COLORS.primaryGreen }]}>Continue Shopping</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  centerFill: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  blockedTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textDark,
+    marginTop: 8,
+  },
+  blockedSub: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    textAlign: 'center',
+  },
+  noPaymentText: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  backBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 24,
+  },
+
+  cartList: {
+    marginBottom: 12,
+  },
+  cartItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  itemImageContainer: {
+    width: 60,
+    height: 60,
+    backgroundColor: '#EEEEEE',
+    borderRadius: 8,
+    marginRight: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  itemImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  itemDetails: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  itemTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textDark,
+    marginBottom: 4,
+    lineHeight: 16,
+  },
+  itemWeight: {
+    fontSize: 11,
+    color: COLORS.textLight,
+  },
+  removeItemBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 6,
+    alignSelf: 'flex-start',
+  },
+  removeItemText: {
+    fontSize: 11,
+    color: '#D64545',
+    fontWeight: '600',
+  },
+  itemActionCol: {
+    alignItems: 'flex-end',
+    width: 80,
+  },
+  qtyControl: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primaryGreen,
+    borderRadius: 4,
+    height: 28,
+    width: 70,
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+    marginBottom: 6,
+  },
+  qtyBtn: {
+    paddingHorizontal: 4,
+  },
+  qtyBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  qtyText: {
+    color: '#FFF',
+    fontSize: 13,
+    fontWeight: 'bold',
+  },
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  mrpText: {
+    fontSize: 10,
+    color: COLORS.textLight,
+    textDecorationLine: 'line-through',
+    marginRight: 4,
+  },
+  priceText: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+  },
+
+  addMoreBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+    borderStyle: 'dashed',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: COLORS.lightGreenBg,
+    marginBottom: 20,
+  },
+  addMoreText: {
+    fontSize: 12,
+    color: COLORS.primaryGreen,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+
+  deliverySlotCard: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  slotHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  slotTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textDark,
+    marginLeft: 8,
+  },
+  slotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  slotChip: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
+    marginHorizontal: 4,
+  },
+  slotChipActive: {
+    backgroundColor: COLORS.primaryGreen,
+    borderColor: COLORS.primaryGreen,
+  },
+  slotText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: COLORS.textDark,
+  },
+  slotTextActive: {
+    color: '#FFF',
+  },
+  slotNote: {
+    fontSize: 10,
+    color: COLORS.textLight,
+    marginLeft: 4,
+  },
+
+  actionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  iconCircleBg: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.lightGreenBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  actionTitle: {
+    flex: 1,
+    fontSize: 13,
+    color: COLORS.textDark,
+    fontWeight: '500',
+  },
+  actionTextCol: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  actionSubTitle: {
+    fontSize: 11,
+    color: COLORS.textLight,
+    marginTop: 2,
+  },
+  applyText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primaryGreen,
+  },
+
+  instructionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 12,
+    padding: 8,
+    marginBottom: 16,
+  },
+  instructionInput: {
+    flex: 1,
+    height: 36,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    fontSize: 12,
+    color: COLORS.textDark,
+    marginRight: 8,
+  },
+
+  billDetailsCard: {
+    marginTop: 8,
+  },
+  billHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  billTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+  },
+  billRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  billRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  billRowLabel: {
+    fontSize: 12,
+    color: COLORS.textLight,
+    marginLeft: 8,
+  },
+  billRowValue: {
+    fontSize: 13,
+    color: COLORS.textDark,
+    fontWeight: '500',
+  },
+  discountLabel: {
+    fontSize: 12,
+    color: COLORS.primaryGreen,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  discountValue: {
+    fontSize: 13,
+    color: COLORS.primaryGreen,
+    fontWeight: '600',
+  },
+  freeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.blueText,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: 12,
+  },
+  grandTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  grandTotalLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+  },
+  grandTotalValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.textDark,
+  },
+
+  footer: {
+    backgroundColor: COLORS.background,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 24,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+  },
+  paymentToggleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 16,
+  },
+  paymentSingleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 16,
+  },
+  paymentSingleText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  paymentOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: COLORS.redBorder,
+    borderRadius: 10,
+    paddingVertical: 10,
+  },
+  paymentOptionActive: {
+    backgroundColor: COLORS.primaryGreen,
+    borderColor: COLORS.primaryGreen,
+  },
+  paymentOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.textDark,
+  },
+  paymentOptionTextActive: {
+    color: '#FFF',
+  },
+  placeOrderBtn: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.primaryGreen,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  placeOrderLeft: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    justifyContent: 'center',
+    borderRightWidth: 1,
+    borderColor: 'rgba(255,255,255,0.3)',
+  },
+  placeOrderTotal: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FFF',
+  },
+  placeOrderTotalLabel: {
+    fontSize: 10,
+    color: '#FFF',
+  },
+  placeOrderRight: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeOrderText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FFF',
+  },
+
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: COLORS.background,
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+  },
+  modalIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORS.lightGreenBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.textDark,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  modalMessage: {
+    fontSize: 13,
+    color: COLORS.textLight,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  modalPrimaryBtn: {
+    width: '100%',
+    backgroundColor: COLORS.primaryGreen,
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  modalPrimaryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFF',
+  },
+  modalSecondaryBtn: {
+    width: '100%',
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  modalSecondaryText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.textLight,
+  },
+
+  // Delivery serviceability (2026-10-03)
+  cartItemCardBlocked: { borderColor: '#F0B4B4', backgroundColor: '#FFF8F8' },
+  itemBadge: { marginTop: 4, marginBottom: 0 },
+  // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
+  qtyBtnDisabled: { opacity: 0.35 },
+  serviceBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#FDECEA',
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 12,
+  },
+  serviceBannerText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#8E1B1B', fontWeight: '600' },
+  serviceBannerBody: { flex: 1 },
+  serviceBannerAddress: { fontSize: 11.5, lineHeight: 16, color: '#8E1B1B', marginTop: 4 },
+  serviceBannerActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  serviceBannerBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+    backgroundColor: COLORS.background,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  serviceBannerBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen },
+  checkingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  checkingText: { fontSize: 12, color: COLORS.textLight },
+  // Stock (2026-10-09): red when the item blocks the order, softer when it's just at the limit.
+  stockNote: { fontSize: 11, color: '#C62828', fontWeight: '600', marginTop: 4 },
+  stockNoteSoft: { color: '#B26A00', fontWeight: '500' },
+
+  successRing: {
+    width: 92,
+    height: 92,
+    borderRadius: 46,
+    backgroundColor: COLORS.lightGreenBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  successCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: COLORS.primaryGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  successTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.textDark,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  successDetails: {
+    width: '100%',
+    backgroundColor: '#F7F9F7',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginBottom: 18,
+  },
+  successRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 5,
+  },
+  successLabel: {
+    fontSize: 12.5,
+    color: COLORS.textLight,
+  },
+  successValue: {
+    flexShrink: 1,
+    marginLeft: 12,
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textDark,
+  },
+});
