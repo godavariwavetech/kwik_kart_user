@@ -1,0 +1,57 @@
+import React, { useRef } from "react";
+import { View, StyleSheet } from "react-native";
+import Press from "../../../components/ui/Press";
+import { Camera } from "react-native-camera-kit";
+import Icon from "react-native-vector-icons/Ionicons";
+import { normalizeCode } from "./JoinUtsavScreen";
+
+// No Figma spec for this screen (not part of join-context.md) — a minimal full-screen
+// scanner + back control is enough. Camera permission is requested by the caller
+// (JoinUtsavScreen's/JoinMartScreen's "Scan QR Code" button) before navigating here.
+export default function ScanCodeScreen({ navigation, route }) {
+  const scannedOnce = useRef(false);
+  // Shared between the Utsav and Mart join sheets — each passes its own route name so the
+  // scan result comes back to whichever one opened the camera. Defaults to JoinUtsav so any
+  // existing navigate("ScanCode") call (no target param) keeps working unchanged.
+  const target = route?.params?.target || "JoinMart";
+
+  // A QR in frame fires onReadCode repeatedly — debounce to a single navigation.
+  const onReadCode = (event) => {
+    if (scannedOnce.current) return;
+    scannedOnce.current = true;
+    const scanned = normalizeCode(event.nativeEvent.codeStringValue);
+    navigation.popTo(target, { scanned }, { merge: true });
+  };
+
+  return (
+    <View style={styles.flex}>
+      <Camera style={styles.flex} scanBarcode onReadCode={onReadCode} />
+      <Press
+        style={styles.backBtn}
+        onPress={() => navigation.goBack()}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        scale={0.88}
+        borderless
+        // White ripple: this sits on the camera feed, where the maroon default vanishes.
+        rippleColor="rgba(255, 255, 255, 0.24)"
+      >
+        <Icon name="arrow-back" size={24} color="#FFFFFF" />
+      </Press>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: "#000000" },
+  backBtn: {
+    position: "absolute",
+    top: 48,
+    left: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+});

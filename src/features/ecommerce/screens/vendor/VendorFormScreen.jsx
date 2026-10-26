@@ -1,0 +1,321 @@
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
+import { launchImageLibrary } from "react-native-image-picker";
+import DateTimePicker from "@react-native-community/datetimepicker";
+import Screen from "../../../../components/ui/Screen";
+import FormScreen from "../../../../components/ui/FormScreen";
+import Button from "../../../../components/ui/Button";
+import { FooterBar } from "../../../onboarding/components/createEventUi";
+import {
+  FormHeader,
+  TextField,
+  PickerField,
+  ImageField,
+  SelectField,
+  FieldLabel,
+  NoteCard,
+  form,
+} from "../../../../components/ui/adminForm";
+import { t } from "../../../../i18n";
+import { showToast, confirm } from "../../toast";
+import * as vendorsApi from "../../../../api/endpoints/vendors";
+import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
+import { VENDOR_GREEN } from "./vendorMock";
+import { isValidDeliveryRadius } from "../../location";
+import { resolveImage } from "../../imageUrl";
+
+const EMPTY = {
+  business_name: "",
+  category: "",
+  contact_name: "",
+  mobile: "",
+  email: "",
+  address: "",
+  city: "",
+};
+
+// "18:30:00" (server) <-> Date (picker) — same helpers as PrasadamFormScreen's distribution
+// window. Only the clock part matters, so the date is arbitrary.
+const toDate = (hhmm) => {
+  if (!hhmm) return null;
+  const [h, m] = String(hhmm).split(":");
+  const d = new Date();
+  d.setHours(Number(h) || 0, Number(m) || 0, 0, 0);
+  return d;
+};
+const toHHMM = (d) =>
+  d ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : null;
+
+// New vendor lands pending (approval_status 1) — Super Admin approves/rejects from the Angular
+// dashboard's Ecommerce Vendors page. Editing an existing vendor (`vendor` route param) doesn't
+// touch approval_status — vendorsModel.update's WRITABLE list excludes it on purpose.
+export default function VendorFormScreen({ navigation, route }) {
+  const { orgId, vendor } = route.params || {};
+  const [f, setF] = useState(() =>
+    vendor
+      ? {
+          business_name: vendor.business_name || "",
+          category: vendor.category || "",
+          contact_name: vendor.contact_name || "",
+          mobile: vendor.mobile || "",
+          email: vendor.email || "",
+          address: vendor.address || "",
+          city: vendor.city || "",
+        }
+      : EMPTY,
+  );
+  const [image, setImage] = useState(vendor?.image_url || null);
+  const [openTime, setOpenTime] = useState(() => toDate(vendor?.open_time));
+  const [closeTime, setCloseTime] = useState(() => toDate(vendor?.close_time));
+  const [picker, setPicker] = useState(null); // "open" | "close" | null
+  // Store location + delivery radius (2026-10-01) -- same registration-extra fields
+  // VendorRegistrationForm's self-registration already collects, now settable from the
+  // org-admin's own add/edit form too. latitude/longitude are null until a pin is actually
+  // dropped via EcommerceMapSelection (the same Super Mart map the address form uses) --
+  // optional, address above stays the free-text field either way.
+  const [latitude, setLatitude] = useState(vendor?.latitude ?? null);
+  const [longitude, setLongitude] = useState(vendor?.longitude ?? null);
+  const [radius, setRadius] = useState(vendor?.delivery_radius_km != null ? String(vendor.delivery_radius_km) : "");
+  const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState(null);
+  const resolvedOrgId = orgId || vendor?.org_id;
+
+  // Same platform taxonomy (ecommerce_categories_t) the seller picked from at registration
+  // (VendorRegistrationForm / AdminVendorRegistrationForm), so vendor.category always matches an
+  // option. Was the org-admin-only /orgs/:id/ecommerce_categories list, which 403s for a seller
+  // editing their own profile -- the .catch then emptied the picker (2026-10-12).
+  useEffect(() => {
+    ecommerceApi
+      .listCategories()
+      .then((r) => setCategories(r.data.categories || []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  // MapSelectionScreen's Confirm Location hands the pick back via navigate(..., merge: true) on
+  // THIS route, so it arrives as route.params -- same consume-then-clear pattern as
+  // CreateMatrimonyMeetupScreen's own effect.
+  useEffect(() => {
+    if (!route?.params?.selectedCoordinates) return;
+    const { selectedAddress, selectedCoordinates, selectedCity } = route.params;
+    setLatitude(selectedCoordinates.latitude);
+    setLongitude(selectedCoordinates.longitude);
+    if (selectedAddress) set({ address: selectedAddress });
+    if (selectedCity) set({ city: selectedCity });
+    navigation.setParams({ selectedAddress: undefined, selectedCoordinates: undefined, selectedCity: undefined, selectedState: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.selectedCoordinates]);
+
+  const set = (patch) => setF((cur) => ({ ...cur, ...patch }));
+
+  const pickImage = async () => {
+    const r = await launchImageLibrary({
+      mediaType: "photo",
+      includeBase64: true,
+      maxWidth: 1200,
+      maxHeight: 1200,
+      quality: 0.8,
+    });
+    const asset = r.assets?.[0];
+    if (asset?.base64) setImage(`data:${asset.type || "image/jpeg"};base64,${asset.base64}`);
+  };
+
+  const save = async () => {
+    const businessName = f.business_name.trim();
+    const mobile = f.mobile.trim();
+    if (!businessName || !mobile) return showToast(t("auth.fillRequired"));
+    // Delivery radius (2026-10-05): required -- km from the store's location this seller
+    // delivers to, which decides Super Mart serviceability.
+    if (!isValidDeliveryRadius(radius)) return showToast("Enter a delivery radius in km (more than 0)");
+    setSaving(true);
+    try {
+      const payload = {
+        business_name: businessName,
+        category: f.category.trim() || null,
+        contact_name: f.contact_name.trim() || null,
+        mobile,
+        email: f.email.trim() || null,
+        address: f.address.trim() || null,
+        city: f.city.trim() || null,
+        image_url: image,
+        open_time: toHHMM(openTime),
+        close_time: toHHMM(closeTime),
+        latitude: latitude ?? undefined,
+        longitude: longitude ?? undefined,
+        delivery_radius_km: radius.trim() || undefined,
+      };
+      if (vendor?.id) await vendorsApi.update(vendor.id, payload);
+      else await vendorsApi.create(resolvedOrgId, payload);
+      // A toast alone was easy to miss right before the screen navigates away — this needs an
+      // explicit tap so the admin is certain the save went through before leaving the form.
+      await confirm({
+        title: t(vendor?.id ? "vendors.updatedTitle" : "vendors.submittedTitle"),
+        message: t(vendor?.id ? "vendors.updated" : "vendors.submitted"),
+        confirmText: t("common.ok"),
+        blocking: true,
+      });
+      navigation.goBack();
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen padded={false} bg="#FFFFFF">
+      <FormHeader
+        title={t(vendor?.id ? "vendors.editTitle" : "vendors.formTitle")}
+        subtitle={t("vendors.formSub")}
+        accentColor={VENDOR_GREEN}
+      />
+      <FormScreen style={form.scroll}>
+        <TextField
+          label={t("vendors.businessName")}
+          required
+          value={f.business_name}
+          onChangeText={(v) => set({ business_name: v })}
+          placeholder={t("vendors.businessNamePh")}
+          maxLength={255}
+        />
+        <ImageField
+          label={t("vendors.storeImage")}
+          uri={resolveImage(image)}
+          cta={t(image ? "admin.changeImage" : "vendors.storeImageCta")}
+          meta={t("admin.imageMeta")}
+          onPress={pickImage}
+        />
+        {categories && categories.length === 0 ? (
+          <NoteCard
+            title={t("vendors.categoryNoneTitle")}
+            body={t("vendors.categoryNoneBody")}
+            icon="pricetag-outline"
+            accentColor={VENDOR_GREEN}
+            badgeBg="#EAF7EC"
+          />
+        ) : (
+          <PickerField
+            label={t("vendors.category")}
+            value={f.category || null}
+            placeholder={t("vendors.categoryPh")}
+            options={[
+              ...(f.category && !(categories || []).some((c) => c.name === f.category) ? [f.category] : []),
+              ...(categories || []).map((c) => c.name),
+            ]}
+            onSelect={(v) => set({ category: v })}
+            icon={null}
+            accentColor={VENDOR_GREEN}
+          />
+        )}
+        <TextField
+          label={t("vendors.contactName")}
+          value={f.contact_name}
+          onChangeText={(v) => set({ contact_name: v })}
+          placeholder={t("vendors.contactNamePh")}
+          maxLength={100}
+        />
+        <TextField
+          label={t("vendors.mobile")}
+          required
+          value={f.mobile}
+          onChangeText={(v) => set({ mobile: v.replace(/[^0-9]/g, "") })}
+          placeholder={t("vendors.mobilePh")}
+          keyboardType="number-pad"
+          maxLength={15}
+        />
+        <TextField
+          label={t("vendors.email")}
+          value={f.email}
+          onChangeText={(v) => set({ email: v })}
+          placeholder={t("vendors.emailPh")}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          maxLength={255}
+        />
+        <TextField
+          label={t("vendors.address")}
+          value={f.address}
+          onChangeText={(v) => set({ address: v })}
+          placeholder={t("vendors.addressPh")}
+          multiline
+        />
+        <TextField
+          label={t("vendors.city")}
+          value={f.city}
+          onChangeText={(v) => set({ city: v })}
+          placeholder={t("vendors.cityPh")}
+          maxLength={100}
+        />
+        <SelectField
+          label="Store Location"
+          icon="location-outline"
+          value={latitude != null ? f.address || "Store location selected" : null}
+          placeholder="Select on Maps"
+          onPress={() =>
+            navigation.navigate("EcommerceMapSelection", {
+              targetRoute: "VendorForm",
+              initialCoordinates: latitude != null && longitude != null ? { latitude, longitude } : undefined,
+            })
+          }
+          onClear={() => {
+            setLatitude(null);
+            setLongitude(null);
+          }}
+        />
+        <TextField
+          label="Delivery Radius (km from store)"
+          value={radius}
+          onChangeText={(v) => setRadius(v.replace(/[^0-9.]/g, "").slice(0, 5))}
+          placeholder="e.g. 5"
+          keyboardType="decimal-pad"
+          required
+        />
+
+        <FieldLabel>{t("vendors.timings")}</FieldLabel>
+        <View style={form.row2}>
+          <SelectField
+            style={form.col}
+            icon="time-outline"
+            value={toHHMM(openTime)}
+            placeholder={t("vendors.timingsOpen")}
+            onPress={() => setPicker("open")}
+            onClear={() => setOpenTime(null)}
+          />
+          <SelectField
+            style={form.col}
+            icon="time-outline"
+            value={toHHMM(closeTime)}
+            placeholder={t("vendors.timingsClose")}
+            onPress={() => setPicker("close")}
+            onClear={() => setCloseTime(null)}
+          />
+        </View>
+
+        <NoteCard title={t("createEvent.noteTitle")} body={t("vendors.formNote")} />
+      </FormScreen>
+
+      {picker ? (
+        <DateTimePicker
+          value={(picker === "open" ? openTime : closeTime) || new Date()}
+          mode="time"
+          is24Hour
+          onChange={(e, d) => {
+            const which = picker;
+            setPicker(null);
+            if (!d) return;
+            if (which === "open") setOpenTime(d);
+            else setCloseTime(d);
+          }}
+        />
+      ) : null}
+
+      <FooterBar>
+        <Button
+          title={saving ? t("common.saving") : t("common.save")}
+          onPress={save}
+          disabled={saving}
+          style={[form.cta, { backgroundColor: VENDOR_GREEN }]}
+        />
+      </FooterBar>
+    </Screen>
+  );
+}

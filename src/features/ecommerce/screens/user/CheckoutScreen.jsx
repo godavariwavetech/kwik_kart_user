@@ -15,11 +15,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
+import RazorpayCheckout from 'react-native-razorpay';
 import Icon from 'react-native-vector-icons/Ionicons';
 import Feather from 'react-native-vector-icons/Feather';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as paymentsApi from '../../../../api/endpoints/payments';
 import { getOrg } from '../../../../api/endpoints/orgs';
 import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId } from '../../../../store/slices/ecommerceSlice';
 import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
@@ -29,6 +31,11 @@ import { ECOM } from '../../palette';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 
 import { resolveImage } from '../../imageUrl';
+
+// The only place "can't be delivered" is shown (2026-10-24): judged against the delivery address
+// chosen here, never while browsing.
+const NOT_DELIVERABLE = 'Not deliverable to the selected delivery address. Please change the address.';
+
 const COLORS = {
   primaryGreen: ECOM.primary,
   lightGreenBg: '#E8F5E9',
@@ -57,6 +64,10 @@ export default function CheckoutScreen({ navigation, route }) {
   const [couponCode, setCouponCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [paymentMethod, setPaymentMethod] = useState('cod');
+  // Wallet coins (2026-10-22): credited when a store cut an order the buyer had paid for, usable
+  // at any store. The server decides how much is actually used; this mirrors it for the bill.
+  const [wallet, setWallet] = useState(null);
+  const [useWallet, setUseWallet] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
   // Set once an order is placed -- drives the success modal.
@@ -131,6 +142,15 @@ export default function CheckoutScreen({ navigation, route }) {
     }, []),
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      ecommerceApi
+        .getWallet()
+        .then((res) => setWallet(res.data))
+        .catch(() => setWallet(null)); // no coins shown is fine; the order doesn't depend on it
+    }, []),
+  );
+
   // AddressListScreen (selectMode) merges selectedAddressId back onto this route.
   useEffect(() => {
     if (route?.params?.selectedAddressId) setSelectedAddressId(route.params.selectedAddressId);
@@ -157,6 +177,9 @@ export default function CheckoutScreen({ navigation, route }) {
   const deliveryCharge = Number(cart.deliveryTotal) || 0;
   const handlingCharge = 0;
   const grandTotal = Math.max(0, itemsTotal - discount + deliveryCharge + handlingCharge);
+  const walletBalance = Number(wallet?.balance_amount) || 0;
+  const walletUsed = useWallet ? Math.min(walletBalance, grandTotal) : 0;
+  const toPay = Math.max(0, grandTotal - walletUsed);
   // Mirrors the two ? : branches below (cod_enabled defaults true while supermart is still
   // loading, same as the JSX previously inlined this).
   const codAvailable = !supermart || supermart.cod_enabled;
@@ -194,9 +217,7 @@ export default function CheckoutScreen({ navigation, route }) {
     if (addressLocationMissing) {
       return showToast('Set this address\'s location on the map so we can check delivery');
     }
-    if (unserviceableItems.length) {
-      return showToast('Not Serviceable to Selected Delivery Address. Please Change Address.');
-    }
+    if (unserviceableItems.length) return showToast(NOT_DELIVERABLE);
     if (stockBlocked) return showToast(stockNoteFor(stockBlockedItems[0]));
     if (supermart && !supermart.cod_enabled && !supermart.online_payment_enabled) {
       return showToast('No payment method is currently available for this store');
@@ -210,7 +231,13 @@ export default function CheckoutScreen({ navigation, route }) {
         couponCode: discount > 0 ? couponCode.trim() : undefined,
         instructions: instruction,
         paymentMethod,
-        api: { placeOrder: ecommerceApi.placeOrder },
+        useWallet: walletUsed > 0,
+        api: {
+          placeOrder: ecommerceApi.placeOrder,
+          confirmPayment: paymentsApi.confirmPayment,
+          releaseOrder: ecommerceApi.releaseUnpaidOrder,
+        },
+        checkout: (options) => RazorpayCheckout.open(options),
       });
       dispatch(fetchCart());
       // Success modal first (2026-10-03); "View Order" then opens the order as before. Total and
@@ -242,7 +269,7 @@ export default function CheckoutScreen({ navigation, route }) {
       }
       let message = e.message;
       if (code === 'not_serviceable') {
-        message = 'Not Serviceable to Selected Delivery Address. Please Change Address.';
+        message = NOT_DELIVERABLE;
       } else if (!e.paymentCancelled && (!e.status || e.status >= 500)) {
         // Network failure or server error: no success is shown without the server's confirmation.
         // Retrying can't double-order -- if the first attempt did commit, it already emptied the
@@ -440,7 +467,6 @@ export default function CheckoutScreen({ navigation, route }) {
         </View>
         */}
 
-        {/* Coupon field hidden for now -- uncomment to bring it back.
         <View style={styles.instructionCard}>
           <View style={styles.iconCircleBg}>
             <MaterialCommunityIcons name="brightness-percent" size={16} color={COLORS.primaryGreen} />
@@ -458,7 +484,6 @@ export default function CheckoutScreen({ navigation, route }) {
             <Text style={styles.applyText}>Apply</Text>
           </TouchableOpacity>
         </View>
-        */}
 
         <View style={styles.instructionCard}>
           <View style={styles.iconCircleBg}>
@@ -535,6 +560,34 @@ export default function CheckoutScreen({ navigation, route }) {
             <Text style={styles.grandTotalLabel}>Grand total</Text>
             <Text style={styles.grandTotalValue}>₹{grandTotal.toFixed(2)}</Text>
           </View>
+
+          {walletBalance > 0 ? (
+            <>
+              <TouchableOpacity
+                style={[styles.billRow, styles.walletRow]}
+                activeOpacity={0.8}
+                onPress={() => setUseWallet((v) => !v)}
+              >
+                <View style={styles.billRowLeft}>
+                  <MaterialCommunityIcons
+                    name={useWallet ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                    size={18}
+                    color={COLORS.primaryGreen}
+                  />
+                  <Text style={styles.billRowLabel}>
+                    Use coins ({Number(wallet.balance_coins).toFixed(2)} = ₹{walletBalance.toFixed(2)})
+                  </Text>
+                </View>
+                {walletUsed > 0 ? <Text style={styles.discountValue}>-₹{walletUsed.toFixed(2)}</Text> : null}
+              </TouchableOpacity>
+              {walletUsed > 0 ? (
+                <View style={styles.grandTotalRow}>
+                  <Text style={styles.grandTotalLabel}>To pay</Text>
+                  <Text style={styles.grandTotalValue}>₹{toPay.toFixed(2)}</Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -554,7 +607,7 @@ export default function CheckoutScreen({ navigation, route }) {
               <Text style={styles.serviceBannerText}>
                 {addressLocationMissing
                   ? 'This address has no map location, so delivery can\'t be checked.'
-                  : 'Not Serviceable to Selected Delivery Address. Please Change Address.'}
+                  : NOT_DELIVERABLE}
               </Text>
               {selectedAddress ? (
                 <Text style={styles.serviceBannerAddress} numberOfLines={2}>
@@ -657,7 +710,7 @@ export default function CheckoutScreen({ navigation, route }) {
           disabled={orderDisabled}
         >
           <View style={styles.placeOrderLeft}>
-            <Text style={styles.placeOrderTotal}>₹{grandTotal.toFixed(2)}</Text>
+            <Text style={styles.placeOrderTotal}>₹{toPay.toFixed(2)}</Text>
             <Text style={styles.placeOrderTotalLabel}>Total</Text>
           </View>
           <View style={styles.placeOrderRight}>
@@ -1085,6 +1138,9 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: COLORS.border,
     marginVertical: 12,
+  },
+  walletRow: {
+    marginTop: 10,
   },
   grandTotalRow: {
     flexDirection: 'row',

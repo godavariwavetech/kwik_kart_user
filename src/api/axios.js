@@ -1,13 +1,16 @@
 import axios from "axios";
 import { store } from "../store";
-import { mockAdapter } from "./mock";
+import { baseURL } from "../config/config";
+import { checkAppVersion } from "./updateCheck";
 
-// Static build: every request is answered by the in-memory mock adapter (src/api/mock.js) --
-// nothing leaves the device. baseURL is only a prefix the adapter strips off.
 const api = axios.create({
-  baseURL: "https://static.kwikkart.local/public_app",
+  baseURL,
   headers: { "Content-Type": "application/json" },
-  adapter: mockAdapter,
+  // 15s was tight for any request carrying a base64 image (schedule cover image, prasadam,
+  // profile, etc.) — the server does a synchronous S3 upload + DB write before responding,
+  // and a slow tunnel/S3 round trip could time out client-side while the write still lands
+  // server-side a moment later, reading as "save didn't work" even though it did.
+  timeout: 30000,
 });
 
 api.interceptors.request.use((config) => {
@@ -17,10 +20,25 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (res) => res.data,
+  (res) => {
+    checkAppVersion(res.headers);
+    return res.data;
+  },
   (err) => {
+    // Also on the failure path: when the server raises the minimum version it is usually
+    // because old clients have started failing, and those responses are the only ones left.
+    checkAppVersion(err.response?.headers);
+    // Expired/invalid session → drop straight back to login.
+    if (err.response?.status === 401 && store.getState()?.auth?.token) {
+      store.dispatch({ type: "auth/logout" });
+    }
     const payload = err.response?.data;
-    const message = payload?.message || err.message || "Something went wrong";
+    const message = payload?.message || err.message || "Network error";
+    if (__DEV__) {
+      console.log(
+        `[API ${err.response?.status ?? "ERR"}] ${err.config?.method?.toUpperCase()} ${err.config?.url} ${JSON.stringify(err.config?.params || {})} -> ${message}`,
+      );
+    }
     return Promise.reject(
       Object.assign(new Error(message), { payload, status: err.response?.status }),
     );

@@ -15,7 +15,19 @@ buildscript {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+        classpath("com.google.gms:google-services:4.4.2")
     }
+}
+
+// react-native-maps 1.29.0 pulls play-services-maps 19.1.0, a newer Play Services generation
+// than react-native-geolocation-service's own hardcoded default (play-services-location
+// 18.0.0) — mixing those two generations' shared play-services-base/basement classes crashed
+// with java.lang.IncompatibleClassChangeError: Found interface FusedLocationProviderClient, but
+// class was expected, the moment MapSelectionScreen called getCurrentPosition(). Forcing
+// play-services-location up to the generation react-native-firebase already resolves to lines
+// every consumer up on one consistent Play Services release instead of straddling two.
+ext {
+    playServicesLocationVersion = "21.3.0"
 }
 
 apply plugin: "com.facebook.react.rootproject"

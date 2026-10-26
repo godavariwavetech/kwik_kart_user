@@ -16,7 +16,6 @@ import { ECOM } from '../../palette';
 import { t } from '../../../../i18n';
 import { confirm } from '../../toast';
 import { logout } from '../../../../store/slices/authSlice';
-import { resetMockData } from '../../../../api/mock';
 
 const COLORS = {
   primaryGreen: ECOM.primary,
@@ -36,16 +35,19 @@ const COLORS = {
 const GENERAL_MENU = [
   // { id: '1', title: 'My Account', icon: 'account', type: 'mci', go: ['Profile'] },
   { id: '2', title: 'My Orders', icon: 'cube-outline', type: 'mci', go: ['EcommerceYourOrders'] },
+  { id: '6', title: 'My Wallet', icon: 'wallet-outline', type: 'mci', go: ['EcommerceWallet'] },
   // { id: '3', title: 'Saved Lists', icon: 'bookmark', type: 'mci' },
   { id: '4', title: 'Wishlist', icon: 'heart-outline', type: 'mci', go: ['EcommerceWishlist'] },
   { id: '5', title: 'Address', icon: 'map-marker', type: 'mci', go: ['EcommerceAddresses'] },
 ];
 
 const SUPPORT_MENU = [
-  { id: '1', title: 'Help & Support', icon: 'face-agent', type: 'mci', go: ['Info', { page: 'help' }] },
-  { id: '2', title: 'About Us', icon: 'information-outline', type: 'mci', go: ['Info', { page: 'about' }] },
-  { id: '3', title: 'Terms & Conditions', icon: 'file-document-outline', type: 'mci', go: ['Info', { page: 'terms' }] },
-  { id: '4', title: 'Privacy Policy', icon: 'shield-check-outline', type: 'mci', go: ['Info', { page: 'privacy' }] },
+  { id: '1', title: 'Help & Support', icon: 'face-agent', type: 'mci' },
+  { id: '2', title: 'About Us', icon: 'information-outline', type: 'mci' },
+  { id: '3', title: 'Terms & Conditions', icon: 'file-document-outline', type: 'mci' },
+  { id: '4', title: 'Privacy Policy', icon: 'shield-check-outline', type: 'mci' },
+  { id: '5', title: 'Language', icon: 'translate', type: 'mci' },
+  { id: '6', title: 'Settings', icon: 'cog', type: 'mci' },
 ];
 
 export default function ProfileScreen({ navigation }) {
@@ -64,19 +66,6 @@ export default function ProfileScreen({ navigation }) {
       confirmText: t("auth.logout"),
       destructive: true,
     })) dispatch(logout());
-  };
-
-  // Play Store requires an in-app way to delete an account. The static build keeps nothing on a
-  // server, so deleting is clearing this device's session and data.
-  const confirmDeleteAccount = async () => {
-    if (await confirm({
-      message: 'Delete your account? Your profile, addresses, wishlist and orders on this device will be removed.',
-      confirmText: 'Delete',
-      destructive: true,
-    })) {
-      resetMockData();
-      dispatch(logout());
-    }
   };
 
   const renderIcon = (iconName, type) => {
@@ -112,7 +101,7 @@ export default function ProfileScreen({ navigation }) {
               <TouchableOpacity
                 style={styles.editProfileBtn}
                 activeOpacity={0.7}
-                onPress={() => navigation.navigate('EditProfile')}
+                onPress={() => navigation.navigate('Profile')}
               >
                 <Text style={styles.editProfileText}>Edit Profile</Text>
                 <Icon name="chevron-forward" size={12} color="#FFFFFF" style={{ marginLeft: 2 }} />
@@ -141,7 +130,7 @@ export default function ProfileScreen({ navigation }) {
             {GENERAL_MENU.map((item, index) => renderMenuItem(item, index, GENERAL_MENU))}
           </View>
 
-          {/* Help & Support section hidden for now -- uncomment to bring it back.
+          {/* Help & Support Section — hidden until these screens exist
           <Text style={styles.sectionHeader}>Help & Support</Text>
           <View style={styles.card}>
             {SUPPORT_MENU.map((item, index) => renderMenuItem(item, index, SUPPORT_MENU))}
@@ -152,13 +141,6 @@ export default function ProfileScreen({ navigation }) {
             <Icon name="log-out-outline" size={20} color={COLORS.danger} />
             <Text style={styles.logoutText}>{t("auth.logout")}</Text>
           </TouchableOpacity>
-
-          {/* Delete Account hidden for now -- uncomment to bring it back.
-          <TouchableOpacity style={styles.deleteRow} activeOpacity={0.7} onPress={confirmDeleteAccount}>
-            <Icon name="trash-outline" size={18} color="#8A8A8A" />
-            <Text style={styles.deleteText}>Delete Account</Text>
-          </TouchableOpacity>
-          */}
         </View>
       </ScrollView>
     </View>
@@ -173,9 +155,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 32,
   },
-
-  deleteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12 },
-  deleteText: { marginLeft: 6, fontSize: 13, color: '#8A8A8A' },
 
   avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F5E9' },
   avatarInitial: { fontSize: 28, fontWeight: '700', color: ECOM.primary },

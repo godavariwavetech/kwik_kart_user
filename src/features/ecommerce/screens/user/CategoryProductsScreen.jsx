@@ -19,7 +19,6 @@ import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
 import { ECOM } from '../../palette';
 import { addToCartWithStoreCheck } from '../../addToCart';
-import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import Skeleton from '../../../../components/ui/Skeleton';
 import {
@@ -205,21 +204,15 @@ export default function CategoryProductsScreen({ navigation, route }) {
             </TouchableOpacity>
             <Text style={styles.stepperQty}>{inCart.qty}</Text>
             <TouchableOpacity
-              style={[styles.stepperBtn, isNotServiceable(item) && styles.stepperBtnDisabled]}
-              disabled={isNotServiceable(item)}
+              style={styles.stepperBtn}
               onPress={() => dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty + 1 }))}
             >
               <Text style={styles.stepperBtnText}>+</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <TouchableOpacity
-            style={[styles.addButton, isNotServiceable(item) && styles.addButtonDisabled]}
-            activeOpacity={0.9}
-            disabled={isNotServiceable(item)}
-            onPress={() => addToCart(item)}
-          >
-            <Text style={[styles.addButtonText, isNotServiceable(item) && styles.addButtonTextDisabled]}>ADD</Text>
+          <TouchableOpacity style={styles.addButton} activeOpacity={0.9} onPress={() => addToCart(item)}>
+            <Text style={styles.addButtonText}>ADD</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -240,7 +233,6 @@ export default function CategoryProductsScreen({ navigation, route }) {
             by {item.vendor_name}
           </Text>
         ) : null}
-        <NotServiceableBadge item={item} />
 
         {item.rating_avg > 0 ? (
           <View style={styles.ratingRow}>
@@ -557,11 +549,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 12,
   },
-  // Not serviceable (2026-10-03): same button, greyed and inert.
-  addButtonDisabled: { borderColor: '#D0D0D0', backgroundColor: '#F4F4F4' },
-  addButtonTextDisabled: { color: '#A0A0A0' },
-  // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
-  stepperBtnDisabled: { opacity: 0.35 },
   stepper: {
     position: 'absolute',
     bottom: -10,

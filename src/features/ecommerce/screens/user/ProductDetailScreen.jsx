@@ -23,7 +23,7 @@ import {
 import { addToCartWithStoreCheck } from '../../addToCart';
 import { ECOM } from '../../palette';
 import { ProductDetailSkeleton } from '../../components/StoreSkeletons';
-import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
+import { isNotServiceable } from '../../components/NotServiceableBadge';
 import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
@@ -276,16 +276,13 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {/* Delivery status (2026-10-03) -- only once the buyer's location is known. */}
-          {serviceabilityText(product.serviceability) ? (
-            <View style={[styles.deliveryRow, notServiceable ? styles.deliveryRowBad : styles.deliveryRowOk]}>
-              <Icon
-                name={notServiceable ? 'close-circle' : 'checkmark-circle'}
-                size={16}
-                color={notServiceable ? '#C62828' : COLORS.primaryGreen}
-              />
+          {/* Delivery status (2026-10-03) -- only the good news while browsing (2026-10-24):
+              whether it can be delivered is decided by the delivery address at checkout. */}
+          {!notServiceable && serviceabilityText(product.serviceability) ? (
+            <View style={[styles.deliveryRow, styles.deliveryRowOk]}>
+              <Icon name="checkmark-circle" size={16} color={COLORS.primaryGreen} />
               <Text style={styles.deliveryLabel}>Delivery Status: </Text>
-              <Text style={[styles.deliveryValue, { color: notServiceable ? '#C62828' : COLORS.primaryGreen }]}>
+              <Text style={[styles.deliveryValue, { color: COLORS.primaryGreen }]}>
                 {serviceabilityText(product.serviceability)}
               </Text>
             </View>
@@ -376,8 +373,7 @@ export default function ProductDetailScreen({ navigation, route }) {
                           </TouchableOpacity>
                           <Text style={styles.stepperQty}>{cartQtyByProduct[item.id].qty}</Text>
                           <TouchableOpacity
-                            style={[styles.stepperBtn, isNotServiceable(item) && styles.stepperBtnDisabled]}
-                            disabled={isNotServiceable(item)}
+                            style={styles.stepperBtn}
                             onPress={() =>
                               dispatch(
                                 updateCartItemThunk({
@@ -391,13 +387,8 @@ export default function ProductDetailScreen({ navigation, route }) {
                           </TouchableOpacity>
                         </View>
                       ) : (
-                        <TouchableOpacity
-                          style={[styles.similarAdd, isNotServiceable(item) && styles.similarAddDisabled]}
-                          activeOpacity={0.9}
-                          disabled={isNotServiceable(item)}
-                          onPress={() => addSimilar(item)}
-                        >
-                          <Text style={[styles.similarAddText, isNotServiceable(item) && styles.similarAddTextDisabled]}>Add</Text>
+                        <TouchableOpacity style={styles.similarAdd} activeOpacity={0.9} onPress={() => addSimilar(item)}>
+                          <Text style={styles.similarAddText}>Add</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -414,7 +405,6 @@ export default function ProductDetailScreen({ navigation, route }) {
                         by {item.vendor_name}
                       </Text>
                     ) : null}
-                    <NotServiceableBadge item={item} style={styles.similarBadge} />
                     <View style={styles.similarOffRow}>
                       {pct > 0 ? <Text style={styles.similarOff}>{pct}% OFF</Text> : null}
                       {pct > 0 ? <Text style={styles.similarMrp}>₹{item.mrp}</Text> : null}
@@ -440,15 +430,8 @@ export default function ProductDetailScreen({ navigation, route }) {
           </View>
           <Text style={styles.footerTaxes}>MRP ₹{displayMrp || displayPrice} (Incl. of taxes)</Text>
         </View>
-        <TouchableOpacity
-          style={[styles.addToCartBtn, notServiceable && styles.addToCartBtnDisabled]}
-          activeOpacity={0.9}
-          onPress={addToCart}
-          disabled={adding || notServiceable}
-        >
-          <Text style={styles.addToCartText}>
-            {notServiceable ? 'Not Serviceable' : adding ? 'Adding…' : 'Add to cart'}
-          </Text>
+        <TouchableOpacity style={styles.addToCartBtn} activeOpacity={0.9} onPress={addToCart} disabled={adding}>
+          <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -684,7 +667,6 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
   addToCartText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  addToCartBtnDisabled: { backgroundColor: '#B8B8B8' },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {
@@ -699,12 +681,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   deliveryRowOk: { backgroundColor: '#EEF8E8' },
-  deliveryRowBad: { backgroundColor: '#FDECEA' },
   deliveryLabel: { fontSize: 12.5, fontWeight: '600', color: COLORS.textDark },
   deliveryValue: { fontSize: 12.5, fontWeight: '700', flexShrink: 1 },
-  similarBadge: { marginTop: 4, marginBottom: 0 },
-  similarAddDisabled: { borderColor: '#D0D0D0', backgroundColor: '#F4F4F4' },
-  similarAddTextDisabled: { color: '#A0A0A0' },
-  // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
-  stepperBtnDisabled: { opacity: 0.35 },
 });

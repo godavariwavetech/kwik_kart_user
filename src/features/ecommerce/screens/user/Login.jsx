@@ -144,18 +144,21 @@ export default function LoginScreen({ navigation }) {
               {/* Brand Logo & Tagline */}
               <View style={styles.brandContainer}>
                 <View style={styles.brandTitleRow}>
-                  <Text style={[styles.brandLetter, { color: '#2E9E47' }]}>Kwik</Text>
-                  <Text style={[styles.brandLetter, { color: '#FF9800' }]}> Kart</Text>
+                  <Text style={[styles.brandLetter, { color: '#E91E63' }]}>U</Text>
+                  <Text style={[styles.brandLetter, { color: '#E91E63' }]}>t</Text>
+                  <Text style={[styles.brandLetter, { color: '#FF9800' }]}>s</Text>
+                  <Text style={[styles.brandLetter, { color: '#2E9E47' }]}>a</Text>
+                  <Text style={[styles.brandLetter, { color: '#2196F3' }]}>v</Text>
                 </View>
                 <Text style={styles.brandSubtitle}>
-                  Groceries   |   Essentials   |   Delivered
+                  People   |   Communities   |   Commerce
                 </Text>
               </View>
 
               {/* Headings */}
               <View style={styles.headingContainer}>
                 <Text style={styles.mainHeading}>Welcome to Kwik Kart</Text>
-                <Text style={styles.subHeading}>Everyday shopping, delivered fast.</Text>
+                <Text style={styles.subHeading}>One App. Many Possibilities.</Text>
               </View>
 
               {/* Service Modules: Only Super Mart */}
@@ -168,7 +171,7 @@ export default function LoginScreen({ navigation }) {
                       color={COLORS.primaryGreen}
                     />
                   </View>
-                  <Text style={styles.moduleLabel}>Kwik Kart</Text>
+                  <Text style={styles.moduleLabel}>Super Mart</Text>
                 </View>
               </View>
 
@@ -212,11 +215,11 @@ export default function LoginScreen({ navigation }) {
                       By continuing, you agree to our
                     </Text>
                     <View style={styles.legalLinksRow}>
-                      <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Info', { page: 'terms' })}>
+                      <TouchableOpacity activeOpacity={0.7}>
                         <Text style={styles.legalLink}>Terms of Service</Text>
                       </TouchableOpacity>
                       <Text style={styles.disclaimerText}> and </Text>
-                      <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('Info', { page: 'privacy' })}>
+                      <TouchableOpacity activeOpacity={0.7}>
                         <Text style={styles.legalLink}>Privacy Policy</Text>
                       </TouchableOpacity>
                     </View>
@@ -263,8 +266,6 @@ export default function LoginScreen({ navigation }) {
                       </View>
                     )}
                   />
-
-                  <Text style={styles.demoHint}>Demo version: enter any 4-digit code (e.g. 1234)</Text>
 
                   <View style={styles.resendRow}>
                     <Text style={styles.resendMuted}>Didn't receive the code? </Text>
@@ -347,7 +348,6 @@ const styles = StyleSheet.create({
   },
 
   // Brand Header
-  demoHint: { textAlign: 'center', fontSize: 12, color: '#687385', marginTop: 10 },
   brandContainer: {
     alignItems: 'center',
     marginTop: 8,

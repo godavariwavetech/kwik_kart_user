@@ -1,7 +1,10 @@
 import api from "../axios";
+import { reconcilePayments } from "./payments";
 
 export const listBanners = (orgId) => api.get("/ecommerce/banners", { params: { org_id: orgId } });
 export const listCategories = (orgId) => api.get("/ecommerce/categories", { params: { org_id: orgId } });
+// store_types_t (Kirana, Supermarket...) for the Create Store form.
+export const listStoreTypes = () => api.get("/ecommerce/store-types");
 // categoryId optional: omitted returns every sub-category.
 export const listSubcategories = (categoryId, orgId) =>
   api.get("/ecommerce/subcategories", { params: { ...(categoryId ? { category_id: categoryId } : {}), org_id: orgId } });
@@ -39,6 +42,13 @@ export const createAddress = (fields) => api.post("/ecommerce/addresses", fields
 export const updateAddress = (id, fields) => api.put(`/ecommerce/addresses/${id}`, fields);
 export const deleteAddress = (id) => api.delete(`/ecommerce/addresses/${id}`);
 
+// Create Your Store draft (2026-10-05) -- saved after every onboarding step, one per user.
+// save body: { step, data, logo?, banner_image? } (a newly picked image goes top-level so the
+// backend's media middleware uploads it); returns { draft: { step, data, updated_at } }.
+export const getStoreDraft = () => api.get("/ecommerce/store-draft");
+export const saveStoreDraft = (body) => api.put("/ecommerce/store-draft", body);
+export const deleteStoreDraft = () => api.delete("/ecommerce/store-draft");
+
 export const listDeliverySlots = () => api.get("/ecommerce/delivery-slots");
 export const validateCoupon = (code, orderAmount) =>
   api.post("/ecommerce/coupons/validate", { code, order_amount: orderAmount });
@@ -49,5 +59,37 @@ export const listMyOrders = (orgId) => api.get("/ecommerce/orders", { params: { 
 export const getOrderDetail = (id) => api.get(`/ecommerce/orders/${id}`);
 // One checkout (parent order) with every vendor order under it — multi-vendor, 2026-09-29.
 export const getParentOrderDetail = (id) => api.get(`/ecommerce/parent-orders/${id}`);
+// Online checkout whose Razorpay sheet was closed/failed: cancels it, returns its stock and puts
+// the items back in the cart -- unless Razorpay shows it paid ({ paid }) or still in progress
+// ({ in_progress }); final (the last try) releases a payment that never got past 'created'.
+export const releaseUnpaidOrder = (parentId, final = false) =>
+  api.post(`/ecommerce/parent-orders/${parentId}/release`, { final });
+// Wallet coins (2026-10-22): { balance_coins, coin_value, balance_amount, transactions[] }.
+export const getWallet = () => api.get("/ecommerce/wallet");
 export const submitReview = (id, rating, feedback) =>
   api.post(`/ecommerce/orders/${id}/review`, { rating, feedback });
+// For downloadInvoice (features/ecommerce/invoice.js) -- same path-helper convention as
+// donations.js's receiptPath, a raw path rather than an `api.get` since the PDF is fetched
+// through react-native-blob-util, not axios.
+export const invoicePath = (id) => `/ecommerce/orders/${id}/invoice`;
+// Super Mart subscription plans with their feature bullets. audience: 1 store admin, 2 vendor.
+export const listSubscriptionPlans = (audience = 1) =>
+  api.get("/ecommerce/subscription-plans", { params: { audience } });
+// Buy a plan for a store (store admin only). Paid plans return { rzp_order_id, key_id, amount } for
+// Razorpay checkout, confirmed through payments.confirmPayment; a trial comes back already active.
+export const startSubscription = (orgId, planId, autoRenew) =>
+  api.post("/ecommerce/subscriptions", { org_id: orgId, plan_id: planId, auto_renew: autoRenew });
+// The store's free trial / plan state: { state: 'trial'|'trial_ended'|'active', trial, subscription }.
+// Turn auto-renew off (cancels the Razorpay mandate; the paid period still runs to its end).
+export const setAutoRenew = (orgId, autoRenew) =>
+  api.post("/ecommerce/subscriptions/auto-renew", { org_id: orgId, auto_renew: autoRenew });
+export const getSubscriptionStatus = (orgId) =>
+  api.get("/ecommerce/subscriptions/status", { params: { org_id: orgId } });
+
+// Status after a reconcile sweep (2026-10-14): a plan paid for but never confirmed -- the app was
+// killed in the UPI app, or checkout returned an error after capture -- is activated first, so the
+// screens never show "trial ended" for a store that has paid. Reconcile failing is ignored.
+export const getSubscriptionStatusFresh = async (orgId) => {
+  await reconcilePayments().catch(() => {});
+  return getSubscriptionStatus(orgId);
+};

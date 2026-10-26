@@ -2,9 +2,9 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 
-// Delivery serviceability badge (2026-10-03) for product cards. Renders only when the backend
-// says the item can't be delivered to the buyer (is_serviceable === 0) -- unknown (null, no buyer
-// location) and serviceable (1) render nothing, so cards look exactly as before in those cases.
+// Delivery badge for Checkout's cart items (2026-10-03; checkout-only 2026-10-24). Renders only
+// when the backend says the item can't be delivered to the chosen delivery address
+// (is_serviceable === 0) -- unknown (null, no address yet) and deliverable (1) render nothing.
 export const isNotServiceable = (item) => item?.is_serviceable === 0;
 
 export default function NotServiceableBadge({ item, style }) {
@@ -12,7 +12,7 @@ export default function NotServiceableBadge({ item, style }) {
   return (
     <View style={[styles.badge, style]}>
       <Icon name="close-circle" size={11} color="#C62828" />
-      <Text style={styles.text}>Not Serviceable</Text>
+      <Text style={styles.text}>Not Deliverable</Text>
     </View>
   );
 }

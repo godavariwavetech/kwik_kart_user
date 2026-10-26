@@ -1,34 +1,19 @@
 import React from 'react';
-import { View, Text, StyleSheet, StatusBar } from 'react-native';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { ECOM } from '../../palette';
+import {Image, StyleSheet} from 'react-native';
 
-// Kwik Kart boot splash. No timer or navigation of its own -- RootNavigator mounts it for the
-// boot delay and swaps the tree out when that ends.
-export default function KwikKartSplashScreen() {
+// Super Mart boot splash. Same contract as features/splash/screens/SplashScreen (the Utsav one,
+// kept intact): no timer or navigation of its own — RootNavigator mounts it while `showSplash`
+// holds (boot delay + landing resolution) and swaps the tree out when that clears.
+export default function SuperMartSplashScreen() {
   return (
-    <View style={styles.bg}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-      <View style={styles.badge}>
-        <MaterialCommunityIcons name="cart-outline" size={56} color={ECOM.primary} />
-      </View>
-      <Text style={styles.title}>Kwik Kart</Text>
-      <Text style={styles.tagline}>Everyday shopping, delivered fast</Text>
-    </View>
+    <Image
+      source={require('../../../../assets/supermartsplash.png')}
+      style={styles.bg}
+      resizeMode="cover"
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: ECOM.primary, alignItems: 'center', justifyContent: 'center' },
-  badge: {
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  title: { fontSize: 36, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.5 },
-  tagline: { marginTop: 8, fontSize: 14, color: '#EAF7EB' },
+  bg: {flex: 1, width: '100%', height: '100%', backgroundColor: '#FFFFFF'},
 });

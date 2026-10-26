@@ -1,0 +1,723 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+  StatusBar,
+  KeyboardAvoidingView,
+  Keyboard,
+  Platform,
+  Alert,
+  PermissionsAndroid,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { Dropdown } from 'react-native-element-dropdown';
+import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
+import { showToast } from '../../toast';
+import * as productsApi from '../../../../api/endpoints/products';
+import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as vendorsApi from '../../../../api/endpoints/vendors';
+import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
+import SellerWebBanner from '../../components/SellerWebBanner';
+
+const COLORS = {
+  green: '#327C15',
+  greenSoft: '#EAF7EB',
+  dark: '#1A1A1A',
+  light: '#666666',
+  border: '#DADADA',
+  background: '#FFFFFF',
+  error: '#D32F2F',
+};
+
+const dropdownProps = (error) => ({
+  style: [styles.input, styles.dropdown, error && styles.inputError],
+  placeholderStyle: styles.placeholder,
+  selectedTextStyle: styles.selectText,
+  itemTextStyle: styles.optText,
+  containerStyle: styles.dropdownList,
+  activeColor: COLORS.greenSoft,
+  labelField: 'label',
+  valueField: 'value',
+  maxHeight: 260,
+});
+
+// Edit an existing product (Manage Products > product > Edit), or — with no `product` in
+// route params — create a new one directly under one of the org's vendors (ManageProducts.jsx
+// "+ Add Product", 2026-09-23). Create mode adds a Vendor picker on top of the edit fields;
+// everything else (category/subcategory/images/price) is shared between both modes.
+export default function ProductFormAdminScreen() {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const { product: initial, orgId } = route.params || {};
+  const isEdit = !!initial;
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef(null);
+  const scrollY = useRef(0);
+  const footerHeight = useRef(0);
+
+  // Same keyboard fix as components/ui/FormScreen.jsx: edge-to-edge (RN 0.83) ignores the
+  // manifest's adjustResize, so KAV pads on both platforms and the focused field is scrolled
+  // into view in window coordinates. The overlap also counts the footer, since the CTA sits
+  // directly above the keyboard once KAV has padded.
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      const focused = TextInput.State.currentlyFocusedInput?.();
+      if (focused == null) return;
+      const visibleBottom = e.endCoordinates.screenY - footerHeight.current;
+      requestAnimationFrame(() => {
+        focused.measureInWindow?.((x, y, width, height) => {
+          const overlap = y + height + 24 - visibleBottom;
+          if (overlap > 0) {
+            scrollRef.current?.scrollTo({ y: scrollY.current + overlap, animated: true });
+          }
+        });
+      });
+    });
+    return () => show.remove();
+  }, []);
+
+  const [loading, setLoading] = useState(isEdit && !initial?.images);
+  const [categories, setCategories] = useState([]);
+  const [subcategories, setSubcategories] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [vendorId, setVendorId] = useState(null);
+  // This admin's own seller record in this store (the store creator always has one) -- what
+  // the "use the web version" banner opens. The web handoff only works for a vendor this login
+  // owns, so it's this one, not whichever seller the picker below has selected.
+  const [ownVendorId, setOwnVendorId] = useState(null);
+
+  const [name, setName] = useState(initial?.name || '');
+  const [brand, setBrand] = useState(initial?.brand || '');
+  const [description, setDescription] = useState(initial?.description || '');
+  const [categoryId, setCategoryId] = useState(initial?.category_id || null);
+  const [subcategoryId, setSubcategoryId] = useState(initial?.subcategory_id || null);
+  const [weightLabel, setWeightLabel] = useState(initial?.weight_label || '');
+  const [price, setPrice] = useState(initial?.price != null ? String(initial.price) : '');
+  const [mrp, setMrp] = useState(initial?.mrp != null ? String(initial.mrp) : '');
+  // Other apps' price range (2026-10-15) -- optional, shown to customers to compare with ours.
+  const [otherMin, setOtherMin] = useState(initial?.other_price_min != null ? String(Number(initial.other_price_min)) : '');
+  const [otherMax, setOtherMax] = useState(initial?.other_price_max != null ? String(Number(initial.other_price_max)) : '');
+  const [stockQty, setStockQty] = useState(initial?.stock_qty != null ? String(initial.stock_qty) : '0');
+  const [images, setImages] = useState(initial?.images?.map((im) => im.image_url) || []);
+  // Quantity-based Pricing (2026-10-02) -- same ecommerce_product_variants_t field
+  // VendorProductFormScreen's own "Add Product" form already has; this form was missing it
+  // entirely, so the two "add a product" forms didn't collect the same fields.
+  const [variants, setVariants] = useState(
+    (initial?.variants || []).map((v) => ({
+      name: v.name || '',
+      price: v.price != null ? String(v.price) : '',
+      mrp: v.mrp != null ? String(v.mrp) : '',
+      stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
+    })),
+  );
+  const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+
+  // Row snapshots from ManageProducts.jsx don't carry images/description/variants — fetch the
+  // full detail once so the form doesn't silently wipe them out on save.
+  useEffect(() => {
+    if (!isEdit || initial?.images) return;
+    productsApi
+      .get(initial.id)
+      .then((r) => {
+        const p = r.data.product;
+        setBrand(p.brand || '');
+        setDescription(p.description || '');
+        setSubcategoryId(p.subcategory_id || null);
+        setImages((p.images || []).map((im) => im.image_url));
+        setVariants((p.variants || []).map((v) => ({
+          name: v.name,
+          price: String(v.price),
+          mrp: v.mrp != null ? String(v.mrp) : '',
+          stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
+        })));
+      })
+      .catch((e) => showToast(e.message))
+      .finally(() => setLoading(false));
+  }, [isEdit, initial]);
+
+  // Create mode only — who this new product gets assigned to. Restricted to vendors this org
+  // admin can actually see products for (approved and active), same set ManageProducts.jsx's
+  // list implicitly reflects.
+  useEffect(() => {
+    if (isEdit || !orgId) return;
+    vendorsApi
+      .list(orgId)
+      .then((res) => {
+        const approved = (res.data.vendors || []).filter((v) => v.approval_status === 2 && v.status === 1);
+        setVendors(approved.map((v) => ({ label: v.business_name, value: v.id })));
+      })
+      .catch(() => setVendors([]));
+    vendorPortalApi
+      .myVendor(orgId)
+      .then((res) => setOwnVendorId(res.data.vendor?.id || null))
+      .catch(() => {});
+  }, [isEdit, orgId]);
+
+  useEffect(() => {
+    ecommerceApi
+      .listCategories()
+      .then((res) => setCategories(res.data.categories.map((c) => ({ label: c.name, value: c.id }))))
+      .catch(() => setCategories([]));
+  }, []);
+
+  useEffect(() => {
+    if (!categoryId) { setSubcategories([]); return; }
+    ecommerceApi
+      .listSubcategories(categoryId)
+      .then((res) => setSubcategories(res.data.subcategories.map((s) => ({ label: s.name, value: s.id }))))
+      .catch(() => setSubcategories([]));
+  }, [categoryId]);
+
+  const errors = {
+    name: !name.trim(),
+    category: !categoryId,
+    // Required whenever the category has subcategories (2026-10-14); a category with none set up
+    // still saves under the general department.
+    subcategory: !!categoryId && subcategories.length > 0 && !subcategoryId,
+    price: !(Number(price) >= 0) || price === '',
+    vendor: !isEdit && !vendorId,
+  };
+  const invalid = Object.values(errors).some(Boolean);
+  const show = (k) => tried && errors[k];
+
+  const addAssets = (r) => {
+    if (r?.didCancel) return;
+    if (r?.errorCode) return showToast(r.errorMessage || 'Could not get the photo');
+    const assets = r?.assets || [];
+    const uris = assets.filter((a) => a.base64).map((a) => `data:${a.type || 'image/jpeg'};base64,${a.base64}`);
+    if (uris.length) setImages((cur) => [...cur, ...uris]);
+  };
+
+  const pickFromGallery = async () => {
+    addAssets(
+      await launchImageLibrary({
+        mediaType: 'photo',
+        includeBase64: true,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.8,
+        selectionLimit: 0,
+      }),
+    );
+  };
+
+  // launchCamera failed silently before (2026-10-02): the manifest declares CAMERA, and once an
+  // app declares it Android refuses the camera intent until the permission is granted at
+  // runtime -- so ask for it first.
+  const takePhoto = async () => {
+    if (Platform.OS === 'android') {
+      const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+      if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+        return showToast('Camera permission is needed to take a photo');
+      }
+    }
+    addAssets(
+      await launchCamera({
+        mediaType: 'photo',
+        includeBase64: true,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        quality: 0.8,
+        saveToPhotos: false,
+      }),
+    );
+  };
+
+  const pickImage = () =>
+    Alert.alert('Add Product Image', undefined, [
+      { text: 'Take Photo', onPress: takePhoto },
+      { text: 'Choose from Gallery', onPress: pickFromGallery },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+
+  const removeImage = (idx) => setImages((cur) => cur.filter((_, i) => i !== idx));
+
+  const addVariant = () => {
+    if (variants.length >= 10) return showToast('You can add up to 10 quantity options');
+    setVariants((cur) => [...cur, { name: '', price: '', mrp: '', stock_qty: '0' }]);
+  };
+  const updateVariant = (idx, patch) =>
+    setVariants((cur) => cur.map((v, i) => (i === idx ? { ...v, ...patch } : v)));
+  const removeVariant = (idx) => setVariants((cur) => cur.filter((_, i) => i !== idx));
+
+  const save = async () => {
+    setTried(true);
+    if (invalid) return showToast('Please fill all required fields');
+    const cleanVariants = [];
+    for (const v of variants) {
+      const hasValues = v.name.trim() || v.price !== '' || v.mrp !== '' || (v.stock_qty !== '' && Number(v.stock_qty) !== 0);
+      if (!hasValues) continue;
+      const optionPrice = Number(v.price);
+      const optionMrp = v.mrp === '' ? null : Number(v.mrp);
+      const optionStock = v.stock_qty === '' ? 0 : Number(v.stock_qty);
+      if (!v.name.trim() || !Number.isFinite(optionPrice) || optionPrice <= 0) {
+        return showToast('Each quantity option needs a name and a valid price');
+      }
+      if (optionMrp !== null && (!Number.isFinite(optionMrp) || optionMrp < optionPrice)) {
+        return showToast('Variant MRP must be at least its selling price');
+      }
+      if (!Number.isInteger(optionStock) || optionStock < 0) {
+        return showToast('Variant stock must be 0 or more');
+      }
+      cleanVariants.push({
+        name: v.name.trim(),
+        price: optionPrice,
+        mrp: optionMrp,
+        stock_qty: optionStock,
+      });
+    }
+    if (cleanVariants.length > 10) return showToast('You can add up to 10 quantity options');
+    if (otherMin.trim() && otherMax.trim() && Number(otherMin) > Number(otherMax)) {
+      return showToast('Other apps price: "From" must not be more than "To"');
+    }
+    setSaving(true);
+    const payload = {
+      name: name.trim(),
+      brand: brand.trim() || null,
+      description: description.trim() || null,
+      category_id: categoryId,
+      subcategory_id: subcategoryId || null,
+      weight_label: weightLabel.trim() || null,
+      price: Number(price),
+      mrp: mrp.trim() === '' ? null : Number(mrp),
+      other_price_min: otherMin.trim(),
+      other_price_max: otherMax.trim(),
+      stock_qty: parseInt(stockQty, 10) || 0,
+      images,
+      variants: cleanVariants,
+    };
+    try {
+      if (isEdit) {
+        await productsApi.update(initial.id, payload);
+        showToast('Product updated');
+      } else {
+        await productsApi.create(orgId, { ...payload, vendor_id: vendorId });
+        showToast('Product added — waiting for approval');
+      }
+      navigation.goBack();
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const Label = ({ children, required }) => (
+    <Text style={styles.label}>
+      {children}
+      {required ? <Text style={styles.star}> *</Text> : null}
+    </Text>
+  );
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+        <ActivityIndicator style={styles.loader} color={COLORS.green} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Icon name="arrow-back" size={20} color={COLORS.dark} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>{isEdit ? 'Edit Product' : 'Add Product'}</Text>
+        <View style={styles.backButton} />
+      </View>
+
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+          onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={16}
+        >
+          {!isEdit ? <SellerWebBanner vendorId={ownVendorId} /> : null}
+
+          {!isEdit ? (
+            <View style={styles.field}>
+              <Label required>Seller</Label>
+              <Dropdown
+                {...dropdownProps(show('vendor'))}
+                data={vendors}
+                value={vendorId}
+                placeholder={vendors.length ? 'Select Seller' : 'No approved sellers in this org yet'}
+                onChange={(v) => setVendorId(v.value)}
+                disable={!vendors.length}
+              />
+            </View>
+          ) : null}
+
+          <View style={styles.field}>
+            <Label>Product Images</Label>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {images.map((uri, idx) => (
+                <View key={idx} style={styles.thumbWrap}>
+                  <Image source={{ uri }} style={styles.thumb} />
+                  <TouchableOpacity style={styles.thumbRemove} onPress={() => removeImage(idx)}>
+                    <Icon name="close" size={12} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              <TouchableOpacity style={styles.addThumb} onPress={pickImage} activeOpacity={0.8}>
+                <Icon name="add" size={22} color={COLORS.green} />
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+
+          <View style={styles.field}>
+            <Label required>Product Name</Label>
+            <TextInput
+              style={[styles.input, show('name') && styles.inputError]}
+              value={name}
+              onChangeText={setName}
+              placeholder="Enter product name"
+              placeholderTextColor="#9A9A9A"
+              maxLength={255}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Label>Brand</Label>
+            <TextInput
+              style={styles.input}
+              value={brand}
+              onChangeText={setBrand}
+              placeholder="e.g. Aashirvaad, Amul"
+              placeholderTextColor="#9A9A9A"
+              maxLength={100}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Label>Description</Label>
+            <TextInput
+              style={[styles.input, styles.multiline]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Product description"
+              placeholderTextColor="#9A9A9A"
+              multiline
+              textAlignVertical="top"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Label required>Category</Label>
+            <Dropdown
+              {...dropdownProps(show('category'))}
+              data={categories}
+              value={categoryId}
+              placeholder="Select Category"
+              onChange={(c) => { setCategoryId(c.value); setSubcategoryId(null); }}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Label required={subcategories.length > 0}>Subcategory</Label>
+            <Dropdown
+              {...dropdownProps(show('subcategory'))}
+              data={subcategories}
+              value={subcategoryId}
+              placeholder={subcategories.length ? 'Select Subcategory' : 'No subcategories for this category'}
+              onChange={(c) => setSubcategoryId(c.value)}
+              disable={!subcategories.length}
+            />
+          </View>
+
+          <View style={styles.field}>
+            <Label>Unit / Weight</Label>
+            <TextInput
+              style={styles.input}
+              value={weightLabel}
+              onChangeText={setWeightLabel}
+              placeholder="e.g. 1 kg, 500 g"
+              placeholderTextColor="#9A9A9A"
+              maxLength={40}
+            />
+          </View>
+
+          <View style={styles.row2}>
+            <View style={[styles.field, styles.col]}>
+              <Label required>Price</Label>
+              <View style={[styles.input, styles.mobileRow, show('price') && styles.inputError]}>
+                <Text style={styles.prefix}>₹</Text>
+                <TextInput
+                  style={styles.mobileInput}
+                  value={price}
+                  onChangeText={(v) => setPrice(v.replace(/[^0-9.]/g, ''))}
+                  placeholder="0"
+                  placeholderTextColor="#9A9A9A"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+            </View>
+            <View style={[styles.field, styles.col]}>
+              <Label>MRP</Label>
+              <View style={[styles.input, styles.mobileRow]}>
+                <Text style={styles.prefix}>₹</Text>
+                <TextInput
+                  style={styles.mobileInput}
+                  value={mrp}
+                  onChangeText={(v) => setMrp(v.replace(/[^0-9.]/g, ''))}
+                  placeholder="0"
+                  placeholderTextColor="#9A9A9A"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.field}>
+            <Label>Price on Other Apps (optional)</Label>
+            <View style={styles.row2}>
+              <View style={[styles.input, styles.mobileRow, styles.col]}>
+                <Text style={styles.prefix}>₹</Text>
+                <TextInput
+                  style={styles.mobileInput}
+                  value={otherMin}
+                  onChangeText={(v) => setOtherMin(v.replace(/[^0-9.]/g, ''))}
+                  placeholder="From"
+                  placeholderTextColor="#9A9A9A"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <View style={[styles.input, styles.mobileRow, styles.col]}>
+                <Text style={styles.prefix}>₹</Text>
+                <TextInput
+                  style={styles.mobileInput}
+                  value={otherMax}
+                  onChangeText={(v) => setOtherMax(v.replace(/[^0-9.]/g, ''))}
+                  placeholder="To"
+                  placeholderTextColor="#9A9A9A"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+            </View>
+            <Text style={styles.variantHint}>
+              What this product costs on other apps, e.g. ₹100 – ₹150. Customers see it next to your price.
+            </Text>
+          </View>
+
+          <View style={styles.field}>
+            <Label>Stock Quantity</Label>
+            <TextInput
+              style={styles.input}
+              value={stockQty}
+              onChangeText={(v) => setStockQty(v.replace(/[^0-9]/g, ''))}
+              placeholder="0"
+              placeholderTextColor="#9A9A9A"
+              keyboardType="number-pad"
+            />
+          </View>
+
+          <View style={styles.field}>
+            <View style={styles.variantsHeaderRow}>
+              <Label>Quantity Variants</Label>
+              <TouchableOpacity onPress={addVariant} activeOpacity={0.7}>
+                <Text style={styles.addVariantText}>+ Add option</Text>
+              </TouchableOpacity>
+            </View>
+            {variants.length === 0 ? (
+              <Text style={styles.variantHint}>Optional — set the price, MRP, and stock for each quantity.</Text>
+            ) : null}
+            {variants.map((v, i) => (
+              <View key={i} style={styles.variantCard}>
+                <View style={styles.variantNameRow}>
+                  <TextInput
+                    style={[styles.input, styles.variantLabelCol]}
+                    value={v.name}
+                    onChangeText={(text) => updateVariant(i, { name: text })}
+                    placeholder="e.g. 1 kg"
+                    placeholderTextColor="#9A9A9A"
+                    maxLength={40}
+                  />
+                  <TouchableOpacity style={styles.variantRemove} onPress={() => removeVariant(i)} hitSlop={8}>
+                    <Icon name="trash-outline" size={16} color={COLORS.error} />
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.variantValuesRow}>
+                  <View style={styles.variantValue}>
+                    <Text style={styles.variantFieldLabel}>Price</Text>
+                    <View style={[styles.input, styles.mobileRow]}>
+                      <Text style={styles.prefix}>₹</Text>
+                      <TextInput
+                        style={styles.mobileInput}
+                        value={v.price}
+                        onChangeText={(text) => updateVariant(i, { price: text.replace(/[^0-9.]/g, '') })}
+                        placeholder="0"
+                        placeholderTextColor="#9A9A9A"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.variantValue}>
+                    <Text style={styles.variantFieldLabel}>MRP</Text>
+                    <View style={[styles.input, styles.mobileRow]}>
+                      <Text style={styles.prefix}>₹</Text>
+                      <TextInput
+                        style={styles.mobileInput}
+                        value={v.mrp}
+                        onChangeText={(text) => updateVariant(i, { mrp: text.replace(/[^0-9.]/g, '') })}
+                        placeholder="—"
+                        placeholderTextColor="#9A9A9A"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  </View>
+                  <View style={styles.variantValue}>
+                    <Text style={styles.variantFieldLabel}>Stock</Text>
+                    <TextInput
+                      style={[styles.input, styles.variantStockInput]}
+                      value={v.stock_qty}
+                      onChangeText={(text) => updateVariant(i, { stock_qty: text.replace(/[^0-9]/g, '') })}
+                      placeholder="0"
+                      placeholderTextColor="#9A9A9A"
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+
+        <View
+          style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+          onLayout={(e) => { footerHeight.current = e.nativeEvent.layout.height; }}
+        >
+          <TouchableOpacity
+            style={[styles.cta, saving && styles.ctaDim]}
+            activeOpacity={0.85}
+            onPress={save}
+            disabled={saving}
+          >
+            {saving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.ctaText}>{isEdit ? 'SAVE CHANGES' : 'ADD PRODUCT'}</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  safe: { flex: 1, backgroundColor: COLORS.background },
+  loader: { marginTop: 60 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.dark },
+  scroll: { paddingHorizontal: 16, paddingBottom: 24 },
+  field: { marginBottom: 16 },
+  row2: { flexDirection: 'row', gap: 12 },
+  col: { flex: 1 },
+  label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
+  star: { color: COLORS.error },
+  input: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: COLORS.dark,
+    backgroundColor: '#FAFAFA',
+  },
+  inputError: { borderColor: COLORS.error },
+  multiline: { minHeight: 90 },
+  selectText: { fontSize: 14, color: COLORS.dark },
+  placeholder: { color: '#9A9A9A' },
+  mobileRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
+  prefix: { fontSize: 14, color: COLORS.dark, fontWeight: '600', marginHorizontal: 4 },
+  mobileInput: { flex: 1, fontSize: 14, color: COLORS.dark, paddingVertical: 12 },
+  footer: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: COLORS.background },
+  cta: {
+    backgroundColor: COLORS.green,
+    borderRadius: 24,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+  },
+  ctaDim: { opacity: 0.6 },
+  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', letterSpacing: 0.5 },
+  dropdown: { paddingVertical: 0, height: 48 },
+  dropdownList: { borderRadius: 10, overflow: 'hidden' },
+  optText: { fontSize: 14, color: COLORS.dark },
+
+  // Image thumbnails
+  thumbWrap: { position: 'relative', marginRight: 10 },
+  thumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#F5F5F5' },
+  thumbRemove: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Quantity-based Pricing (variants) -- same layout VendorProductFormScreen's own
+  // "Add Product" form uses, redrawn with this file's plain TextInput styles instead of
+  // adminForm's TextField.
+  variantsHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  addVariantText: { fontSize: 12, fontWeight: '700', color: COLORS.green },
+  variantHint: { fontSize: 11, color: '#8A8A8A', marginTop: 4, marginBottom: 4 },
+  variantCard: { marginTop: 10, padding: 10, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#FFFFFF' },
+  variantNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  variantLabelCol: { flex: 1.2 },
+  variantValuesRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  variantValue: { flex: 1, minWidth: 0 },
+  variantFieldLabel: { fontSize: 11, color: COLORS.light, marginBottom: 4 },
+  variantStockInput: { paddingHorizontal: 8, textAlign: 'center' },
+  variantRemove: { paddingHorizontal: 4 },
+});

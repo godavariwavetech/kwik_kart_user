@@ -14,6 +14,8 @@ import { ECOM } from "../../palette";
 import { showToast } from "../../toast";
 import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
 import * as orgsApi from "../../../../api/endpoints/orgs";
+import * as eventsApi from "../../../../api/endpoints/events";
+import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 
@@ -27,8 +29,8 @@ export default function EcommerceScreen({ navigation, route }) {
   const { cart } = useSelector((s) => s.ecommerce);
   const user = useSelector((s) => s.auth.user);
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeEventId = useSelector((s) => s.auth.activeEventId);
   const { orgId: paramOrgId, orgName: paramOrgName } = route?.params || {};
-  const orgId = paramOrgId ?? activeOrgId;
 
   const [sections, setSections] = useState(null); // null = loading
   // The store's free trial ended with no plan taken (2026-10-14): the server returns no catalogue
@@ -36,6 +38,54 @@ export default function EcommerceScreen({ navigation, route }) {
   const [storeUnavailable, setStoreUnavailable] = useState(false);
   const [banners, setBanners] = useState([]);
   const [myOrgs, setMyOrgs] = useState([]);
+  // Gates the Sidebar's "Vendor Dashboard" item — same identity check vendorFlow.js's
+  // openVendorDashboard uses (vendors_t.user_id, auto-linked by mobile at creation), not
+  // org_admin: an org_admin who isn't themselves a registered vendor has nothing to manage in
+  // the vendor module, and this has to be known BEFORE the Sidebar opens, since it decides
+  // whether the item shows at all (client, 2026-09-25). The fetch itself is below, once orgId
+  // is resolved — scoped to THIS org so an org_admin of org A who is ALSO a vendor of org B
+  // doesn't get offered (or land on) org B's Vendor Dashboard while browsing org A (2026-09-30).
+  const [isVendor, setIsVendor] = useState(false);
+  // Set only when this screen is the universal login landing for a Temple/Utsav account (no
+  // Super Mart org, only an active event) — resolves that event's own org on demand, since
+  // nothing upstream hands one to an INITIAL route (client, 2026-09-25: Ecommerce became the
+  // landing for every account type, not just Mart — see RootNavigator's homeRoute).
+  const [eventOrg, setEventOrg] = useState(null); // { id, name } | null
+
+  useEffect(() => {
+    if (paramOrgId || activeOrgId || !activeEventId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await eventsApi.getEvent(activeEventId);
+        const ev = res.data?.event;
+        if (!cancelled && ev) setEventOrg({ id: ev.org_id, name: ev.event_name });
+      } catch (e) {
+        // Offline, or the event no longer exists — the pill just has nothing to show yet.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [paramOrgId, activeOrgId, activeEventId]);
+
+  // Reached three ways: with orgId/orgName forwarded as route params (the Utsav-flow
+  // "Ecommerce" module tile, scoped to one org per event), or as the universal login
+  // landing/tab-bar "StoreHome" for either a Mart account (activeOrgId) or a Temple/Utsav
+  // account (activeEventId, resolved to eventOrg above) — neither of which passes params to an
+  // INITIAL route. Falling back through Redux state means this screen never depends on being
+  // handed params at mount.
+  const orgId = paramOrgId ?? activeOrgId ?? eventOrg?.id;
+
+  const loadVendor = useCallback(
+    () =>
+      vendorPortalApi
+        .myVendor(orgId)
+        .then((res) => setIsVendor(res.data.vendor?.approval_status === 2))
+        .catch(() => setIsVendor(false)),
+    [orgId],
+  );
+  useFocusEffect(loadVendor);
 
   // The org-switcher pill (client, 2026-09-25): every mart the user is an approved member of,
   // so it can show the active one's name/logo/location/role here, and the "Switch"/"Store
@@ -52,11 +102,31 @@ export default function EcommerceScreen({ navigation, route }) {
         .catch(() => {}),
     [],
   );
-  // Wrapped so the effect returns nothing -- useFocusEffect treats a returned Promise as an error.
-  useFocusEffect(useCallback(() => { loadMyOrgs(); }, [loadMyOrgs]));
+  useFocusEffect(loadMyOrgs);
 
-  const activeOrg = myOrgs.find((o) => o.id === orgId);
-  const orgName = paramOrgName ?? activeOrg?.org_name;
+  // A vendor-only login (no org_members_t row — see RootNavigator's mart-boot fallback) has
+  // a valid orgId but never appears in myOrgs above, so it would otherwise show "Select an
+  // organization" forever even though its catalog loads fine. Fetched only for that case.
+  const [vendorOnlyOrg, setVendorOnlyOrg] = useState(null);
+  useEffect(() => {
+    if (!orgId || myOrgs.some((o) => o.id === orgId)) {
+      setVendorOnlyOrg(null);
+      return;
+    }
+    let cancelled = false;
+    orgsApi
+      .getOrg(orgId)
+      .then((res) => {
+        if (!cancelled) setVendorOnlyOrg(res.data.org);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [orgId, myOrgs]);
+
+  const activeOrg = myOrgs.find((o) => o.id === orgId) ?? vendorOnlyOrg;
+  const orgName = paramOrgName ?? activeOrg?.org_name ?? eventOrg?.name;
   const activeOrgLocation = activeOrg
     ? [activeOrg.city, activeOrg.state].filter(Boolean).join(', ')
     : '';
@@ -108,7 +178,7 @@ export default function EcommerceScreen({ navigation, route }) {
         setSections((prev) => prev || []);
       });
   }, [orgId]);
-  useFocusEffect(useCallback(() => { loadCategories(); }, [loadCategories]));
+  useFocusEffect(loadCategories);
 
   const refreshCategories = () => {
     setSections(null); // skeleton while it reloads, so the tap visibly does something
@@ -123,7 +193,7 @@ export default function EcommerceScreen({ navigation, route }) {
         .catch(() => setBanners([])),
     [orgId],
   );
-  useFocusEffect(useCallback(() => { loadBanners(); }, [loadBanners]));
+  useFocusEffect(loadBanners);
 
   // This org's cart only — each org has its own (also makes it the org checkout orders from).
   useFocusEffect(
@@ -137,7 +207,7 @@ export default function EcommerceScreen({ navigation, route }) {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([loadCategories(), loadBanners(), loadMyOrgs(), dispatch(fetchCart(orgId))]);
+      await Promise.all([loadCategories(), loadBanners(), loadMyOrgs(), loadVendor(), dispatch(fetchCart(orgId))]);
     } finally {
       setRefreshing(false);
     }
@@ -179,7 +249,13 @@ export default function EcommerceScreen({ navigation, route }) {
           <TouchableOpacity
             style={styles.avatarWrap}
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('StoreProfile')}
+            onPress={() =>
+              navigation.navigate('Sidebar', {
+                orgId,
+                isOrgAdmin: activeOrg?.role_key === 'org_admin',
+                isVendor,
+              })
+            }
           >
             {user?.profile_image ? (
               <Image source={{ uri: user.profile_image }} style={styles.avatarImg} />
@@ -199,7 +275,9 @@ export default function EcommerceScreen({ navigation, route }) {
 
           {/* No notification feed wired up yet — inert, same as CurvedHeader's bell elsewhere
               in the app until one exists. */}
-        
+          <View style={styles.iconBtn}>
+            <Icon name="notifications-outline" size={20} color={ECOM.ink} />
+          </View>
 
           <TouchableOpacity
             style={styles.iconBtn}
@@ -219,7 +297,11 @@ export default function EcommerceScreen({ navigation, route }) {
             orgId above, which falls back through Redux's activeOrgId -- so tapping through to
             MyMarts and switching there is all this needs to do. ---- */}
         <View style={styles.section}>
-          <View style={styles.orgCard}>
+          <TouchableOpacity
+            style={styles.orgCard}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('MyMarts')}
+          >
             <View style={styles.orgLogoBox}>
               {activeOrg?.logo ? (
                 <Image source={{ uri: resolveImage(activeOrg.logo) }} style={styles.orgLogoImg} />
@@ -240,7 +322,8 @@ export default function EcommerceScreen({ navigation, route }) {
                 </View>
               ) : null}
             </View>
-          </View>
+            <Icon name="chevron-down" size={18} color={ECOM.accent} />
+          </TouchableOpacity>
         </View>
 
         {/* ---- Search ---- */}
@@ -297,13 +380,7 @@ export default function EcommerceScreen({ navigation, route }) {
             <CategoryGrid
               sections={sections}
               onSelect={openTile}
-              renderAfterSection={(i) => (i === 0 ? <BannerCarousel
-                    banners={banners}
-                    onPress={(b) =>
-                      b.category_id &&
-                      openTile({ categoryId: b.category_id, categoryName: b.category_name, subcategoryId: b.subcategory_id })
-                    }
-                  /> : null)}
+              renderAfterSection={(i) => (i === 0 ? <BannerCarousel banners={banners} /> : null)}
             />
           )}
         </View>

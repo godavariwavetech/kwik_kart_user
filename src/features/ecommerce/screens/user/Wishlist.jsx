@@ -17,7 +17,6 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { WishlistGridSkeleton } from '../../components/StoreSkeletons';
-import NotServiceableBadge from '../../components/NotServiceableBadge';
 import { ECOM } from '../../palette';
 
 import { resolveImage } from '../../imageUrl';
@@ -112,7 +111,6 @@ export default function WishlistScreen({ navigation }) {
         <Text style={styles.titleText} numberOfLines={1}>
           {item.name}
         </Text>
-        <NotServiceableBadge item={item} />
 
         <View style={styles.ratingRow}>
           <View style={styles.stars}>

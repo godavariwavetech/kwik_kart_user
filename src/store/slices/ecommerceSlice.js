@@ -4,19 +4,12 @@ import * as ecommerceApi from "../../api/endpoints/ecommerce";
 // One cart per org (client, 2026-09-29). Screens that know the org being browsed pass it
 // (fetchCart(orgId)), which also makes it the current cartOrgId; every other cart call — the
 // refetches after add/update/remove, clear, checkout — reuses that stored cartOrgId.
-// The buyer's location as API params ({ lat, lng }), or undefined when unknown. Used by every
-// call whose response carries delivery serviceability (2026-10-03).
-export const locationParams = (state) => {
-  const loc = state.ecommerce.userLocation;
-  return loc && loc.lat != null && loc.lng != null ? { lat: loc.lat, lng: loc.lng } : undefined;
-};
-
 export const fetchCart = createAsyncThunk("ecommerce/fetchCart", async (orgId, { getState, rejectWithValue }) => {
   try {
     const st = getState();
-    // Checkout judges serviceability against its chosen delivery address; elsewhere the browsing
-    // location.
-    const extra = st.ecommerce.cartAddressId ? { address_id: st.ecommerce.cartAddressId } : locationParams(st);
+    // Delivery is judged only against Checkout's chosen delivery address (2026-10-24) -- never the
+    // browsing location, so nothing is marked undeliverable before an address is picked.
+    const extra = st.ecommerce.cartAddressId ? { address_id: st.ecommerce.cartAddressId } : undefined;
     const res = await ecommerceApi.getCart(orgId ?? st.ecommerce.cartOrgId ?? undefined, extra);
     return res.data; // { items, items_total }
   } catch (e) {
@@ -28,10 +21,10 @@ export const fetchCart = createAsyncThunk("ecommerce/fetchCart", async (orgId, {
 // another store) so the caller can ask the user before replacing it.
 export const addToCartThunk = createAsyncThunk(
   "ecommerce/addToCart",
-  async (payload, { dispatch, getState, rejectWithValue }) => {
+  async (payload, { dispatch, rejectWithValue }) => {
     try {
-      // With the buyer's location the server refuses an item it can't deliver there.
-      await ecommerceApi.addToCart({ ...payload, ...(locationParams(getState()) || {}) });
+      // No location sent: adding is never refused for delivery -- Checkout's address decides.
+      await ecommerceApi.addToCart(payload);
       await dispatch(fetchCart());
       return { conflict: false };
     } catch (e) {

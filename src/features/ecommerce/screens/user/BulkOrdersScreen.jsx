@@ -14,7 +14,6 @@ import { showToast } from "../../toast";
 import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
 import { resolveImage } from "../../imageUrl";
 import { addToCartWithStoreCheck } from "../../addToCart";
-import { isNotServiceable } from "../../components/NotServiceableBadge";
 import {
   fetchCart,
   updateCartItemThunk,
@@ -207,7 +206,6 @@ export default function BulkOrdersScreen({ navigation, route }) {
               mrp={item.mrp}
               inWishlist={!!item.is_wishlisted}
               onToggleWishlist={() => toggleWishlist(item)}
-              notServiceable={isNotServiceable(item)}
               qty={inCart?.qty || 0}
               onAdd={() => add(item)}
               onIncrement={() => changeQty(inCart, inCart.qty + 1)}

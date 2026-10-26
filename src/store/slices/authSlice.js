@@ -1,6 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import * as authApi from "../../api/endpoints/auth";
-import { STORE_ORG_ID } from "../../api/mockData";
 
 export const verifyOtp = createAsyncThunk(
   "auth/verifyOtp",
@@ -158,8 +157,6 @@ const authSlice = createSlice({
         // previous session on this device ended in member view.
         s.lastCanManage = null;
         s.adminMode = false;
-        // Static build: one store, so every login lands straight in it.
-        s.activeOrgId = STORE_ORG_ID;
       })
       .addCase(verifyOtp.rejected, rejected)
       .addCase(completeProfile.pending, pending)

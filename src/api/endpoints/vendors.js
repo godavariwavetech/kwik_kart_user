@@ -1,0 +1,48 @@
+import api from "../axios";
+
+// Org-admin only (see uapi/public_app/controllers/vendorsCtrl.js) — vendors_t.org_id scopes
+// every vendor to exactly one org (2026-09-16-ecommerce-module.sql).
+export const list = (orgId) => api.get(`/orgs/${orgId}/vendors`);
+
+// Org-wide dashboard stats for the admin Ecommerce Home tab (vendors/products/orders/sales
+// counters, pending approvals, active vendors, customer users, recent vendor requests).
+export const summary = (orgId) => api.get(`/orgs/${orgId}/ecommerce/summary`);
+// Ecommerce Admin "View Orders" — every order across every vendor in this org.
+export const orgOrders = (orgId) => api.get(`/orgs/${orgId}/ecommerce/orders`);
+// Ecommerce Admin Home "Customer Users" — every buyer who has ordered from this org.
+export const orgCustomers = (orgId) => api.get(`/orgs/${orgId}/ecommerce/customers`);
+export const orgOrderDetail = (orgId, orderId) => api.get(`/orgs/${orgId}/ecommerce/orders/${orderId}`);
+
+// Lands pending Super Admin approval (approval_status 1) — see uapi/public_app/controllers/vendorsCtrl.js.
+export const create = (orgId, data) => api.post(`/orgs/${orgId}/vendors`, data);
+
+// Refetches a single vendor — used by VendorDetailScreen to pick up an edit made from VendorForm.
+export const get = (id) => api.get(`/vendors/${id}`);
+// Partial update — only send the fields that changed.
+export const update = (id, data) => api.put(`/vendors/${id}`, data);
+// Org-admin's own active/inactive switch, separate from Super Admin's approval decision.
+export const updateStatus = (id, status) => api.put(`/vendors/${id}/status`, { status });
+// Org-admin approving one of their own org's pending vendors directly (VendorDetails "Approve"
+// button) — a second path onto approval_status alongside the Super Admin udashboard queue.
+export const approve = (id) => api.put(`/vendors/${id}/approve`);
+// Order counts + revenue from ecommerce_orders_t — real query, reads as empty until an order
+// flow exists elsewhere in the app.
+export const analytics = (id) => api.get(`/vendors/${id}/analytics`);
+// Money breakdown (admin share/GST/gateway fee estimate) for a date range — {from, to} as
+// "YYYY-MM-DD"; both optional. Used by VendorAccountsScreen/VendorAccountHistoryScreen.
+export const settlement = (id, params) => api.get(`/vendors/${id}/settlement`, { params });
+// Settlement bank account — account_number is masked server-side before it's ever stored.
+export const bankGet = (id) => api.get(`/vendors/${id}/bank`);
+export const bankUpsert = (id, data) => api.put(`/vendors/${id}/bank`, data);
+
+// One-time code (60s, single use) for opening this vendor's store on the seller web version
+// without a second login -- only for a vendor this login owns. See features/ecommerce/sellerWeb.js.
+export const webHandoff = (id) => api.post(`/vendors/${id}/web-handoff`);
+
+// The caller's own vendor registrations (any approval state), newest first — the store tab's "+"
+// uses it to send a returning applicant to their status screen instead of the intro page.
+export const mine = () => api.get("/my/vendors");
+
+// Records the first "Start Selling" tap after approval (idempotent, submitter only) so the store
+// tab's "+" opens the vendor home directly from then on.
+export const markWelcomed = (id) => api.put(`/vendors/${id}/welcomed`);

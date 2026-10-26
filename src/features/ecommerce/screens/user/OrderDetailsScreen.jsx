@@ -17,9 +17,11 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import Feather from 'react-native-vector-icons/Feather';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import { downloadInvoice } from '../../invoice';
 import { ECOM } from '../../palette';
 
 import { resolveImage } from '../../imageUrl';
+import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
 const COLORS = {
   headerGreen: ECOM.primary,
   primaryGreen: ECOM.primary,
@@ -70,6 +72,84 @@ function getOrderItemMrp(item) {
     : item.mrp;
 }
 
+// "× 1" as ordered; once the store revised it (2026-10-22), "× 1" struck through and the new
+// quantity beside it.
+const ItemQty = ({ item }) => (
+  <>
+    {isRevised(item) ? <Text style={styles.qtyOld}>× {fmtQty(item.qty)}</Text> : null}
+    <Text style={styles.qtyText}>× {fmtQty(effectiveQty(item))}</Text>
+  </>
+);
+
+const RevisedNote = ({ item }) => {
+  if (isAdded(item)) {
+    return <Text style={styles.revisedNote}>Added by the store in place of an unavailable size · {fmtMoney(item.line_total)}</Text>;
+  }
+  if (!isRevised(item)) return null;
+  const amount = amountFor(effectiveQty(item), item.weight_label);
+  return (
+    <Text style={styles.revisedNote}>
+      Updated by the store{amount ? ` to ${amount}` : ''} · {fmtMoney(item.original_line_total)} → {fmtMoney(item.line_total)}
+    </Text>
+  );
+};
+
+// What changed in money after a store modified the order, and how the rest is settled: coins
+// paid, coins credited back, and what's left to pay on delivery. summary is the server's
+// payment_summary; `modified` = the totals differ from when it was placed.
+function PaymentSummaryRows({ summary, modified }) {
+  if (!summary) return null;
+  return (
+    <>
+      {modified ? (
+        <>
+          <View style={styles.billRow}>
+            <Text style={styles.billRowLabel}>Original amount</Text>
+            <Text style={[styles.billRowValue, styles.struck]}>{fmtMoney(summary.original_amount)}</Text>
+          </View>
+          <View style={styles.billRow}>
+            <Text style={styles.billRowLabel}>Revised amount</Text>
+            <Text style={styles.billRowValue}>{fmtMoney(summary.revised_amount)}</Text>
+          </View>
+          <View style={styles.billRow}>
+            <Text style={styles.discountLabel}>Remaining amount (not charged)</Text>
+            <Text style={styles.discountValue}>{fmtMoney(summary.remaining_amount)}</Text>
+          </View>
+        </>
+      ) : null}
+      {summary.wallet_amount > 0 ? (
+        <View style={styles.billRow}>
+          <Text style={styles.billRowLabel}>Paid with coins</Text>
+          <Text style={styles.billRowValue}>-{fmtMoney(summary.wallet_amount)}</Text>
+        </View>
+      ) : null}
+      {summary.online_amount > 0 ? (
+        <View style={styles.billRow}>
+          <Text style={styles.billRowLabel}>Paid online</Text>
+          <Text style={styles.billRowValue}>{fmtMoney(summary.online_amount)}</Text>
+        </View>
+      ) : null}
+      {summary.wallet_credit_amount > 0 ? (
+        <View style={styles.billRow}>
+          <Text style={styles.discountLabel}>Credited to your wallet as coins</Text>
+          <Text style={styles.discountValue}>+{fmtMoney(summary.wallet_credit_amount)}</Text>
+        </View>
+      ) : null}
+      {summary.payable_on_delivery > 0 || modified || summary.wallet_amount > 0 ? (
+        <View style={styles.billRow}>
+          <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>To pay on delivery</Text>
+          <Text style={[styles.billRowValue, styles.vendorTotalLabel]}>{fmtMoney(summary.payable_on_delivery)}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+const ModificationNotes = ({ modifications }) =>
+  (modifications || []).filter((m) => m.reason).map((m) => (
+    <Text key={m.id} style={styles.revisedNote}>Store note: {m.reason}</Text>
+  ));
+
 // Two shapes (multi-vendor, 2026-09-29): { parentId } = one checkout with a section per vendor
 // (each vendor delivers separately, with its own status); { id } = a single vendor order — the
 // full timeline/partner/rating view, also what a parent section's "Track" opens.
@@ -99,7 +179,10 @@ function ParentOrderView({ navigation, route }) {
     if (downloadingInvoiceId != null) return;
     setDownloadingInvoiceId(vendorOrder.id);
     try {
-      throw new Error('Invoices are not available in this version');
+      await downloadInvoice(
+        vendorOrder.id,
+        vendorOrder.order_number || `${order.order_number}-${vendorOrder.id}`,
+      );
     } catch (e) {
       showToast(e.message || 'Could not download invoice');
     } finally {
@@ -151,8 +234,9 @@ function ParentOrderView({ navigation, route }) {
                       {getOrderItemMrp(item) && Number(getOrderItemMrp(item)) > Number(item.unit_price) ? (
                         <Text style={styles.mrpText}>₹{getOrderItemMrp(item)}</Text>
                       ) : null}
-                      <Text style={styles.qtyText}>× {item.qty}</Text>
+                      <ItemQty item={item} />
                     </View>
+                    <RevisedNote item={item} />
                   </View>
                   <View style={styles.productImageCol}>
                     <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
@@ -183,6 +267,12 @@ function ParentOrderView({ navigation, route }) {
               <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>Store total</Text>
               <Text style={[styles.billRowValue, styles.vendorTotalLabel]}>₹{Number(vo.grand_total).toFixed(2)}</Text>
             </View>
+            {vo.original_grand_total ? (
+              <>
+                <PaymentSummaryRows summary={vo.payment_summary} modified />
+                <ModificationNotes modifications={vo.modifications} />
+              </>
+            ) : null}
 
             <TouchableOpacity
               style={styles.trackBtn}
@@ -268,10 +358,11 @@ function ParentOrderView({ navigation, route }) {
             <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>Grand total</Text>
             <Text style={[styles.billRowValue, styles.vendorTotalLabel]}>₹{Number(order.grand_total).toFixed(2)}</Text>
           </View>
+          <PaymentSummaryRows summary={order.payment_summary} modified={!!order.original_grand_total} />
         </View>
 
-        {/* Invoice download needs the backend -- hidden in the static build. */}
-        {[].map((vo) => (
+        {/* Invoice only once that vendor's order is delivered (status 5). */}
+        {vendorOrders.filter((vo) => vo.status === 5).map((vo) => (
           <TouchableOpacity
             key={`invoice-${vo.id}`}
             style={[styles.invoiceBtn, downloadingInvoiceId === vo.id && styles.invoiceBtnDisabled]}
@@ -384,8 +475,9 @@ function SingleOrderView({ navigation, route }) {
                     ) : null}
                     {/* Quantity, same "× n" as VendorOrderTrackingScreen — the price alone read as
                         the line total. */}
-                    <Text style={styles.qtyText}>× {item.qty}</Text>
+                    <ItemQty item={item} />
                   </View>
+                  <RevisedNote item={item} />
                 </View>
                 <View style={styles.productImageCol}>
                   <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
@@ -517,6 +609,16 @@ function SingleOrderView({ navigation, route }) {
             </View>
           ) : null}
 
+          {Number(order.delivery_charge) > 0 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <MaterialCommunityIcons name="bike" size={14} color={COLORS.textLight} />
+                <Text style={styles.billRowLabel}>Delivery</Text>
+              </View>
+              <Text style={styles.billRowValue}>{fmtMoney(order.delivery_charge)}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.divider} />
           <View style={styles.billRow}>
             <Text style={[styles.billRowLabel, { fontWeight: '700', color: COLORS.textDark }]}>Grand total</Text>
@@ -524,6 +626,8 @@ function SingleOrderView({ navigation, route }) {
               ₹{Number(order.grand_total).toFixed(2)}
             </Text>
           </View>
+          <PaymentSummaryRows summary={order.payment_summary} modified={!!order.original_grand_total} />
+          <ModificationNotes modifications={order.modifications} />
         </View>
 
       </ScrollView>
@@ -628,6 +732,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginLeft: 6 },
+  qtyOld: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through', marginLeft: 6 },
+  revisedNote: { fontSize: 11, color: '#DB8827', marginTop: 4 },
+  struck: { textDecorationLine: 'line-through', color: COLORS.textLight },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',

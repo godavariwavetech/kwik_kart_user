@@ -1,0 +1,738 @@
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Image, Linking,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import Feather from 'react-native-vector-icons/Feather';
+import { confirm, showToast } from '../../toast';
+import VendorHeader from './components/VendorHeader';
+import VendorTabBar from './components/VendorTabBar';
+import VendorEditQtyModal from './components/VendorEditQtyModal';
+import { STATUS_META, VENDOR_GREEN, fmtVendorDate } from './vendorMock';
+import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
+import { resolveImage } from '../../imageUrl';
+import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
+
+// Single-order tracking + Accept/Reject, pushed from VendorOrdersScreen (order arrives
+// pre-mapped via vendorMock.mapOrder — route params). Accept/Reject (2026-09-21) call
+// PUT /my/vendor/orders/:id/status directly and pop back; VendorOrdersScreen refetches
+// on focus rather than this screen reporting the decision back through a callback.
+//
+// The schema has no rider-assignment table/columns beyond a name/phone placeholder never
+// written by any flow yet, so the Rider Details card never renders here (order.rider is
+// always undefined) rather than showing fabricated bike/rating data.
+//
+// Card visibility is purely a function of order.status:
+//   new               -> Accept/Reject bar, no rider
+//   accepted          -> Mark Out for Delivery bar, no rider yet
+//   out_for_delivery  -> Mark as Delivered bar, Rider Details (no dedicated ref)
+//   delivered         -> Rider Details card only (10)
+// (Order OTP card removed 2026-09-24 -- see showOtp/otp comment below; these are
+// self-delivery orders, the vendor is their own delivery partner, so there's no separate
+// handoff to verify with a code.)
+const COLORS = {
+  textDark: '#1A1A1A',
+  textGray: '#8A8A8A',
+  borderColor: '#EAEAEA',
+  badgeGreen: VENDOR_GREEN,
+  stepDone: VENDOR_GREEN,
+  stepPending: '#D9D9D9',
+  starGold: '#FFC107',
+  starGray: '#E0E0E0',
+};
+
+const STEPS = [
+  { key: 'new', icon: 'location', label: 'Order Placed' },
+  { key: 'accepted', icon: 'checkmark', label: 'Accepted' },
+  { key: 'out_for_delivery', icon: 'bicycle', label: 'Out for Delivery' },
+  { key: 'delivered', icon: 'home', label: 'Delivered' },
+];
+const STEP_KEYS = STEPS.map((s) => s.key);
+
+export default function VendorOrderTrackingScreen({ navigation, route }) {
+  const order = route?.params?.order;
+  const [busy, setBusy] = useState(false);
+  // The list row only carries the first item's name — GET /my/vendor/orders/:id adds every
+  // line item plus the buyer's contact/address, rendered the same way as the admin's
+  // EcommerceAdminOrderDetailScreen. Its numeric status is ignored; `order.status` is the
+  // already-mapped UI key the stepper and action bar read.
+  const [detail, setDetail] = useState(null);
+  // Edit Quantities (2026-10-22): the vendor is short on stock and lowers what they can supply.
+  // The draft itself lives in VendorEditQtyModal.
+  const [editing, setEditing] = useState(false);
+  // One key per edit attempt: a retry after a dropped response is recognised server-side.
+  const editKey = useRef(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!order?.id) return;
+      vendorPortalApi
+        .myOrderDetail(order.id)
+        .then((res) => setDetail(res.data.order))
+        .catch((e) => showToast(e.message));
+    }, [order?.id]),
+  );
+
+  if (!order) return <View style={styles.container} />;
+
+  const items = detail?.items || [];
+  const totalQty = items.reduce((n, it) => n + (effectiveQty(it) || 0), 0);
+  const itemsTotal = Number(detail?.items_total ?? order.grand_total);
+  const discount = Number(detail?.discount_amount) || 0;
+  // The route param is the list row from before any edit -- the fetched detail is current.
+  const grandTotal = Number(detail?.grand_total ?? order.grand_total);
+  const pay = detail?.payment_summary;
+  const modified = !!detail?.original_grand_total;
+  const addressText = detail
+    ? [detail.house_no, detail.address_line, detail.landmark, detail.city, detail.state].filter(Boolean).join(', ') +
+      (detail.pincode ? ` - ${detail.pincode}` : '')
+    : '';
+  // Pinned lat/lng when the buyer picked the address on the map, else Google geocodes the text.
+  const hasPin = detail?.latitude != null && detail?.longitude != null;
+  const mapsTarget = hasPin ? `${detail.latitude},${detail.longitude}` : addressText;
+
+  // Route from the store to the buyer -- the vendor is their own delivery partner (file header).
+  // The store's pin (else its address text) is the origin; with neither saved, Google starts
+  // from the phone's current location.
+  const storeOrigin =
+    detail?.store_latitude != null && detail?.store_longitude != null
+      ? `${detail.store_latitude},${detail.store_longitude}`
+      : [detail?.store_address, detail?.store_city].filter(Boolean).join(', ');
+  const openMaps = () => {
+    const origin = storeOrigin ? `&origin=${encodeURIComponent(storeOrigin)}` : '';
+    Linking.openURL(
+      `https://www.google.com/maps/dir/?api=1${origin}&destination=${encodeURIComponent(mapsTarget)}&travelmode=driving`,
+    ).catch(() => showToast('Could not open Google Maps'));
+  };
+
+  // WhatsApp's own picker lets the vendor forward the drop details to whoever is delivering.
+  const shareOnWhatsApp = () => {
+    const message = [
+      `Order #${order.order_number}`,
+      `Customer: ${detail.contact_name}`,
+      `Phone: +91${detail.contact_phone}`,
+      `Address: ${addressText}`,
+      `Location: https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsTarget)}`,
+    ].join('\n');
+    const text = encodeURIComponent(message);
+    Linking.openURL(`whatsapp://send?text=${text}`)
+      .catch(() => Linking.openURL(`https://wa.me/?text=${text}`))
+      .catch(() => showToast('WhatsApp is not installed'));
+  };
+
+  const status = order.status || 'new';
+  const meta = STATUS_META[status] || STATUS_META.new;
+  const stepIndex = Math.max(0, STEP_KEYS.indexOf(status));
+  // Order OTP card disabled (client, 2026-09-24) -- not needed for these self-delivery
+  // orders (the vendor is their own delivery partner, no separate handoff to verify).
+  // Left commented rather than deleted in case a real delivery-partner OTP flow is added later.
+  // const showOtp = status === 'accepted' || status === 'out_for_delivery';
+  // const otp = showOtp ? String(1000 + (order.id % 9000)) : null;
+  const showRider = (status === 'out_for_delivery' || status === 'delivered') && !!order.rider;
+  // Locked (2026-10-15): a new order that came in after this seller's trial/plan ended -- Accept
+  // becomes Subscribe (the server refuses it with 402 subscription_required); Reject stays.
+  const locked = status === 'new' && !!(detail ? detail.locked : order.locked);
+  const openPlans = () => navigation.navigate('SubscriptionPlans', { orgId: detail?.org_id ?? order.org_id });
+  // Until it's out for delivery, and an online order only once its payment is confirmed (the
+  // server enforces both; this just hides a button that would be refused).
+  const canEdit =
+    !!detail && !locked && (status === 'new' || status === 'accepted') &&
+    (detail.payment_method !== 'online' || detail.parent_payment_status === 2);
+
+  const startEdit = () => {
+    editKey.current = `${order.id}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    setEditing(true);
+  };
+
+  // From the Edit Quantities sheet. On a new order its primary button also accepts: the cuts
+  // are saved first, then the status moves to 2. If the accept fails after the save, the
+  // refreshed detail already carries the cuts, so a retry from the sheet is a plain accept.
+  // `added`: other sizes of ordered products the vendor puts in instead (2026-10-24).
+  const submitEdit = async ({ changes, added, reason }) => {
+    setBusy(true);
+    try {
+      let credited = 0;
+      if (changes.length || added.length) {
+        const res = await vendorPortalApi.modifyOrderItems(order.id, {
+          items: changes, add: added, reason, idempotencyKey: editKey.current,
+        });
+        setDetail(res.data.order);
+        credited = Number(res.data.order?.payment_summary?.wallet_credit_amount) || 0;
+      }
+      const coins = credited > 0 ? `. ${fmtMoney(credited)} credited to the customer as coins` : '';
+      if (status === 'new') {
+        await vendorPortalApi.updateOrderStatus(order.id, 2);
+        setEditing(false);
+        showToast(`${changes.length || added.length ? 'Order updated and accepted' : 'Order accepted'}${coins}`);
+        navigation.goBack();
+        return;
+      }
+      setEditing(false);
+      setBusy(false);
+      showToast(`Order updated${coins}`);
+    } catch (e) {
+      setBusy(false);
+      showToast(e.message);
+      if (e.status === 402) {
+        setEditing(false);
+        openPlans();
+      }
+    }
+  };
+
+  const accept = async () => {
+    setBusy(true);
+    try {
+      await vendorPortalApi.updateOrderStatus(order.id, 2);
+      showToast('Order accepted');
+      navigation.goBack();
+    } catch (e) {
+      setBusy(false);
+      showToast(e.message);
+      // The plan ran out while this screen was open -- same as the locked button.
+      if (e.status === 402) openPlans();
+    }
+  };
+
+  const reject = async () => {
+    if (
+      await confirm({
+        message: 'Reject this order? This cannot be undone.',
+        confirmText: 'Reject',
+        destructive: true,
+      })
+    ) {
+      setBusy(true);
+      try {
+        await vendorPortalApi.updateOrderStatus(order.id, 6);
+        showToast('Order rejected');
+        navigation.goBack();
+      } catch (e) {
+        setBusy(false);
+        showToast(e.message);
+      }
+    }
+  };
+
+  // These orders have no separate rider/delivery-partner flow (see file header) -- the vendor
+  // does their own delivery end to end, so they're also the one who advances status 4 (Out for
+  // Delivery) and 5 (Delivered), same PUT /my/vendor/orders/:id/status endpoint accept()/
+  // reject() already use above.
+  const markOutForDelivery = async () => {
+    setBusy(true);
+    try {
+      await vendorPortalApi.updateOrderStatus(order.id, 4);
+      showToast('Order marked out for delivery');
+      navigation.goBack();
+    } catch (e) {
+      setBusy(false);
+      showToast(e.message);
+    }
+  };
+
+  const markDelivered = async () => {
+    if (
+      await confirm({
+        message: 'Mark this order as delivered? This cannot be undone.',
+        confirmText: 'Mark Delivered',
+      })
+    ) {
+      setBusy(true);
+      try {
+        await vendorPortalApi.updateOrderStatus(order.id, 5);
+        showToast('Order marked as delivered');
+        navigation.goBack();
+      } catch (e) {
+        setBusy(false);
+        showToast(e.message);
+      }
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+
+      <VendorHeader navigation={navigation} title="Order Tracking" />
+
+      <ScrollView
+        style={styles.scrollFlex}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scroll}
+      >
+        <View style={styles.card}>
+          <View style={styles.statusRow}>
+            <View>
+              <Text style={styles.orderId}>#{order.order_number}</Text>
+              <Text style={styles.dateText}>{fmtVendorDate(order.placed_at)}</Text>
+            </View>
+            <View style={styles.statusRight}>
+              <View style={[styles.statusPill, { backgroundColor: meta.pillBg }]}>
+                <Text style={[styles.statusPillText, { color: meta.pillText }]}>{meta.label}</Text>
+              </View>
+              <Text style={styles.priceText}>₹{grandTotal.toFixed(2)}</Text>
+            </View>
+          </View>
+
+          <View style={styles.stepperRow}>
+            {STEPS.map((step, i) => (
+              <React.Fragment key={step.key}>
+                <View style={styles.stepIconCol}>
+                  <View
+                    style={[
+                      styles.stepDisc,
+                      i <= stepIndex ? styles.stepDiscDone : styles.stepDiscPending,
+                    ]}
+                  >
+                    <Icon name={step.icon} size={16} color={i <= stepIndex ? '#FFFFFF' : COLORS.textGray} />
+                  </View>
+                </View>
+                {i < STEPS.length - 1 ? (
+                  <View style={[styles.stepLine, i < stepIndex && styles.stepLineDone]} />
+                ) : null}
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+
+        {locked ? (
+          <TouchableOpacity style={styles.lockedCard} activeOpacity={0.85} onPress={openPlans}>
+            <Icon name="lock-closed" size={22} color="#DC2626" />
+            <View style={styles.lockedTextBox}>
+              <Text style={styles.lockedTitle}>You're missing this order!</Text>
+              <Text style={styles.lockedBody}>
+                Your free trial has ended. Subscribe to accept this order and keep receiving new ones.
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ) : null}
+
+        <View style={styles.card}>
+          <View style={styles.sectionHeadRow}>
+            <Text style={[styles.sectionTitle, styles.sectionTitleInline]}>Order Items {items.length || ''}</Text>
+            {canEdit ? (
+              <TouchableOpacity style={styles.editBtn} activeOpacity={0.8} onPress={startEdit} disabled={busy}>
+                <Feather name="edit-2" size={13} color={COLORS.badgeGreen} />
+                <Text style={styles.editBtnText}>Edit Quantities</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {!detail ? (
+            <Text style={styles.metaText}>Loading items…</Text>
+          ) : (
+            items.map((item, index) => {
+              const amount = amountFor(effectiveQty(item), item.weight_label);
+              return (
+                <View key={item.id}>
+                  <View style={styles.productRow}>
+                    <View style={styles.productDetails}>
+                      <Text style={styles.productTitle}>{item.product_name}</Text>
+                      {item.weight_label ? <Text style={styles.metaText}>{item.weight_label}</Text> : null}
+                      <View style={styles.priceRow}>
+                        <Text style={styles.unitPrice}>₹{item.unit_price}</Text>
+                        {item.mrp && Number(item.mrp) > Number(item.unit_price) ? (
+                          <Text style={styles.mrpText}>₹{item.mrp}</Text>
+                        ) : null}
+                        {isRevised(item) ? <Text style={styles.qtyOld}>× {fmtQty(item.qty)}</Text> : null}
+                        <Text style={styles.qtyText}>× {fmtQty(effectiveQty(item))}</Text>
+                      </View>
+                      {isRevised(item) ? (
+                        <Text style={styles.revisedNote}>
+                          Revised{amount ? ` to ${amount}` : ''} · {fmtMoney(item.original_line_total)} → {fmtMoney(item.line_total)}
+                        </Text>
+                      ) : null}
+                      {isAdded(item) ? (
+                        <Text style={styles.revisedNote}>Added by you as a substitute · {fmtMoney(item.line_total)}</Text>
+                      ) : null}
+                    </View>
+                    <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
+                  </View>
+                  {index < items.length - 1 && <View style={styles.divider} />}
+                </View>
+              );
+            })
+          )}
+        </View>
+
+        {detail ? (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Shipping Details</Text>
+
+            <View style={styles.infoRow}>
+              <Feather name="user" size={16} color={COLORS.badgeGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>NAME</Text>
+                <Text style={styles.infoValue}>{detail.contact_name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.infoRow}>
+              <Feather name="phone-call" size={16} color={COLORS.badgeGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>PH NO</Text>
+                <Text style={styles.infoValue}>+91{detail.contact_phone}</Text>
+              </View>
+            </View>
+
+            <View style={[styles.infoRow, styles.infoRowLast]}>
+              <Feather name="map-pin" size={16} color={COLORS.badgeGreen} style={styles.infoIcon} />
+              <View style={styles.infoTextContainer}>
+                <Text style={styles.infoLabel}>ADDRESS</Text>
+                <Text style={styles.infoValue}>{addressText}</Text>
+              </View>
+            </View>
+
+            <View style={styles.shareRow}>
+              <TouchableOpacity style={[styles.shareBtn, styles.whatsappBtn]} activeOpacity={0.85} onPress={shareOnWhatsApp}>
+                <Icon name="logo-whatsapp" size={18} color="#FFFFFF" />
+                <Text style={styles.shareBtnText}>Share on WhatsApp</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.shareBtn, styles.mapsBtn]} activeOpacity={0.85} onPress={openMaps}>
+                <Icon name="navigate" size={18} color="#FFFFFF" />
+                <Text style={styles.shareBtnText}>Open in Maps</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.card}>
+          <Text style={styles.paymentTitle}>Payment Details</Text>
+          <View style={styles.divider} />
+          <View style={styles.billRow}>
+            <Text style={styles.billLabel}>Total Items</Text>
+            <Text style={styles.billValue}>{detail ? totalQty : order.item_count || 1}</Text>
+          </View>
+          <View style={styles.billRow}>
+            <Text style={styles.billLabel}>Items Total</Text>
+            <Text style={styles.billValue}>₹{itemsTotal.toFixed(2)}</Text>
+          </View>
+          {discount > 0 ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Discount</Text>
+              <Text style={styles.billValue}>-₹{discount.toFixed(2)}</Text>
+            </View>
+          ) : null}
+          {Number(detail?.delivery_charge) > 0 ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Delivery</Text>
+              <Text style={styles.billValue}>{fmtMoney(detail.delivery_charge)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.divider} />
+          {modified ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Original amount</Text>
+              <Text style={[styles.billValue, styles.struck]}>{fmtMoney(detail.original_grand_total)}</Text>
+            </View>
+          ) : null}
+          <View style={styles.billRow}>
+            <Text style={styles.billLabelBold}>{modified ? 'Revised Grand' : 'Grand'}</Text>
+            <Text style={styles.billValueBold}>₹{grandTotal.toFixed(2)}</Text>
+          </View>
+          {pay ? (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.billRow}>
+                <Text style={styles.billLabel}>Payment</Text>
+                <Text style={styles.billValue}>
+                  {detail.payment_method === 'online'
+                    ? detail.parent_payment_status === 2 ? 'Paid online' : 'Online (pending)'
+                    : 'Cash on delivery'}
+                </Text>
+              </View>
+              {pay.wallet_amount > 0 ? (
+                <View style={styles.billRow}>
+                  <Text style={styles.billLabel}>Paid with coins (Super Mart pays you)</Text>
+                  <Text style={styles.billValue}>{fmtMoney(pay.wallet_amount)}</Text>
+                </View>
+              ) : null}
+              {pay.wallet_credit_amount > 0 ? (
+                <View style={styles.billRow}>
+                  <Text style={styles.billLabel}>Credited to customer as coins</Text>
+                  <Text style={styles.billValue}>{fmtMoney(pay.wallet_credit_amount)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.billRow}>
+                <Text style={styles.billLabelBold}>Collect on delivery</Text>
+                <Text style={styles.billValueBold}>{fmtMoney(pay.payable_on_delivery)}</Text>
+              </View>
+            </>
+          ) : null}
+        </View>
+
+        {/* Order OTP card disabled (client, 2026-09-24) -- see showOtp/otp comment above.
+        {showOtp ? (
+          <View style={styles.card}>
+            <Text style={styles.paymentTitle}>Order OTP</Text>
+            <View style={styles.divider} />
+            <View style={styles.otpRow}>
+              {otp.split('').map((digit, i) => (
+                <Text key={i} style={styles.otpDigit}>{digit}</Text>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        */}
+
+        {showRider ? (
+          <View style={styles.card}>
+            <Text style={styles.paymentTitle}>Rider Details</Text>
+            <View style={styles.divider} />
+            <View style={styles.riderRow}>
+              <View style={styles.riderAvatar}>
+                <Icon name="person" size={22} color="#FFFFFF" />
+              </View>
+              <View style={styles.riderInfo}>
+                <Text style={styles.riderName}>{order.rider.name}</Text>
+                <View style={styles.starsRow}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Icon
+                      key={star}
+                      name="star"
+                      size={12}
+                      color={star <= order.rider.rating ? COLORS.starGold : COLORS.starGray}
+                      style={styles.starIcon}
+                    />
+                  ))}
+                </View>
+                <Text style={styles.dateText}>{fmtVendorDate(order.rider.deliveredAt)}</Text>
+              </View>
+              <View style={styles.riderRight}>
+                <Text style={styles.riderBikeLabel}>Bike No:</Text>
+                <Text style={styles.riderBikeNo}>{order.rider.bikeNo}</Text>
+                <Text style={styles.riderStatus}>{STATUS_META.delivered.label}</Text>
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {status === 'new' ? (
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.rejectBtn]}
+            activeOpacity={0.85}
+            disabled={busy}
+            onPress={reject}
+          >
+            <Icon name="close" size={18} color="#FFFFFF" />
+            <Text style={styles.actionText}>Reject Order</Text>
+          </TouchableOpacity>
+          {locked ? (
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.subscribeBtn]}
+              activeOpacity={0.85}
+              disabled={busy}
+              onPress={openPlans}
+            >
+              <Icon name="lock-open" size={18} color="#FFFFFF" />
+              <Text style={styles.actionText}>Subscribe to Accept</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.acceptBtn]}
+              activeOpacity={0.85}
+              disabled={busy}
+              onPress={accept}
+            >
+              <Icon name="checkmark" size={18} color="#FFFFFF" />
+              <Text style={styles.actionText}>Accept Order</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : status === 'accepted' ? (
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.outForDeliveryBtn]}
+            activeOpacity={0.85}
+            disabled={busy}
+            onPress={markOutForDelivery}
+          >
+            <Icon name="bicycle" size={18} color="#FFFFFF" />
+            <Text style={styles.actionText}>Mark Out for Delivery</Text>
+          </TouchableOpacity>
+        </View>
+      ) : status === 'out_for_delivery' ? (
+        <View style={styles.actionsRow}>
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.acceptBtn]}
+            activeOpacity={0.85}
+            disabled={busy}
+            onPress={markDelivered}
+          >
+            <Icon name="checkmark-done" size={18} color="#FFFFFF" />
+            <Text style={styles.actionText}>Mark as Delivered</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <VendorEditQtyModal
+        visible={editing}
+        orderNumber={order.order_number}
+        items={items}
+        variantOptions={detail?.variant_options || {}}
+        agreedTotal={Number(detail?.original_items_total ?? detail?.items_total) || 0}
+        mode={status === 'new' ? 'accept' : 'save'}
+        busy={busy}
+        onClose={() => setEditing(false)}
+        onSubmit={submitEdit}
+      />
+
+      <VendorTabBar navigation={navigation} active="home" />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+
+  scrollFlex: { flex: 1 },
+  scroll: { padding: 16 },
+
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.borderColor,
+    padding: 16,
+    marginBottom: 16,
+  },
+
+  statusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  orderId: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  dateText: { fontSize: 11, color: COLORS.textGray, marginTop: 2 },
+  statusRight: { alignItems: 'flex-end' },
+  statusPill: {
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    marginBottom: 6,
+  },
+  statusPillText: { fontSize: 11, fontWeight: '700' },
+  priceText: { fontSize: 14, fontWeight: '700', color: COLORS.badgeGreen },
+
+  stepperRow: { flexDirection: 'row', alignItems: 'center', marginTop: 24 },
+  stepIconCol: { alignItems: 'center' },
+  stepDisc: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepDiscDone: { backgroundColor: COLORS.stepDone },
+  stepDiscPending: { backgroundColor: '#F0F0F0' },
+  stepLine: { flex: 1, height: 2, backgroundColor: COLORS.stepPending, marginHorizontal: 4 },
+  stepLineDone: { backgroundColor: COLORS.stepDone },
+
+  sectionTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, marginBottom: 14 },
+  metaText: { fontSize: 12, color: COLORS.textGray, flexShrink: 1 },
+
+  productRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  productDetails: { flex: 1, paddingRight: 12 },
+  productTitle: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, lineHeight: 18, marginBottom: 4 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  unitPrice: { fontSize: 12, fontWeight: '700', color: COLORS.badgeGreen, marginRight: 6 },
+  mrpText: { fontSize: 10, color: COLORS.textGray, textDecorationLine: 'line-through', marginRight: 6 },
+  qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark },
+  qtyOld: { fontSize: 12, color: COLORS.textGray, textDecorationLine: 'line-through', marginRight: 6 },
+  revisedNote: { fontSize: 11, color: '#DB8827', marginTop: 4 },
+  sectionHeadRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  sectionTitleInline: { marginBottom: 0 },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: COLORS.badgeGreen,
+    borderRadius: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  editBtnText: { fontSize: 11, fontWeight: '700', color: COLORS.badgeGreen },
+  struck: { textDecorationLine: 'line-through', color: COLORS.textGray },
+  productImage: { width: 64, height: 64, borderRadius: 8, backgroundColor: '#EEEEEE' },
+
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 16 },
+  infoRowLast: { marginBottom: 0 },
+  infoIcon: { marginTop: 2, marginRight: 12 },
+  infoTextContainer: { flex: 1 },
+  infoLabel: { fontSize: 10, color: COLORS.textGray, marginBottom: 2 },
+  infoValue: { fontSize: 12, color: COLORS.textDark, lineHeight: 18 },
+  shareRow: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  shareBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 10,
+    paddingVertical: 10,
+  },
+  whatsappBtn: { backgroundColor: '#25D366' },
+  mapsBtn: { backgroundColor: '#2F6FE4' },
+  shareBtnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+
+  paymentTitle: { fontSize: 14, fontWeight: '700', color: COLORS.badgeGreen, textAlign: 'center' },
+  divider: { height: 1, backgroundColor: COLORS.borderColor, marginVertical: 12 },
+  billRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  billLabel: { fontSize: 13, color: COLORS.textDark },
+  billValue: { fontSize: 13, fontWeight: '600', color: COLORS.badgeGreen },
+  billLabelBold: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  billValueBold: { fontSize: 15, fontWeight: '700', color: COLORS.badgeGreen },
+
+  otpRow: { flexDirection: 'row', justifyContent: 'center', gap: 20 },
+  otpDigit: { fontSize: 28, fontWeight: '700', color: COLORS.badgeGreen },
+
+  riderRow: { flexDirection: 'row', alignItems: 'center' },
+  riderAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#B9B9B9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  riderInfo: { flex: 1 },
+  riderName: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  starsRow: { flexDirection: 'row', marginTop: 3, marginBottom: 3 },
+  starIcon: { marginRight: 2 },
+  riderRight: { alignItems: 'flex-end' },
+  riderBikeLabel: { fontSize: 11, color: COLORS.textGray },
+  riderBikeNo: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginTop: 2 },
+  riderStatus: { fontSize: 12, fontWeight: '700', color: COLORS.badgeGreen, marginTop: 4 },
+
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.borderColor,
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 10,
+    paddingVertical: 13,
+  },
+  rejectBtn: { backgroundColor: '#DC2626' },
+  acceptBtn: { backgroundColor: COLORS.badgeGreen },
+  subscribeBtn: { backgroundColor: '#EA580C' },
+
+  lockedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FEECEC',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  lockedTextBox: { flex: 1 },
+  lockedTitle: { fontSize: 14, fontWeight: '700', color: '#DC2626' },
+  lockedBody: { fontSize: 12, color: '#555555', marginTop: 2, lineHeight: 17 },
+  // Same blue as STATUS_META.out_for_delivery's pill (vendorMock.js) -- the button that puts
+  // the order into that state reads as the same colour as the state itself.
+  outForDeliveryBtn: { backgroundColor: '#2F6FE4' },
+  actionText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+});

@@ -1,17 +1,19 @@
-const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { getDefaultConfig, mergeConfig } = require("@react-native/metro-config");
 
-/**
- * Metro configuration
- * https://reactnative.dev/docs/metro
- *
- * @type {import('@react-native/metro-config').MetroConfig}
- */
+const defaultConfig = getDefaultConfig(__dirname);
+const { assetExts, sourceExts } = defaultConfig.resolver;
+
 const config = {
+  transformer: {
+    babelTransformerPath: require.resolve("react-native-svg-transformer"),
+  },
   resolver: {
-    // Native build output (CMake temp dirs come and go during a Gradle build and crash the
-    // file watcher on Windows) -- never JS sources.
-    blockList: [/[\/]android[\/](build|\.cxx|\.gradle)[\/].*/, /[\/]android[\/]app[\/]build[\/].*/],
+    assetExts: assetExts.filter((ext) => ext !== "svg"),
+    sourceExts: [...sourceExts, "svg"],
+    // Native build scratch dirs (CMake .cxx, Gradle build) appear and vanish mid-build; watching
+    // them crashes Metro's file watcher with ENOENT.
+    blockList: [/[\\/]\.cxx[\\/].*/, /[\\/]android[\\/](.*[\\/])?build[\\/].*/],
   },
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+module.exports = mergeConfig(defaultConfig, config);

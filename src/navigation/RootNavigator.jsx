@@ -1,10 +1,23 @@
-import React, { useEffect, useState } from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useEffect, useRef, useState } from "react";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import * as orgsApi from "../api/endpoints/orgs";
+import * as vendorPortalApi from "../api/endpoints/vendorPortal";
+import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
+import { MART_ORG_TYPE } from "../config/config";
+import { initPush } from "../lib/push";
+import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
+
+// Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
 import LoginScreen from "../features/ecommerce/screens/user/Login";
+import OtpVerifyScreen from "../features/auth/screens/OtpVerifyScreen";
+import CompleteProfileScreen from "../features/ecommerce/screens/user/CompleteProfileScreen";
+
+// Store (shopper)
 import StoreUserTabNavigator from "./StoreUserTabNavigator";
+import SidebarScreen from "./SidebarScreen";
 import BulkOrdersScreen from "../features/ecommerce/screens/user/BulkOrdersScreen";
 import SearchScreen from "../features/ecommerce/screens/user/SearchScreen";
 import CategoryProductsScreen from "../features/ecommerce/screens/user/CategoryProductsScreen";
@@ -12,38 +25,311 @@ import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetai
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
 import YourOrdersScreen from "../features/ecommerce/screens/user/YourOrdersScreen";
 import OrderDetailsScreen from "../features/ecommerce/screens/user/OrderDetailsScreen";
+import WalletScreen from "../features/ecommerce/screens/user/WalletScreen";
 import AddressListScreen from "../features/ecommerce/screens/user/AddressListScreen";
 import AddressFormScreen from "../features/ecommerce/screens/user/AddressFormScreen";
-import MapSelectionScreen from "../features/ecommerce/screens/user/MapSelectionScreen";
+import EcommerceMapSelectionScreen from "../features/ecommerce/screens/user/MapSelectionScreen";
 import WishlistScreen from "../features/ecommerce/screens/user/Wishlist";
-import InfoScreen from "../features/ecommerce/screens/user/InfoScreen";
-import EditProfileScreen from "../features/ecommerce/screens/user/EditProfileScreen";
+
+// Mart membership (join / switch / create)
+import MartHomeScreen from "../features/ecommerce/screens/user/JoinSupermart";
+import MyMartsScreen from "../features/ecommerce/screens/user/SwitchOrganization";
+import JoinMartScreen from "../features/ecommerce/screens/user/JoinMartScreen";
+import MartProfileScreen from "../features/ecommerce/screens/user/UserProfile";
+import CreateYourStoreScreen from "../features/ecommerce/screens/user/CreateYourStore";
+import SuccessfullyJoinedScreen from "../features/ecommerce/screens/user/SuccessFullyJoined";
+import ScanCodeScreen from "../features/onboarding/screens/ScanCodeScreen";
+import OrgSearchScreen from "../features/orgs/screens/OrgSearchScreen";
+import OrgDetailsScreen from "../features/orgs/screens/OrgDetailsScreen";
+
+// Account / identity
+import ProfileScreen from "../features/profile/screens/ProfileScreen";
+import MyIdentityScreen from "../features/kyc/screens/MyIdentityScreen";
+import KycBasicDetailsScreen from "../features/kyc/screens/KycBasicDetailsScreen";
+import KycIdentityScreen from "../features/kyc/screens/KycIdentityScreen";
+import KycReviewScreen from "../features/kyc/screens/KycReviewScreen";
+import KycSubmittedScreen from "../features/kyc/screens/KycSubmittedScreen";
+
+// Seller (vendor) module — registration plus the full seller dashboard.
+import BecomeAVendorScreen from "../features/ecommerce/screens/vendor/BecomeAVendor";
+import VendorRegistrationFormScreen from "../features/ecommerce/screens/vendor/VendorRegistrationForm";
+import VendorApprovalStatusScreen from "../features/ecommerce/screens/vendor/VendorApprovalStatus";
+import VendorHomeScreen from "../features/ecommerce/screens/vendor/VendorHomeScreen";
+import VendorOrdersScreen from "../features/ecommerce/screens/vendor/VendorOrdersScreen";
+import VendorOrderTrackingScreen from "../features/ecommerce/screens/vendor/VendorOrderTrackingScreen";
+import VendorDetailsScreen from "../features/ecommerce/screens/vendor/VendorDetailsScreen";
+import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProfileScreen";
+import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
+import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
+import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
+import VendorAccountsScreen from "../features/ecommerce/screens/vendor/VendorAccountsScreen";
+import VendorAccountHistoryScreen from "../features/ecommerce/screens/vendor/VendorAccountHistoryScreen";
+import VendorSupportScreen from "../features/ecommerce/screens/vendor/VendorSupportScreen";
+import VendorsListScreen from "../features/ecommerce/screens/vendor/VendorsListScreen";
+import VendorDetailScreen from "../features/ecommerce/screens/vendor/VendorDetailScreen";
+import VendorFormScreen from "../features/ecommerce/screens/vendor/VendorFormScreen";
+
+// Store admin module — the owner / org_admin side of a mart.
+import StoreAdminTabNavigator from "./StoreAdminTabNavigator";
+import AdminVendorRegistrationFormScreen from "../features/ecommerce/screens/admin/AdminVendorRegistrationForm";
+import ManageProductsScreen from "../features/ecommerce/screens/admin/ManageProducts";
+import EcommerceVendorDetailScreen from "../features/ecommerce/screens/admin/VendorDetails";
+import EcommerceAdminOrdersScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrdersScreen";
+import EcommerceAdminOrderDetailScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrderDetailScreen";
+import EcommerceAdminCustomersScreen from "../features/ecommerce/screens/admin/EcommerceAdminCustomersScreen";
+import BannersAndCampaignsScreen from "../features/ecommerce/screens/admin/BannersAndCmapaigns";
+import ManageBannersScreen from "../features/ecommerce/screens/admin/ManageBanners";
+import ProductDetailsAdminScreen from "../features/ecommerce/screens/admin/ProductDetailsAdmin";
+import ProductFormAdminScreen from "../features/ecommerce/screens/admin/ProductFormAdmin";
+import SubscriptionPlansScreen from "../features/ecommerce/screens/admin/Subscriptions_List";
+import SubscriptionPlanDetailsScreen from "../features/ecommerce/screens/admin/PlanDetails";
+import SubscriptionPaymentSummaryScreen from "../features/ecommerce/screens/admin/PaymentSummary";
+import SubscriptionActivatedScreen from "../features/ecommerce/screens/admin/SubscriptionActivated";
+import EcommerceCategoriesScreen from "../features/admin/screens/EcommerceCategoriesScreen";
+import EcommerceCategoryFormScreen from "../features/admin/screens/EcommerceCategoryFormScreen";
+import EcommerceBannersScreen from "../features/admin/screens/EcommerceBannersScreen";
+import EcommerceBannerFormScreen from "../features/admin/screens/EcommerceBannerFormScreen";
+import OrgBankKycScreen from "../features/kyc/screens/OrgBankKycScreen";
 
 const Stack = createNativeStackNavigator();
+export const navRef = createNavigationContainerRef();
 
-// Static build: no backend, so there is no landing to resolve -- the splash shows for a fixed
-// moment, then Login until the (mock) OTP succeeds, then the store.
+// "Has this user joined a Super Mart?" is exactly activeOrgId — the mart-boot effect below
+// resolves it from the backend (/my/orgs → org_members_t), so the relationship lives in the
+// database, not only in Redux. Joining goes MartHome → SuccessFullyJoined, whose "Continue"
+// sets activeOrgId and so remounts straight into Ecommerce.
+//
+// justCreatedStoreOrgId (set alongside activeOrgId only by SuccessFullyJoined's `created` path,
+// see authSlice) sends a brand-new store's owner to its admin dashboard instead of the member
+// storefront a plain activeOrgId lands everyone else on. activeOrgRole ('admin' | 'vendor' |
+// null, resolved once per login by the mart-boot effect below) does the same for every other
+// boot of an existing org_admin or approved vendor — a plain member (or a still-resolving role)
+// falls through to the Store view, and either dashboard still has Sidebar's "Store" item to
+// reach it deliberately.
+export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
+  !activeOrgId
+    ? "MartHome"
+    : justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin"
+      ? "EcommerceAdmin"
+      : activeOrgRole === "vendor"
+        ? "VendorHome"
+        : "Ecommerce";
+
+// Boot splash (timed) → tree swaps on auth state: no token → login; token without a completed
+// profile → profile gate; else → the store.
 export default function RootNavigator() {
+  const dispatch = useDispatch();
   const token = useSelector((s) => s.auth.token);
+  const profileComplete = useSelector((s) => !!s.auth.user?.is_profile_complete);
+  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const justCreatedStoreOrgId = useSelector((s) => s.auth.justCreatedStoreOrgId);
   const [booting, setBooting] = useState(true);
+  // Set synchronously when resolution starts, so a re-render can't start a second pass;
+  // martDone is what actually lifts the splash (set when it finishes).
+  const martResolvedRef = useRef(null);
+  const [martDone, setMartDone] = useState(false);
+  // Which dashboard the active Super Mart org lands this login on -- 'admin' (org_admin role,
+  // the same check EcommerceScreen's Sidebar gates on) or 'vendor' (an approved vendors_t row
+  // for this org, the same check vendorFlow.js's openVendorDashboard uses), resolved once per
+  // login alongside activeOrgId below. null (plain member, or still resolving) falls through to
+  // the Store view.
+  const [activeOrgRole, setActiveOrgRole] = useState(null);
+  const [pendingInvite, setPendingInvite] = useState(null);
+  // The container is re-keyed on auth change, so it becomes ready more than once per session
+  // — this re-fires the replay effect after each remount rather than only on the first.
+  const [navReady, setNavReady] = useState(0);
 
   useEffect(() => {
     const timer = setTimeout(() => setBooting(false), 1200);
     return () => clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (token) initPush();
+  }, [token]);
+
+  // Logout doesn't unmount RootNavigator (only the NavigationContainer it renders gets
+  // re-keyed), so this re-entry guard would otherwise survive across sessions. That's
+  // normally harmless — a new token is a new string — except this backend's JWT is
+  // deterministic (jwt.sign with no jti, second-resolution iat): logging back in as the SAME
+  // user within the same second reissues a byte-identical token. The guard would then read as
+  // "already resolved" and skip resolution entirely, leaving activeOrgId at whatever
+  // logout() reset it to (null) and stranding an existing member on MartHome forever.
+  useEffect(() => {
+    if (token) return;
+    martResolvedRef.current = null;
+    setMartDone(false);
+    setActiveOrgRole(null);
+  }, [token]);
+
+  // Mart-boot resolution: which Super Mart org (if any) this login belongs to, resolved once
+  // per token per launch. Capped at 5s so a slow or offline network can't strand the user on
+  // the splash — it falls back to whatever activeOrgId is already persisted (MartHome is a
+  // safe landing either way).
+  useEffect(() => {
+    if (!(token && profileComplete) || martResolvedRef.current === token) return;
+    martResolvedRef.current = token;
+
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        setMartDone(true);
+      }
+    };
+    const cap = setTimeout(finish, 5000);
+
+    (async () => {
+      let orgId = activeOrgId;
+      let role = null;
+      try {
+        if (!orgId) {
+          const res = await orgsApi.myOrgs();
+          // Module gate: only land on an org whose Super Admin-granted modules
+          // (org_platform_modules_t) still include 'super_mart'. Additive to the org_type
+          // check, not a replacement — an org can be org_type Super Mart yet have had the
+          // module itself revoked.
+          const mine = (res.data.orgs || []).find(
+            (o) =>
+              o.org_type === MART_ORG_TYPE &&
+              o.membership_status === 2 &&
+              o.module_keys?.includes("super_mart"),
+          );
+          if (mine) {
+            orgId = mine.id;
+            dispatch(setActiveOrg(orgId));
+            if (mine.role_key === "org_admin") {
+              role = "admin";
+            } else {
+              // A plain member can also be this store's approved vendor (e.g. joined with the
+              // store code before the admin-created vendor row got linked to the login) --
+              // same check as the returning-session branch below, so a fresh login lands on
+              // VendorHome too, not only a relaunch.
+              try {
+                const vRes = await vendorPortalApi.myVendor(orgId);
+                const v = vRes.data.vendor;
+                if (v?.approval_status === 2 && v.org_id === orgId) role = "vendor";
+              } catch (e2) {
+                // no vendor identity -- plain member Store view stands.
+              }
+            }
+          } else {
+            // Registering as a vendor (vendors_t) never inserts an org_members_t row, so a
+            // vendor-only login is invisible to myOrgs above -- activeOrgId stays null and
+            // homeRoute would send them to the join/create chooser with an empty catalog
+            // behind it. Fall back to the org their own vendor record belongs to.
+            try {
+              const vRes = await vendorPortalApi.myVendor();
+              const v = vRes.data.vendor;
+              if (v?.approval_status === 2 && v.org_id) {
+                const orgRes = await orgsApi.getOrg(v.org_id);
+                const moduleKeys = orgRes.data?.org?.module_keys || [];
+                if (moduleKeys.includes("super_mart")) {
+                  orgId = v.org_id;
+                  dispatch(setActiveOrg(orgId));
+                  role = "vendor";
+                }
+              }
+            } catch (e2) {
+              // no vendor identity either — MartHome (join/create) is the fallback.
+            }
+          }
+        } else {
+          // Returning session, already-active org -- which dashboard it lands on: org_admin ->
+          // EcommerceAdmin, an approved vendor -> VendorHome, else the plain member Store view
+          // (homeRoute's default when role stays null).
+          const res = await orgsApi.myOrgs();
+          const mine = (res.data.orgs || []).find(
+            (o) => o.id === orgId && o.membership_status === 2,
+          );
+          if (mine?.role_key === "org_admin") {
+            role = "admin";
+          } else {
+            try {
+              const vRes = await vendorPortalApi.myVendor(orgId);
+              const v = vRes.data.vendor;
+              if (v?.approval_status === 2 && v.org_id === orgId) role = "vendor";
+            } catch (e2) {
+              // no vendor identity either — plain member Store view stands.
+            }
+          }
+        }
+        if (role) setActiveOrgRole(role);
+      } catch (e) {
+        // myOrgs failed and no active org — MartHome (join/create) is the fallback.
+      } finally {
+        clearTimeout(cap);
+        finish();
+      }
+    })();
+
+    return () => clearTimeout(cap);
+    // activeOrgId is a read-once seed, deliberately not a dep: martResolvedRef already makes a
+    // re-run a no-op, and keeping it here meant our own setActiveOrg dispatch re-ran the
+    // cleanup and killed the 5s cap mid-flight.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, profileComplete, dispatch]);
+
+  // Hold the splash until the landing is resolved, instead of flashing MartHome for a beat and
+  // then jumping into the store once /my/orgs settles.
+  const resolvingLanding = token && profileComplete && !martDone;
+  const showSplash = booting || resolvingLanding;
+  const authed = !showSplash && token && profileComplete;
+
+  // One-shot: homeRoute has already read justCreatedStoreOrgId by the time this runs, so clear
+  // it straight after so a later mart switch isn't treated as a fresh store creation.
+  useEffect(() => {
+    if (justCreatedStoreOrgId) dispatch(clearJustCreatedStore());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [justCreatedStoreOrgId]);
+
+  // Store invite deep links (https://utsavz.com/mart/<CODE> — pendingInvite is { kind, code }).
+  // Held rather than routed immediately: the join sheet only exists in the authed stack, and
+  // the person tapping an invite has usually just installed the app and still has to sign in.
+  useEffect(() => subscribeToInviteLinks(setPendingInvite), []);
+
+  useEffect(() => {
+    if (!authed || !pendingInvite || !navRef.isReady()) return;
+    // Cleared BEFORE navigating, so a failed join or a back-press cannot replay the code on
+    // the next render — one tap of a link means one attempt.
+    const { kind, code } = pendingInvite;
+    setPendingInvite(null);
+    if (kind !== "mart") return;
+    // `inviteCode` only PREFILLS MartHome — the user reviews it and taps Join themselves; a
+    // link is never consent to join a store. Delivered now, so drop the on-disk copy that
+    // carried it through install/login.
+    clearStoredInvite();
+    navRef.navigate("MartHome", { inviteCode: code });
+  }, [authed, pendingInvite, navReady]);
+
   return (
-    <NavigationContainer key={token ? "authed" : "anon"}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {booting ? (
+    // The remount key must live on the CONTAINER: navigation state is held by
+    // NavigationContainer, so re-keying only the navigator re-adopts the old state and never
+    // honors initialRouteName.
+    <NavigationContainer
+      key={authed ? String(!!activeOrgId) : "anon"}
+      ref={navRef}
+      onReady={() => setNavReady((n) => n + 1)}
+    >
+      <Stack.Navigator
+        screenOptions={{ headerShown: false }}
+        initialRouteName={
+          authed ? homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) : undefined
+        }
+      >
+        {showSplash ? (
           <Stack.Screen name="Splash" component={SplashScreen} />
         ) : !token ? (
           <Stack.Group>
             <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Info" component={InfoScreen} />
+            <Stack.Screen name="OtpVerify" component={OtpVerifyScreen} />
           </Stack.Group>
+        ) : !profileComplete ? (
+          <Stack.Screen name="CompleteProfile" component={CompleteProfileScreen} />
         ) : (
           <Stack.Group>
+            {/* Storefront. Screens the tabs push live here and are reached by bubbling up, so
+                the tab bar hides while they are open. */}
             <Stack.Screen name="Ecommerce" component={StoreUserTabNavigator} />
             <Stack.Screen name="EcommerceBulkOrders" component={BulkOrdersScreen} />
             <Stack.Screen name="EcommerceSearch" component={SearchScreen} />
@@ -52,12 +338,90 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
             <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
+            <Stack.Screen name="EcommerceWallet" component={WalletScreen} />
             <Stack.Screen name="EcommerceAddresses" component={AddressListScreen} />
             <Stack.Screen name="EcommerceWishlist" component={WishlistScreen} />
             <Stack.Screen name="EcommerceAddressForm" component={AddressFormScreen} />
-            <Stack.Screen name="EcommerceMapSelection" component={MapSelectionScreen} />
-            <Stack.Screen name="Info" component={InfoScreen} />
-            <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+            <Stack.Screen name="EcommerceMapSelection" component={EcommerceMapSelectionScreen} />
+
+            {/* MartHome (JoinSupermart.jsx) is where homeRoute lands a signed-in user with no
+                store yet. MyMarts is the store switcher, reached from the Sidebar and from
+                MartHome. CreateYourStore/SuccessFullyJoined are reached from both. */}
+            <Stack.Screen name="MartHome" component={MartHomeScreen} />
+            <Stack.Screen name="MyMarts" component={MyMartsScreen} />
+            <Stack.Screen
+              name="JoinMart"
+              component={JoinMartScreen}
+              options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
+            />
+            <Stack.Screen name="ScanCode" component={ScanCodeScreen} />
+            <Stack.Screen name="CreateYourStore" component={CreateYourStoreScreen} />
+            <Stack.Screen name="SuccessFullyJoined" component={SuccessfullyJoinedScreen} />
+            <Stack.Screen name="OrgSearch" component={OrgSearchScreen} />
+            <Stack.Screen name="OrgDetails" component={OrgDetailsScreen} />
+
+            {/* Sidebar: the bottom-sheet menu off EcommerceScreen's hamburger icon. */}
+            <Stack.Screen
+              name="Sidebar"
+              component={SidebarScreen}
+              options={{ presentation: "transparentModal", animation: "slide_from_bottom" }}
+            />
+            {/* MartHome has no tab bar of its own (unlike the Ecommerce route, whose
+                StoreProfile tab renders this same component) — this is its only path to
+                account/logout. */}
+            <Stack.Screen name="MartProfile" component={MartProfileScreen} />
+
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="MyIdentity" component={MyIdentityScreen} />
+            <Stack.Screen name="KycBasicDetails" component={KycBasicDetailsScreen} />
+            <Stack.Screen name="KycIdentity" component={KycIdentityScreen} />
+            <Stack.Screen name="KycReview" component={KycReviewScreen} />
+            <Stack.Screen name="KycSubmitted" component={KycSubmittedScreen} />
+
+            <Stack.Screen name="BecomeAVendor" component={BecomeAVendorScreen} />
+            <Stack.Screen name="VendorRegistrationForm" component={VendorRegistrationFormScreen} />
+            <Stack.Screen name="VendorApprovalStatus" component={VendorApprovalStatusScreen} />
+
+            {/* Seller dashboard. initialParams is the fallback for landing here straight off the
+                boot remount (homeRoute's "VendorHome" case, where no route params exist yet) --
+                an explicit navigate("VendorHome", { orgId }) elsewhere still overrides it. */}
+            <Stack.Screen name="VendorHome" component={VendorHomeScreen} initialParams={{ orgId: activeOrgId }} />
+            <Stack.Screen name="VendorOrders" component={VendorOrdersScreen} />
+            <Stack.Screen name="VendorOrderTracking" component={VendorOrderTrackingScreen} />
+            <Stack.Screen name="VendorDetails" component={VendorDetailsScreen} />
+            <Stack.Screen name="VendorProfile" component={VendorProfileScreen} />
+            <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
+            <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
+            <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
+            <Stack.Screen name="VendorAccounts" component={VendorAccountsScreen} />
+            <Stack.Screen name="VendorAccountHistory" component={VendorAccountHistoryScreen} />
+            <Stack.Screen name="VendorSupport" component={VendorSupportScreen} />
+
+            {/* Store admin. Same initialParams reasoning as VendorHome above, for homeRoute's
+                "EcommerceAdmin" case. */}
+            <Stack.Screen name="EcommerceAdmin" component={StoreAdminTabNavigator} initialParams={{ orgId: activeOrgId }} />
+            <Stack.Screen name="VendorsList" component={VendorsListScreen} />
+            <Stack.Screen name="VendorDetail" component={VendorDetailScreen} />
+            <Stack.Screen name="VendorForm" component={VendorFormScreen} />
+            <Stack.Screen name="AdminVendorCreate" component={AdminVendorRegistrationFormScreen} />
+            <Stack.Screen name="ManageProducts" component={ManageProductsScreen} />
+            <Stack.Screen name="EcommerceVendorDetail" component={EcommerceVendorDetailScreen} />
+            <Stack.Screen name="EcommerceAdminOrders" component={EcommerceAdminOrdersScreen} />
+            <Stack.Screen name="EcommerceAdminOrderDetails" component={EcommerceAdminOrderDetailScreen} />
+            <Stack.Screen name="EcommerceAdminCustomers" component={EcommerceAdminCustomersScreen} />
+            <Stack.Screen name="BannersAndCampaigns" component={BannersAndCampaignsScreen} />
+            <Stack.Screen name="ManageBanners" component={ManageBannersScreen} />
+            <Stack.Screen name="ProductDetailsAdmin" component={ProductDetailsAdminScreen} />
+            <Stack.Screen name="ProductFormAdmin" component={ProductFormAdminScreen} />
+            <Stack.Screen name="EcommerceCategories" component={EcommerceCategoriesScreen} />
+            <Stack.Screen name="EcommerceCategoryForm" component={EcommerceCategoryFormScreen} />
+            <Stack.Screen name="EcommerceBanners" component={EcommerceBannersScreen} />
+            <Stack.Screen name="EcommerceBannerForm" component={EcommerceBannerFormScreen} />
+            <Stack.Screen name="SubscriptionPlans" component={SubscriptionPlansScreen} />
+            <Stack.Screen name="SubscriptionPlanDetails" component={SubscriptionPlanDetailsScreen} />
+            <Stack.Screen name="SubscriptionPaymentSummary" component={SubscriptionPaymentSummaryScreen} />
+            <Stack.Screen name="SubscriptionActivated" component={SubscriptionActivatedScreen} />
+            <Stack.Screen name="OrgBankKyc" component={OrgBankKycScreen} />
           </Stack.Group>
         )}
       </Stack.Navigator>

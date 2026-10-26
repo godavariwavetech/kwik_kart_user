@@ -1,0 +1,194 @@
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useDispatch } from 'react-redux';
+import Icon from 'react-native-vector-icons/Ionicons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { ECOM } from '../features/ecommerce/palette';
+import { t } from '../i18n';
+import { confirm } from '../features/ecommerce/toast';
+import { logout } from '../store/slices/authSlice';
+
+// Opened off EcommerceScreen's hamburger icon, as a bottom sheet (user, 2026-09-25 — was a
+// left-slide panel; same scrim+sheet shape as JoinMartScreen/JoinUtsavScreen elsewhere in the
+// app). Scoped entirely to the ecommerce flow: no link out to any Temple/Utsav screen from
+// here. Admin Dashboard (org_admin) and Vendor Dashboard (approved vendor) are two DIFFERENT
+// people's destinations, not two views of the same one — an org_admin who is not themselves a
+// vendor has nothing to manage in the vendor module (VendorHome/VendorTabBar), and a vendor who
+// doesn't run the org has no business in StoreAdminTabNavigator. Switching to a Temple/Utsav
+// org entirely is still possible, but only via "My Organizations" (SwitchOrganization.jsx), a
+// deliberate act, not a standing link sitting in this menu.
+//
+// Also opened off the Admin Home (ModeHeader) and Vendor Home avatars (client, 2026-09-29), with
+// the same items. `from` ('user' | 'vendor' | 'admin', default 'user') is the home it was opened
+// on: that home's own item is left out of the list entirely, since it's just where you already
+// are (fix, 2026-09-30 — it used to still show and only close the sheet on tap).
+export default function SidebarScreen({ navigation, route }) {
+  const dispatch = useDispatch();
+  const { orgId, isOrgAdmin, isVendor, from = 'user' } = route?.params || {};
+
+  const go = (screen, params) => {
+    navigation.goBack();
+    // Let the close animation start before pushing the next screen, same beat JoinUtsavScreen's
+    // goBack-then-navigate callers use elsewhere in this app.
+    requestAnimationFrame(() => navigation.navigate(screen, params));
+  };
+
+  // Same confirm() + logout() action as UserProfile.jsx's — this shared modal (Admin/Vendor Home
+  // avatars, not just the Store tab) had no way to sign out at all before (2026-09-30).
+  const confirmLogout = async () => {
+    if (await confirm({
+      message: t('auth.logoutConfirm'),
+      confirmText: t('auth.logout'),
+      destructive: true,
+    })) {
+      navigation.goBack();
+      dispatch(logout());
+    }
+  };
+
+  const Item = ({ icon, mci, label, onPress }) => (
+    <TouchableOpacity style={styles.item} activeOpacity={0.7} onPress={onPress}>
+      <View style={styles.itemIconCircle}>
+        {mci ? (
+          <MaterialCommunityIcons name={icon} size={20} color={ECOM.primary} />
+        ) : (
+          <Icon name={icon} size={20} color={ECOM.primary} />
+        )}
+      </View>
+      <Text style={styles.itemLabel}>{label}</Text>
+      <Icon name="chevron-forward" size={16} color="#B9B2A8" />
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.backdrop}>
+      <Pressable style={styles.scrim} onPress={() => navigation.goBack()} />
+      <SafeAreaView style={styles.sheet} edges={['bottom']}>
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Menu</Text>
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Icon name="close" size={22} color="#1A1A1A" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
+          {from !== 'user' ? (
+            <Item icon="storefront-outline" mci label="Store" onPress={() => go('Ecommerce')} />
+          ) : null}
+
+          {isOrgAdmin && from !== 'admin' ? (
+            <Item
+              icon="view-dashboard-outline"
+              mci
+              label="Admin Dashboard"
+              onPress={() => go('EcommerceAdmin', { orgId })}
+            />
+          ) : null}
+
+          {isVendor && from !== 'vendor' ? (
+            // VendorHome is the Home tab of the vendor module's own footer nav
+            // (VendorTabBar.jsx — plain Stack screens under the hood, no separate
+            // Tab.Navigator; this app only has one of those, per that file's own comment).
+            // isVendor being true here already means "approved" (see EcommerceScreen's
+            // check), so there's no pending/rejected branch to worry about, unlike
+            // vendorFlow.js's openVendorDashboard. orgId is the same one isVendor was scoped
+            // to, so VendorHomeScreen resolves the same vendor record, not an arbitrary one
+            // from some other org this login also has a vendors_t row in (2026-09-30).
+            <Item
+              icon="storefront-outline"
+              mci
+              label="Seller Dashboard"
+              onPress={() => go('VendorHome', { orgId })}
+            />
+          ) : null}
+
+          <Item
+            icon="swap-horizontal"
+            mci
+            label="My Organizations"
+            onPress={() => go('MyMarts')}
+          />
+        </View>
+
+        <View style={styles.logoutSection}>
+          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
+            <Icon name="log-out-outline" size={20} color="#DC2626" />
+            <Text style={styles.logoutText}>{t('auth.logout')}</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
+  scrim: { ...StyleSheet.absoluteFillObject },
+  sheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 10,
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D9D9D9',
+    marginBottom: 8,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
+  section: { paddingHorizontal: 16, paddingBottom: 16, gap: 2 },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    gap: 12,
+  },
+  itemIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F3E7E8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  logoutSection: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+  },
+  logoutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderWidth: 1.2,
+    borderColor: '#DC2626',
+    borderRadius: 10,
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  logoutText: { fontSize: 14, fontWeight: '700', color: '#DC2626' },
+});

@@ -1,6 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"xmlns:tools="http://schemas.android.com/tools >
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- QR scanning (react-native-camera-kit, onboarding/ScanCodeScreen) and product/profile
+         photos (react-native-image-picker). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Android 13+ runtime notification permission (src/lib/push.js). Declared here so it
+         never depends on firebase-messaging's merged manifest. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Delivery address picking and store serviceability (react-native-maps,
+         react-native-geolocation-service — ecommerce/location.js, MapSelectionScreen). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
       android:name=".MainApplication"
@@ -11,6 +21,15 @@
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true">
+      <!-- react-native-maps (PROVIDER_GOOGLE) reads its key from here, not from JS — the .env
+           value is duplicated here because this file can't read process.env at manifest-merge
+           time. This is the Utsav app's key: it is restricted by package name + SHA-1 on the
+           Google Cloud Console, so com.kwikkart.user and this app's signing certificates have
+           to be added to that key's restrictions (or a key of its own issued) before the map
+           renders anything but a blank grid. -->
+      <meta-data
+        android:name="com.google.android.geo.API_KEY"
+        android:value="AIzaSyDaojSAqWjt4t_nxBX_PfQFVRfoi1kqu-Y" />
       <activity
         android:name=".MainActivity"
         android:label="@string/app_name"
@@ -21,6 +40,37 @@
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+
+        <!-- Store join links: https://utsavz.com/mart/<CODE> (src/lib/deepLink.js, which only
+             PREFILLS the join sheet — a link is never consent to join a store).
+             android:autoVerify makes Android fetch https://utsavz.com/.well-known/assetlinks.json
+             at install time and, if THIS app's signing certificate is listed there, open the
+             link without the "open with" chooser. That file is served from the website's webroot
+             (utsav_website/public/.well-known/assetlinks.json) and currently lists the Utsav
+             app only — this app's Play App Signing certificate has to be added to it, or
+             verification silently fails for everyone who installed from the Play Store.
+             Scoped to /mart/ deliberately: claiming the whole domain would hijack the
+             marketing site and the legal pages. /join/ is an Utsav invite and is not handled
+             by this app. -->
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="utsavz.com" android:pathPrefix="/mart/" />
+            <data android:scheme="https" android:host="www.utsavz.com" android:pathPrefix="/mart/" />
+        </intent-filter>
+
+        <!-- Custom scheme as well: it needs no domain verification, so it still works if the
+             assetlinks file is ever unreachable, and it is what makes the flow testable with
+             `adb shell am start -a android.intent.action.VIEW -d "utsav://mart/CODE"`. The
+             scheme stays `utsav` because that is what deepLink.js parses and what the /mart/
+             web page's intent:// link opens. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="utsav" android:host="mart" />
         </intent-filter>
       </activity>
     </application>

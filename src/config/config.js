@@ -1,0 +1,31 @@
+// Kwik Kart (shopper app) — split out of the Utsav app on 2026-10-24. Everything here talks to
+// the real backend; there is no static/mock mode in this app (the demo adapter the first split
+// shipped with is gone, along with src/api/mock.js).
+//
+// Staging, if you need it: a second copy of the backend on the same VPS — port 2408, its own
+// `utsav_development_db` cloned from production. It carries production's LIVE Razorpay, SMS and
+// FCM credentials, so a payment there is real money and a push there reaches real handsets.
+// Fallbacks: LAN http://192.168.1.25:2407/public_app · emulator http://10.0.2.2:2407/public_app
+// export const baseURL = "https://api.utsavz.com/public_app";
+// export const baseURL = "https://api.kwikkart.in/public_app";
+export const baseURL = "https://dev-api.utsavz.com/public_app";
+// export const baseURL = "http://10.0.2.2:2407/public_app";
+
+// Sent as a header on every request; the server replies with the minimum it still supports and
+// api/updateCheck.js raises the update prompt. Bump this with each store release.
+export const APP_VERSION_CODE = 2;
+
+// "Add products on the web" (features/ecommerce/sellerWeb.js) — opens the seller site with a
+// one-time handoff token.
+export const SELLER_WEB_HANDOFF_URL = "https://sellers.utsavz.com/go";
+
+// Temple/Utsav events are not part of this app, so the one screen that links to them
+// (orgs/OrgDetailsScreen) hides that row. Left as a flag rather than deleted so the screen
+// stays diff-comparable with the Utsav app it came from.
+export const EVENTS_ENABLED = false;
+
+// org_types_t id for "Super Mart" — see uapi/database/2026-09-25-org-type-super-mart.sql.
+// That migration is NOT applied automatically; until it's run against the target DB, creating
+// or filtering orgs by this id will 400 (organizations_t.org_type is FK-validated against
+// org_types_t server-side).
+export const MART_ORG_TYPE = 7;
