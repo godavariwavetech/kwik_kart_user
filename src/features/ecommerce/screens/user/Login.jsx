@@ -10,6 +10,7 @@ import {
   ScrollView,
   StatusBar,
   ImageBackground,
+  Image,
   Keyboard,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -143,26 +144,25 @@ export default function LoginScreen({ navigation }) {
             >
               {/* Brand Logo & Tagline */}
               <View style={styles.brandContainer}>
-                <View style={styles.brandTitleRow}>
-                  <Text style={[styles.brandLetter, { color: '#E91E63' }]}>U</Text>
-                  <Text style={[styles.brandLetter, { color: '#E91E63' }]}>t</Text>
-                  <Text style={[styles.brandLetter, { color: '#FF9800' }]}>s</Text>
-                  <Text style={[styles.brandLetter, { color: '#2E9E47' }]}>a</Text>
-                  <Text style={[styles.brandLetter, { color: '#2196F3' }]}>v</Text>
+                <View style={styles.brandBadge}>
+                  <Image
+                    source={require('../../../../assets/playstore_icon_512x512.png')}
+                    style={styles.brandLogo}
+                  />
                 </View>
-                <Text style={styles.brandSubtitle}>
+                {/* <Text style={styles.brandSubtitle}>
                   People   |   Communities   |   Commerce
-                </Text>
+                </Text> */}
               </View>
 
               {/* Headings */}
               <View style={styles.headingContainer}>
-                <Text style={styles.mainHeading}>Welcome to Kwik Kart</Text>
+                {/* <Text style={styles.mainHeading}>Welcome to Kwik Kart</Text> */}
                 <Text style={styles.subHeading}>One App. Many Possibilities.</Text>
               </View>
 
               {/* Service Modules: Only Super Mart */}
-              <View style={styles.modulesContainer}>
+              {/* <View style={styles.modulesContainer}>
                 <View style={styles.moduleItem}>
                   <View style={styles.iconCircle}>
                     <MaterialCommunityIcons
@@ -173,7 +173,7 @@ export default function LoginScreen({ navigation }) {
                   </View>
                   <Text style={styles.moduleLabel}>Super Mart</Text>
                 </View>
-              </View>
+              </View> */}
 
               {step === 'phone' ? (
                 <>
@@ -353,15 +353,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 20,
   },
-  brandTitleRow: {
-    flexDirection: 'row',
+  // Round badge cut out of the square store icon: the image is drawn larger than the clipped
+  // circle (badge is ~74% of the icon's width) so the green tile corners fall outside it.
+  brandBadge: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 6,
   },
-  brandLetter: {
-    fontSize: 46,
-    fontWeight: '900',
-    letterSpacing: -1,
+  brandLogo: {
+    width: 168,
+    height: 168,
   },
   brandSubtitle: {
     fontSize: 11,

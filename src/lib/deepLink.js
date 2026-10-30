@@ -1,6 +1,7 @@
 import { Linking, NativeModules, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { normalizeCode } from "../features/onboarding/screens/JoinUtsavScreen";
+import { PLAY_PACKAGE } from "../config/config";
 
 // Invitation deep links: https://utsavz.com/join/<CODE> (an Utsav -> JoinUtsav) and, since
 // 2026-10-05, https://utsavz.com/mart/<CODE> (a Super Mart join code -> JoinSupermart).
@@ -27,6 +28,20 @@ const KINDS = { join: "join", mart: "mart" };
 export function linkFromUrl(url) {
   if (!url) return null;
   const s = String(url).trim();
+  // Kwik Kart Play Store invite (lib/share.js martInviteUrl, 2026-10-29):
+  // https://play.google.com/store/apps/details?id=com.kwikkart.user&referrer=mart_code%3D<CODE>
+  if (/^https?:\/\/play\.google\.com\/store\/apps\/details/i.test(s)) {
+    const query = s.split("?")[1] || "";
+    const params = {};
+    query.split("&").forEach((kv) => {
+      const [k, v = ""] = kv.split("=");
+      if (k) params[k] = decodeURIComponent(v.replace(/\+/g, " "));
+    });
+    if (params.id !== PLAY_PACKAGE) return null;
+    const m = String(params.referrer || "").match(/(?:^|&)mart_code=([^&]+)/);
+    const code = m ? normalizeCode(m[1]) : null;
+    return code ? { kind: "mart", code } : null;
+  }
   let path = null;
   const https = s.match(/^https?:\/\/([^/]+)(\/[^?#]*)/i);
   if (https) {

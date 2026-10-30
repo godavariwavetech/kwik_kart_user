@@ -246,13 +246,26 @@ function PlanCard({ plan, start, onPress }) {
             </View>
           </View>
 
-          {/* ~~₹899~~ ₹599 /3 months, then ≈ ~~₹9.99/day~~ ≈ ₹6.66/day */}
+          {/* ~~₹9.99/day~~ ₹6.66 /day, then ~~₹899~~ ₹599/3 months. The per-day figure is the
+              headline; plans with no per-day price fall back to the total as the headline. */}
           <View style={styles.priceRow}>
-            {price.savings > 0 ? <Text style={styles.originalPrice}>{rupees(price.original)}</Text> : null}
-            <Text style={styles.currentPrice}>
-              {rupees(price.total)}
-              <Text style={styles.priceUnit}> {price.unit}</Text>
-            </Text>
+            {perDay ? (
+              <>
+                {perDayActual ? <Text style={styles.originalPrice}>₹{perDayActual.toFixed(2)}</Text> : null}
+                <Text style={styles.currentPrice}>
+                  ₹{perDay.toFixed(2)}
+                  <Text style={styles.priceUnit}> /day</Text>
+                </Text>
+              </>
+            ) : (
+              <>
+                {price.savings > 0 ? <Text style={styles.originalPrice}>{rupees(price.original)}</Text> : null}
+                <Text style={styles.currentPrice}>
+                  {rupees(price.total)}
+                  <Text style={styles.priceUnit}> {price.unit}</Text>
+                </Text>
+              </>
+            )}
             {price.savings > 0 ? (
               <View style={[styles.savePill, { backgroundColor: theme.soft }]}>
                 <View style={[styles.dotIndicator, { backgroundColor: theme.color }]} />
@@ -264,9 +277,9 @@ function PlanCard({ plan, start, onPress }) {
           </View>
           {perDay ? (
             <Text style={styles.perDayText}>
-              {perDayActual ? <Text style={styles.perDayStruck}>≈ ₹{perDayActual.toFixed(2)}/day</Text> : null}
-              {perDayActual ? '   ' : ''}≈{' '}
-              <Text style={[styles.perDayValue, { color: theme.color }]}>₹{perDay.toFixed(2)}</Text>/day
+              {price.savings > 0 ? <Text style={styles.perDayStruck}>{rupees(price.original)}</Text> : null}
+              {price.savings > 0 ? '   ' : ''}
+              <Text style={[styles.perDayValue, { color: theme.color }]}>{rupees(price.total)}</Text>{price.unit}
             </Text>
           ) : null}
         </>

@@ -94,11 +94,14 @@ export default function ProductDetailsAdminScreen() {
   const off = discountPercent(product.price, product.mrp);
   const review = reviewBadge(product.master_review_status);
   const images = product.images && product.images.length > 0 ? product.images : [{ id: 'none' }];
-  // Variants are read-only here (no editing UI for them yet) — shown as plain info chips, same
-  // fallback-to-pack-size look as the customer screen when a product has none.
-  const chips = product.variants && product.variants.length
-    ? product.variants
-    : [{ id: 'pack', name: product.weight_label }];
+  // Variants are read-only here — shown as plain info chips. As on the customer screen, the
+  // product's own default pack (price/weight_label on the product row, never in
+  // ecommerce_product_variants_t) is always the first chip, alongside any quantity variants;
+  // it used to be dropped as soon as one variant existed (2 kg default + 1 kg variant showed 1 kg only).
+  const chips = [
+    { id: 'pack', name: product.weight_label || 'Default', price: product.price },
+    ...(product.variants || []),
+  ];
 
   return (
     <View style={styles.container}>
@@ -171,7 +174,7 @@ export default function ProductDetailsAdminScreen() {
             Category: <Text style={styles.quantityValue}>{product.category_name}</Text>
             {product.subcategory_name ? <Text style={styles.quantityValue}> • {product.subcategory_name}</Text> : null}
           </Text>
-          {chips[0].name ? (
+          {product.weight_label || chips.length > 1 ? (
             <View style={styles.chipsRow}>
               {chips.map((chip) => (
                 <View key={chip.id} style={styles.chip}>

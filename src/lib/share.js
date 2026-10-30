@@ -1,14 +1,20 @@
 import { Share } from "react-native";
 import { format } from "date-fns";
 import { fmtTime } from "../utils/time";
+import { PLAY_STORE_URL } from "../config/config";
 
 // The public invite URL. Hardcoded to production rather than derived from config.baseURL:
 // this string is pasted into other people's chats and outlives the session, so a devtunnel
 // or LAN address must never be able to leak into one.
 export const inviteUrl = (code) => `https://utsavz.com/join/${encodeURIComponent(code)}`;
-// Super Mart join link (2026-10-05): opens JoinSupermart with the code (lib/deepLink.js), or,
-// without the app, the backend's /mart/ page that sends them to the Play Store.
-export const martInviteUrl = (code) => `https://utsavz.com/mart/${encodeURIComponent(code)}`;
+// Super Mart join link: since 2026-10-29 the Kwik Kart Play Store listing itself, carrying the
+// code as an install referrer ("mart_code=<CODE>"). A new user installs and the first launch
+// prefills JoinSupermart from the referrer (lib/deepLink.js installReferrerLink); the in-app
+// scanner reads the code straight out of the URL (linkFromUrl). Play's "Open" button for an
+// already-installed app does NOT pass the referrer, so the typed code stays in every message.
+// Old https://utsavz.com/mart/<CODE> links/QRs already printed are still parsed by deepLink.js.
+export const martInviteUrl = (code) =>
+  `${PLAY_STORE_URL}&referrer=${encodeURIComponent(`mart_code=${code}`)}`;
 
 // Build the date from its YYYY-MM-DD parts rather than `new Date(iso)`: the API sends
 // midnight UTC, which east of UTC parses to the previous evening and formats as the

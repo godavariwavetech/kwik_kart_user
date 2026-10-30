@@ -1,6 +1,6 @@
 import { Linking } from "react-native";
 import { confirm } from "../components/ui/Overlays";
-import { APP_VERSION_CODE } from "../config/config";
+import { APP_VERSION_CODE, PLAY_PACKAGE, PLAY_STORE_URL } from "../config/config";
 import { t } from "../i18n";
 
 // Update prompt, driven by the X-App-Min-Version / X-App-Latest-Version headers the backend
@@ -10,8 +10,6 @@ import { t } from "../i18n";
 // Below MIN the dialog is blocking (breaking API change: the app cannot work). Below LATEST it
 // is a dismissible nudge, shown once per app session — re-prompting on the next launch is
 // enough, so nothing is persisted.
-
-const PLAY_URL = "https://play.google.com/store/apps/details?id=com.utsavz.utsav";
 
 let nudged = false;
 let showing = false;
@@ -42,8 +40,8 @@ export function checkAppVersion(headers) {
     if (ok) {
       // market:// opens the Play app directly; the https URL is the fallback when it is
       // missing (emulators, sideloaded devices).
-      Linking.openURL("market://details?id=com.utsavz.utsav").catch(() =>
-        Linking.openURL(PLAY_URL).catch(() => {}),
+      Linking.openURL(`market://details?id=${PLAY_PACKAGE}`).catch(() =>
+        Linking.openURL(PLAY_STORE_URL).catch(() => {}),
       );
     }
   });

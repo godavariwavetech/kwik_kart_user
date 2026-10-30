@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   FlatList,
   Image,
   StatusBar,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -21,6 +22,7 @@ import { ECOM } from '../../palette';
 import { addToCartWithStoreCheck } from '../../addToCart';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import Skeleton from '../../../../components/ui/Skeleton';
+import VariantPickerSheet from '../../components/VariantPickerSheet';
 import {
   fetchCart,
   updateCartItemThunk,
@@ -55,8 +57,11 @@ export default function CategoryProductsScreen({ navigation, route }) {
   const locLat = userLocation?.lat ?? null;
   const locLng = userLocation?.lng ?? null;
   const cartQtyByProduct = {};
+  // Units of a product in the cart across ALL its packs (default + quantity variants).
+  const cartTotalByProduct = {};
   cart.items.forEach((it) => {
     if (!it.variant_id) cartQtyByProduct[it.product_id] = { itemId: it.id, qty: it.qty };
+    cartTotalByProduct[it.product_id] = (cartTotalByProduct[it.product_id] || 0) + it.qty;
   });
   const categoryId = route?.params?.categoryId;
   const initialSubcategoryId = route?.params?.subcategoryId ?? null;
@@ -125,6 +130,34 @@ export default function CategoryProductsScreen({ navigation, route }) {
   const addToCart = (product) =>
     addToCartWithStoreCheck(dispatch, { product_id: product.id, qty: 1 }, product.vendor_name);
 
+  // Instamart-style pack picker (2026-10-29). List rows carry no variants, so ADD fetches the
+  // full product once (cached per id for this screen). One pack -> straight into the cart as
+  // before; several -> VariantPickerSheet, where each pack has its own ADD / − qty +.
+  const detailCache = useRef({});
+  const [pickerProduct, setPickerProduct] = useState(null);
+  const [loadingId, setLoadingId] = useState(null);
+
+  const openPacks = async (item, { addIfSingle }) => {
+    if (loadingId) return;
+    let detail = detailCache.current[item.id];
+    if (!detail) {
+      setLoadingId(item.id);
+      try {
+        const loc = locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined;
+        const res = await ecommerceApi.getProduct(item.id, loc);
+        detail = res.data.product;
+        detailCache.current[item.id] = detail;
+      } catch (e) {
+        showToast(e.message);
+        return;
+      } finally {
+        setLoadingId(null);
+      }
+    }
+    if (detail.variants && detail.variants.length) setPickerProduct(detail);
+    else if (addIfSingle) addToCart(item);
+  };
+
   // Optimistic toggle (same pattern as ProductDetailScreen's toggleWishlist), reverted on a
   // failed API call. `is_wishlisted` comes off searchProducts now (ecommerceModel.searchProducts),
   // same field the detail screen already reads.
@@ -173,6 +206,10 @@ export default function CategoryProductsScreen({ navigation, route }) {
 
   const renderProductItem = ({ item }) => {
     const inCart = cartQtyByProduct[item.id];
+    // Some of this product's variant packs are in the cart: the card shows the combined count
+    // and its − / + reopen the pack sheet (a bare +1 couldn't know which pack was meant).
+    const multiPackQty =
+      (cartTotalByProduct[item.id] || 0) > (inCart?.qty || 0) ? cartTotalByProduct[item.id] : 0;
     return (
     <TouchableOpacity
       style={styles.productCard}
@@ -194,7 +231,27 @@ export default function CategoryProductsScreen({ navigation, route }) {
           />
         </TouchableOpacity>
 
-        {inCart ? (
+        {loadingId === item.id ? (
+          <View style={[styles.addButton, styles.addButtonLoading]}>
+            <ActivityIndicator size="small" color={ECOM.primary} />
+          </View>
+        ) : multiPackQty ? (
+          <View style={styles.stepper}>
+            <TouchableOpacity
+              style={styles.stepperBtn}
+              onPress={() => openPacks(item, { addIfSingle: false })}
+            >
+              <Text style={styles.stepperBtnText}>−</Text>
+            </TouchableOpacity>
+            <Text style={styles.stepperQty}>{multiPackQty}</Text>
+            <TouchableOpacity
+              style={styles.stepperBtn}
+              onPress={() => openPacks(item, { addIfSingle: false })}
+            >
+              <Text style={styles.stepperBtnText}>+</Text>
+            </TouchableOpacity>
+          </View>
+        ) : inCart ? (
           <View style={styles.stepper}>
             <TouchableOpacity
               style={styles.stepperBtn}
@@ -211,7 +268,11 @@ export default function CategoryProductsScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
         ) : (
-          <TouchableOpacity style={styles.addButton} activeOpacity={0.9} onPress={() => addToCart(item)}>
+          <TouchableOpacity
+            style={styles.addButton}
+            activeOpacity={0.9}
+            onPress={() => openPacks(item, { addIfSingle: true })}
+          >
             <Text style={styles.addButtonText}>ADD</Text>
           </TouchableOpacity>
         )}
@@ -360,6 +421,8 @@ export default function CategoryProductsScreen({ navigation, route }) {
           <Icon name="chevron-forward" size={15} color="#FFFFFF" />
         </TouchableOpacity>
       ) : null}
+
+      <VariantPickerSheet product={pickerProduct} onClose={() => setPickerProduct(null)} />
     </View>
   );
 }
@@ -544,6 +607,7 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 2,
   },
+  addButtonLoading: { width: 64, alignItems: 'center' },
   addButtonText: {
     color: ECOM.primary,
     fontWeight: '700',

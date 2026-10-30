@@ -109,11 +109,11 @@ const INVITES = [
     sub: 'Customers enter this code to join your Super Mart and shop from all your sellers.',
     icon: 'account-plus-outline',
     shareMessage: (name, code) =>
-      // A tappable link first (2026-10-05) -- opens the app on Join Super Mart with the code
-      // filled in, or the Play Store when it isn't installed; the typed code stays as fallback.
-      `Join *${name}* on Super Mart and shop from all our stores.\n\n` +
-      `Tap to join:\n${martInviteUrl(code)}\n\n` +
-      `Or open the Super Mart app → Join Super Mart → enter join code *${code}*`,
+      // The Kwik Kart Play Store link (2026-10-29) -- a new install opens Join Super Mart with
+      // the code filled in (install referrer); someone who already has the app types the code.
+      `Join *${name}* on Kwik Kart and shop from all our stores.\n\n` +
+      `Get the app:\n${martInviteUrl(code)}\n\n` +
+      `Already have Kwik Kart? Open it → Join Super Mart → enter join code *${code}*`,
   },
   // {
   //   roleKey: 'vendor',
@@ -320,10 +320,10 @@ export default function AdminStatsActionsScreen() {
     logoUrl: org?.logo ? resolveImage(org.logo) : null,
     joinUrl: martInviteUrl(code),
     code,
-    // Footer bar of the poster -- Utsav's own contact details (client, 2026-10-15).
-    phone: '+91 - 9010 60 5251',
-    email: 'hello@utsavz.com',
-    website: 'www.utsavz.com',
+    // Footer bar of the poster -- Kwik Kart's own contact details (client, 2026-10-29).
+    phone: '+91- 9010 60 5251',
+    email: 'hello@kwikkart.in',
+    website: 'kwikkart.in',
     message: invite.shareMessage(org?.org_name || 'our Super Mart', code),
   });
 

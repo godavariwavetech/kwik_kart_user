@@ -8,7 +8,19 @@ import {
   StyleSheet,
   StatusBar,
   Keyboard,
+  ActivityIndicator,
+  Alert,
+  PermissionsAndroid,
+  Platform,
+  ScrollView,
 } from "react-native";
+import Sound from "react-native-nitro-sound";
+import { launchCamera, launchImageLibrary } from "react-native-image-picker";
+// Sarvam voice search / handwriting scan hidden for now (2026-10-29): the key would ship in the
+// APK. Not importing api/sarvam keeps SARVAM_API_KEY out of the bundle; the handlers below are
+// unreachable until this import and the two header buttons come back.
+// import { speechToText, documentToText } from "../../../../api/sarvam";
+import { parseVoiceProducts } from "../../voiceProducts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -72,8 +84,113 @@ export default function SearchScreen({ navigation, route }) {
     navigation.navigate("EcommerceCategory", { query: q, label: "Search", orgId, orgName });
   };
 
+  // Voice search (Sarvam STT test): tap mic to record; it stops on a second tap or after
+  // MAX_VOICE_MS, then the clip is transcribed into the search box.
+  const MAX_VOICE_MS = 25000; // Sarvam's REST STT takes clips up to ~30s
+  const [voice, setVoice] = useState("idle"); // idle | recording | busy
+  const [voiceResult, setVoiceResult] = useState(null); // last raw Sarvam response (test aid)
+  const voiceRef = useRef("idle");
+  const voiceTimer = useRef(null);
+  const setVoiceState = (v) => {
+    voiceRef.current = v;
+    setVoice(v);
+  };
+
+  const stopAndTranscribe = async () => {
+    if (voiceRef.current !== "recording") return;
+    clearTimeout(voiceTimer.current);
+    setVoiceState("busy");
+    try {
+      const path = await Sound.stopRecorder();
+      // const result = await speechToText(path);
+      const result = { transcript: "", path }; // Sarvam off, see the import note above
+      setVoiceResult(result);
+      const text = (result.transcript || "").trim();
+      if (text) setQuery(text);
+      else Alert.alert("Voice search", "Didn't catch that. Please try again.");
+    } catch (e) {
+      Alert.alert("Voice search failed", e.message);
+    }
+    setVoiceState("idle");
+  };
+
+  const toggleVoice = async () => {
+    if (voiceRef.current === "busy") return;
+    if (voiceRef.current === "recording") {
+      stopAndTranscribe();
+      return;
+    }
+    if (Platform.OS === "android") {
+      const granted = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+      );
+      if (granted !== PermissionsAndroid.RESULTS.GRANTED) return;
+    }
+    try {
+      Keyboard.dismiss();
+      await Sound.startRecorder();
+      setVoiceState("recording");
+      voiceTimer.current = setTimeout(stopAndTranscribe, MAX_VOICE_MS);
+    } catch (e) {
+      Alert.alert("Voice search", `Couldn't start the mic: ${e.message}`);
+    }
+  };
+
+  useEffect(() => () => {
+    clearTimeout(voiceTimer.current);
+    Sound.stopRecorder().catch(() => {});
+  }, []);
+
+  // Handwriting / document scan (Sarvam Document AI test): photo -> text -> product rows.
+  const [docBusy, setDocBusy] = useState(null); // progress text while a scan runs
+  const [docResult, setDocResult] = useState(null); // { text, markdown, status, jobId }
+
+  const runScan = async (fromCamera) => {
+    const opts = { mediaType: "photo", maxWidth: 2000, maxHeight: 2000, quality: 0.85 };
+    if (fromCamera && Platform.OS === "android") {
+      const ok = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+      if (ok !== PermissionsAndroid.RESULTS.GRANTED) return;
+    }
+    const r = fromCamera ? await launchCamera(opts) : await launchImageLibrary(opts);
+    const asset = r?.assets?.[0];
+    if (r?.didCancel || !asset?.uri) {
+      if (r?.errorMessage) Alert.alert("Scan", r.errorMessage);
+      return;
+    }
+    setDocResult(null);
+    setDocBusy("Uploading image…");
+    try {
+      // const res = await documentToText(asset.uri, {
+      //   mime: asset.type || "image/jpeg",
+      //   onStatus: setDocBusy,
+      // });
+      const res = { text: "", markdown: "", status: "disabled", jobId: null }; // Sarvam off
+      setDocResult(res);
+    } catch (e) {
+      Alert.alert("Scan failed", e.message);
+    }
+    setDocBusy(null);
+  };
+
+  const startScan = () => {
+    if (docBusy) return;
+    Keyboard.dismiss();
+    Alert.alert("Scan handwriting", "Take a photo or pick one from the gallery.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Gallery", onPress: () => runScan(false) },
+      { text: "Camera", onPress: () => runScan(true) },
+    ]);
+  };
+
   const remove = async (s) => setRecent(await removeRecentSearch(s));
   const clearAll = async () => setRecent(await clearRecentSearches());
+
+  // Test of voice product entry (to move to admin Add Product once it reads well).
+  const voiceProducts = voiceResult ? parseVoiceProducts(voiceResult.transcript) : [];
+  // Each handwritten line is parsed on its own so a line break also separates items.
+  const docProducts = docResult
+    ? docResult.text.split("\n").flatMap((line) => parseVoiceProducts(line))
+    : [];
 
   const showingSuggestions = term.length > 0;
   const rows = showingSuggestions ? suggestions : recent;
@@ -125,8 +242,125 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="close-circle" size={18} color="#999" />
             </TouchableOpacity>
           ) : null}
+          {/* Sarvam scan + mic buttons hidden for now (2026-10-29), see the import note above.
+          <TouchableOpacity onPress={startScan} hitSlop={8} style={styles.mic}>
+            {docBusy ? (
+              <ActivityIndicator size="small" color={ECOM.accent} />
+            ) : (
+              <Icon name="document-text-outline" size={22} color={ECOM.accent} />
+            )}
+          </TouchableOpacity>
+          <TouchableOpacity onPress={toggleVoice} hitSlop={8} style={styles.mic}>
+            {voice === "busy" ? (
+              <ActivityIndicator size="small" color={ECOM.accent} />
+            ) : (
+              <Icon
+                name={voice === "recording" ? "stop-circle" : "mic-outline"}
+                size={22}
+                color={voice === "recording" ? "#D93025" : ECOM.accent}
+              />
+            )}
+          </TouchableOpacity>
+          */}
         </View>
       </View>
+
+      {voice !== "idle" ? (
+        <View style={styles.voiceBanner}>
+          <Icon
+            name={voice === "recording" ? "mic" : "hourglass-outline"}
+            size={18}
+            color={voice === "recording" ? "#D93025" : ECOM.accent}
+          />
+          <Text style={styles.voiceText}>
+            {voice === "recording"
+              ? "Listening… speak now, tap ⏹ when done"
+              : "Recognising your voice…"}
+          </Text>
+        </View>
+      ) : null}
+
+      {docBusy ? (
+        <View style={styles.voiceBanner}>
+          <Icon name="scan-outline" size={18} color={ECOM.accent} />
+          <Text style={styles.voiceText}>{docBusy}</Text>
+        </View>
+      ) : null}
+
+      {docResult ? (
+        <ScrollView style={styles.docBox} nestedScrollEnabled>
+          <View style={styles.vpHeaderRow}>
+            <Text style={styles.voiceResultTitle}>Products found ({docProducts.length})</Text>
+            <TouchableOpacity onPress={() => setDocResult(null)} hitSlop={8}>
+              <Icon name="close" size={18} color="#555" />
+            </TouchableOpacity>
+          </View>
+          {docProducts.length ? (
+            <View style={styles.vpTable}>
+              <View style={[styles.vpRow, styles.vpHead]}>
+                <Text style={[styles.vpCell, styles.vpName, styles.vpHeadText]}>Product</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Qty</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Price</Text>
+              </View>
+              {docProducts.map((p, i) => (
+                <View key={`${p.name}-${i}`} style={styles.vpRow}>
+                  <Text style={[styles.vpCell, styles.vpName]}>{p.name}</Text>
+                  <Text style={styles.vpCell}>{p.qty} {p.unit}</Text>
+                  <Text style={styles.vpCell}>₹{p.price}</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.vpEmpty}>
+              No "name qty price" lines found. Write one per line, e.g. "Potato 1kg 100".
+            </Text>
+          )}
+          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>Text Sarvam read</Text>
+          <Text style={styles.voiceResultBody} selectable>
+            {docResult.text || "(no text)"}
+          </Text>
+          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>
+            Markdown output · job {docResult.jobId} · {docResult.status}
+          </Text>
+          <Text style={styles.voiceResultBody} selectable>
+            {docResult.markdown}
+          </Text>
+        </ScrollView>
+      ) : null}
+
+      {voice === "idle" && voiceResult ? (
+        <TouchableOpacity style={styles.voiceResult} onPress={() => setVoiceResult(null)}>
+          <Text style={styles.voiceResultTitle}>
+            Products heard ({voiceProducts.length})
+          </Text>
+          {voiceProducts.length ? (
+            <View style={styles.vpTable}>
+              <View style={[styles.vpRow, styles.vpHead]}>
+                <Text style={[styles.vpCell, styles.vpName, styles.vpHeadText]}>Product</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Qty</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Price</Text>
+              </View>
+              {voiceProducts.map((p, i) => (
+                <View key={`${p.name}-${i}`} style={styles.vpRow}>
+                  <Text style={[styles.vpCell, styles.vpName]}>{p.name}</Text>
+                  <Text style={styles.vpCell}>{p.qty} {p.unit}</Text>
+                  <Text style={styles.vpCell}>₹{p.price}</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.vpEmpty}>
+              No products found. Say it like: "potato 1 kg 100, onion 2 kg 80"
+            </Text>
+          )}
+          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>
+            Sarvam response (tap to hide)
+          </Text>
+          <Text style={styles.voiceResultBody} selectable>
+            {JSON.stringify(voiceResult, null, 2)}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
 
       <FlatList
         data={rows}
@@ -176,6 +410,41 @@ const styles = StyleSheet.create({
     backgroundColor: "#F7F7F7",
   },
   input: { flex: 1, fontSize: 15, color: "#1A1A1A", marginLeft: 8, paddingVertical: 0 },
+  mic: { marginLeft: 10 },
+  voiceBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: "#FFF4F3",
+  },
+  voiceText: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
+  voiceResult: { margin: 12, padding: 10, borderRadius: 8, backgroundColor: "#F2F6FF" },
+  voiceResultTitle: { fontSize: 12, fontWeight: "700", color: "#555", marginBottom: 4 },
+  voiceResultBody: { fontSize: 12, fontFamily: "monospace", color: "#1A1A1A" },
+  vpTable: { borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF" },
+  vpRow: {
+    flexDirection: "row",
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#EAEAEA",
+  },
+  vpHead: { backgroundColor: "#F7F7F7" },
+  vpHeadText: { fontWeight: "700", fontSize: 12, color: "#555" },
+  vpCell: { flex: 1, fontSize: 14, color: "#1A1A1A" },
+  vpName: { flex: 2 },
+  vpEmpty: { fontSize: 13, color: "#8A8A8A", marginBottom: 4 },
+  vpRawTitle: { marginTop: 12 },
+  docBox: {
+    maxHeight: 420,
+    margin: 12,
+    padding: 10,
+    borderRadius: 8,
+    backgroundColor: "#F2F6FF",
+  },
+  vpHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionHead: {
     flexDirection: "row",
     justifyContent: "space-between",

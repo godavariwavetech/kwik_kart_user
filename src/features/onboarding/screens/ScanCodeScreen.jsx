@@ -4,6 +4,7 @@ import Press from "../../../components/ui/Press";
 import { Camera } from "react-native-camera-kit";
 import Icon from "react-native-vector-icons/Ionicons";
 import { normalizeCode } from "./JoinUtsavScreen";
+import { linkFromUrl } from "../../../lib/deepLink";
 
 // No Figma spec for this screen (not part of join-context.md) — a minimal full-screen
 // scanner + back control is enough. Camera permission is requested by the caller
@@ -19,7 +20,10 @@ export default function ScanCodeScreen({ navigation, route }) {
   const onReadCode = (event) => {
     if (scannedOnce.current) return;
     scannedOnce.current = true;
-    const scanned = normalizeCode(event.nativeEvent.codeStringValue);
+    // Invite QRs hold a link (Play Store referrer or an old utsavz.com/mart/ URL), not the bare
+    // code — pull the code out of it; normalizing the whole URL gave "HTTPSPLAYG"-style junk.
+    const raw = event.nativeEvent.codeStringValue;
+    const scanned = linkFromUrl(raw)?.code || normalizeCode(raw);
     navigation.popTo(target, { scanned }, { merge: true });
   };
 

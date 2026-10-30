@@ -23,7 +23,16 @@ async function fetchAsDataUri(url) {
   });
 }
 
-// The printable invitation (2026-10-08, client; new artwork 2026-10-15): the Utsav Super Mart
+// "KwikKart" above the artwork's "Local shopping made easy." line, each letter in its colour from
+// the logo (src/assets/playstore_icon_512x512.png; client, 2026-10-29).
+const BRAND_WORDMARK = `<p class="brand">${[
+  ['K', '#0e88f9'], ['w', '#42b928'], ['i', '#f9c80e'], ['k', '#fd841a'],
+  ['K', '#f11259'], ['a', '#8a138f'], ['r', '#1fa6f0'], ['t', '#4dc031'],
+]
+  .map(([letter, color]) => `<span style="color:${color}">${letter}</span>`)
+  .join('')}</p>`;
+
+// The printable invitation (2026-10-08, client; new artwork 2026-10-15, 2026-10-29): the Kwik Kart
 // poster (martInviteBackground.js) with the store's logo, name, a QR code of the join link and the
 // join code printed into its blank centre -- between the feature-icon columns, above the produce --
 // and the store's phone / email / website in the footer bar's three empty slots. Positions are % of
@@ -69,9 +78,12 @@ html,body{margin:0;width:${pageWidth}pt;height:${pageHeight}pt;font-family:-appl
 .code b{font-size:15pt;color:#10913a;letter-spacing:2pt}
 .tag{width:230pt;margin:6pt auto 0;font-size:11pt;font-weight:800;color:#1b4d2b;letter-spacing:.5pt;
   text-transform:uppercase;line-height:1.35}
+.brand{position:absolute;left:0;right:0;top:15.6%;margin:0;text-align:center;font-size:32pt;font-weight:900;
+  font-style:italic;letter-spacing:.5pt;line-height:1;text-shadow:0 1.5pt 0 rgba(0,0,0,.12)}
 .slot{position:absolute;top:92.5%;width:21%;transform:translateY(-50%);font-size:8.5pt;font-weight:600;
   color:#1b4d2b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body><div class="page">
+${BRAND_WORDMARK}
 <div class="center">
 ${logo}
 <p class="name">${esc(storeName)}</p>
@@ -84,6 +96,9 @@ ${slot(14, phone)}${slot(45, email)}${slot(74.5, website)}
 </div></body></html>`;
   return { html, pageWidth, pageHeight };
 }
+
+// The file name the poster is shared and saved under (client, 2026-10-29).
+const PDF_NAME = 'Kwik Kart';
 
 // The invitation PDF on disk (cache dir) -- shared by shareMartInvitePdf and
 // downloadMartInvitePdf, so both hand out exactly the same poster.
@@ -114,7 +129,7 @@ async function createMartInvitePdf({
   });
   const { filePath } = await generatePdf({
     html,
-    fileName: `super-mart-invitation-${code}`,
+    fileName: PDF_NAME,
     width: pageWidth,
     height: pageHeight,
     padding: 0,
@@ -132,7 +147,7 @@ export async function shareMartInvitePdf({
 }) {
   const filePath = await createMartInvitePdf({ storeName, ...rest });
   await shareFile({
-    title: `${storeName} invitation`,
+    title: PDF_NAME,
     url: filePath.startsWith('file://') ? filePath : `file://${filePath}`,
     type: 'application/pdf',
     message,
@@ -151,10 +166,7 @@ export async function downloadMartInvitePdf({
   ...opts
 }) {
   const filePath = await createMartInvitePdf(opts);
-  const name = `${String(opts.storeName || 'super-mart')
-    .replace(/[^\w-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)}-invitation-${opts.code}.pdf`;
+  const name = `${PDF_NAME}.pdf`;
   if (platform.OS === 'android') {
     let saved = null;
     try {

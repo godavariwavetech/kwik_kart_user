@@ -4,6 +4,7 @@
     <!-- QR scanning (react-native-camera-kit, onboarding/ScanCodeScreen) and product/profile
          photos (react-native-image-picker). -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Android 13+ runtime notification permission (src/lib/push.js). Declared here so it
          never depends on firebase-messaging's merged manifest. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { View, Text, Image, ScrollView, StyleSheet } from "react-native";
+import { View, Text, Image, ScrollView, StyleSheet, Switch } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -14,14 +14,15 @@ import { t } from "../../../i18n";
 import { showToast, confirm } from "../../../utils/toast";
 import * as bannersApi from "../../../api/endpoints/ecommerceBanners";
 
-// Org-admin's banner list for their Ecommerce section. Not read by the member-facing screen
-// yet (EcommerceScreen.jsx still shows its own static art) — admin CRUD only, same list+form
-// split as EcommerceCategoriesScreen/ManageTeamsScreen.
+// Org-admin's banner list for their Ecommerce section, with the Active switch that decides
+// whether shoppers see each one (the store reads only is_active = 1, same as ManageBanners.jsx).
+// Same list+form split as EcommerceCategoriesScreen/ManageTeamsScreen.
 export default function EcommerceBannersScreen({ navigation, route }) {
   const orgId = route.params?.orgId;
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [togglingId, setTogglingId] = useState(null);
 
   const load = useCallback(() => {
     if (!orgId) return;
@@ -53,6 +54,23 @@ export default function EcommerceBannersScreen({ navigation, route }) {
     }
   };
 
+  // Optimistic: the switch moves at once and snaps back if the server refuses. Only is_active is
+  // sent, so the image and title are untouched.
+  const toggleActive = async (banner) => {
+    const next = banner.is_active ? 0 : 1;
+    setTogglingId(banner.id);
+    setRows((prev) => prev.map((b) => (b.id === banner.id ? { ...b, is_active: next } : b)));
+    try {
+      await bannersApi.update(banner.id, { is_active: !!next });
+      showToast(next ? t("ecommerceBanners.nowActive") : t("ecommerceBanners.nowInactive"));
+    } catch (e) {
+      setRows((prev) => prev.map((b) => (b.id === banner.id ? { ...b, is_active: banner.is_active } : b)));
+      showToast(e.message);
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const openForm = (banner) => navigation.navigate("EcommerceBannerForm", { orgId, banner });
 
   return (
@@ -71,11 +89,30 @@ export default function EcommerceBannersScreen({ navigation, route }) {
         ) : (
           rows.map((banner) => (
             <View key={banner.id} style={styles.card}>
-              <Image source={{ uri: banner.banner_image }} style={styles.thumb} />
+              <Image
+                source={{ uri: banner.banner_image }}
+                style={[styles.thumb, !banner.is_active && styles.thumbInactive]}
+              />
               <View style={styles.body}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {banner.title || t("ecommerceBanners.untitled")}
-                </Text>
+                <View style={styles.titleRow}>
+                  <View style={styles.titleCol}>
+                    <Text style={styles.name} numberOfLines={1}>
+                      {banner.title || t("ecommerceBanners.untitled")}
+                    </Text>
+                    <View style={[styles.badge, banner.is_active ? styles.badgeOn : styles.badgeOff]}>
+                      <Text style={[styles.badgeText, { color: banner.is_active ? colors.success : colors.danger }]}>
+                        {banner.is_active ? t("ecommerceBanners.active") : t("ecommerceBanners.inactive")}
+                      </Text>
+                    </View>
+                  </View>
+                  <Switch
+                    value={!!banner.is_active}
+                    onValueChange={() => toggleActive(banner)}
+                    disabled={togglingId === banner.id}
+                    trackColor={{ false: "#E0E0E0", true: "#BBF7D0" }}
+                    thumbColor={banner.is_active ? colors.success : "#9E9E9E"}
+                  />
+                </View>
                 <View style={styles.actions}>
                   <Press style={styles.action} scale={0.96} borderless onPress={() => openForm(banner)}>
                     <Icon name="create-outline" size={16} color={colors.primary} />
@@ -111,8 +148,15 @@ const styles = StyleSheet.create({
     ...elevation.soft,
   },
   thumb: { width: "100%", height: 120, borderRadius: radius.s, backgroundColor: colors.hairline },
+  thumbInactive: { opacity: 0.45 },
   body: { gap: spacing.s },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.s },
+  titleCol: { flex: 1, gap: 6 },
   name: { fontSize: 15, fontWeight: "700", color: colors.text },
+  badge: { alignSelf: "flex-start", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeOn: { backgroundColor: "#EAF7EB" },
+  badgeOff: { backgroundColor: "#FEECEC" },
+  badgeText: { fontSize: 11, fontWeight: "700" },
   actions: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "349323572285",
+    "project_id": "utsav-project-007",
+    "storage_bucket": "utsav-project-007.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349323572285:android:8d01625cc5bdc25f702654",
+        "android_client_info": {
+          "package_name": "com.kwikkart.user"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA79CN6GyvF2QWzegiiO1P2087aDCgPpe4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349323572285:android:83e5b3f167cf0f46702654",
+        "android_client_info": {
+          "package_name": "com.utsavz.utsav"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA79CN6GyvF2QWzegiiO1P2087aDCgPpe4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

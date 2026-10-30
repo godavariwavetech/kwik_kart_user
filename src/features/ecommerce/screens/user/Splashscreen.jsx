@@ -1,19 +1,51 @@
 import React from 'react';
-import {Image, StyleSheet} from 'react-native';
+import {Image, StyleSheet, View, useWindowDimensions} from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 
-// Super Mart boot splash. Same contract as features/splash/screens/SplashScreen (the Utsav one,
+// Kwik Kart boot splash. Same contract as features/splash/screens/SplashScreen (the Utsav one,
 // kept intact): no timer or navigation of its own — RootNavigator mounts it while `showSplash`
 // holds (boot delay + landing resolution) and swaps the tree out when that clears.
+//
+// The logo asset is the square store icon (round badge on a green tile). Only the badge is
+// shown: the image is drawn larger than a circular, clipped frame so the tile's corners fall
+// outside it, and whatever sliver of the tile's green survives blends into the gradient.
+const BADGE_RATIO = 0.74; // badge diameter / icon width in playstore_icon_512x512.png
+
 export default function SuperMartSplashScreen() {
+  const {width} = useWindowDimensions();
+  const badge = Math.min(width * 0.62, 280);
+  const icon = badge / BADGE_RATIO;
   return (
-    <Image
-      source={require('../../../../assets/supermartsplash.png')}
-      style={styles.bg}
-      resizeMode="cover"
-    />
+    <LinearGradient
+      colors={['#76D24E', '#4FAE36', '#3A962A']}
+      start={{x: 0, y: 0}}
+      end={{x: 1, y: 1}}
+      style={styles.bg}>
+      <View
+        style={[
+          styles.badge,
+          {width: badge, height: badge, borderRadius: badge / 2},
+        ]}>
+        <Image
+          source={require('../../../../assets/playstore_icon_512x512.png')}
+          style={{width: icon, height: icon}}
+          resizeMode="contain"
+        />
+      </View>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: {flex: 1, width: '100%', height: '100%', backgroundColor: '#FFFFFF'},
+  bg: {flex: 1, alignItems: 'center', justifyContent: 'center'},
+  badge: {
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    shadowOffset: {width: 0, height: 4},
+  },
 });

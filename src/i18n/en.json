@@ -1125,7 +1125,7 @@
     "addTitle": "Add Banner",
     "editTitle": "Edit Banner",
     "formSub": "Shown in your organisation's Ecommerce section",
-    "formNote": "Banners aren't shown to members yet — this is just where you manage them.",
+    "formNote": "Only active banners are shown to members in the store.",
     "image": "Banner Image",
     "imageCta": "Upload Banner Image",
     "imageRequired": "Please choose a banner image",
@@ -1134,7 +1134,11 @@
     "created": "Banner added",
     "updated": "Banner updated",
     "confirmDelete": "Delete this banner?",
-    "confirmDeleteText": "This banner will be removed."
+    "confirmDeleteText": "This banner will be removed.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "nowActive": "Banner is now visible to customers",
+    "nowInactive": "Banner hidden from customers"
   },
   "programs": {
     "manageTitle": "Manage Programs",
