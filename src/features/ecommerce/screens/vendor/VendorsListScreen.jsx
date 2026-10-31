@@ -67,13 +67,11 @@ export default function VendorsListScreen({ navigation, route }) {
               label={t("vendors.categories")}
               onPress={() => navigation.navigate("EcommerceCategories", { orgId })}
             />
-            {/* Hidden for now (client, 2026-10-29).
             <HeaderPill
               icon="image-outline"
               label={t("vendors.banners")}
               onPress={() => navigation.navigate("EcommerceBanners", { orgId })}
             />
-            */}
           </View>
         }
       />

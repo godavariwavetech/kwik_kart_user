@@ -30,3 +30,15 @@ export const updateOrderStatus = (id, status) => api.put(`/my/vendor/orders/${id
 // customer) twice.
 export const modifyOrderItems = (id, { items, add, reason, restock, idempotencyKey }) =>
   api.put(`/my/vendor/orders/${id}/items`, { items, add, reason, restock, idempotency_key: idempotencyKey });
+
+// Delivery partners + order assignment (2026-10-30). The seller's own roster (added by name +
+// mobile; that number signs in to the Delivery Partner app and goes online there), and one
+// partner offered each order at a time -- see uapi/public_app/models/deliveryModel.js.
+export const myDeliveryPartners = () => api.get("/my/vendor/delivery_partners");
+export const addDeliveryPartner = ({ name, mobile }) => api.post("/my/vendor/delivery_partners", { name, mobile });
+// fields: { name?, is_active? }
+export const updateDeliveryPartner = (id, fields) => api.put(`/my/vendor/delivery_partners/${id}`, fields);
+export const assignDeliveryPartner = (orderId, partnerId) =>
+  api.post(`/my/vendor/orders/${orderId}/assign`, { partner_id: partnerId });
+// Takes the order back from a partner who hasn't answered or hasn't picked it up yet.
+export const unassignDeliveryPartner = (orderId) => api.post(`/my/vendor/orders/${orderId}/unassign`);

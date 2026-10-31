@@ -36,9 +36,10 @@ const BRAND_WORDMARK = `<p class="brand">${[
 // poster (martInviteBackground.js) with the store's logo, name, a QR code of the join link and the
 // join code printed into its blank centre -- between the feature-icon columns, above the produce --
 // and the store's phone / email / website in the footer bar's three empty slots. Positions are % of
-// the page so they follow the artwork. Scanning the QR opens the same https://utsavz.com/mart/<CODE>
-// link the message carries, so it lands on JoinSupermart with the code filled in, or the Play Store
-// without the app (deepLink.js).
+// the page so they follow the artwork. Scanning the QR opens the same
+// https://api.kwikkart.in/invite/mart/<CODE> link the message carries (lib/share.js martInviteUrl),
+// so it lands on JoinSupermart with the code filled in, or the Play Store without the app
+// (deepLink.js).
 export async function buildMartInviteHtml({
   storeName,
   category,

@@ -36,6 +36,7 @@ import MartHomeScreen from "../features/ecommerce/screens/user/JoinSupermart";
 import MyMartsScreen from "../features/ecommerce/screens/user/SwitchOrganization";
 import JoinMartScreen from "../features/ecommerce/screens/user/JoinMartScreen";
 import MartProfileScreen from "../features/ecommerce/screens/user/UserProfile";
+import MartEditProfileScreen from "../features/ecommerce/screens/user/EditProfileScreen";
 import CreateYourStoreScreen from "../features/ecommerce/screens/user/CreateYourStore";
 import SuccessfullyJoinedScreen from "../features/ecommerce/screens/user/SuccessFullyJoined";
 import ScanCodeScreen from "../features/onboarding/screens/ScanCodeScreen";
@@ -77,6 +78,10 @@ import EcommerceVendorDetailScreen from "../features/ecommerce/screens/admin/Ven
 import EcommerceAdminOrdersScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrdersScreen";
 import EcommerceAdminOrderDetailScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrderDetailScreen";
 import EcommerceAdminCustomersScreen from "../features/ecommerce/screens/admin/EcommerceAdminCustomersScreen";
+import DeliveryBoysScreen from "../features/ecommerce/screens/admin/DeliveryBoysScreen";
+import DeliveryBoyFormScreen from "../features/ecommerce/screens/admin/DeliveryBoyFormScreen";
+import DeliveryBoyDetailScreen from "../features/ecommerce/screens/admin/DeliveryBoyDetailScreen";
+import StaffAccessScreen from "../features/ecommerce/screens/admin/StaffAccessScreen";
 import BannersAndCampaignsScreen from "../features/ecommerce/screens/admin/BannersAndCmapaigns";
 import ManageBannersScreen from "../features/ecommerce/screens/admin/ManageBanners";
 import ProductDetailsAdminScreen from "../features/ecommerce/screens/admin/ProductDetailsAdmin";
@@ -370,6 +375,7 @@ export default function RootNavigator() {
                 StoreProfile tab renders this same component) — this is its only path to
                 account/logout. */}
             <Stack.Screen name="MartProfile" component={MartProfileScreen} />
+            <Stack.Screen name="MartEditProfile" component={MartEditProfileScreen} />
 
             <Stack.Screen name="Profile" component={ProfileScreen} />
             <Stack.Screen name="MyIdentity" component={MyIdentityScreen} />
@@ -409,6 +415,12 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceAdminOrders" component={EcommerceAdminOrdersScreen} />
             <Stack.Screen name="EcommerceAdminOrderDetails" component={EcommerceAdminOrderDetailScreen} />
             <Stack.Screen name="EcommerceAdminCustomers" component={EcommerceAdminCustomersScreen} />
+            {/* Delivery boys + staff access (2026-10-31). The store admin, and staff whose role
+                the admin allowed -- the backend checks it on every call. */}
+            <Stack.Screen name="DeliveryBoys" component={DeliveryBoysScreen} />
+            <Stack.Screen name="DeliveryBoyForm" component={DeliveryBoyFormScreen} />
+            <Stack.Screen name="DeliveryBoyDetail" component={DeliveryBoyDetailScreen} />
+            <Stack.Screen name="StaffAccess" component={StaffAccessScreen} />
             <Stack.Screen name="BannersAndCampaigns" component={BannersAndCampaignsScreen} />
             <Stack.Screen name="ManageBanners" component={ManageBannersScreen} />
             <Stack.Screen name="ProductDetailsAdmin" component={ProductDetailsAdminScreen} />

@@ -18,6 +18,9 @@ import { PLAY_PACKAGE } from "../config/config";
 // what they asked for.
 
 const HOSTS = ["utsavz.com", "www.utsavz.com"];
+// Kwik Kart join link (lib/share.js martInviteUrl, 2026-10-30): the backend serves the landing
+// page under /invite, so https://api.kwikkart.in/invite/mart/<CODE> reads as /mart/<CODE>.
+const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
 
 // First path segment -> link kind.
 const KINDS = { join: "join", mart: "mart" };
@@ -45,8 +48,16 @@ export function linkFromUrl(url) {
   let path = null;
   const https = s.match(/^https?:\/\/([^/]+)(\/[^?#]*)/i);
   if (https) {
-    if (!HOSTS.includes(https[1].toLowerCase())) return null;
-    path = https[2];
+    const host = https[1].toLowerCase();
+    const prefix = PREFIXED_HOSTS[host];
+    if (prefix) {
+      if (!https[2].toLowerCase().startsWith(prefix + "/")) return null;
+      path = https[2].slice(prefix.length);
+    } else if (HOSTS.includes(host)) {
+      path = https[2];
+    } else {
+      return null;
+    }
   } else {
     const scheme = s.match(/^utsav:\/\/([^?#]*)/i);
     if (scheme) path = "/" + scheme[1];

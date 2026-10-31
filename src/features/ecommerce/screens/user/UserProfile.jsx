@@ -101,7 +101,7 @@ export default function ProfileScreen({ navigation }) {
               <TouchableOpacity
                 style={styles.editProfileBtn}
                 activeOpacity={0.7}
-                onPress={() => navigation.navigate('Profile')}
+                onPress={() => navigation.navigate('MartEditProfile')}
               >
                 <Text style={styles.editProfileText}>Edit Profile</Text>
                 <Icon name="chevron-forward" size={12} color="#FFFFFF" style={{ marginLeft: 2 }} />

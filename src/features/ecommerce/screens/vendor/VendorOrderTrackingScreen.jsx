@@ -9,7 +9,8 @@ import { confirm, showToast } from '../../toast';
 import VendorHeader from './components/VendorHeader';
 import VendorTabBar from './components/VendorTabBar';
 import VendorEditQtyModal from './components/VendorEditQtyModal';
-import { STATUS_META, VENDOR_GREEN, fmtVendorDate } from './vendorMock';
+import VendorAssignPartnerModal from './components/VendorAssignPartnerModal';
+import { STATUS_META, VENDOR_GREEN, fmtVendorDate, toUiStatus } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import { resolveImage } from '../../imageUrl';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
@@ -19,15 +20,18 @@ import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '.
 // PUT /my/vendor/orders/:id/status directly and pop back; VendorOrdersScreen refetches
 // on focus rather than this screen reporting the decision back through a callback.
 //
-// The schema has no rider-assignment table/columns beyond a name/phone placeholder never
-// written by any flow yet, so the Rider Details card never renders here (order.rider is
-// always undefined) rather than showing fabricated bike/rating data.
+// Delivery Partner card (2026-10-30): once accepted, the seller can offer the order to one of
+// their delivery partners (VendorAssignPartnerModal); the partner accepts or rejects it in the
+// Delivery Partner app. detail.assignment is the latest offer (GET /my/vendor/orders/:id):
+// pending -> waiting + Withdraw, accepted -> partner + Withdraw until picked up, rejected/
+// withdrawn -> assign again. The seller can still deliver it themselves with the buttons below.
 //
 // Card visibility is purely a function of order.status:
-//   new               -> Accept/Reject bar, no rider
-//   accepted          -> Mark Out for Delivery bar, no rider yet
-//   out_for_delivery  -> Mark as Delivered bar, Rider Details (no dedicated ref)
-//   delivered         -> Rider Details card only (10)
+//   new               -> Accept/Reject bar
+//   accepted          -> Delivery Partner card (assign), Mark Out for Delivery bar -- not once
+//                        a partner has accepted it (they mark the pickup in their app)
+//   out_for_delivery  -> Delivery Partner card (if one accepted), Mark as Delivered bar
+//   delivered         -> Delivery Partner card (if one accepted)
 // (Order OTP card removed 2026-09-24 -- see showOtp/otp comment below; these are
 // self-delivery orders, the vendor is their own delivery partner, so there's no separate
 // handoff to verify with a code.)
@@ -38,8 +42,6 @@ const COLORS = {
   badgeGreen: VENDOR_GREEN,
   stepDone: VENDOR_GREEN,
   stepPending: '#D9D9D9',
-  starGold: '#FFC107',
-  starGray: '#E0E0E0',
 };
 
 const STEPS = [
@@ -63,16 +65,17 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
   const [editing, setEditing] = useState(false);
   // One key per edit attempt: a retry after a dropped response is recognised server-side.
   const editKey = useRef(null);
+  const [assigning, setAssigning] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!order?.id) return;
-      vendorPortalApi
-        .myOrderDetail(order.id)
-        .then((res) => setDetail(res.data.order))
-        .catch((e) => showToast(e.message));
-    }, [order?.id]),
-  );
+  const loadDetail = useCallback(() => {
+    if (!order?.id) return;
+    vendorPortalApi
+      .myOrderDetail(order.id)
+      .then((res) => setDetail(res.data.order))
+      .catch((e) => showToast(e.message));
+  }, [order?.id]);
+
+  useFocusEffect(loadDetail);
 
   if (!order) return <View style={styles.container} />;
 
@@ -129,7 +132,16 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
   // Left commented rather than deleted in case a real delivery-partner OTP flow is added later.
   // const showOtp = status === 'accepted' || status === 'out_for_delivery';
   // const otp = showOtp ? String(1000 + (order.id % 9000)) : null;
-  const showRider = (status === 'out_for_delivery' || status === 'delivered') && !!order.rider;
+  // Latest delivery partner offer; open = still waiting on them or accepted by them.
+  const assignment = detail?.assignment || null;
+  const aKey = assignment?.status_key;
+  const partnerOpen = aKey === 'pending' || aKey === 'accepted';
+  // The fetched status, not the route param's -- the partner's pickup moves the order to 4
+  // without this screen's list row knowing.
+  const liveStatus = detail ? toUiStatus(detail) : status;
+  // Assign while it's confirmed/packed; afterwards the card only shows who delivered it.
+  const showPartnerCard = !!detail && (liveStatus === 'accepted' || aKey === 'accepted') &&
+    liveStatus !== 'cancelled' && liveStatus !== 'rejected';
   // Locked (2026-10-15): a new order that came in after this seller's trial/plan ended -- Accept
   // becomes Subscribe (the server refuses it with 402 subscription_required); Reject stays.
   const locked = status === 'new' && !!(detail ? detail.locked : order.locked);
@@ -228,6 +240,28 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
     } catch (e) {
       setBusy(false);
       showToast(e.message);
+    }
+  };
+
+  // Takes the order back from the partner (no answer yet, or accepted but not picked up) so it can
+  // be assigned again.
+  const withdrawPartner = async () => {
+    if (
+      !(await confirm({
+        message: `Take this order back from ${assignment.partner_name}? You can assign it to someone else after.`,
+        confirmText: 'Withdraw',
+        destructive: true,
+      }))
+    ) return;
+    setBusy(true);
+    try {
+      await vendorPortalApi.unassignDeliveryPartner(order.id);
+      showToast('Order withdrawn from the delivery partner');
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+      loadDetail();
     }
   };
 
@@ -475,35 +509,77 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
         ) : null}
         */}
 
-        {showRider ? (
+        {showPartnerCard ? (
           <View style={styles.card}>
-            <Text style={styles.paymentTitle}>Rider Details</Text>
+            <Text style={styles.paymentTitle}>Delivery Partner</Text>
             <View style={styles.divider} />
-            <View style={styles.riderRow}>
-              <View style={styles.riderAvatar}>
-                <Icon name="person" size={22} color="#FFFFFF" />
-              </View>
-              <View style={styles.riderInfo}>
-                <Text style={styles.riderName}>{order.rider.name}</Text>
-                <View style={styles.starsRow}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Icon
-                      key={star}
-                      name="star"
-                      size={12}
-                      color={star <= order.rider.rating ? COLORS.starGold : COLORS.starGray}
-                      style={styles.starIcon}
-                    />
-                  ))}
+            {partnerOpen ? (
+              <View style={styles.riderRow}>
+                <View style={styles.riderAvatar}>
+                  <Icon name="bicycle" size={22} color="#FFFFFF" />
                 </View>
-                <Text style={styles.dateText}>{fmtVendorDate(order.rider.deliveredAt)}</Text>
+                <View style={styles.riderInfo}>
+                  <Text style={styles.riderName}>{assignment.partner_name}</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      Linking.openURL(`tel:${assignment.partner_mobile}`).catch(() => showToast('Could not start the call'))
+                    }
+                  >
+                    <Text style={styles.partnerPhone}>+91 {assignment.partner_mobile}</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.dateText}>
+                    {aKey === 'pending'
+                      ? `Assigned ${fmtVendorDate(assignment.assigned_at)}`
+                      : `Accepted ${fmtVendorDate(assignment.responded_at)}`}
+                  </Text>
+                </View>
+                <View style={styles.riderRight}>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      { backgroundColor: aKey === 'pending' ? STATUS_META.accepted.pillBg : STATUS_META.delivered.pillBg },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusPillText,
+                        { color: aKey === 'pending' ? STATUS_META.accepted.pillText : STATUS_META.delivered.pillText },
+                      ]}
+                    >
+                      {aKey === 'pending' ? 'Waiting to accept' : 'Accepted'}
+                    </Text>
+                  </View>
+                  {liveStatus === 'accepted' ? (
+                    <TouchableOpacity onPress={withdrawPartner} disabled={busy}>
+                      <Text style={styles.withdrawText}>Withdraw</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               </View>
-              <View style={styles.riderRight}>
-                <Text style={styles.riderBikeLabel}>Bike No:</Text>
-                <Text style={styles.riderBikeNo}>{order.rider.bikeNo}</Text>
-                <Text style={styles.riderStatus}>{STATUS_META.delivered.label}</Text>
-              </View>
-            </View>
+            ) : (
+              <>
+                {aKey === 'rejected' ? (
+                  <Text style={styles.partnerNote}>
+                    {assignment.partner_name} rejected this order
+                    {assignment.reject_reason ? `: "${assignment.reject_reason}"` : ''}. Assign another delivery partner.
+                  </Text>
+                ) : (
+                  <Text style={styles.partnerNote}>
+                    Send this order to one of your delivery partners, or deliver it yourself.
+                  </Text>
+                )}
+                <TouchableOpacity
+                  style={[styles.actionBtn, styles.acceptBtn]}
+                  activeOpacity={0.85}
+                  disabled={busy}
+                  onPress={() => setAssigning(true)}
+                >
+                  <Icon name="bicycle" size={18} color="#FFFFFF" />
+                  <Text style={styles.actionText}>Assign Delivery Partner</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         ) : null}
       </ScrollView>
@@ -541,7 +617,11 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
         </View>
-      ) : status === 'accepted' ? (
+      ) : status === 'accepted' && aKey !== 'accepted' ? (
+        // Hidden once a delivery partner has accepted (2026-10-31, client): the partner marks it
+        // out for delivery themselves by confirming pickup in the Delivery app. Shown again if
+        // the seller withdraws the order from them. To bring the button back for that case,
+        // drop the `aKey !== 'accepted'` condition.
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.outForDeliveryBtn]}
@@ -577,6 +657,16 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
         busy={busy}
         onClose={() => setEditing(false)}
         onSubmit={submitEdit}
+      />
+
+      <VendorAssignPartnerModal
+        visible={assigning}
+        orderId={order.id}
+        onClose={() => setAssigning(false)}
+        onAssigned={() => {
+          setAssigning(false);
+          loadDetail();
+        }}
       />
 
       <VendorTabBar navigation={navigation} active="home" />
@@ -691,12 +781,10 @@ const styles = StyleSheet.create({
   },
   riderInfo: { flex: 1 },
   riderName: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
-  starsRow: { flexDirection: 'row', marginTop: 3, marginBottom: 3 },
-  starIcon: { marginRight: 2 },
   riderRight: { alignItems: 'flex-end' },
-  riderBikeLabel: { fontSize: 11, color: COLORS.textGray },
-  riderBikeNo: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginTop: 2 },
-  riderStatus: { fontSize: 12, fontWeight: '700', color: COLORS.badgeGreen, marginTop: 4 },
+  partnerPhone: { fontSize: 12, fontWeight: '600', color: '#2F6FE4', marginTop: 3, marginBottom: 3 },
+  partnerNote: { fontSize: 12, color: COLORS.textGray, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
+  withdrawText: { fontSize: 12, fontWeight: '700', color: '#DC2626', marginTop: 4 },
 
   actionsRow: {
     flexDirection: 'row',

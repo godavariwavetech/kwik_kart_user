@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
@@ -8,6 +8,7 @@ import { ECOM } from '../features/ecommerce/palette';
 import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
+import * as deliveryBoysApi from '../api/endpoints/deliveryBoys';
 
 // Opened off EcommerceScreen's hamburger icon, as a bottom sheet (user, 2026-09-25 — was a
 // left-slide panel; same scrim+sheet shape as JoinMartScreen/JoinUtsavScreen elsewhere in the
@@ -26,6 +27,15 @@ import { logout } from '../store/slices/authSlice';
 export default function SidebarScreen({ navigation, route }) {
   const dispatch = useDispatch();
   const { orgId, isOrgAdmin, isVendor, from = 'user' } = route?.params || {};
+  // Staff with the delivery permission -- asked of the backend, which also enforces it.
+  const [canManageDelivery, setCanManageDelivery] = useState(false);
+  useEffect(() => {
+    if (!orgId || isOrgAdmin) return;
+    deliveryBoysApi
+      .access(orgId)
+      .then((res) => setCanManageDelivery(!!res.data.can_manage))
+      .catch(() => {});
+  }, [orgId, isOrgAdmin]);
 
   const go = (screen, params) => {
     navigation.goBack();
@@ -104,6 +114,17 @@ export default function SidebarScreen({ navigation, route }) {
               mci
               label="Seller Dashboard"
               onPress={() => go('VendorHome', { orgId })}
+            />
+          ) : null}
+
+          {/* Staff whose role the store admin allowed (Staff & Access). The admin reaches it
+              from the Admin Home's Quick Actions instead. */}
+          {canManageDelivery && !isOrgAdmin ? (
+            <Item
+              icon="moped-outline"
+              mci
+              label="Delivery Boys"
+              onPress={() => go('DeliveryBoys', { orgId })}
             />
           ) : null}
 

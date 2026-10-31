@@ -1,20 +1,20 @@
 import { Share } from "react-native";
 import { format } from "date-fns";
 import { fmtTime } from "../utils/time";
-import { PLAY_STORE_URL } from "../config/config";
 
 // The public invite URL. Hardcoded to production rather than derived from config.baseURL:
 // this string is pasted into other people's chats and outlives the session, so a devtunnel
 // or LAN address must never be able to leak into one.
 export const inviteUrl = (code) => `https://utsavz.com/join/${encodeURIComponent(code)}`;
-// Super Mart join link: since 2026-10-29 the Kwik Kart Play Store listing itself, carrying the
-// code as an install referrer ("mart_code=<CODE>"). A new user installs and the first launch
-// prefills JoinSupermart from the referrer (lib/deepLink.js installReferrerLink); the in-app
-// scanner reads the code straight out of the URL (linkFromUrl). Play's "Open" button for an
-// already-installed app does NOT pass the referrer, so the typed code stays in every message.
-// Old https://utsavz.com/mart/<CODE> links/QRs already printed are still parsed by deepLink.js.
+// Super Mart join link (2026-10-30): the backend's landing page (kwikkart_backend
+// inviteCtrl.martPage), not the Play Store listing -- a Play link can never open an installed
+// app. On Android the page hands straight on through intent://: Kwik Kart opens on Join Super
+// Mart with the code filled in (utsav://mart/<CODE>, lib/deepLink.js) when it is installed,
+// else the Play listing with referrer "mart_code=<CODE>", which the first launch reads
+// (installReferrerLink). The in-app scanner reads the code out of the URL (linkFromUrl).
+// Older Play Store and https://utsavz.com/mart/<CODE> links/QRs are still parsed there too.
 export const martInviteUrl = (code) =>
-  `${PLAY_STORE_URL}&referrer=${encodeURIComponent(`mart_code=${code}`)}`;
+  `https://api.kwikkart.in/invite/mart/${encodeURIComponent(code)}`;
 
 // Build the date from its YYYY-MM-DD parts rather than `new Date(iso)`: the API sends
 // midnight UTC, which east of UTC parses to the previous evening and formats as the

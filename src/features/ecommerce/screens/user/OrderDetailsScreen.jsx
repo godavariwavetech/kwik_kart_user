@@ -9,6 +9,8 @@ import {
   Image,
   StatusBar,
   ActivityIndicator,
+  Linking,
+  RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -274,6 +276,25 @@ function ParentOrderView({ navigation, route }) {
               </>
             ) : null}
 
+            {/* Read out to the delivery partner at the door; only sent while one holds the order. */}
+            {vo.delivery_otp ? (
+              <View style={styles.billRow}>
+                <Text style={[styles.billRowLabel, styles.vendorTotalLabel]}>Delivery OTP</Text>
+                <Text style={[styles.billRowValue, styles.otpInline]}>{vo.delivery_otp}</Text>
+              </View>
+            ) : null}
+
+            {/* Set once the store's delivery partner accepts the order (2026-10-30). */}
+            {vo.delivery_partner_name ? (
+              <View style={styles.billRow}>
+                <Text style={styles.billRowLabel}>Delivery partner</Text>
+                <Text style={styles.billRowValue}>
+                  {vo.delivery_partner_name}
+                  {vo.delivery_partner_phone ? ` · ${vo.delivery_partner_phone}` : ''}
+                </Text>
+              </View>
+            ) : null}
+
             <TouchableOpacity
               style={styles.trackBtn}
               activeOpacity={0.8}
@@ -396,10 +417,13 @@ function SingleOrderView({ navigation, route }) {
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
+  // Returns the request so pull-to-refresh can stop its spinner when it lands -- the delivery
+  // partner (2026-10-30) and the status steps change while the customer is on this screen.
   const load = useCallback(() => {
-    if (!orderId) return;
-    ecommerceApi
+    if (!orderId) return Promise.resolve();
+    return ecommerceApi
       .getOrderDetail(orderId)
       .then((res) => {
         setOrder(res.data.order);
@@ -411,7 +435,16 @@ function SingleOrderView({ navigation, route }) {
       .catch((e) => showToast(e.message));
   }, [orderId]);
 
-  useFocusEffect(load);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const refresh = () => {
+    setRefreshing(true);
+    load().finally(() => setRefreshing(false));
+  };
 
   const submitReview = async (stars) => {
     setRating(stars);
@@ -455,6 +488,9 @@ function SingleOrderView({ navigation, route }) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[COLORS.primaryGreen]} />
+        }
       >
         <View style={styles.topInfoContainer}>
           <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
@@ -542,6 +578,25 @@ function SingleOrderView({ navigation, route }) {
           </View>
         ) : null}
 
+        {/* Delivery OTP (2026-10-30): the partner can only mark the order delivered with it. */}
+        {order.delivery_otp ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Delivery OTP</Text>
+            <View style={styles.otpRow}>
+              {String(order.delivery_otp)
+                .split('')
+                .map((digit, i) => (
+                  <View key={i} style={styles.otpBox}>
+                    <Text style={styles.otpDigit}>{digit}</Text>
+                  </View>
+                ))}
+            </View>
+            <Text style={styles.otpHint}>
+              Share this code with the delivery partner only when you receive your order.
+            </Text>
+          </View>
+        ) : null}
+
         {order.delivery_partner_name ? (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Delivery Partner</Text>
@@ -554,13 +609,20 @@ function SingleOrderView({ navigation, route }) {
               </View>
             </View>
 
-            <View style={styles.infoRow}>
+            <TouchableOpacity
+              style={styles.infoRow}
+              activeOpacity={0.7}
+              disabled={!order.delivery_partner_phone}
+              onPress={() =>
+                Linking.openURL(`tel:${order.delivery_partner_phone}`).catch(() => showToast('Could not start the call'))
+              }
+            >
               <Feather name="phone-call" size={16} color={COLORS.primaryGreen} style={styles.infoIcon} />
               <View style={styles.infoTextContainer}>
                 <Text style={styles.infoLabel}>PH NO</Text>
                 <Text style={styles.infoValue}>{order.delivery_partner_phone}</Text>
               </View>
-            </View>
+            </TouchableOpacity>
           </View>
         ) : null}
 
@@ -649,6 +711,19 @@ const styles = StyleSheet.create({
   vendorStatusText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
   vendorStatusTextCancelled: { color: '#D32F2F' },
   vendorTotalLabel: { fontWeight: '700', color: COLORS.textDark },
+  otpInline: { fontWeight: '800', letterSpacing: 3, color: COLORS.primaryGreen },
+  otpRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 4 },
+  otpBox: {
+    width: 48,
+    height: 54,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  otpDigit: { fontSize: 24, fontWeight: '800', color: COLORS.textDark },
+  otpHint: { fontSize: 12, color: COLORS.textLight, textAlign: 'center', marginTop: 12 },
   trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10 },
   trackBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen },
 

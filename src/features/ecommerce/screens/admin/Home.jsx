@@ -89,6 +89,9 @@ const QUICK_ACTIONS = [
   // { id: '4', title: 'Manage Categories', icon: 'view-grid', iconColor: '#4C6EF5' },
   { id: '5', title: 'View Orders', icon: 'truck-delivery-outline', iconColor: '#2E7D32' },
   { id: '3', title: 'Banners & Campaigns', icon: 'bullhorn-outline', iconColor: '#00897B' },
+  // Delivery boys + staff permissions (2026-10-31) -- DeliveryBoysScreen / StaffAccessScreen.
+  { id: '8', title: 'Delivery Boys', icon: 'moped-outline', iconColor: '#E05638' },
+  { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1' },
   // Hidden for now (client, 2026-10-02) -- no screen behind it yet, was always a comingSoon stub.
   // { id: '2', title: 'Offers & Promotions', icon: 'tag-outline', iconColor: '#D32F2F' },
   // { id: '6', title: 'Reports & Analytics', icon: 'chart-box-outline', iconColor: '#F57C00' },
@@ -109,10 +112,11 @@ const INVITES = [
     sub: 'Customers enter this code to join your Super Mart and shop from all your sellers.',
     icon: 'account-plus-outline',
     shareMessage: (name, code) =>
-      // The Kwik Kart Play Store link (2026-10-29) -- a new install opens Join Super Mart with
-      // the code filled in (install referrer); someone who already has the app types the code.
+      // The join link (lib/share.js martInviteUrl, 2026-10-30) opens Kwik Kart on Join Super
+      // Mart with the code filled in, or the Play Store when it isn't installed. The typed code
+      // stays for iPhones and for anyone the link doesn't reach.
       `Join *${name}* on Kwik Kart and shop from all our stores.\n\n` +
-      `Get the app:\n${martInviteUrl(code)}\n\n` +
+      `Tap to join:\n${martInviteUrl(code)}\n\n` +
       `Already have Kwik Kart? Open it → Join Super Mart → enter join code *${code}*`,
   },
   // {
@@ -484,6 +488,8 @@ export default function AdminStatsActionsScreen() {
     // Every vendor's orders across the org (GET /orgs/:id/ecommerce/orders), not any single
     // vendor's own queue — see EcommerceAdminOrdersScreen.
     'View Orders': () => navigation.navigate('EcommerceAdminOrders', { orgId }),
+    'Delivery Boys': () => navigation.navigate('DeliveryBoys', { orgId }),
+    'Staff & Access': () => navigation.navigate('StaffAccess', { orgId }),
   };
   const pressFor = (title) => ACTIONS[title] || comingSoon;
   // Each counter opens the list behind its own number (see vendorsModel.orgSummary for how each

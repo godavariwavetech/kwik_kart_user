@@ -82,6 +82,8 @@ export default function AddressFormScreen({ navigation, route }) {
 
   const save = async () => {
     if (saving) return;
+    // Delivery needs the pin (delivery boy navigation, distance), so no address is saved without it.
+    if (latitude == null || longitude == null) return showToast("Pick your location on the map to save this address");
     if (!form.house_no.trim()) return showToast("Enter your House / Flat / Floor No.");
     if (!form.area.trim()) return showToast("Pick your location on the map or enter the area");
     if (!form.city.trim() || !form.state.trim()) return showToast("Enter city and state");
@@ -150,6 +152,11 @@ export default function AddressFormScreen({ navigation, route }) {
             {latitude && longitude ? "Change location on map" : "Pick location on map"}
           </Text>
         </Press>
+        {latitude == null || longitude == null ? (
+          <Text style={styles.mapHint}>
+            <Text style={styles.req}>* </Text>Required: pick the exact delivery location on the map
+          </Text>
+        ) : null}
 
         <Text style={styles.sectionTitle}>Address details</Text>
         <Text style={styles.fieldLabel}>
@@ -250,6 +257,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.m,
   },
   mapBtnText: { fontSize: 13, fontWeight: "600", color: ECOM.primary },
+  mapHint: { fontSize: 12, color: colors.textMuted, marginTop: -spacing.s, marginBottom: spacing.m },
   sectionTitle: { fontSize: 14, fontWeight: "800", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
   fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.text, marginBottom: 6 },
   req: { color: "#D32F2F" },
