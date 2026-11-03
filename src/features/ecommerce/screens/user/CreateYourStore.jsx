@@ -32,6 +32,7 @@ import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { showToast } from '../../toast';
 import { MART_ORG_TYPE } from '../../../../config/config';
+import { showStoreExists, storeForNumber } from '../../createStoreGuard';
 
 const { width } = Dimensions.get('window');
 
@@ -494,10 +495,23 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     if (currentStep >= 4 || savingStep) return;
     setSavingStep(true);
     try {
+      // One store per mobile number (2026-11-03): the owner number entered on this step must
+      // not already have a store. Stays on step 2 so they can change it. If the check itself
+      // fails (offline / older backend), carry on -- creating the store re-checks (409).
+      if (currentStep === 2) {
+        const existing = await storeForNumber(formData.phone.trim()).catch(() => null);
+        if (existing) return showStoreExists(existing);
+      }
       await saveDraft(currentStep + 1);
       setCurrentStep((prev) => prev + 1);
     } catch (e) {
-      showToast("Couldn't save your progress. Check your connection and try again.");
+      // e.status is set only when the server answered -- then its message is the real reason
+      // (e.g. a 500 from the DB, 400 bad image), not a connection problem.
+      showToast(
+        e?.status
+          ? `Couldn't save your progress: ${e.message}`
+          : "Couldn't save your progress. Check your connection and try again.",
+      );
     } finally {
       setSavingStep(false);
     }
@@ -629,6 +643,11 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     } catch (e) {
       // Same KYC gate as creating an Utsav (CreateEventReviewScreen): the first org is free,
       // every later one needs a verified creator.
+      // One store per mobile number (2026-11-02; the store's own number since 2026-11-03).
+      // Back to the owner-details step to change the number -- the rest of the form is kept.
+      if (e.status === 409 && e.payload?.code === 'STORE_EXISTS') {
+        return showStoreExists(e.payload.store, () => setCurrentStep(2));
+      }
       if (e.status === 403 && e.payload?.code === 'kyc_required') {
         showToast('Verify your identity to create another store');
         return navigation.navigate('KycBasicDetails', {});

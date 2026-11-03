@@ -28,6 +28,8 @@ import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import * as rolesApi from '../../../../api/endpoints/roles';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as staffApi from '../../../../api/endpoints/staff';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import QrReminderPopup from '../../components/QrReminderPopup';
 import SellerWebPopup from '../../components/SellerWebPopup';
@@ -82,16 +84,18 @@ const formatCount = (n) => (Number(n) || 0).toLocaleString('en-IN');
 // of just one side (Offers & Promotions, Reports & Analytics, App Settings below) left that
 // column shorter than the other and the remaining tiles stopped lining up beside each other.
 // One list means that can't happen again regardless of how many items end up hidden.
+// `module` (2026-11-02 staff roles): the tile shows for staff whose role can view that module;
+// 'admin' = store owner only. The store admin sees every tile.
 const QUICK_ACTIONS = [
-  { id: '0', title: 'Manage Sellers', icon: 'account-group', iconColor: '#3F51B5' },
-  { id: '1', title: 'Manage Products', icon: 'cube-outline', iconColor: '#800020' },
+  { id: '0', title: 'Manage Sellers', icon: 'account-group', iconColor: '#3F51B5', module: 'sellers' },
+  { id: '1', title: 'Manage Products', icon: 'cube-outline', iconColor: '#800020', module: 'products' },
   // Hidden for now (client, 2026-09-29).
-  // { id: '4', title: 'Manage Categories', icon: 'view-grid', iconColor: '#4C6EF5' },
-  { id: '5', title: 'View Orders', icon: 'truck-delivery-outline', iconColor: '#2E7D32' },
-  { id: '3', title: 'Banners & Campaigns', icon: 'bullhorn-outline', iconColor: '#00897B' },
+  // { id: '4', title: 'Manage Categories', icon: 'view-grid', iconColor: '#4C6EF5', module: 'categories' },
+  { id: '5', title: 'View Orders', icon: 'truck-delivery-outline', iconColor: '#2E7D32', module: 'orders' },
+  { id: '3', title: 'Banners & Campaigns', icon: 'bullhorn-outline', iconColor: '#00897B', module: 'banners' },
   // Delivery boys + staff permissions (2026-10-31) -- DeliveryBoysScreen / StaffAccessScreen.
-  { id: '8', title: 'Delivery Boys', icon: 'moped-outline', iconColor: '#E05638' },
-  { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1' },
+  { id: '8', title: 'Delivery Boys', icon: 'moped-outline', iconColor: '#E05638', module: 'delivery_boys' },
+  { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1', module: 'admin' },
   // Hidden for now (client, 2026-10-02) -- no screen behind it yet, was always a comingSoon stub.
   // { id: '2', title: 'Offers & Promotions', icon: 'tag-outline', iconColor: '#D32F2F' },
   // { id: '6', title: 'Reports & Analytics', icon: 'chart-box-outline', iconColor: '#F57C00' },
@@ -217,26 +221,37 @@ export default function AdminStatsActionsScreen() {
   const [openingWeb, setOpeningWeb] = useState(false);
   const userId = useSelector((s) => s.auth.user?.id);
   const insets = useSafeAreaInsets();
+  // Store owner vs store staff (2026-11-02). The route guard has already loaded this. Staff get
+  // only the tiles/counters/cards of modules their role can view; owner-only bits (shop card
+  // controls, subscription, store location, Staff & Access) stay the owner's.
+  const access = useStoreAccess(orgId);
+  const { isAdmin, can, canView, roleName, refresh: refreshAccess } = access;
+  const canShareInvite = can('invites', 'share_customer_code');
 
   // useFocusEffect, not mount-only — coming back here after approving/adding a vendor elsewhere
   // (Vendors tab, VendorForm) should refresh the counters, same reasoning as the Vendors tab's
   // own load().
   const load = useCallback(() => {
     if (!orgId) return;
+    // Staff: pick up any change the store admin made to their role since the last focus.
+    if (!isAdmin) refreshAccess();
     // Free trial / plan state for the banner below (2026-10-14). On failure the banner just
     // stays hidden -- it's a prompt, not something the rest of the dashboard depends on.
-    ecommerceApi
-      .getSubscriptionStatusFresh(orgId)
-      .then((res) => setSubStatus(res.data))
-      .catch(() => setSubStatus(null));
+    if (isAdmin) {
+      ecommerceApi
+        .getSubscriptionStatusFresh(orgId)
+        .then((res) => setSubStatus(res.data))
+        .catch(() => setSubStatus(null));
+    }
     vendorsApi
       .summary(orgId)
       .then((res) => setSummary(res.data))
       .catch((e) => {
-        setSummary({
+        // Staff: show nothing rather than zeros for counters they may not be allowed to see.
+        setSummary(isAdmin ? {
           total_vendors: 0, total_products: 0, total_orders: 0, total_sales: 0,
           pending_approvals: 0, active_vendors: 0, customer_users: 0, recent_vendor_requests: [],
-        });
+        } : {});
         showToast(e.message);
       });
     orgsApi
@@ -260,6 +275,9 @@ export default function AdminStatsActionsScreen() {
         setVendor(null);
       })
       .finally(() => setVendorChecked(true));
+    // Invite codes (role list) are the owner's; staff fetch the customer code on demand instead
+    // (ensureMemberCode).
+    if (!isAdmin) return;
     rolesApi
       .listRoles(orgId)
       .then((res) => {
@@ -274,7 +292,9 @@ export default function AdminStatsActionsScreen() {
         setCodes(found);
       })
       .catch(() => setCodes({}));
-  }, [orgId]);
+    // refreshAccess is a fresh closure each render; orgId/isAdmin are what decide a reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId, isAdmin]);
   useFocusEffect(load);
 
   // Mints the code on first use; the backend returns the existing one if it's already there,
@@ -362,6 +382,17 @@ export default function AdminStatsActionsScreen() {
   // Null (with a toast) if it can't be had.
   const ensureMemberCode = async () => {
     if (codes.member) return codes.member;
+    // Staff with Customer Invite > Share: the backend hands out (or mints) the store's code.
+    if (!isAdmin) {
+      try {
+        const res = await staffApi.customerInvite(orgId);
+        setCodes((c) => ({ ...c, member: res.data.code }));
+        return res.data.code;
+      } catch (e) {
+        showToast(e.message);
+        return null;
+      }
+    }
     const role = inviteRoles.member;
     if (!role) {
       showToast('Customer invite is not available right now');
@@ -513,7 +544,7 @@ export default function AdminStatsActionsScreen() {
           navigation={navigation}
           orgId={orgId}
           mode="admin"
-          isOrgAdmin
+          isOrgAdmin={isAdmin}
           isVendor={isVendor}
         />
         <AdminHomeSkeleton />
@@ -528,9 +559,9 @@ export default function AdminStatsActionsScreen() {
         navigation={navigation}
         orgId={orgId}
         mode="admin"
-        isOrgAdmin
+        isOrgAdmin={isAdmin}
         isVendor={isVendor}
-        onShare={shareCustomerInvite}
+        onShare={canShareInvite ? shareCustomerInvite : undefined}
       />
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -542,6 +573,30 @@ export default function AdminStatsActionsScreen() {
             VendorHome to add products / see orders, or the approval-status / become-a-seller
             screen if they aren't an approved vendor yet. The location row still edits the org.
             Scoped to THIS org (orgId) — see openVendorDashboard's own comment (2026-09-30). */}
+        {/* Store staff (2026-11-02): the same card, read-only -- the shop switch, store location
+            and the owner's own seller dashboard are the store admin's. */}
+        {!isAdmin ? (
+          <View style={styles.shopCard}>
+            <View style={styles.shopLogoBox}>
+              {org?.logo ? (
+                <Image source={{ uri: resolveImage(org.logo) }} style={styles.shopLogoImg} />
+              ) : (
+                <MaterialCommunityIcons name="storefront" size={28} color={ECOM.primary} />
+              )}
+            </View>
+            <View style={styles.shopInfo}>
+              <Text style={styles.shopName} numberOfLines={1}>
+                {org?.org_name || 'Your Store'}
+              </Text>
+              <View style={styles.shopMetaLeft}>
+                <MaterialCommunityIcons name="shield-account-outline" size={14} color={COLORS.textLight} />
+                <Text style={styles.shopMetaText} numberOfLines={1}>
+                  {roleName ? `Staff · ${roleName}` : 'Staff'}
+                </Text>
+              </View>
+            </View>
+          </View>
+        ) : (
         <TouchableOpacity
           style={styles.shopCard}
           activeOpacity={0.85}
@@ -608,17 +663,21 @@ export default function AdminStatsActionsScreen() {
             ) : null}
           </View>
         </TouchableOpacity>
+        )}
 
         {/* Free trial / plan state (2026-10-14): trial days left, trial ended (store hidden from
-            customers), or the active plan -- from GET /ecommerce/subscriptions/status. */}
-        <SubscriptionStatusCard
-          status={subStatus}
-          onPress={() => navigation.navigate('SubscriptionPlans', { orgId })}
-        />
+            customers), or the active plan -- from GET /ecommerce/subscriptions/status. Owner only. */}
+        {isAdmin ? (
+          <SubscriptionStatusCard
+            status={subStatus}
+            onPress={() => navigation.navigate('SubscriptionPlans', { orgId })}
+          />
+        ) : null}
 
-        {/* 2x2 Top Summary Grid */}
+        {/* 2x2 Top Summary Grid. For staff the summary only carries the counters of modules
+            their role can view (vendorsCtrl.summary), so the rest are simply left out. */}
         <View style={styles.summaryGrid}>
-          {SUMMARY_STATS_META.map((item) => (
+          {SUMMARY_STATS_META.filter((item) => summary[item.key] !== undefined).map((item) => (
             <TouchableOpacity
               key={item.id}
               style={[styles.summaryCard, { backgroundColor: item.bg }]}
@@ -647,7 +706,7 @@ export default function AdminStatsActionsScreen() {
 
         {/* 3 Metrics Cards */}
         <View style={styles.triGrid}>
-          {TRI_METRICS_META.map((item) => (
+          {TRI_METRICS_META.filter((item) => summary[item.key] !== undefined).map((item) => (
             <TouchableOpacity
               key={item.id}
               style={[styles.triCard, { borderColor: item.borderColor }]}
@@ -679,7 +738,7 @@ export default function AdminStatsActionsScreen() {
 
         {/* Action Buttons -- one flexWrap grid, 2 per row (see QUICK_ACTIONS' own comment). */}
         <View style={styles.actionsGrid}>
-          {QUICK_ACTIONS.map((action) => (
+          {QUICK_ACTIONS.filter((a) => (a.module === 'admin' ? isAdmin : canView(a.module))).map((action) => (
             <TouchableOpacity
               key={action.id}
               style={styles.actionPillButton}
@@ -772,7 +831,9 @@ export default function AdminStatsActionsScreen() {
         })}
         */}
 
-        {/* Recent Vendor Requests */}
+        {/* Recent Vendor Requests -- only when the summary carries them (Sellers > View). */}
+        {summary.recent_vendor_requests ? (
+        <>
         <View style={[styles.sectionHeaderRow, { marginTop: 14 }]}>
           <Text style={styles.sectionHeading}>Recent Seller Requests</Text>
           <TouchableOpacity
@@ -828,6 +889,8 @@ export default function AdminStatsActionsScreen() {
             ))}
           </View>
         )}
+        </>
+        ) : null}
       </ScrollView>
 
       {/* QR share reminder (days 1/3/5/7 of the admin's first week -- see the focus effect

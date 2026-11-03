@@ -120,8 +120,8 @@
   },
   "update": {
     "title": "Update Available",
-    "message": "A newer version of Utsav is on the Play Store, with the latest fixes and features.",
-    "blockingMessage": "This version of Utsav is no longer supported. Please update to continue.",
+    "message": "A newer version of Kwik Kart is on the Play Store, with the latest fixes and features.",
+    "blockingMessage": "This version of Kwik Kart is no longer supported. Please update to continue.",
     "action": "Update"
   },
   "auth": {

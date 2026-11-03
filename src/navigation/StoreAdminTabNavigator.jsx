@@ -6,6 +6,7 @@ import EcommerceAdminHomeScreen from "../features/ecommerce/screens/admin/Home";
 import EcommerceAdminVendorsScreen from "../features/ecommerce/screens/admin/Vendors";
 import { ECOM } from "../features/ecommerce/palette";
 import { useSupermartNotificationPrompt } from "../lib/push";
+import useStoreAccess from "../hooks/useStoreAccess";
 
 const Tab = createBottomTabNavigator();
 
@@ -22,6 +23,7 @@ const ICONS = {
 export default function StoreAdminTabNavigator({ route }) {
   useSupermartNotificationPrompt();
   const orgId = route.params?.orgId;
+  const { canView } = useStoreAccess(orgId);
 
   return (
     <Tab.Navigator
@@ -44,12 +46,15 @@ export default function StoreAdminTabNavigator({ route }) {
         initialParams={{ orgId }}
         options={{ title: "Home" }}
       />
-      <Tab.Screen
-        name="StoreAdminVendors"
-        component={EcommerceAdminVendorsScreen}
-        initialParams={{ orgId }}
-        options={{ title: "Sellers" }}
-      />
+      {/* Staff see the Sellers tab only with Sellers > View (2026-11-02). */}
+      {canView("sellers") ? (
+        <Tab.Screen
+          name="StoreAdminVendors"
+          component={EcommerceAdminVendorsScreen}
+          initialParams={{ orgId }}
+          options={{ title: "Sellers" }}
+        />
+      ) : null}
     </Tab.Navigator>
   );
 }

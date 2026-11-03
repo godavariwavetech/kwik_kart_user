@@ -42,7 +42,7 @@ export default function JoinMartScreen({ navigation, route }) {
     setBusy(true);
     try {
       const res = await rolesApi.redeem(c);
-      const { org_id, org_name, role_name, membership_status, event } = res.data;
+      const { org_id, org_name, role_name, membership_status, event, is_staff } = res.data;
       showToast(
         membership_status === 2
           ? `You've joined ${org_name} as ${role_name}`
@@ -58,7 +58,13 @@ export default function JoinMartScreen({ navigation, route }) {
       if (membership_status !== 2) return navigation.goBack(); // pending — not a member yet
       // SuccessFullyJoined sets activeOrgId on "Continue" — dispatching it here remounted the
       // navigator (activeOrgId is in its key) before the success screen could show.
-      navigation.replace('SuccessFullyJoined', { org: { id: org_id, org_name } });
+      // A store staff role's code: land on the store dashboard with that role's modules.
+      navigation.replace(
+        'SuccessFullyJoined',
+        is_staff
+          ? { org: { id: org_id, org_name }, staff: true, roleName: role_name }
+          : { org: { id: org_id, org_name } },
+      );
     } catch (e) {
       // A Vendor-role code (rolesCtrl.redeem's martUserCodeMismatch) is deliberately refused
       // here — joining as a vendor also needs a vendors_t row, which only the dedicated vendor

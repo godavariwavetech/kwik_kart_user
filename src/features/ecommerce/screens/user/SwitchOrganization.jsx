@@ -314,6 +314,7 @@ export default function MyOrganizationsScreen({ navigation }) {
         )}
 
         {/* Discovery Action Tiles */}
+        {/* Join with a Code tile hidden (client, 2026-11-02).
         <TouchableOpacity
           style={styles.actionTile}
           activeOpacity={0.8}
@@ -328,6 +329,7 @@ export default function MyOrganizationsScreen({ navigation }) {
           </View>
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>
+        */}
 
         {/* Join Another Organization tile hidden (client, 2026-09-30).
         <TouchableOpacity
@@ -363,6 +365,9 @@ export default function MyOrganizationsScreen({ navigation }) {
         </TouchableOpacity>
         */}
 
+        {/* Create Your Own Store -- shown again (client, 2026-11-03). Always opens the form: a
+            login may create stores for others; the one-store-per-number rule is checked on the
+            form's owner-details step. */}
         <TouchableOpacity
           style={styles.actionTile}
           activeOpacity={0.8}

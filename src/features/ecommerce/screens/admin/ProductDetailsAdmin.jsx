@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import * as productsApi from '../../../../api/endpoints/products';
 import { resolveImage } from '../../imageUrl';
@@ -64,6 +65,8 @@ export default function ProductDetailsAdminScreen() {
   const route = useRoute();
   const insets = useSafeAreaInsets();
   const orgId = route.params?.orgId;
+  // Store staff (2026-11-02): Edit and Make Active/Inactive follow the role's Products actions.
+  const { can } = useStoreAccess(orgId);
   const productId = route.params?.product?.id;
   const [product, setProduct] = useState(route.params?.product || null);
   const [toggling, setToggling] = useState(false);
@@ -133,12 +136,14 @@ export default function ProductDetailsAdminScreen() {
             <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
               <Icon name="arrow-back" size={24} color="#1A1A1A" />
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.iconBtn}
-              onPress={() => navigation.navigate('ProductFormAdmin', { product, orgId })}
-            >
-              <Icon name="create-outline" size={22} color="#1A1A1A" />
-            </TouchableOpacity>
+            {can('products', 'edit') ? (
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => navigation.navigate('ProductFormAdmin', { product, orgId })}
+              >
+                <Icon name="create-outline" size={22} color="#1A1A1A" />
+              </TouchableOpacity>
+            ) : null}
           </SafeAreaView>
 
           <StatusBadge active={!!product.is_available} style={styles.heroStatus} />
@@ -213,18 +218,20 @@ export default function ProductDetailsAdminScreen() {
           </View>
           <StatusBadge active={!!product.is_available} />
         </View>
-        <TouchableOpacity
-          style={[styles.statusBtn, { backgroundColor: product.is_available ? COLORS.inactiveText : COLORS.activeText }]}
-          activeOpacity={0.9}
-          onPress={toggleStatus}
-          disabled={toggling}
-        >
-          {toggling ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.statusBtnText}>{product.is_available ? 'Make Inactive' : 'Make Active'}</Text>
-          )}
-        </TouchableOpacity>
+        {can('products', 'update_status') ? (
+          <TouchableOpacity
+            style={[styles.statusBtn, { backgroundColor: product.is_available ? COLORS.inactiveText : COLORS.activeText }]}
+            activeOpacity={0.9}
+            onPress={toggleStatus}
+            disabled={toggling}
+          >
+            {toggling ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.statusBtnText}>{product.is_available ? 'Make Inactive' : 'Make Active'}</Text>
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );

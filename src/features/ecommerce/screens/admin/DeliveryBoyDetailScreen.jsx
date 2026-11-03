@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, Image, ScrollView, TouchableOpacity, ActivityIndicator, Linking, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast, confirm } from '../../toast';
 import * as deliveryBoysApi from '../../../../api/endpoints/deliveryBoys';
 import { ECOM } from '../../palette';
@@ -17,6 +18,8 @@ export default function DeliveryBoyDetailScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const { orgId, id } = route.params || {};
+  // Store staff (2026-11-02): completing a registration is Edit, suspend/re-activate its own action.
+  const { can } = useStoreAccess(orgId);
   const insets = useSafeAreaInsets();
   const [boy, setBoy] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -107,7 +110,7 @@ export default function DeliveryBoyDetailScreen() {
           ))}
         </View>
 
-        {boy.status_key === 'invited' ? (
+        {boy.status_key === 'invited' && can('delivery_boys', 'edit') ? (
           <TouchableOpacity
             style={styles.primary}
             activeOpacity={0.85}
@@ -116,12 +119,12 @@ export default function DeliveryBoyDetailScreen() {
             <Text style={styles.primaryText}>Complete registration</Text>
           </TouchableOpacity>
         ) : null}
-        {boy.status_key === 'active' ? (
+        {boy.status_key === 'active' && can('delivery_boys', 'update_status') ? (
           <TouchableOpacity style={styles.danger} activeOpacity={0.85} disabled={busy} onPress={() => setSuspended(true)}>
             {busy ? <ActivityIndicator color="#C62828" /> : <Text style={styles.dangerText}>Suspend</Text>}
           </TouchableOpacity>
         ) : null}
-        {boy.status_key === 'suspended' ? (
+        {boy.status_key === 'suspended' && can('delivery_boys', 'update_status') ? (
           <TouchableOpacity style={styles.primary} activeOpacity={0.85} disabled={busy} onPress={() => setSuspended(false)}>
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Re-activate</Text>}
           </TouchableOpacity>

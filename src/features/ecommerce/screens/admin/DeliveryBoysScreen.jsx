@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import * as deliveryBoysApi from '../../../../api/endpoints/deliveryBoys';
 import { ECOM } from '../../palette';
@@ -25,6 +26,7 @@ export default function DeliveryBoysScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  const { can } = useStoreAccess(orgId);
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState(null);
   const [boys, setBoys] = useState(null);
@@ -98,14 +100,16 @@ export default function DeliveryBoysScreen() {
         }
       />
 
-      <TouchableOpacity
-        style={[styles.fab, { bottom: Math.max(insets.bottom, 16) + 8 }]}
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('DeliveryBoyForm', { orgId })}
-      >
-        <Icon name="add" size={22} color="#FFFFFF" />
-        <Text style={styles.fabText}>Add delivery boy</Text>
-      </TouchableOpacity>
+      {can('delivery_boys', 'add') ? (
+        <TouchableOpacity
+          style={[styles.fab, { bottom: Math.max(insets.bottom, 16) + 8 }]}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('DeliveryBoyForm', { orgId })}
+        >
+          <Icon name="add" size={22} color="#FFFFFF" />
+          <Text style={styles.fabText}>Add delivery boy</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }

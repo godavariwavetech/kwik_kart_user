@@ -580,8 +580,8 @@ function SingleOrderView({ navigation, route }) {
 
         {/* Delivery OTP (2026-10-30): the partner can only mark the order delivered with it. */}
         {order.delivery_otp ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Delivery OTP</Text>
+          <View style={[styles.card, styles.otpCard]}>
+            <Text style={[styles.cardTitle, styles.otpTitle]}>Delivery OTP</Text>
             <View style={styles.otpRow}>
               {String(order.delivery_otp)
                 .split('')
@@ -711,19 +711,32 @@ const styles = StyleSheet.create({
   vendorStatusText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
   vendorStatusTextCancelled: { color: '#D32F2F' },
   vendorTotalLabel: { fontWeight: '700', color: COLORS.textDark },
-  otpInline: { fontWeight: '800', letterSpacing: 3, color: COLORS.primaryGreen },
+  // Delivery OTP is highlighted in red so the customer spots it when the partner asks.
+  otpInline: {
+    fontWeight: '800',
+    letterSpacing: 3,
+    color: '#D32F2F',
+    backgroundColor: '#FDECEC',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  otpCard: { borderWidth: 1.5, borderColor: '#D32F2F', backgroundColor: '#FFF5F5' },
+  otpTitle: { color: '#D32F2F' },
   otpRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 4 },
   otpBox: {
     width: 48,
     height: 54,
     borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: COLORS.primaryGreen,
+    borderWidth: 2,
+    borderColor: '#D32F2F',
+    backgroundColor: '#FDECEC',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  otpDigit: { fontSize: 24, fontWeight: '800', color: COLORS.textDark },
-  otpHint: { fontSize: 12, color: COLORS.textLight, textAlign: 'center', marginTop: 12 },
+  otpDigit: { fontSize: 24, fontWeight: '800', color: '#D32F2F' },
+  otpHint: { fontSize: 12, color: '#D32F2F', textAlign: 'center', marginTop: 12, fontWeight: '600' },
   trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10 },
   trackBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen },
 

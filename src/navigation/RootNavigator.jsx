@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useDispatch, useSelector } from "react-redux";
 import * as orgsApi from "../api/endpoints/orgs";
 import * as vendorPortalApi from "../api/endpoints/vendorPortal";
+import * as staffApi from "../api/endpoints/staff";
 import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
+import { setAccess, fetchAccess } from "../store/slices/accessSlice";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush } from "../lib/push";
 import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
@@ -82,6 +85,9 @@ import DeliveryBoysScreen from "../features/ecommerce/screens/admin/DeliveryBoys
 import DeliveryBoyFormScreen from "../features/ecommerce/screens/admin/DeliveryBoyFormScreen";
 import DeliveryBoyDetailScreen from "../features/ecommerce/screens/admin/DeliveryBoyDetailScreen";
 import StaffAccessScreen from "../features/ecommerce/screens/admin/StaffAccessScreen";
+import StaffRoleFormScreen from "../features/ecommerce/screens/admin/StaffRoleFormScreen";
+import StaffMemberFormScreen from "../features/ecommerce/screens/admin/StaffMemberFormScreen";
+import { withStoreAccess } from "../features/ecommerce/screens/admin/RequireStoreAccess";
 import BannersAndCampaignsScreen from "../features/ecommerce/screens/admin/BannersAndCmapaigns";
 import ManageBannersScreen from "../features/ecommerce/screens/admin/ManageBanners";
 import ProductDetailsAdminScreen from "../features/ecommerce/screens/admin/ProductDetailsAdmin";
@@ -99,6 +105,39 @@ import OrgBankKycScreen from "../features/kyc/screens/OrgBankKycScreen";
 const Stack = createNativeStackNavigator();
 export const navRef = createNavigationContainerRef();
 
+// Store-admin screens behind the store's staff permissions (2026-11-02). Built once at module
+// level so the wrapped components keep a stable identity across renders.
+const editOrAdd = (moduleKey, param) => (a, route) =>
+  route.params?.[param] ? a.can(moduleKey, 'edit') : a.can(moduleKey, 'add');
+const GUARDED = {
+  EcommerceAdmin: withStoreAccess(StoreAdminTabNavigator, (a) => a.any),
+  AdminVendorCreate: withStoreAccess(AdminVendorRegistrationFormScreen, (a) => a.can('sellers', 'add')),
+  EcommerceVendorDetail: withStoreAccess(EcommerceVendorDetailScreen, (a) => a.canView('sellers')),
+  ManageProducts: withStoreAccess(ManageProductsScreen, (a) => a.canView('products')),
+  ProductDetailsAdmin: withStoreAccess(ProductDetailsAdminScreen, (a) => a.canView('products')),
+  ProductFormAdmin: withStoreAccess(ProductFormAdminScreen, editOrAdd('products', 'product')),
+  EcommerceAdminOrders: withStoreAccess(EcommerceAdminOrdersScreen, (a) => a.canView('orders')),
+  EcommerceAdminOrderDetails: withStoreAccess(EcommerceAdminOrderDetailScreen, (a) => a.canView('orders')),
+  EcommerceAdminCustomers: withStoreAccess(EcommerceAdminCustomersScreen, (a) => a.canView('customers')),
+  DeliveryBoys: withStoreAccess(DeliveryBoysScreen, (a) => a.canView('delivery_boys')),
+  DeliveryBoyForm: withStoreAccess(DeliveryBoyFormScreen, editOrAdd('delivery_boys', 'boy')),
+  DeliveryBoyDetail: withStoreAccess(DeliveryBoyDetailScreen, (a) => a.canView('delivery_boys')),
+  ManageBanners: withStoreAccess(ManageBannersScreen, (a) => a.canView('banners')),
+  BannersAndCampaigns: withStoreAccess(BannersAndCampaignsScreen, editOrAdd('banners', 'banner')),
+  EcommerceBanners: withStoreAccess(EcommerceBannersScreen, (a) => a.canView('banners')),
+  EcommerceBannerForm: withStoreAccess(EcommerceBannerFormScreen, editOrAdd('banners', 'banner')),
+  EcommerceCategories: withStoreAccess(EcommerceCategoriesScreen, (a) => a.canView('categories')),
+  EcommerceCategoryForm: withStoreAccess(EcommerceCategoryFormScreen, editOrAdd('categories', 'category')),
+  // Store owner only -- never grantable to staff.
+  StaffAccess: withStoreAccess(StaffAccessScreen, 'admin'),
+  StaffRoleForm: withStoreAccess(StaffRoleFormScreen, 'admin'),
+  StaffMemberForm: withStoreAccess(StaffMemberFormScreen, 'admin'),
+  SubscriptionPlans: withStoreAccess(SubscriptionPlansScreen, 'admin'),
+  SubscriptionPlanDetails: withStoreAccess(SubscriptionPlanDetailsScreen, 'admin'),
+  SubscriptionPaymentSummary: withStoreAccess(SubscriptionPaymentSummaryScreen, 'admin'),
+  SubscriptionActivated: withStoreAccess(SubscriptionActivatedScreen, 'admin'),
+};
+
 // "Has this user joined a Super Mart?" is exactly activeOrgId — the mart-boot effect below
 // resolves it from the backend (/my/orgs → org_members_t), so the relationship lives in the
 // database, not only in Redux. Joining goes MartHome → SuccessFullyJoined, whose "Continue"
@@ -114,7 +153,7 @@ export const navRef = createNavigationContainerRef();
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
     ? "MartHome"
-    : justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin"
+    : justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff"
       ? "EcommerceAdmin"
       : activeOrgRole === "vendor"
         ? "VendorHome"
@@ -153,6 +192,16 @@ export default function RootNavigator() {
     if (token) initPush();
   }, [token]);
 
+  // Store staff permissions can change while the app sits in the background (the store admin
+  // edits the role, deactivates it, or suspends this staff member) -- re-read them on return.
+  useEffect(() => {
+    if (!token || !activeOrgId) return undefined;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") dispatch(fetchAccess(activeOrgId));
+    });
+    return () => sub.remove();
+  }, [token, activeOrgId, dispatch]);
+
   // Logout doesn't unmount RootNavigator (only the NavigationContainer it renders gets
   // re-keyed), so this re-entry guard would otherwise survive across sessions. That's
   // normally harmless — a new token is a new string — except this backend's JWT is
@@ -184,6 +233,20 @@ export default function RootNavigator() {
     };
     const cap = setTimeout(finish, 5000);
 
+    // 'staff' when this login is store staff with at least one permission in orgId (2026-11-02
+    // staff roles), else null. Seeds the access slice so the dashboard renders without a second
+    // round trip.
+    const staffLanding = async (orgId) => {
+      try {
+        const res = await staffApi.myAccess(orgId);
+        dispatch(setAccess({ orgId, access: res.data }));
+        const perms = res.data?.permissions || {};
+        return res.data?.is_staff && Object.keys(perms).length ? "staff" : null;
+      } catch (e) {
+        return null;
+      }
+    };
+
     (async () => {
       let orgId = activeOrgId;
       let role = null;
@@ -205,6 +268,8 @@ export default function RootNavigator() {
             dispatch(setActiveOrg(orgId));
             if (mine.role_key === "org_admin") {
               role = "admin";
+            } else if ((role = await staffLanding(orgId))) {
+              // Store staff with at least one permission -> the store dashboard (2026-11-02).
             } else {
               // A plain member can also be this store's approved vendor (e.g. joined with the
               // store code before the admin-created vendor row got linked to the login) --
@@ -249,6 +314,8 @@ export default function RootNavigator() {
           );
           if (mine?.role_key === "org_admin") {
             role = "admin";
+          } else if (mine && (role = await staffLanding(orgId))) {
+            // Store staff -> the store dashboard (2026-11-02).
           } else {
             try {
               const vRes = await vendorPortalApi.myVendor(orgId);
@@ -405,34 +472,39 @@ export default function RootNavigator() {
 
             {/* Store admin. Same initialParams reasoning as VendorHome above, for homeRoute's
                 "EcommerceAdmin" case. */}
-            <Stack.Screen name="EcommerceAdmin" component={StoreAdminTabNavigator} initialParams={{ orgId: activeOrgId }} />
+            {/* Store admin + store staff (2026-11-02): every admin screen goes through
+                withStoreAccess (see GUARDED above), so a screen opened without the permission
+                shows "No access" -- and the backend refuses the calls regardless. */}
+            <Stack.Screen name="EcommerceAdmin" component={GUARDED.EcommerceAdmin} initialParams={{ orgId: activeOrgId }} />
             <Stack.Screen name="VendorsList" component={VendorsListScreen} />
             <Stack.Screen name="VendorDetail" component={VendorDetailScreen} />
+            {/* Also the seller's own profile editor (VendorProfileScreen), so not route-guarded;
+                the backend lets the seller themself through and needs Sellers > Edit otherwise. */}
             <Stack.Screen name="VendorForm" component={VendorFormScreen} />
-            <Stack.Screen name="AdminVendorCreate" component={AdminVendorRegistrationFormScreen} />
-            <Stack.Screen name="ManageProducts" component={ManageProductsScreen} />
-            <Stack.Screen name="EcommerceVendorDetail" component={EcommerceVendorDetailScreen} />
-            <Stack.Screen name="EcommerceAdminOrders" component={EcommerceAdminOrdersScreen} />
-            <Stack.Screen name="EcommerceAdminOrderDetails" component={EcommerceAdminOrderDetailScreen} />
-            <Stack.Screen name="EcommerceAdminCustomers" component={EcommerceAdminCustomersScreen} />
-            {/* Delivery boys + staff access (2026-10-31). The store admin, and staff whose role
-                the admin allowed -- the backend checks it on every call. */}
-            <Stack.Screen name="DeliveryBoys" component={DeliveryBoysScreen} />
-            <Stack.Screen name="DeliveryBoyForm" component={DeliveryBoyFormScreen} />
-            <Stack.Screen name="DeliveryBoyDetail" component={DeliveryBoyDetailScreen} />
-            <Stack.Screen name="StaffAccess" component={StaffAccessScreen} />
-            <Stack.Screen name="BannersAndCampaigns" component={BannersAndCampaignsScreen} />
-            <Stack.Screen name="ManageBanners" component={ManageBannersScreen} />
-            <Stack.Screen name="ProductDetailsAdmin" component={ProductDetailsAdminScreen} />
-            <Stack.Screen name="ProductFormAdmin" component={ProductFormAdminScreen} />
-            <Stack.Screen name="EcommerceCategories" component={EcommerceCategoriesScreen} />
-            <Stack.Screen name="EcommerceCategoryForm" component={EcommerceCategoryFormScreen} />
-            <Stack.Screen name="EcommerceBanners" component={EcommerceBannersScreen} />
-            <Stack.Screen name="EcommerceBannerForm" component={EcommerceBannerFormScreen} />
-            <Stack.Screen name="SubscriptionPlans" component={SubscriptionPlansScreen} />
-            <Stack.Screen name="SubscriptionPlanDetails" component={SubscriptionPlanDetailsScreen} />
-            <Stack.Screen name="SubscriptionPaymentSummary" component={SubscriptionPaymentSummaryScreen} />
-            <Stack.Screen name="SubscriptionActivated" component={SubscriptionActivatedScreen} />
+            <Stack.Screen name="AdminVendorCreate" component={GUARDED.AdminVendorCreate} />
+            <Stack.Screen name="ManageProducts" component={GUARDED.ManageProducts} />
+            <Stack.Screen name="EcommerceVendorDetail" component={GUARDED.EcommerceVendorDetail} />
+            <Stack.Screen name="EcommerceAdminOrders" component={GUARDED.EcommerceAdminOrders} />
+            <Stack.Screen name="EcommerceAdminOrderDetails" component={GUARDED.EcommerceAdminOrderDetails} />
+            <Stack.Screen name="EcommerceAdminCustomers" component={GUARDED.EcommerceAdminCustomers} />
+            <Stack.Screen name="DeliveryBoys" component={GUARDED.DeliveryBoys} />
+            <Stack.Screen name="DeliveryBoyForm" component={GUARDED.DeliveryBoyForm} />
+            <Stack.Screen name="DeliveryBoyDetail" component={GUARDED.DeliveryBoyDetail} />
+            <Stack.Screen name="StaffAccess" component={GUARDED.StaffAccess} />
+            <Stack.Screen name="StaffRoleForm" component={GUARDED.StaffRoleForm} />
+            <Stack.Screen name="StaffMemberForm" component={GUARDED.StaffMemberForm} />
+            <Stack.Screen name="BannersAndCampaigns" component={GUARDED.BannersAndCampaigns} />
+            <Stack.Screen name="ManageBanners" component={GUARDED.ManageBanners} />
+            <Stack.Screen name="ProductDetailsAdmin" component={GUARDED.ProductDetailsAdmin} />
+            <Stack.Screen name="ProductFormAdmin" component={GUARDED.ProductFormAdmin} />
+            <Stack.Screen name="EcommerceCategories" component={GUARDED.EcommerceCategories} />
+            <Stack.Screen name="EcommerceCategoryForm" component={GUARDED.EcommerceCategoryForm} />
+            <Stack.Screen name="EcommerceBanners" component={GUARDED.EcommerceBanners} />
+            <Stack.Screen name="EcommerceBannerForm" component={GUARDED.EcommerceBannerForm} />
+            <Stack.Screen name="SubscriptionPlans" component={GUARDED.SubscriptionPlans} />
+            <Stack.Screen name="SubscriptionPlanDetails" component={GUARDED.SubscriptionPlanDetails} />
+            <Stack.Screen name="SubscriptionPaymentSummary" component={GUARDED.SubscriptionPaymentSummary} />
+            <Stack.Screen name="SubscriptionActivated" component={GUARDED.SubscriptionActivated} />
             <Stack.Screen name="OrgBankKyc" component={OrgBankKycScreen} />
           </Stack.Group>
         )}

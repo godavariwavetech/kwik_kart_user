@@ -10,6 +10,11 @@ export const myOrgs = () => api.get("/my/orgs");
 export const savedOrgs = () => api.get("/my/saved_orgs");
 export const saveOrg = (id) => api.post(`/orgs/${id}/save`);
 export const unsaveOrg = (id) => api.post(`/orgs/${id}/unsave`);
-export const createOrg = (fields) => api.post("/orgs", fields);
+// The Super Mart store this login already owns ({ store: null } if none) -- one per number.
+export const myStore = () => api.get("/my/store");
+// The Super Mart store already registered with this mobile number ({ store: null } if none) --
+// one store per number, checked on CreateYourStore's owner-details step.
+export const storeByNumber = (mobile) => api.get("/stores/by-number", { params: { mobile } });
+export const createOrg =(fields) => api.post("/orgs", fields);
 export const updateOrg = (id, fields) => api.put(`/orgs/${id}`, fields);
 export const orgTypes = () => api.get("/org_types");

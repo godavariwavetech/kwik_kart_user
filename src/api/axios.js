@@ -32,6 +32,15 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && store.getState()?.auth?.token) {
       store.dispatch({ type: "auth/logout" });
     }
+    // Store staff permissions changed under us (role edited/deactivated, staff suspended):
+    // refresh what this login may do, so tiles and guarded screens catch up straight away.
+    // Lazy require: accessSlice imports the staff API, which imports this file.
+    if (err.response?.status === 403 && err.response?.data?.code === "PERMISSION_DENIED") {
+      const orgId = store.getState()?.auth?.activeOrgId;
+      if (orgId && !String(err.config?.url || "").includes("/my-access")) {
+        store.dispatch(require("../store/slices/accessSlice").fetchAccess(orgId));
+      }
+    }
     const payload = err.response?.data;
     const message = payload?.message || err.message || "Network error";
     if (__DEV__) {

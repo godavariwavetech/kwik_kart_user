@@ -19,8 +19,9 @@ export const setMemberRole = (orgId, memberId, roleId) =>
   api.put(`/orgs/${orgId}/members/${memberId}/role`, { role_id: roleId });
 
 export const approvals = (orgId) => api.get(`/orgs/${orgId}/approvals`);
-export const decide = (orgId, memberId, action) =>
-  api.post(`/orgs/${orgId}/approvals/${memberId}`, { action });
+// roleId (optional, 2026-11-02): approve a staff request into one of the store's staff roles.
+export const decide = (orgId, memberId, action, roleId) =>
+  api.post(`/orgs/${orgId}/approvals/${memberId}`, roleId ? { action, role_id: roleId } : { action });
 
 // Redeem a role invite code (any authenticated user).
 export const redeem = (code) => api.post("/roles/redeem", { code });

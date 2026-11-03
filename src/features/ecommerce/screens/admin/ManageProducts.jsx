@@ -17,6 +17,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { Dropdown } from 'react-native-element-dropdown';
 import { SkeletonCards } from '../../../../components/ui/Skeleton';
 import EmptyState from '../../../../components/ui/EmptyState';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import { reviewBadge } from '../../productReview';
 import * as productsApi from '../../../../api/endpoints/products';
@@ -56,6 +57,9 @@ export default function ManageProductsScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  // Store staff (2026-11-02): Add and the Active switch follow the role's Products actions.
+  const { can } = useStoreAccess(orgId);
+  const canToggle = can('products', 'update_status');
 
   const [activeFilter, setActiveFilter] = useState('all');
   const [sellerId, setSellerId] = useState('all'); // vendors_t.id, or 'all'
@@ -200,7 +204,7 @@ export default function ManageProductsScreen() {
         <Switch
           value={!!item.is_available}
           onValueChange={() => toggleStatus(item)}
-          disabled={togglingId === item.id}
+          disabled={!canToggle || togglingId === item.id}
           trackColor={{ false: '#E0E0E0', true: '#B7EB8F' }}
           thumbColor={item.is_available ? COLORS.primaryGreen : '#9E9E9E'}
           style={styles.stockSwitch}
@@ -227,13 +231,15 @@ export default function ManageProductsScreen() {
 
         <Text style={styles.headerTitle}>Manage Products</Text>
 
-        <TouchableOpacity
-          style={styles.createBtn}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('ProductFormAdmin', { orgId })}
-        >
-          <Text style={styles.createBtnText}>+ Add Product</Text>
-        </TouchableOpacity>
+        {can('products', 'add') ? (
+          <TouchableOpacity
+            style={styles.createBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('ProductFormAdmin', { orgId })}
+          >
+            <Text style={styles.createBtnText}>+ Add Product</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* Search Bar */}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
@@ -8,7 +8,7 @@ import { ECOM } from '../features/ecommerce/palette';
 import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
-import * as deliveryBoysApi from '../api/endpoints/deliveryBoys';
+import useStoreAccess from '../hooks/useStoreAccess';
 
 // Opened off EcommerceScreen's hamburger icon, as a bottom sheet (user, 2026-09-25 — was a
 // left-slide panel; same scrim+sheet shape as JoinMartScreen/JoinUtsavScreen elsewhere in the
@@ -27,14 +27,13 @@ import * as deliveryBoysApi from '../api/endpoints/deliveryBoys';
 export default function SidebarScreen({ navigation, route }) {
   const dispatch = useDispatch();
   const { orgId, isOrgAdmin, isVendor, from = 'user' } = route?.params || {};
-  // Staff with the delivery permission -- asked of the backend, which also enforces it.
-  const [canManageDelivery, setCanManageDelivery] = useState(false);
+  // Store staff with any permission (2026-11-02) -- asked of the backend, which also enforces it.
+  const access = useStoreAccess(orgId, { fetchIfMissing: !!orgId && !isOrgAdmin });
+  const staffDashboard = !isOrgAdmin && !access.isAdmin && access.isStaff && access.any;
   useEffect(() => {
-    if (!orgId || isOrgAdmin) return;
-    deliveryBoysApi
-      .access(orgId)
-      .then((res) => setCanManageDelivery(!!res.data.can_manage))
-      .catch(() => {});
+    if (orgId && !isOrgAdmin) access.refresh();
+    // once per open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId, isOrgAdmin]);
 
   const go = (screen, params) => {
@@ -117,14 +116,14 @@ export default function SidebarScreen({ navigation, route }) {
             />
           ) : null}
 
-          {/* Staff whose role the store admin allowed (Staff & Access). The admin reaches it
-              from the Admin Home's Quick Actions instead. */}
-          {canManageDelivery && !isOrgAdmin ? (
+          {/* Store staff (2026-11-02): their role's modules live on the store dashboard -- the
+              same EcommerceAdmin the owner uses, showing only what the role allows. */}
+          {staffDashboard && from !== 'admin' ? (
             <Item
-              icon="moped-outline"
+              icon="view-dashboard-outline"
               mci
-              label="Delivery Boys"
-              onPress={() => go('DeliveryBoys', { orgId })}
+              label="Store Dashboard"
+              onPress={() => go('EcommerceAdmin', { orgId })}
             />
           ) : null}
 

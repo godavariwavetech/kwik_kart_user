@@ -16,6 +16,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { SkeletonCards } from '../../../../components/ui/Skeleton';
 import EmptyState from '../../../../components/ui/EmptyState';
 import { t } from '../../../../i18n';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import { ECOM } from '../../palette';
@@ -59,6 +60,7 @@ export default function ManageVendorsScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  const { can } = useStoreAccess(orgId);
 
   const [rows, setRows] = useState(null);
   const [activeFilter, setActiveFilter] = useState(route.params?.filter || 'all');
@@ -160,13 +162,15 @@ export default function ManageVendorsScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Manage Sellers</Text>
-        <TouchableOpacity
-          style={styles.createVendorBtn}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('AdminVendorCreate', { orgId })}
-        >
-          <Text style={styles.createVendorText}>+ Create Seller</Text>
-        </TouchableOpacity>
+        {can('sellers', 'add') ? (
+          <TouchableOpacity
+            style={styles.createVendorBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('AdminVendorCreate', { orgId })}
+          >
+            <Text style={styles.createVendorText}>+ Create Seller</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {/* Search Bar & Filter Button */}

@@ -90,7 +90,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
     setError('');
     try {
       const res = await rolesApi.redeem(c);
-      const { org_id, org_name, role_name, membership_status, already_member, event } = res.data;
+      const { org_id, org_name, role_name, membership_status, already_member, event, is_staff } = res.data;
       // redeem doesn't say which product line the org is — a code isn't Mart-specific — so
       // look it up; the full org also gives SuccessFullyJoined its logo/city.
       let org = { id: org_id, org_name };
@@ -120,11 +120,16 @@ export default function JoinSupermartScreen({ navigation, route }) {
         // Pending approval: not a member yet, so don't make it the active store (the boot
         // resolution only lands on approved memberships either).
         setCode('');
-        return showToast(`Request sent to ${org_name} — you'll get access once the admin approves`);
+        return showToast(
+          is_staff
+            ? `Request sent to ${org_name} as ${role_name} — you'll get access once the admin approves`
+            : `Request sent to ${org_name} — you'll get access once the admin approves`,
+        );
       }
       if (already_member) showToast(`You're already a member of ${org_name}`);
       // SuccessFullyJoined sets activeOrgId on "Continue" (see there for why not here).
-      navigation.replace('SuccessFullyJoined', { org });
+      // A store staff role's code: land on the store dashboard with that role's modules.
+      navigation.replace('SuccessFullyJoined', is_staff ? { org, staff: true, roleName: role_name } : { org });
     } catch (e) {
       // A Vendor code, or a vendor account using a User code, is refused server-side with a
       // message that already says what's wrong ("This code is valid for Vendors only.").
@@ -271,6 +276,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
               <TouchableOpacity
                 style={styles.createBtn}
                 activeOpacity={0.85}
+                // One store per number is checked on the form's owner-details step (2026-11-03).
                 onPress={() => navigation.navigate('CreateYourStore')}
               >
                 <Text style={styles.btnText}>Create Super Mart</Text>

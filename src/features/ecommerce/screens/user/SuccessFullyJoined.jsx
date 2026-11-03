@@ -64,6 +64,9 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
   const org = route?.params?.org || {};
   // true when reached from CreateYourStore (the user owns this store) rather than a join.
   const created = !!route?.params?.created;
+  // true when they joined with a store staff role's code (2026-11-02) -- lands on the store
+  // dashboard, which shows only their role's modules.
+  const staff = !!route?.params?.staff;
   const orgName = org.org_name || 'your Super Mart';
 
   // The org is made active HERE, not by the join/create screen before navigating: activeOrgId
@@ -73,9 +76,11 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
   // (or EcommerceAdmin, for `created` — see justCreatedStoreOrgId); replace() covers the case
   // where it was already set and no remount happens.
   const continueToMart = () => {
-    if (org.id) dispatch(created ? setActiveOrgJustCreated(org.id) : setActiveOrg(org.id));
+    // setActiveOrgJustCreated is what makes homeRoute land on EcommerceAdmin after the remount.
+    if (org.id) dispatch(created || staff ? setActiveOrgJustCreated(org.id) : setActiveOrg(org.id));
     // `created` used to branch to the admin dashboard; that lives in Kwik Kart Partner now.
-    navigation?.replace('Ecommerce');
+    if (staff) navigation?.replace('EcommerceAdmin', { orgId: org.id });
+    else navigation?.replace('Ecommerce');
   };
   const orgLocation = [org.city, org.state].filter(Boolean).join(', ');
   const orgInitial = (org.org_name || '?').charAt(0).toUpperCase();
@@ -101,7 +106,13 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
             {/* Headline */}
             <View style={styles.headlineArea}>
               <Text style={styles.mainTitle}>{created ? 'Store Created!' : 'Successfully Joined!'}</Text>
-              <Text style={styles.subTitle}>{created ? 'Your Super Mart is ready' : 'You are now a part of'}</Text>
+              <Text style={styles.subTitle}>
+                {created
+                  ? 'Your Super Mart is ready'
+                  : staff
+                    ? `You are now ${route?.params?.roleName || 'staff'} at`
+                    : 'You are now a part of'}
+              </Text>
             </View>
 
             {/* Organization / Store Card */}

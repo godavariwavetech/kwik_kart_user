@@ -14,6 +14,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { format } from 'date-fns';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 
@@ -61,6 +62,8 @@ export default function VendorDetailsScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  // Store staff (2026-11-02): Edit / Approve follow the role's Sellers actions.
+  const { can } = useStoreAccess(orgId);
   const vendorId = route.params?.vendor?.id;
   const insets = useSafeAreaInsets();
   const [vendor, setVendor] = useState(route.params?.vendor || null);
@@ -117,13 +120,15 @@ export default function VendorDetailsScreen() {
         <Text style={styles.headerTitle}>Seller Details</Text>
 
         <View style={styles.headerRightActions}>
-          <TouchableOpacity
-            style={styles.editBtn}
-            activeOpacity={0.8}
-            onPress={() => navigation.navigate('VendorForm', { orgId, vendor })}
-          >
-            <Text style={styles.editText}>Edit</Text>
-          </TouchableOpacity>
+          {can('sellers', 'edit') ? (
+            <TouchableOpacity
+              style={styles.editBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('VendorForm', { orgId, vendor })}
+            >
+              <Text style={styles.editText}>Edit</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 
@@ -242,7 +247,7 @@ export default function VendorDetailsScreen() {
               <Text style={styles.whatsappButtonText}>Chat on WhatsApp</Text>
             </TouchableOpacity>
           </>
-        ) : (
+        ) : can('sellers', 'approve') ? (
           <TouchableOpacity
             style={[styles.approveButton, approving && styles.approveButtonDim]}
             activeOpacity={0.85}
@@ -255,7 +260,7 @@ export default function VendorDetailsScreen() {
               <Text style={styles.whatsappButtonText}>Approve Seller</Text>
             )}
           </TouchableOpacity>
-        )}
+        ) : null}
       </View>
     </SafeAreaView>
   );

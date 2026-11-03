@@ -240,6 +240,8 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
     } catch (e) {
       setBusy(false);
       showToast(e.message);
+      // 409 partner_pending / partner_accepted: a partner picked it up in the meantime -- show them.
+      loadDetail();
     }
   };
 
@@ -266,10 +268,17 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
   };
 
   const markDelivered = async () => {
+    // A delivery partner holds it: they confirm delivery with the customer's OTP. The seller can
+    // still close it (e.g. OTP trouble, partner unreachable) -- the partner is told (backend push).
+    const partnerHolds = aKey === 'accepted';
     if (
       await confirm({
-        message: 'Mark this order as delivered? This cannot be undone.',
+        message: partnerHolds
+          ? `${assignment.partner_name} is delivering this order and will confirm it with the customer's OTP. ` +
+            'Mark it delivered yourself only if the customer has received it. This cannot be undone.'
+          : 'Mark this order as delivered? This cannot be undone.',
         confirmText: 'Mark Delivered',
+        destructive: partnerHolds,
       })
     ) {
       setBusy(true);
@@ -514,6 +523,7 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
             <Text style={styles.paymentTitle}>Delivery Partner</Text>
             <View style={styles.divider} />
             {partnerOpen ? (
+              <>
               <View style={styles.riderRow}>
                 <View style={styles.riderAvatar}>
                   <Icon name="bicycle" size={22} color="#FFFFFF" />
@@ -557,12 +567,25 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
                   ) : null}
                 </View>
               </View>
+              {/* Suspended after picking it up (earlier offers are released automatically): he
+                  can't use the Delivery app any more, so the seller closes the order. */}
+              {assignment.partner_account_key === 'suspended' && liveStatus !== 'delivered' ? (
+                <Text style={[styles.partnerNote, styles.partnerWarn]}>
+                  {assignment.partner_name}'s delivery account is suspended. Call them, and mark the order
+                  delivered once the customer has it.
+                </Text>
+              ) : null}
+              </>
             ) : (
               <>
                 {aKey === 'rejected' ? (
                   <Text style={styles.partnerNote}>
                     {assignment.partner_name} rejected this order
                     {assignment.reject_reason ? `: "${assignment.reject_reason}"` : ''}. Assign another delivery partner.
+                  </Text>
+                ) : aKey === 'expired' ? (
+                  <Text style={styles.partnerNote}>
+                    {assignment.partner_name} didn't respond in time. Assign another delivery partner.
                   </Text>
                 ) : (
                   <Text style={styles.partnerNote}>
@@ -617,11 +640,12 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
             </TouchableOpacity>
           )}
         </View>
-      ) : status === 'accepted' && aKey !== 'accepted' ? (
-        // Hidden once a delivery partner has accepted (2026-10-31, client): the partner marks it
-        // out for delivery themselves by confirming pickup in the Delivery app. Shown again if
-        // the seller withdraws the order from them. To bring the button back for that case,
-        // drop the `aKey !== 'accepted'` condition.
+      ) : liveStatus === 'accepted' && !partnerOpen ? (
+        // Hidden while a delivery partner holds an offer -- waiting to accept (2026-11-01: sending
+        // it out then orphaned the offer) or accepted (2026-10-31, client: the partner marks it out
+        // for delivery by confirming pickup in the Delivery app). Shown again once the offer is
+        // withdrawn, rejected or expired. The backend refuses it too (409 partner_pending/_accepted).
+        // liveStatus, not the route param: the list row may be stale.
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.outForDeliveryBtn]}
@@ -633,7 +657,7 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
             <Text style={styles.actionText}>Mark Out for Delivery</Text>
           </TouchableOpacity>
         </View>
-      ) : status === 'out_for_delivery' ? (
+      ) : liveStatus === 'out_for_delivery' ? (
         <View style={styles.actionsRow}>
           <TouchableOpacity
             style={[styles.actionBtn, styles.acceptBtn]}
@@ -784,6 +808,7 @@ const styles = StyleSheet.create({
   riderRight: { alignItems: 'flex-end' },
   partnerPhone: { fontSize: 12, fontWeight: '600', color: '#2F6FE4', marginTop: 3, marginBottom: 3 },
   partnerNote: { fontSize: 12, color: COLORS.textGray, lineHeight: 18, marginBottom: 12, textAlign: 'center' },
+  partnerWarn: { color: '#D32F2F', fontWeight: '600', marginTop: 12, marginBottom: 0 },
   withdrawText: { fontSize: 12, fontWeight: '700', color: '#DC2626', marginTop: 4 },
 
   actionsRow: {

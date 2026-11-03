@@ -3,10 +3,13 @@ import { persistStore, persistReducer } from "redux-persist";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import authReducer from "./slices/authSlice";
 import ecommerceReducer from "./slices/ecommerceSlice";
+import accessReducer from "./slices/accessSlice";
 
 const rootReducer = combineReducers({
   auth: authReducer,
   ecommerce: ecommerceReducer,
+  // Store staff permissions -- left out of the persist whitelist below on purpose (accessSlice).
+  access: accessReducer,
 });
 
 const persistConfig = {

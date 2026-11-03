@@ -14,6 +14,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import Icon from 'react-native-vector-icons/Ionicons';
 import { SkeletonCards } from '../../../../components/ui/Skeleton';
 import EmptyState from '../../../../components/ui/EmptyState';
+import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast, confirm } from '../../toast';
 import { ECOM } from '../../palette';
 import * as bannersApi from '../../../../api/endpoints/ecommerceBanners';
@@ -42,6 +43,8 @@ export default function ManageBannersScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  // Store staff (2026-11-02): Add / Edit / Delete / Active follow the role's Banners actions.
+  const { can } = useStoreAccess(orgId);
 
   const [banners, setBanners] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
@@ -122,7 +125,7 @@ export default function ManageBannersScreen() {
   const openForm = (banner) => navigation.navigate('BannersAndCampaigns', { orgId, banner });
 
   const renderBanner = ({ item }) => (
-    <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={() => openForm(item)}>
+    <TouchableOpacity style={styles.card} activeOpacity={0.85} onPress={() => openForm(item)} disabled={!can('banners', 'edit')}>
       <Image
         source={{ uri: item.banner_image }}
         style={[styles.bannerImage, !item.is_active && styles.bannerImageInactive]}
@@ -143,17 +146,19 @@ export default function ManageBannersScreen() {
         <Switch
           value={!!item.is_active}
           onValueChange={() => toggleActive(item)}
-          disabled={togglingId === item.id}
+          disabled={!can('banners', 'update_status') || togglingId === item.id}
           trackColor={{ false: '#E0E0E0', true: '#B7EB8F' }}
           thumbColor={item.is_active ? COLORS.primaryGreen : '#9E9E9E'}
         />
-        <TouchableOpacity
-          style={styles.deleteBtn}
-          onPress={() => remove(item)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Icon name="trash-outline" size={18} color={COLORS.badgeRedText} />
-        </TouchableOpacity>
+        {can('banners', 'delete') ? (
+          <TouchableOpacity
+            style={styles.deleteBtn}
+            onPress={() => remove(item)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Icon name="trash-outline" size={18} color={COLORS.badgeRedText} />
+          </TouchableOpacity>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -171,9 +176,11 @@ export default function ManageBannersScreen() {
           <Icon name="arrow-back" size={20} color={COLORS.textDark} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Banners & Campaigns</Text>
-        <TouchableOpacity style={styles.createBtn} activeOpacity={0.85} onPress={() => openForm(undefined)}>
-          <Text style={styles.createBtnText}>+ Add Banner</Text>
-        </TouchableOpacity>
+        {can('banners', 'add') ? (
+          <TouchableOpacity style={styles.createBtn} activeOpacity={0.85} onPress={() => openForm(undefined)}>
+            <Text style={styles.createBtnText}>+ Add Banner</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       <View style={styles.filterChipsRow}>
