@@ -325,6 +325,25 @@ export default function ProductDetailScreen({ navigation, route }) {
             <Text style={styles.description}>{product.description}</Text>
           ) : null}
 
+          {/* Category-specific details (product structure by store type, 2026-11-04): composition /
+              prescription for medicines, fabric / colours for clothing, voltage for tools, etc.
+              Already label/value pairs from the server (attribute_list). */}
+          {product.brand || product.manufacturer || product.attribute_list?.length ? (
+            <View style={styles.detailsSection}>
+              <Text style={styles.manufacturerTitle}>Product Details</Text>
+              {[
+                ...(product.brand ? [{ key: 'brand', label: 'Brand', value: product.brand }] : []),
+                ...(product.manufacturer ? [{ key: 'manufacturer', label: 'Manufacturer', value: product.manufacturer }] : []),
+                ...(product.attribute_list || []),
+              ].map((row) => (
+                <View key={row.key} style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>{row.label}</Text>
+                  <Text style={styles.detailValue}>{row.value}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
           {product.manufacturer_details ? (
             <View style={styles.manufacturerSection}>
               <Text style={styles.manufacturerTitle}>Manufacturing Details</Text>
@@ -568,6 +587,15 @@ const styles = StyleSheet.create({
   manufacturerSection: { marginBottom: 24 },
   manufacturerTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, marginBottom: 6 },
   manufacturerText: { fontSize: 12, color: COLORS.textLight, lineHeight: 18 },
+  detailsSection: { marginBottom: 24 },
+  detailRow: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E6E6E6',
+  },
+  detailLabel: { width: '42%', fontSize: 12, color: COLORS.textLight, paddingRight: 8 },
+  detailValue: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.textDark, lineHeight: 17 },
 
   similarSection: { marginTop: 4 },
   similarHeading: {

@@ -2,9 +2,18 @@ import api from "../axios";
 import { reconcilePayments } from "./payments";
 
 export const listBanners = (orgId) => api.get("/ecommerce/banners", { params: { org_id: orgId } });
-export const listCategories = (orgId) => api.get("/ecommerce/categories", { params: { org_id: orgId } });
+// departmentId optional (product structure, 2026-11-04): narrows to one Department's categories.
+export const listCategories = (orgId, departmentId) =>
+  api.get("/ecommerce/categories", { params: { org_id: orgId, ...(departmentId ? { department_id: departmentId } : {}) } });
 // store_types_t (Kirana, Supermarket...) for the Create Store form.
 export const listStoreTypes = () => api.get("/ecommerce/store-types");
+// Departments of a store type's business vertical (Pharmacy, Fashion, Grocery...). Empty when the
+// store type has none set up -- the product forms then fall back to the flat category list.
+export const listDepartments = (storeTypeId) =>
+  api.get("/ecommerce/departments", { params: { store_type_id: storeTypeId } });
+// Extra per-category "Catalog Details" fields: [{ attr_key, label, data_type, options, placeholder, is_required }].
+export const listCategoryAttributes = (categoryId) =>
+  api.get("/ecommerce/category-attributes", { params: { category_id: categoryId } });
 // categoryId optional: omitted returns every sub-category.
 export const listSubcategories = (categoryId, orgId) =>
   api.get("/ecommerce/subcategories", { params: { ...(categoryId ? { category_id: categoryId } : {}), org_id: orgId } });

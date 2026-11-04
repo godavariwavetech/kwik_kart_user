@@ -15,18 +15,17 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
-import { Dropdown } from 'react-native-element-dropdown';
 import Icon from 'react-native-vector-icons/Ionicons';
 import VendorHeader from './components/VendorHeader';
 import Button from '../../../../components/ui/Button';
 import FormScreen from '../../../../components/ui/FormScreen';
 import { FooterBar } from '../../../onboarding/components/createEventUi';
-import { TextField, FieldLabel, NoteCard } from '../../../../components/ui/adminForm';
+import { TextField, NoteCard } from '../../../../components/ui/adminForm';
 import { VENDOR_GREEN } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
-import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { showToast } from '../../toast';
 import SellerWebBanner from '../../components/SellerWebBanner';
+import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 
 const MAX_IMAGES = 8;
 
@@ -42,6 +41,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
 
   const [name, setName] = useState(product?.name || '');
   const [brand, setBrand] = useState(product?.brand || '');
+  const [manufacturer, setManufacturer] = useState('');
   const [description, setDescription] = useState('');
   const [weightLabel, setWeightLabel] = useState('');
   const [price, setPrice] = useState(product ? String(product.price) : '');
@@ -55,61 +55,42 @@ export default function VendorProductFormScreen({ navigation, route }) {
   const [variants, setVariants] = useState([]); // [{name, price, mrp, stock_qty}] — quantity options
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
 
-  // Category/Subcategory — same platform taxonomy + endpoints as the admin's ProductFormAdmin
-  // (ecommerceApi.listCategories/listSubcategories, not vendor-scoped), so a vendor sees every
-  // active department, never an empty picker just because their own vendors_t.category field
-  // is blank or doesn't name-match a platform category (the old vendorProductsCtrl.categories
-  // resolve-by-name approach this replaces, 2026-09-24).
-  const [categories, setCategories] = useState([]);
-  const [subcategories, setSubcategories] = useState([]);
-  const [categoryId, setCategoryId] = useState(product?.category_id ?? null);
-  const [subcategoryId, setSubcategoryId] = useState(product?.subcategory_id ?? null);
-  // Convenience pre-fill for a new product: if the vendor's own registered category
-  // (vendors_t.category, free text) name-matches one of the platform categories, pick it for
-  // them. The dropdown stays fully visible/editable either way -- this only saves a tap in the
-  // common case, it never decides silently. Deliberately not vendor-scoped/hidden: that was
-  // tried (vendorProductsCtrl.categories resolve-by-name) and reverted 2026-09-24 because a
-  // vendor whose category text didn't match anything got an empty picker and couldn't add
-  // products at all.
+  // Department > Category > Subcategory + Catalog Details (product structure by store type,
+  // 2026-11-04) -- see components/ProductStructureFields. The store's type (the vendor's
+  // catalog_store_type_id) decides which vertical's departments are offered: a Pharmacy store
+  // gets Pharmacy departments and composition/Rx fields, a Fashion store gets fabric/colours.
+  // Edit mode seeds the saved values once the full record below has loaded.
+  const [storeTypeId, setStoreTypeId] = useState(undefined);
+  const structure = useProductStructure(storeTypeId);
+  // Convenience pre-fill for a new product (flat category mode only): if the vendor's own
+  // registered category (vendors_t.category, free text) name-matches a platform category, pick
+  // it. The dropdown stays fully editable -- this only saves a tap in the common case.
   const [vendorCategoryName, setVendorCategoryName] = useState(null);
   // Same lookup also gives this login's vendor id, for the "use the web version" banner.
   const [ownVendorId, setOwnVendorId] = useState(null);
 
   useEffect(() => {
-    ecommerceApi
-      .listCategories()
-      .then((res) => setCategories(res.data.categories || []))
-      .catch(() => setCategories([]));
-  }, []);
-
-  useEffect(() => {
-    if (isEdit) return; // editing an existing product already has its own saved category_id
     vendorPortalApi
       .myVendor()
       .then((res) => {
-        setVendorCategoryName(res.data.vendor?.category || null);
-        setOwnVendorId(res.data.vendor?.id || null);
+        const v = res.data.vendor || {};
+        setVendorCategoryName(v.category || null);
+        setOwnVendorId(v.id || null);
+        setStoreTypeId(v.catalog_store_type_id ?? v.store_type_id ?? null);
       })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      .catch(() => setStoreTypeId(null));
   }, []);
 
   useEffect(() => {
-    if (isEdit || categoryId || !vendorCategoryName || !categories.length) return;
-    const match = categories.find(
+    if (isEdit || !structure.flat || structure.categoryId || !vendorCategoryName || !structure.categories.length) return;
+    const match = structure.categories.find(
       (c) => String(c.name).trim().toLowerCase() === vendorCategoryName.trim().toLowerCase(),
     );
-    if (match) setCategoryId(match.id);
-  }, [isEdit, categoryId, vendorCategoryName, categories]);
-
-  useEffect(() => {
-    if (!categoryId) { setSubcategories([]); return; }
-    ecommerceApi
-      .listSubcategories(categoryId)
-      .then((res) => setSubcategories(res.data.subcategories || []))
-      .catch(() => setSubcategories([]));
-  }, [categoryId]);
+    if (match) structure.setCategoryId(match.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit, structure.flat, structure.categoryId, vendorCategoryName, structure.categories]);
 
   // The list row (route param) is summary-only — description/weight/stock/images/variants
   // all need the full record.
@@ -120,6 +101,8 @@ export default function VendorProductFormScreen({ navigation, route }) {
       .then((res) => {
         const p = res.data.product;
         setBrand(p.brand || '');
+        setManufacturer(p.manufacturer || '');
+        structure.seed(p);
         setDescription(p.description || '');
         setWeightLabel(p.weight_label || '');
         setStockQty(p.stock_qty != null ? String(p.stock_qty) : '');
@@ -185,13 +168,12 @@ export default function VendorProductFormScreen({ navigation, route }) {
     if (!trimmedName || !price.trim() || Number.isNaN(priceNum) || priceNum <= 0) {
       return showToast('Enter a product name and a valid price');
     }
-    if (!categoryId) {
-      return showToast('Select a category');
-    }
-    // Required whenever the category has subcategories (2026-10-14); a category with none set up
-    // still saves under the general department (see the NoteCard below).
-    if (subcategories.length > 0 && !subcategoryId) {
-      return showToast('Select a subcategory');
+    setTried(true);
+    // Department / category / subcategory (required whenever the category has any; one with none
+    // set up still saves, see the NoteCard below) and the category's required Catalog Details.
+    const structureError = structure.validationMessage();
+    if (structureError) {
+      return showToast(structureError);
     }
     if (Number.isNaN(mrpNum) || mrpNum < priceNum) {
       return showToast('MRP must be at least the price');
@@ -231,13 +213,14 @@ export default function VendorProductFormScreen({ navigation, route }) {
     }
     setSaving(true);
     const payload = {
-      name: trimmedName, brand: brand.trim(), price: priceNum, mrp: mrpNum, is_available: active,
+      name: trimmedName, brand: brand.trim(), manufacturer: manufacturer.trim(), price: priceNum, mrp: mrpNum, is_available: active,
       description: description.trim(), weight_label: weightLabel.trim(), stock_qty: stockNum,
       other_price_min: otherMin.trim(), other_price_max: otherMax.trim(),
       images: images.map((uri) => ({ image_url: uri })),
       variants: cleanVariants,
-      category_id: categoryId,
-      subcategory_id: subcategoryId,
+      category_id: structure.categoryId,
+      subcategory_id: structure.subcategoryId,
+      attributes: structure.cleanAttributes(),
     };
     try {
       if (isEdit) {
@@ -289,6 +272,13 @@ export default function VendorProductFormScreen({ navigation, route }) {
           maxLength={100}
         />
         <TextField
+          label="Manufacturer"
+          value={manufacturer}
+          onChangeText={setManufacturer}
+          placeholder="e.g. Hindustan Unilever Limited"
+          maxLength={150}
+        />
+        <TextField
           label="Description"
           value={description}
           onChangeText={setDescription}
@@ -297,46 +287,16 @@ export default function VendorProductFormScreen({ navigation, route }) {
           maxLength={2000}
         />
 
-        <View style={styles.fieldSpacing}>
-          <FieldLabel required>Category</FieldLabel>
-          <Dropdown
-            style={styles.dropdown}
-            placeholderStyle={styles.dropdownPlaceholder}
-            selectedTextStyle={styles.dropdownSelectedText}
-            containerStyle={styles.dropdownList}
-            data={categories.map((c) => ({ label: c.name, value: c.id }))}
-            labelField="label"
-            valueField="value"
-            placeholder="Select a category"
-            value={categoryId}
-            onChange={(item) => {
-              setCategoryId(item.value);
-              setSubcategoryId(null); // subcategory list is about to change under it
-            }}
-          />
-        </View>
-
-        {categoryId && subcategories.length === 0 ? (
+        <ProductStructureFields
+          structure={structure}
+          showErrors={tried}
+          theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
+        />
+        {structure.categoryId && structure.subcategories.length === 0 ? (
           <NoteCard
             title="No subcategory available"
             body="This category doesn't have subcategories set up yet — the product will still save under the general department."
           />
-        ) : categoryId ? (
-          <View style={styles.fieldSpacing}>
-            <FieldLabel required>Subcategory</FieldLabel>
-            <Dropdown
-              style={styles.dropdown}
-              placeholderStyle={styles.dropdownPlaceholder}
-              selectedTextStyle={styles.dropdownSelectedText}
-              containerStyle={styles.dropdownList}
-              data={subcategories.map((s) => ({ label: s.name, value: s.id }))}
-              labelField="label"
-              valueField="value"
-              placeholder="Select a subcategory"
-              value={subcategoryId}
-              onChange={(item) => setSubcategoryId(item.value)}
-            />
-          </View>
         ) : null}
 
         <View style={styles.row2}>

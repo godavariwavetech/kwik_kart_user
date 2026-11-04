@@ -22,10 +22,10 @@ import { Dropdown } from 'react-native-element-dropdown';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { showToast } from '../../toast';
 import * as productsApi from '../../../../api/endpoints/products';
-import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import SellerWebBanner from '../../components/SellerWebBanner';
+import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 
 const COLORS = {
   green: '#327C15',
@@ -84,10 +84,16 @@ export default function ProductFormAdminScreen() {
     return () => show.remove();
   }, []);
 
-  const [loading, setLoading] = useState(isEdit && !initial?.images);
-  const [categories, setCategories] = useState([]);
-  const [subcategories, setSubcategories] = useState([]);
+  // Edit mode always loads the full record -- the row snapshot doesn't carry manufacturer,
+  // department or the category's Catalog Details (attributes).
+  const [loading, setLoading] = useState(isEdit);
   const [vendors, setVendors] = useState([]);
+  // vendor id -> catalog_store_type_id, so the Department picker follows the chosen seller's store type.
+  const [vendorStoreTypes, setVendorStoreTypes] = useState({});
+  // Department > Category > Subcategory + Catalog Details (product structure by store type,
+  // 2026-11-04) -- see components/ProductStructureFields. undefined = not known yet.
+  const [storeTypeId, setStoreTypeId] = useState(undefined);
+  const structure = useProductStructure(storeTypeId);
   const [vendorId, setVendorId] = useState(null);
   // This admin's own seller record in this store (the store creator always has one) -- what
   // the "use the web version" banner opens. The web handoff only works for a vendor this login
@@ -96,9 +102,8 @@ export default function ProductFormAdminScreen() {
 
   const [name, setName] = useState(initial?.name || '');
   const [brand, setBrand] = useState(initial?.brand || '');
+  const [manufacturer, setManufacturer] = useState(initial?.manufacturer || '');
   const [description, setDescription] = useState(initial?.description || '');
-  const [categoryId, setCategoryId] = useState(initial?.category_id || null);
-  const [subcategoryId, setSubcategoryId] = useState(initial?.subcategory_id || null);
   const [weightLabel, setWeightLabel] = useState(initial?.weight_label || '');
   const [price, setPrice] = useState(initial?.price != null ? String(initial.price) : '');
   const [mrp, setMrp] = useState(initial?.mrp != null ? String(initial.mrp) : '');
@@ -124,14 +129,16 @@ export default function ProductFormAdminScreen() {
   // Row snapshots from ManageProducts.jsx don't carry images/description/variants — fetch the
   // full detail once so the form doesn't silently wipe them out on save.
   useEffect(() => {
-    if (!isEdit || initial?.images) return;
+    if (!isEdit) return;
     productsApi
       .get(initial.id)
       .then((r) => {
         const p = r.data.product;
         setBrand(p.brand || '');
+        setManufacturer(p.manufacturer || '');
         setDescription(p.description || '');
-        setSubcategoryId(p.subcategory_id || null);
+        structure.seed(p);
+        setStoreTypeId(p.catalog_store_type_id ?? null);
         setImages((p.images || []).map((im) => im.image_url));
         setVariants((p.variants || []).map((v) => ({
           name: v.name,
@@ -140,53 +147,45 @@ export default function ProductFormAdminScreen() {
           stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
         })));
       })
-      .catch((e) => showToast(e.message))
+      .catch((e) => { showToast(e.message); setStoreTypeId(null); })
       .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit, initial]);
 
   // Create mode only — who this new product gets assigned to. Restricted to vendors this org
   // admin can actually see products for (approved and active), same set ManageProducts.jsx's
   // list implicitly reflects.
   useEffect(() => {
-    if (isEdit || !orgId) return;
+    if (isEdit) return;
+    if (!orgId) { setStoreTypeId(null); return; }
     vendorsApi
       .list(orgId)
       .then((res) => {
         const approved = (res.data.vendors || []).filter((v) => v.approval_status === 2 && v.status === 1);
         setVendors(approved.map((v) => ({ label: v.business_name, value: v.id })));
+        const types = {};
+        approved.forEach((v) => { types[v.id] = v.catalog_store_type_id ?? v.store_type_id ?? null; });
+        setVendorStoreTypes(types);
+        // Every seller in a store shares its store type, so the pickers can load before one is chosen.
+        const first = approved.find((v) => (v.catalog_store_type_id ?? v.store_type_id) != null);
+        setStoreTypeId(first ? (first.catalog_store_type_id ?? first.store_type_id) : null);
       })
-      .catch(() => setVendors([]));
+      .catch(() => { setVendors([]); setStoreTypeId(null); });
     vendorPortalApi
       .myVendor(orgId)
       .then((res) => setOwnVendorId(res.data.vendor?.id || null))
       .catch(() => {});
   }, [isEdit, orgId]);
 
-  useEffect(() => {
-    ecommerceApi
-      .listCategories()
-      .then((res) => setCategories(res.data.categories.map((c) => ({ label: c.name, value: c.id }))))
-      .catch(() => setCategories([]));
-  }, []);
-
-  useEffect(() => {
-    if (!categoryId) { setSubcategories([]); return; }
-    ecommerceApi
-      .listSubcategories(categoryId)
-      .then((res) => setSubcategories(res.data.subcategories.map((s) => ({ label: s.name, value: s.id }))))
-      .catch(() => setSubcategories([]));
-  }, [categoryId]);
-
   const errors = {
     name: !name.trim(),
-    category: !categoryId,
-    // Required whenever the category has subcategories (2026-10-14); a category with none set up
-    // still saves under the general department.
-    subcategory: !!categoryId && subcategories.length > 0 && !subcategoryId,
     price: !(Number(price) >= 0) || price === '',
     vendor: !isEdit && !vendorId,
   };
-  const invalid = Object.values(errors).some(Boolean);
+  // Department / category / subcategory (required whenever the category has any) and the
+  // category's required Catalog Details fields.
+  const structureError = structure.validationMessage();
+  const invalid = Object.values(errors).some(Boolean) || !!structureError;
   const show = (k) => tried && errors[k];
 
   const addAssets = (r) => {
@@ -251,7 +250,9 @@ export default function ProductFormAdminScreen() {
 
   const save = async () => {
     setTried(true);
-    if (invalid) return showToast('Please fill all required fields');
+    if (invalid) {
+      return showToast(Object.values(errors).some(Boolean) ? 'Please fill all required fields' : structureError);
+    }
     const cleanVariants = [];
     for (const v of variants) {
       const hasValues = v.name.trim() || v.price !== '' || v.mrp !== '' || (v.stock_qty !== '' && Number(v.stock_qty) !== 0);
@@ -283,9 +284,11 @@ export default function ProductFormAdminScreen() {
     const payload = {
       name: name.trim(),
       brand: brand.trim() || null,
+      manufacturer: manufacturer.trim() || null,
       description: description.trim() || null,
-      category_id: categoryId,
-      subcategory_id: subcategoryId || null,
+      category_id: structure.categoryId,
+      subcategory_id: structure.subcategoryId || null,
+      attributes: structure.cleanAttributes(),
       weight_label: weightLabel.trim() || null,
       price: Number(price),
       mrp: mrp.trim() === '' ? null : Number(mrp),
@@ -360,7 +363,11 @@ export default function ProductFormAdminScreen() {
                 data={vendors}
                 value={vendorId}
                 placeholder={vendors.length ? 'Select Seller' : 'No approved sellers in this org yet'}
-                onChange={(v) => setVendorId(v.value)}
+                onChange={(v) => {
+                  setVendorId(v.value);
+                  const st = vendorStoreTypes[v.value];
+                  if (st != null && st !== storeTypeId) setStoreTypeId(st);
+                }}
                 disable={!vendors.length}
               />
             </View>
@@ -408,6 +415,18 @@ export default function ProductFormAdminScreen() {
           </View>
 
           <View style={styles.field}>
+            <Label>Manufacturer</Label>
+            <TextInput
+              style={styles.input}
+              value={manufacturer}
+              onChangeText={setManufacturer}
+              placeholder="e.g. Hindustan Unilever Limited"
+              placeholderTextColor="#9A9A9A"
+              maxLength={150}
+            />
+          </View>
+
+          <View style={styles.field}>
             <Label>Description</Label>
             <TextInput
               style={[styles.input, styles.multiline]}
@@ -420,28 +439,16 @@ export default function ProductFormAdminScreen() {
             />
           </View>
 
-          <View style={styles.field}>
-            <Label required>Category</Label>
-            <Dropdown
-              {...dropdownProps(show('category'))}
-              data={categories}
-              value={categoryId}
-              placeholder="Select Category"
-              onChange={(c) => { setCategoryId(c.value); setSubcategoryId(null); }}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Label required={subcategories.length > 0}>Subcategory</Label>
-            <Dropdown
-              {...dropdownProps(show('subcategory'))}
-              data={subcategories}
-              value={subcategoryId}
-              placeholder={subcategories.length ? 'Select Subcategory' : 'No subcategories for this category'}
-              onChange={(c) => setSubcategoryId(c.value)}
-              disable={!subcategories.length}
-            />
-          </View>
+          <ProductStructureFields
+            structure={structure}
+            showErrors={tried}
+            theme={{
+              accent: COLORS.green,
+              inputStyle: styles.input,
+              dropdownStyle: [styles.input, styles.dropdown],
+              labelStyle: styles.label,
+            }}
+          />
 
           <View style={styles.field}>
             <Label>Unit / Weight</Label>
