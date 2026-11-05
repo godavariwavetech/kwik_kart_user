@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import VendorTabBar from './components/VendorTabBar';
+import { VendorHomeSkeleton, VendorOrderRowsSkeleton } from './components/VendorSkeletons';
 import { STATUS_META, VENDOR_GREEN, fmtTime, fmtVendorDate, mapOrder } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
@@ -152,6 +153,8 @@ export default function VendorHomeScreen({ navigation, route }) {
   const [stats, setStats] = useState(null);
   const [productCount, setProductCount] = useState(null);
   const [orders, setOrders] = useState([]);
+  // Recent Orders skeleton until the first /my/vendor/orders reply (not "No orders yet" flashing).
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   // Gates the avatar menu's "Admin Dashboard" item — same membership check EcommerceScreen uses.
   const [isOrgAdmin, setIsOrgAdmin] = useState(false);
   // The seller's free trial / plan state (2026-10-14) -- once it ends, customers' new orders arrive
@@ -192,7 +195,8 @@ export default function VendorHomeScreen({ navigation, route }) {
         vendorPortalApi
           .myOrders()
           .then((r) => setOrders((r.data.orders || []).slice(0, 3).map(mapOrder)))
-          .catch((e) => showToast(e.message));
+          .catch((e) => showToast(e.message))
+          .finally(() => setOrdersLoaded(true));
       })
       .catch((e) => {
         setVendor(null);
@@ -225,11 +229,29 @@ export default function VendorHomeScreen({ navigation, route }) {
     total_products: productCount != null ? productCount : '—',
   };
 
+  // Skeleton while the seller record loads (2026-11-06) -- same green header and tab bar as the
+  // loaded screen, so only the content fills in.
   if (!loaded) {
     return (
-      <View style={[styles.container, styles.centered]}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        <ActivityIndicator color={COLORS.green} />
+      <View style={styles.container}>
+        <StatusBar barStyle="light-content" backgroundColor={COLORS.green} />
+        <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+          <View style={styles.headerTopRow}>
+            <View style={styles.avatar}>
+              <Icon name="person" size={22} color="#FFFFFF" />
+            </View>
+            <View style={styles.headerNameCol}>
+              <Text style={styles.headerName} numberOfLines={1}>{authUser.name || 'Seller'}</Text>
+              <View style={styles.modePill}>
+                <Text style={styles.modePillText}>Seller Mode</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} scrollEnabled={false}>
+          <VendorHomeSkeleton />
+        </ScrollView>
+        <VendorTabBar navigation={navigation} active="home" />
       </View>
     );
   }
@@ -392,7 +414,9 @@ export default function VendorHomeScreen({ navigation, route }) {
             </View>
           </TouchableOpacity>
         </View>
-        {orders.length ? (
+        {!ordersLoaded ? (
+          <VendorOrderRowsSkeleton />
+        ) : orders.length ? (
           orders.map((order) => (
             <RecentOrderCard
               key={order.id}

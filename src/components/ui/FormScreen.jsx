@@ -6,7 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 // (Create Pooja, Create Utsav, KYC, the admin form screens...): keeps the focused field
 // visible above the keyboard by scrolling, and looks exactly like the static design when
 // the keyboard is closed.
-export default function FormScreen({ children, style }) {
+// keyboardVerticalOffset (optional): defaults to the status-bar inset, right for screens wrapped in
+// a SafeAreaView with top padding. Pass 0 when the screen's header itself already pads for the
+// status bar (e.g. VendorHeader) -- the default would count it twice and leave a blank strip of
+// that height above the keyboard.
+export default function FormScreen({ children, style, keyboardVerticalOffset }) {
   const insets = useSafeAreaInsets();
   const scrollRef = useRef(null);
   const scrollY = useRef(0);
@@ -56,7 +60,7 @@ export default function FormScreen({ children, style }) {
       // KAV's onLayout height excludes the Screen SafeAreaView top padding, but the
       // keyboard's screenY is in full-screen coords — without this offset the padding
       // comes up short by the status-bar inset and the bottom CTA stays half-covered.
-      keyboardVerticalOffset={insets.top}
+      keyboardVerticalOffset={keyboardVerticalOffset ?? insets.top}
     >
       <ScrollView
         ref={scrollRef}

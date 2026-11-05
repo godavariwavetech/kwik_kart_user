@@ -1,9 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, FlatList, Switch, StatusBar, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import VendorHeader from './components/VendorHeader';
 import VendorTabBar from './components/VendorTabBar';
+import { VendorProductRowsSkeleton } from './components/VendorSkeletons';
 import { VENDOR_GREEN, VENDOR_BLUE } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import { downloadProductsExcel, pickProductsExcel, uploadProductsExcel } from './productsExcel';
@@ -117,6 +118,19 @@ export default function VendorProductsScreen({ navigation }) {
 
   const openEdit = (product) => navigation.navigate('VendorProductForm', { product });
 
+  // Choose what you sell (2026-11-06) -- only for a store with a store type (its master data).
+  const [catalogVendorId, setCatalogVendorId] = useState(null);
+  useEffect(() => {
+    vendorPortalApi
+      .myVendor()
+      .then((res) => {
+        const v = res.data.vendor || {};
+        if (v.catalog_store_type_id ?? v.store_type_id) setCatalogVendorId(v.id);
+      })
+      .catch(() => {});
+  }, []);
+  const openCatalogSetup = () => navigation.navigate('StoreCatalogSetup', { vendorId: catalogVendorId });
+
   const renderItem = ({ item, index }) => (
     <View>
       <View style={styles.cardTopRow}>
@@ -178,6 +192,14 @@ export default function VendorProductsScreen({ navigation }) {
         }
       />
 
+      {catalogVendorId ? (
+        <TouchableOpacity style={styles.catalogBar} activeOpacity={0.7} onPress={openCatalogSetup}>
+          <Icon name="albums-outline" size={18} color={VENDOR_GREEN} />
+          <Text style={styles.catalogBarText}>Choose categories & products from master data</Text>
+          <Icon name="chevron-forward" size={18} color={VENDOR_GREEN} />
+        </TouchableOpacity>
+      ) : null}
+
       {/* Export / Import Products bar hidden for now (2026-10-09). onExport/onImport, the
           exporting/importing state, the productsExcel helpers and the excelBar/excelBtn styles are
           all kept -- uncomment this block to bring the buttons back.
@@ -201,9 +223,16 @@ export default function VendorProductsScreen({ navigation }) {
       </View>
       */}
 
+      {/* Skeleton rows until the first load lands (2026-11-06) -- products === null; "No products
+          yet." used to show while loading, which read as an empty store. */}
+      {products === null ? (
+        <View style={styles.list}>
+          <VendorProductRowsSkeleton />
+        </View>
+      ) : (
       <FlatList
         style={styles.list}
-        data={products || []}
+        data={products}
         keyExtractor={(item) => String(item.id)}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
@@ -211,6 +240,7 @@ export default function VendorProductsScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={<Text style={styles.emptyText}>No products yet.</Text>}
       />
+      )}
 
       <VendorTabBar navigation={navigation} active="details" />
     </View>
@@ -242,6 +272,11 @@ const styles = StyleSheet.create({
   excelBtnText: { fontSize: 12, fontWeight: '700', color: VENDOR_GREEN },
 
   list: { flex: 1 },
+  catalogBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 8, marginBottom: 4,
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, backgroundColor: '#F3FAF5', borderWidth: 1, borderColor: '#E5F3EB',
+  },
+  catalogBarText: { flex: 1, fontSize: 14, fontWeight: '600', color: VENDOR_GREEN },
   listContainer: { padding: 16 },
   divider: { height: 1, backgroundColor: '#EAEAEA', marginVertical: 14 },
   emptyText: { textAlign: 'center', color: '#8A8A8A', marginTop: 40, fontSize: 13 },

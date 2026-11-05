@@ -16,6 +16,15 @@ export const orgOrderDetail = (orgId, orderId) => api.get(`/orgs/${orgId}/ecomme
 // Lands pending Super Admin approval (approval_status 1) — see uapi/public_app/controllers/vendorsCtrl.js.
 export const create = (orgId, data) => api.post(`/orgs/${orgId}/vendors`, data);
 
+// Store catalogue (2026-11-06) -- the store type's master data as
+// { store_type, categories: [{ id, name, image_url, products[], subcategories: [{ id, name, products[] }] }],
+//   selection: { category_ids, subcategory_ids } | null (never chosen) };
+// products: { id, name, weight_label, price, mrp, image_url, is_default, already_added }.
+export const getCatalogSetup = (id) => api.get(`/vendors/${id}/catalog-setup`);
+// { category_ids, subcategory_ids, master_product_ids } -> { category_ids, subcategory_ids, added }.
+// Longer timeout than the app's 30 s default: copying a large pick of products takes a while.
+export const saveCatalogSetup = (id, data) => api.put(`/vendors/${id}/catalog-setup`, data, { timeout: 180000 });
+
 // Refetches a single vendor — used by VendorDetailScreen to pick up an edit made from VendorForm.
 export const get = (id) => api.get(`/vendors/${id}`);
 // Partial update — only send the fields that changed.

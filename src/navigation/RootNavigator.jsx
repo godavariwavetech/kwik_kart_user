@@ -66,6 +66,7 @@ import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProf
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
+import StoreCatalogSetupScreen from "../features/ecommerce/screens/vendor/StoreCatalogSetupScreen";
 import VendorAccountsScreen from "../features/ecommerce/screens/vendor/VendorAccountsScreen";
 import VendorAccountHistoryScreen from "../features/ecommerce/screens/vendor/VendorAccountHistoryScreen";
 import VendorSupportScreen from "../features/ecommerce/screens/vendor/VendorSupportScreen";
@@ -429,6 +430,8 @@ export default function RootNavigator() {
             <Stack.Screen name="ScanCode" component={ScanCodeScreen} />
             <Stack.Screen name="CreateYourStore" component={CreateYourStoreScreen} />
             <Stack.Screen name="SuccessFullyJoined" component={SuccessfullyJoinedScreen} />
+            {/* Choose what you sell -- after CreateYourStore, and from the seller's Products screen. */}
+            <Stack.Screen name="StoreCatalogSetup" component={StoreCatalogSetupScreen} />
             <Stack.Screen name="OrgSearch" component={OrgSearchScreen} />
             <Stack.Screen name="OrgDetails" component={OrgDetailsScreen} />
 

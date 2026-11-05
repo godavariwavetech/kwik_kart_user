@@ -16,9 +16,13 @@ import * as ecommerceApi from '../../../api/endpoints/ecommerce';
 
 const isEmptyValue = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
-// storeTypeId: undefined = not known yet (wait), null = none (flat mode).
+// 2026-11-06: the Department picker lists EVERY department (not narrowed by store type or by the
+// store's StoreCatalogSetup choice), then that department's categories, then that category's
+// subcategories -- each level filtered only by its parent. storeTypeId / catalog are still
+// accepted so callers don't change, but no longer narrow anything.
 // initial: { department_id, category_id, subcategory_id, attributes } from the product being edited.
-export function useProductStructure(storeTypeId, initial) {
+// eslint-disable-next-line no-unused-vars
+export function useProductStructure(storeTypeId, initial, catalog) {
   const [departments, setDepartments] = useState([]);
   const [structured, setStructured] = useState(false); // true once departments exist for this store
   const [departmentId, setDepartmentIdRaw] = useState(initial?.department_id ?? null);
@@ -41,14 +45,12 @@ export function useProductStructure(storeTypeId, initial) {
     setAttributes(p.attributes && typeof p.attributes === 'object' ? p.attributes : {});
   };
 
-  // Departments for this store type's vertical.
+  // Every department (GET /ecommerce/departments with no store type).
   useEffect(() => {
-    if (storeTypeId === undefined) return;
     let cancelled = false;
-    const load = storeTypeId
-      ? ecommerceApi.listDepartments(storeTypeId).then((r) => r.data.departments || [])
-      : Promise.resolve([]);
-    load
+    ecommerceApi
+      .listDepartments()
+      .then((r) => r.data.departments || [])
       .catch(() => [])
       .then((list) => {
         if (cancelled) return;
@@ -57,7 +59,7 @@ export function useProductStructure(storeTypeId, initial) {
         setReady(true);
       });
     return () => { cancelled = true; };
-  }, [storeTypeId]);
+  }, []);
 
   // An existing product whose category isn't filed under one of this store's departments (saved
   // before the new structure) stays editable in flat mode instead of showing a blank picker.
@@ -76,18 +78,27 @@ export function useProductStructure(storeTypeId, initial) {
   }, [ready, flat, departmentId]);
 
   useEffect(() => {
-    if (!categoryId) { setSubcategories([]); setAttributeDefs([]); return; }
+    if (!categoryId) { setSubcategories([]); return; }
     let cancelled = false;
     ecommerceApi
       .listSubcategories(categoryId)
       .then((r) => { if (!cancelled) setSubcategories(r.data.subcategories || []); })
       .catch(() => { if (!cancelled) setSubcategories([]); });
-    ecommerceApi
-      .listCategoryAttributes(categoryId)
+    return () => { cancelled = true; };
+  }, [categoryId]);
+
+  // Catalog Details: a vertical's fields are fixed, so -- like the dashboard -- they show as soon as
+  // a Department is picked (by department), or by category in flat mode / for older products.
+  const attrSource = !flat && departmentId ? `d${departmentId}` : categoryId ? `c${categoryId}` : null;
+  useEffect(() => {
+    if (!attrSource) { setAttributeDefs([]); return; }
+    let cancelled = false;
+    const id = Number(attrSource.slice(1));
+    (attrSource[0] === 'd' ? ecommerceApi.listDepartmentAttributes(id) : ecommerceApi.listCategoryAttributes(id))
       .then((r) => { if (!cancelled) setAttributeDefs(r.data.attributes || []); })
       .catch(() => { if (!cancelled) setAttributeDefs([]); });
     return () => { cancelled = true; };
-  }, [categoryId]);
+  }, [attrSource]);
 
   // User-driven changes clear everything below them.
   const setDepartmentId = (id) => {
@@ -101,9 +112,15 @@ export function useProductStructure(storeTypeId, initial) {
     seeded.current = true;
     setCategoryIdRaw(id);
     setSubcategoryId(null);
-    setAttributes({});
+    // Department-level fields don't depend on the category -- keep what's been typed.
+    if (flat) setAttributes({});
   };
   const setAttribute = (key, value) => setAttributes((cur) => ({ ...cur, [key]: value }));
+
+  // No narrowing any more (see the comment on useProductStructure) -- every level shows in full.
+  const shownDepartments = departments;
+  const shownCategories = categories;
+  const shownSubcategories = subcategories;
 
   // Only keys the current category defines go to the server (it drops unknown ones anyway).
   const cleanAttributes = () => {
@@ -119,7 +136,7 @@ export function useProductStructure(storeTypeId, initial) {
   const errors = {
     department: !flat && !departmentId,
     category: !categoryId,
-    subcategory: !!categoryId && subcategories.length > 0 && !subcategoryId,
+    subcategory: !!categoryId && shownSubcategories.length > 0 && !subcategoryId,
   };
   attributeDefs.forEach((d) => {
     if (d.is_required && d.data_type !== 'boolean' && isEmptyValue(attributes[d.attr_key])) {
@@ -138,9 +155,9 @@ export function useProductStructure(storeTypeId, initial) {
 
   return {
     ready, flat, seed,
-    departments, departmentId, setDepartmentId,
-    categories, categoryId, setCategoryId,
-    subcategories, subcategoryId, setSubcategoryId,
+    departments: shownDepartments, departmentId, setDepartmentId,
+    categories: shownCategories, categoryId, setCategoryId,
+    subcategories: shownSubcategories, subcategoryId, setSubcategoryId,
     attributeDefs, attributes, setAttribute,
     cleanAttributes, errors, validationMessage,
   };

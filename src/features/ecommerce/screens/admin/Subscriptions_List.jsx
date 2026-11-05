@@ -21,6 +21,7 @@ import {
 } from '../../subscriptionPlans';
 import { showToast } from '../../toast';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
+import Skeleton from '../../../../components/ui/Skeleton';
 
 // Card colour per plan kind -- trial blue, annual green, the rest (monthly/quarterly/half-yearly)
 // amber. A plan with a badge (Popular, Best Value...) gets the highlighted card.
@@ -133,8 +134,13 @@ export default function SubscriptionPlansScreen({ navigation, route }) {
           />
         }
       >
-        {/* Where the store stands: trial days left / trial ended / current plan. */}
-        <SubscriptionStatusCard status={status} compact />
+        {/* Where the store stands: trial days left / trial ended / current plan. Skeleton while
+            the first load is in flight (2026-11-06). */}
+        {loading ? (
+          <Skeleton width="100%" height={64} radius={14} style={[SK_TONE, styles.statusSkeleton]} />
+        ) : (
+          <SubscriptionStatusCard status={status} compact />
+        )}
 
         {renewing ? (
           <View style={styles.autoRenewCard}>
@@ -183,7 +189,7 @@ export default function SubscriptionPlansScreen({ navigation, route }) {
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color="#057A38" style={styles.stateBox} />
+          <PlanCardsSkeleton />
         ) : error ? (
           <View style={styles.stateBox}>
             <Text style={styles.stateText}>{error}</Text>
@@ -301,6 +307,38 @@ function PlanCard({ plan, start, onPress }) {
           {trial ? 'Start Free Trial' : 'Buy Now'}
         </Text>
       </TouchableOpacity>
+    </View>
+  );
+}
+
+// Plan cards drawn empty while the plans load (2026-11-06) -- same card surface, badge, plan
+// header, price, feature lines and button as PlanCard, so nothing jumps when they land.
+const SK_TONE = { backgroundColor: '#EBEBEB' };
+function PlanCardsSkeleton({ count = 3 }) {
+  return (
+    <View>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={styles.card}>
+          <View style={styles.cardTopRow}>
+            <Skeleton width={120} height={22} radius={6} style={SK_TONE} />
+            {i === 0 ? <Skeleton width={52} height={20} radius={10} style={SK_TONE} /> : null}
+          </View>
+          <View style={styles.planHeaderRow}>
+            <Skeleton width={44} height={44} radius={10} style={[SK_TONE, styles.skIcon]} />
+            <View style={styles.planHeaderDetails}>
+              <Skeleton width="45%" height={15} style={SK_TONE} />
+              <Skeleton width="60%" height={11} style={[SK_TONE, styles.skGap]} />
+            </View>
+          </View>
+          <Skeleton width={150} height={26} style={[SK_TONE, styles.skPrice]} />
+          <View style={styles.featuresList}>
+            {['70%', '55%', '62%'].map((w, j) => (
+              <Skeleton key={j} width={w} height={12} style={[SK_TONE, styles.skFeature]} />
+            ))}
+          </View>
+          <Skeleton width="100%" height={44} radius={10} style={SK_TONE} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -637,6 +675,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
+
+  // Skeleton spacing (PlanCardsSkeleton / status card)
+  statusSkeleton: { marginBottom: 4 },
+  skIcon: { marginRight: 12 },
+  skGap: { marginTop: 6 },
+  skPrice: { marginBottom: 12 },
+  skFeature: { marginBottom: 8 },
 
   // Loading / error / empty
   stateBox: {

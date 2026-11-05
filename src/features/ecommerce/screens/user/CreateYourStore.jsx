@@ -186,7 +186,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       .then((res) => {
         const list = (res.data.categories || []).map((c) => ({ label: c.name, value: c.name }));
         setCategories(list);
-        setFormData((prev) => (prev.storeCategory || !list.length ? prev : { ...prev, storeCategory: list[0].value }));
+        // Default pick disabled while the Store Category field is hidden (it'd be sent unseen).
+        // setFormData((prev) => (prev.storeCategory || !list.length ? prev : { ...prev, storeCategory: list[0].value }));
       })
       .catch(() => setCategories([]))
       .finally(() => setCategoriesLoading(false));
@@ -443,7 +444,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       if (!formData.storeName.trim()) return 'Store name is required';
       // Only enforced once the list has loaded -- a failed load mustn't block creating a store.
       if (storeTypes.length && !formData.storeTypeId) return 'Please select a store type';
-      if (!formData.storeCategory) return 'Please select a store category';
+      // Store Category field is hidden for now -- see the commented-out block in step 1.
+      // if (!formData.storeCategory) return 'Please select a store category';
     }
     if (step === 2) {
       if (!formData.ownerName.trim()) return 'Owner name is required';
@@ -576,7 +578,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       const orgRes = await orgsApi.createOrg({
         org_type: MART_ORG_TYPE,
         org_name: storeName,
-        about: formData.storeCategory,
+        // Store Category is hidden for now -- the store type's name stands in for it.
+        about: formData.storeCategory || storeTypes.find((t) => t.value === formData.storeTypeId)?.label || undefined,
         address: addr.businessAddress || undefined,
         city: addr.city || undefined,
         state: addr.state || undefined,
@@ -598,12 +601,15 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       // The creator is also this store's first seller (vendors_t) — same fields as the
       // vendor self-registration form. `mobile` is required by the backend (it links the
       // vendor to this login); auto-approved since the creator is the org admin.
-      await vendorsApi
+      const vendorId = await vendorsApi
         .create(orgId, {
           business_name: storeName,
-          category: formData.storeCategory,
-          products_offered: formData.storeCategory,
+          category: formData.storeCategory || storeTypes.find((t) => t.value === formData.storeTypeId)?.label || undefined,
+          products_offered: formData.storeCategory || undefined,
           store_type_id: formData.storeTypeId || undefined,
+          // The seller picks their catalogue next (StoreCatalogSetup, pre-ticking the store
+          // type's defaults), so the backend's blanket copy of those defaults is skipped.
+          skip_auto_populate: formData.storeTypeId ? true : undefined,
           contact_name: formData.ownerName.trim(),
           mobile: formData.phone.trim(),
           email: formData.email.trim() || undefined,
@@ -621,15 +627,17 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           terms_accepted: true,
           auto_approve: true,
         })
+        .then((res) => res.data?.id || null)
         .catch((e) => {
           // Shouldn't block the store itself, which now exists — the admin can register as a
           // vendor afterwards from the Sidebar's store admin.
           showToast(`Store created, but seller setup failed: ${e.message}`);
+          return null;
         });
       // The store exists now -- its draft is done with (the backend also drops it on create).
       ecommerceApi.deleteStoreDraft().catch(() => {});
       // SuccessFullyJoined sets activeOrgId on "Continue" (see there for why not here).
-      navigation.replace('SuccessFullyJoined', {
+      const successParams = {
         created: true,
         org: {
           ...org,
@@ -639,7 +647,14 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           state: org.state || formData.state,
           logo: formData.logoUri || org.logo,
         },
-      });
+      };
+      // With a store type and a seller row, the seller first chooses what they sell from that
+      // store type's master data; StoreCatalogSetup then continues to SuccessFullyJoined.
+      if (vendorId && formData.storeTypeId) {
+        navigation.replace('StoreCatalogSetup', { vendorId, onboarding: true, successParams });
+      } else {
+        navigation.replace('SuccessFullyJoined', successParams);
+      }
     } catch (e) {
       // Same KYC gate as creating an Utsav (CreateEventReviewScreen): the first org is free,
       // every later one needs a verified creator.
@@ -780,7 +795,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         />
       </View>
 
-      {/* Store Category */}
+      {/* Store Category -- hidden for now (2026-11-05): the store type above decides the catalogue,
+          and the seller picks categories on StoreCatalogSetup after creating the store.
       <View style={styles.inputFieldGroup}>
         <View style={styles.labelRow}>
           <MaterialCommunityIcons name="view-grid-outline" size={16} color={COLORS.primaryGreen} />
@@ -810,6 +826,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           }
         />
       </View>
+      */}
 
       {/* Store Banner */}
       <View style={styles.inputFieldGroup}>

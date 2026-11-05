@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import VendorHeader from './components/VendorHeader';
 import VendorTabBar from './components/VendorTabBar';
+import { VendorDetailsSkeleton } from './components/VendorSkeletons';
 import { VENDOR_GREEN, fmtTimings } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
@@ -45,15 +46,19 @@ function InfoRow({ icon, label, value }) {
 
 export default function VendorDetailsScreen({ navigation }) {
   const [vendor, setVendor] = useState(null);
+  const [failed, setFailed] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      vendorPortalApi
-        .myVendor()
-        .then((res) => setVendor(res.data.vendor))
-        .catch((e) => showToast(e.message));
-    }, []),
-  );
+  const load = useCallback(() => {
+    setFailed(false);
+    vendorPortalApi
+      .myVendor()
+      .then((res) => setVendor(res.data.vendor))
+      .catch((e) => {
+        showToast(e.message);
+        setFailed(true);
+      });
+  }, []);
+  useFocusEffect(load);
 
   // Open/Closed pill (2026-09-21) — tappable, same PUT /vendors/:id/status the org-admin's
   // own VendorDetailScreen toggle already uses (vendorsCtrl.loadManagedVendor now also
@@ -67,7 +72,27 @@ export default function VendorDetailsScreen({ navigation }) {
       .catch((e) => showToast(e.message));
   };
 
-  if (!vendor) return <View style={styles.container} />;
+  // Skeleton while loading (2026-11-06) -- it used to be a blank white screen.
+  if (!vendor) {
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <VendorHeader navigation={navigation} title="Seller Details" />
+        {failed ? (
+          <View style={styles.failed}>
+            <Icon name="cloud-offline-outline" size={44} color={COLORS.textGray} />
+            <Text style={styles.failedText}>Couldn't load your store details</Text>
+            <TouchableOpacity onPress={load} activeOpacity={0.8} style={styles.retryBtn}>
+              <Text style={styles.retryText}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <VendorDetailsSkeleton />
+        )}
+        <VendorTabBar navigation={navigation} active="details" />
+      </View>
+    );
+  }
 
   const approvalMeta = APPROVAL_META[vendor.approval_status];
 
@@ -167,6 +192,10 @@ export default function VendorDetailsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   body: { flex: 1, padding: 16 },
+  failed: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 10 },
+  failedText: { fontSize: 14, color: COLORS.textGray, textAlign: 'center' },
+  retryBtn: { marginTop: 4, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8, backgroundColor: COLORS.badgeGreen },
+  retryText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
 
   card: {
     backgroundColor: '#FFFFFF',

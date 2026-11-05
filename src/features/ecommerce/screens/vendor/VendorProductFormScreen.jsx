@@ -63,14 +63,15 @@ export default function VendorProductFormScreen({ navigation, route }) {
   // gets Pharmacy departments and composition/Rx fields, a Fashion store gets fabric/colours.
   // Edit mode seeds the saved values once the full record below has loaded.
   const [storeTypeId, setStoreTypeId] = useState(undefined);
-  const structure = useProductStructure(storeTypeId);
+  // The categories/subcategories this store chose on StoreCatalogSetup (null = never chosen).
+  const [catalog, setCatalog] = useState(null);
+  const structure = useProductStructure(storeTypeId, undefined, catalog);
   // Convenience pre-fill for a new product (flat category mode only): if the vendor's own
   // registered category (vendors_t.category, free text) name-matches a platform category, pick
   // it. The dropdown stays fully editable -- this only saves a tap in the common case.
   const [vendorCategoryName, setVendorCategoryName] = useState(null);
-  // Same lookup also gives this login's vendor id, for the "use the web version" banner.
+// Same lookup also gives this login's vendor id, for the "use the web version" banner.
   const [ownVendorId, setOwnVendorId] = useState(null);
-
   useEffect(() => {
     vendorPortalApi
       .myVendor()
@@ -79,6 +80,16 @@ export default function VendorProductFormScreen({ navigation, route }) {
         setVendorCategoryName(v.category || null);
         setOwnVendorId(v.id || null);
         setStoreTypeId(v.catalog_store_type_id ?? v.store_type_id ?? null);
+        const ids = (raw) => {
+          try {
+            const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            return Array.isArray(arr) ? arr.map(Number) : null;
+          } catch (e) {
+            return null;
+          }
+        };
+        const categoryIds = ids(v.catalog_category_ids);
+        if (categoryIds) setCatalog({ category_ids: categoryIds, subcategory_ids: ids(v.catalog_subcategory_ids) || [] });
       })
       .catch(() => setStoreTypeId(null));
   }, []);
@@ -254,7 +265,9 @@ export default function VendorProductFormScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <VendorHeader navigation={navigation} title={isEdit ? 'Edit Product' : 'Add Product'} />
 
-      <FormScreen style={styles.body}>
+      {/* VendorHeader already pads for the status bar, so no extra keyboard offset (it left a
+          blank strip above the keyboard). */}
+      <FormScreen style={styles.body} keyboardVerticalOffset={0}>
         {!isEdit ? <SellerWebBanner vendorId={ownVendorId} /> : null}
         <TextField
           label="Product name"

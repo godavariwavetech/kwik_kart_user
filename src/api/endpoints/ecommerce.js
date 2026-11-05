@@ -3,20 +3,37 @@ import { reconcilePayments } from "./payments";
 
 export const listBanners = (orgId) => api.get("/ecommerce/banners", { params: { org_id: orgId } });
 // departmentId optional (product structure, 2026-11-04): narrows to one Department's categories.
-export const listCategories = (orgId, departmentId) =>
-  api.get("/ecommerce/categories", { params: { org_id: orgId, ...(departmentId ? { department_id: departmentId } : {}) } });
+// storeTypeId optional (2026-11-06): only categories Master Data assigns to that store type.
+export const listCategories = (orgId, departmentId, storeTypeId) =>
+  api.get("/ecommerce/categories", {
+    params: {
+      org_id: orgId,
+      ...(departmentId ? { department_id: departmentId } : {}),
+      ...(storeTypeId ? { store_type_id: storeTypeId } : {}),
+    },
+  });
 // store_types_t (Kirana, Supermarket...) for the Create Store form.
 export const listStoreTypes = () => api.get("/ecommerce/store-types");
-// Departments of a store type's business vertical (Pharmacy, Fashion, Grocery...). Empty when the
-// store type has none set up -- the product forms then fall back to the flat category list.
+// Departments assigned to a store type in Master Data (2026-11-06; vertical-wide for a store type
+// with nothing tagged yet). Empty when none -- the product forms then fall back to the flat list.
 export const listDepartments = (storeTypeId) =>
   api.get("/ecommerce/departments", { params: { store_type_id: storeTypeId } });
 // Extra per-category "Catalog Details" fields: [{ attr_key, label, data_type, options, placeholder, is_required }].
 export const listCategoryAttributes = (categoryId) =>
   api.get("/ecommerce/category-attributes", { params: { category_id: categoryId } });
-// categoryId optional: omitted returns every sub-category.
-export const listSubcategories = (categoryId, orgId) =>
-  api.get("/ecommerce/subcategories", { params: { ...(categoryId ? { category_id: categoryId } : {}), org_id: orgId } });
+// Same fields for a Department (its vertical's fixed set) -- shown before a Category is picked.
+export const listDepartmentAttributes = (departmentId) =>
+  api.get("/ecommerce/category-attributes", { params: { department_id: departmentId } });
+// categoryId optional: omitted returns every sub-category. storeTypeId optional (2026-11-06): only
+// subcategories Master Data assigns to that store type.
+export const listSubcategories = (categoryId, orgId, storeTypeId) =>
+  api.get("/ecommerce/subcategories", {
+    params: {
+      ...(categoryId ? { category_id: categoryId } : {}),
+      org_id: orgId,
+      ...(storeTypeId ? { store_type_id: storeTypeId } : {}),
+    },
+  });
 export const searchProducts = (params) =>
   api.get("/ecommerce/products", { params }).then((response) => {
     console.log("[Ecommerce] Product list data:", response.data?.products);

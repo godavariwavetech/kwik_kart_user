@@ -19,8 +19,8 @@ import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 
-// Store-less browsing within one org: the home lists every category this org's vendors stock
-// as a section of tiles (its sub-categories). Picking a tile opens the products of that
+// Store-less browsing within one org: the home lists every department this org's vendors stock
+// as a section of tiles (its categories; 2026-11-06). Picking a tile opens the products of that
 // category from every seller IN THIS ORG — the user is never asked to choose a store.
 export default function EcommerceScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -142,8 +142,34 @@ export default function EcommerceScreen({ navigation, route }) {
       .then(([catRes, subRes]) => {
         const subs = subRes.data.subcategories;
         setStoreUnavailable(!!catRes.data.store_unavailable);
-        setSections(
-          catRes.data.categories.map((c) => {
+        // Department > Category (2026-11-06): each Department is a section and its Categories are
+        // the tiles (image + name); a tile opens CategoryProducts, whose side rail lists that
+        // category's Subcategories and their products. The API returns categories in department
+        // order. A category with no department keeps the older layout below (its own section,
+        // its subcategories as tiles).
+        const deptSections = [];
+        const byDept = {};
+        const noDept = [];
+        catRes.data.categories.forEach((c) => {
+          if (!c.department_id || !c.department_name) { noDept.push(c); return; }
+          if (!byDept[c.department_id]) {
+            byDept[c.department_id] = { key: `d${c.department_id}`, title: c.department_name, tiles: [] };
+            deptSections.push(byDept[c.department_id]);
+          }
+          byDept[c.department_id].tiles.push({
+            key: `c${c.id}`,
+            label: c.name,
+            image: resolveImage(c.image_url),
+            tint: c.tint_color,
+            icon: c.icon,
+            categoryId: c.id,
+            categoryName: c.name,
+            subcategoryId: null,
+          });
+        });
+        setSections([
+          ...deptSections,
+          ...noDept.map((c) => {
             const own = subs.filter((sc) => sc.category_id === c.id);
             // A category with no sub-categories yet is shown as a single tile of itself.
             const tiles = own.length
@@ -171,7 +197,7 @@ export default function EcommerceScreen({ navigation, route }) {
                 ];
             return { key: c.id, title: c.name, tiles };
           }),
-        );
+        ]);
       })
       .catch((e) => {
         showToast(e.message);

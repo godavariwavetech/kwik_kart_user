@@ -67,6 +67,15 @@ export default function ProductFormAdminScreen() {
   // manifest's adjustResize, so KAV pads on both platforms and the focused field is scrolled
   // into view in window coordinates. The overlap also counts the footer, since the CTA sits
   // directly above the keyboard once KAV has padded.
+  // While the keyboard is up it covers the system navigation bar, so the footer must not keep its
+  // bottom safe-area padding -- that showed as a blank strip between the CTA and the keyboard.
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const up = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const down = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { up.remove(); down.remove(); };
+  }, []);
+
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (e) => {
       const focused = TextInput.State.currentlyFocusedInput?.();
@@ -608,7 +617,7 @@ export default function ProductFormAdminScreen() {
         </ScrollView>
 
         <View
-          style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+          style={[styles.footer, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 16) }]}
           onLayout={(e) => { footerHeight.current = e.nativeEvent.layout.height; }}
         >
           <TouchableOpacity
