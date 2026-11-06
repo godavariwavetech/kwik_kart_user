@@ -54,6 +54,32 @@ export default function DeliveryBoyDetailScreen() {
     }
   };
 
+  // Let the delivery boy go from this store (2026-11-06): off every seller's roster here, and
+  // another store can then add the number. Orders he hasn't picked up go back to their sellers;
+  // the backend refuses while he is carrying one of this store's orders.
+  const release = async () => {
+    const ok = await confirm({
+      title: 'Release from store?',
+      message:
+        `${boy.name} will be removed from your store's delivery team. Orders they haven't picked up go back to ` +
+        "their sellers to assign someone else. Their delivery account stays, so another store can add them.",
+      confirmText: 'Release',
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const res = await deliveryBoysApi.release(orgId, boy.id);
+      const n = res.data?.released_orders || 0;
+      showToast(n ? `Released · ${n} order${n === 1 ? '' : 's'} returned to sellers` : 'Released from your store');
+      navigation.goBack();
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!boy) {
     return (
       <View style={styles.container}>
@@ -129,6 +155,11 @@ export default function DeliveryBoyDetailScreen() {
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryText}>Re-activate</Text>}
           </TouchableOpacity>
         ) : null}
+        {can('delivery_boys', 'update_status') ? (
+          <TouchableOpacity style={styles.releaseBtn} activeOpacity={0.85} disabled={busy} onPress={release}>
+            <Text style={styles.releaseText}>Release from store</Text>
+          </TouchableOpacity>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -176,4 +207,6 @@ const styles = StyleSheet.create({
   primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   danger: { borderWidth: 1, borderColor: '#C62828', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
   dangerText: { color: '#C62828', fontSize: 15, fontWeight: '600' },
+  releaseBtn: { paddingVertical: 14, alignItems: 'center', marginTop: 10 },
+  releaseText: { color: '#6B7280', fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' },
 });

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Alert, Linking, PermissionsAndroid, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import messaging from "@react-native-firebase/messaging";
-import notifee, { AndroidImportance, AuthorizationStatus as NotifeeAuth, EventType } from "@notifee/react-native";
+import notifee, { AndroidImportance, AndroidStyle, AuthorizationStatus as NotifeeAuth, EventType } from "@notifee/react-native";
 import * as authApi from "../api/endpoints/auth";
 import { APP_VERSION_CODE } from "../config/config";
 
@@ -239,6 +239,9 @@ export async function initPush() {
     messaging().onMessage(async (msg) => {
       try {
         const order = isOrderAlert(msg.data);
+        // Store notifications carry an image (2026-11-06): the system shows it by itself in the
+        // background / closed states; in the foreground we draw it, as a big picture.
+        const image = msg.notification?.android?.imageUrl || msg.data?.image || null;
         await notifee.displayNotification({
           title: msg.notification?.title || "Kwik Kart",
           body: msg.notification?.body || "",
@@ -247,8 +250,13 @@ export async function initPush() {
             channelId: order ? ORDERS_CHANNEL_ID : CHANNEL_ID,
             smallIcon: "ic_launcher",
             pressAction: { id: "default" },
+            ...(image ? { largeIcon: image, style: { type: AndroidStyle.BIGPICTURE, picture: image } } : {}),
           },
-          ios: order ? { sound: `${ORDER_SOUND}.wav` } : undefined,
+          ios: order
+            ? { sound: `${ORDER_SOUND}.wav` }
+            : image
+              ? { attachments: [{ url: image }] }
+              : undefined,
         });
       } catch (e) {
         console.warn("[push] display failed:", e?.message);

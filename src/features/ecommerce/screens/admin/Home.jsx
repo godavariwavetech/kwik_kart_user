@@ -96,6 +96,8 @@ const QUICK_ACTIONS = [
   // Delivery boys + staff permissions (2026-10-31) -- DeliveryBoysScreen / StaffAccessScreen.
   { id: '8', title: 'Delivery Boys', icon: 'moped-outline', iconColor: '#E05638', module: 'delivery_boys' },
   { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1', module: 'admin' },
+  // Store notifications to customers (2026-11-06) -- StoreNotificationsScreen.
+  { id: '10', title: 'Notifications', icon: 'bell-ring-outline', iconColor: '#F57C00', module: 'notifications' },
   // Hidden for now (client, 2026-10-02) -- no screen behind it yet, was always a comingSoon stub.
   // { id: '2', title: 'Offers & Promotions', icon: 'tag-outline', iconColor: '#D32F2F' },
   // { id: '6', title: 'Reports & Analytics', icon: 'chart-box-outline', iconColor: '#F57C00' },
@@ -521,6 +523,7 @@ export default function AdminStatsActionsScreen() {
     'View Orders': () => navigation.navigate('EcommerceAdminOrders', { orgId }),
     'Delivery Boys': () => navigation.navigate('DeliveryBoys', { orgId }),
     'Staff & Access': () => navigation.navigate('StaffAccess', { orgId }),
+    Notifications: () => navigation.navigate('StoreNotifications', { orgId }),
   };
   const pressFor = (title) => ACTIONS[title] || comingSoon;
   // Each counter opens the list behind its own number (see vendorsModel.orgSummary for how each

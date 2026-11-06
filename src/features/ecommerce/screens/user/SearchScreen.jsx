@@ -20,7 +20,12 @@ import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 // APK. Not importing api/sarvam keeps SARVAM_API_KEY out of the bundle; the handlers below are
 // unreachable until this import and the two header buttons come back.
 // import { speechToText, documentToText } from "../../../../api/sarvam";
+// TEST ONLY (2026-11-06): handwriting/image scan switched back on for an on-device Sarvam test.
+// Puts SARVAM_API_KEY in the bundle -- revert this import, the documentToText call in runScan and
+// the scan button below before any release build.
+import { documentToText, translateText } from "../../../../api/sarvam";
 import { parseVoiceProducts } from "../../voiceProducts";
+import { productsFromDoc } from "../../docProducts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
@@ -145,7 +150,9 @@ export default function SearchScreen({ navigation, route }) {
   const [docBusy, setDocBusy] = useState(null); // progress text while a scan runs
   const [docResult, setDocResult] = useState(null); // { text, markdown, status, jobId }
 
-  const runScan = async (fromCamera) => {
+  // lang: the image's language for Sarvam Doc AI -- "en-IN", or "te-IN" for Telugu handwriting,
+  // which is then translated to English (Sarvam Translate) so the product table reads in English.
+  const runScan = async (fromCamera, lang = "en-IN") => {
     const opts = { mediaType: "photo", maxWidth: 2000, maxHeight: 2000, quality: 0.85 };
     if (fromCamera && Platform.OS === "android") {
       const ok = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
@@ -160,12 +167,18 @@ export default function SearchScreen({ navigation, route }) {
     setDocResult(null);
     setDocBusy("Uploading image…");
     try {
-      // const res = await documentToText(asset.uri, {
-      //   mime: asset.type || "image/jpeg",
-      //   onStatus: setDocBusy,
-      // });
-      const res = { text: "", markdown: "", status: "disabled", jobId: null }; // Sarvam off
-      setDocResult(res);
+      // TEST ONLY (2026-11-06) -- see the import note at the top.
+      const res = await documentToText(asset.uri, {
+        language: lang,
+        mime: asset.type || "image/jpeg",
+        onStatus: setDocBusy,
+      });
+      let english = null;
+      if (lang !== "en-IN" && res.text.trim()) {
+        setDocBusy("Translating to English…");
+        english = await translateText(res.text, { source: lang, target: "en-IN" });
+      }
+      setDocResult({ ...res, lang, english });
     } catch (e) {
       Alert.alert("Scan failed", e.message);
     }
@@ -175,10 +188,17 @@ export default function SearchScreen({ navigation, route }) {
   const startScan = () => {
     if (docBusy) return;
     Keyboard.dismiss();
-    Alert.alert("Scan handwriting", "Take a photo or pick one from the gallery.", [
+    // Language first (Android alerts take at most three buttons), then camera or gallery.
+    const pickSource = (lang) =>
+      Alert.alert("Scan handwriting", "Take a photo or pick one from the gallery.", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Gallery", onPress: () => runScan(false, lang) },
+        { text: "Camera", onPress: () => runScan(true, lang) },
+      ]);
+    Alert.alert("Language of the writing", "Telugu is read in Telugu and then translated to English.", [
       { text: "Cancel", style: "cancel" },
-      { text: "Gallery", onPress: () => runScan(false) },
-      { text: "Camera", onPress: () => runScan(true) },
+      { text: "English", onPress: () => pickSource("en-IN") },
+      { text: "Telugu", onPress: () => pickSource("te-IN") },
     ]);
   };
 
@@ -188,9 +208,8 @@ export default function SearchScreen({ navigation, route }) {
   // Test of voice product entry (to move to admin Add Product once it reads well).
   const voiceProducts = voiceResult ? parseVoiceProducts(voiceResult.transcript) : [];
   // Each handwritten line is parsed on its own so a line break also separates items.
-  const docProducts = docResult
-    ? docResult.text.split("\n").flatMap((line) => parseVoiceProducts(line))
-    : [];
+  // A Telugu scan is parsed from its English translation. -> { columns, rows } | null
+  const docTable = docResult ? productsFromDoc(docResult.english ?? docResult.text) : null;
 
   const showingSuggestions = term.length > 0;
   const rows = showingSuggestions ? suggestions : recent;
@@ -242,7 +261,7 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="close-circle" size={18} color="#999" />
             </TouchableOpacity>
           ) : null}
-          {/* Sarvam scan + mic buttons hidden for now (2026-10-29), see the import note above.
+          {/* TEST ONLY (2026-11-06): Sarvam image scan button back on -- see the import note. */}
           <TouchableOpacity onPress={startScan} hitSlop={8} style={styles.mic}>
             {docBusy ? (
               <ActivityIndicator size="small" color={ECOM.accent} />
@@ -250,6 +269,7 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="document-text-outline" size={22} color={ECOM.accent} />
             )}
           </TouchableOpacity>
+          {/* Sarvam mic button still hidden (2026-10-29), see the import note above.
           <TouchableOpacity onPress={toggleVoice} hitSlop={8} style={styles.mic}>
             {voice === "busy" ? (
               <ActivityIndicator size="small" color={ECOM.accent} />
@@ -290,32 +310,51 @@ export default function SearchScreen({ navigation, route }) {
       {docResult ? (
         <ScrollView style={styles.docBox} nestedScrollEnabled>
           <View style={styles.vpHeaderRow}>
-            <Text style={styles.voiceResultTitle}>Products found ({docProducts.length})</Text>
+            <Text style={styles.voiceResultTitle}>
+              Products found ({docTable ? docTable.rows.length : 0})
+              {docResult.lang === "te-IN" ? " · translated from Telugu" : ""}
+            </Text>
             <TouchableOpacity onPress={() => setDocResult(null)} hitSlop={8}>
               <Icon name="close" size={18} color="#555" />
             </TouchableOpacity>
           </View>
-          {docProducts.length ? (
+          {docTable ? (
+            // Columns come from what Sarvam found (Product / Quantity / Price / Variants ...).
             <View style={styles.vpTable}>
               <View style={[styles.vpRow, styles.vpHead]}>
-                <Text style={[styles.vpCell, styles.vpName, styles.vpHeadText]}>Product</Text>
-                <Text style={[styles.vpCell, styles.vpHeadText]}>Qty</Text>
-                <Text style={[styles.vpCell, styles.vpHeadText]}>Price</Text>
+                {docTable.columns.map((c, ci) => (
+                  <Text key={`h-${ci}`} style={[styles.vpCell, ci === 0 && styles.vpName, styles.vpHeadText]}>
+                    {c}
+                  </Text>
+                ))}
               </View>
-              {docProducts.map((p, i) => (
-                <View key={`${p.name}-${i}`} style={styles.vpRow}>
-                  <Text style={[styles.vpCell, styles.vpName]}>{p.name}</Text>
-                  <Text style={styles.vpCell}>{p.qty} {p.unit}</Text>
-                  <Text style={styles.vpCell}>₹{p.price}</Text>
+              {docTable.rows.map((r, ri) => (
+                <View key={`r-${ri}`} style={styles.vpRow}>
+                  {docTable.columns.map((c, ci) => (
+                    <Text key={`c-${ri}-${ci}`} style={[styles.vpCell, ci === 0 && styles.vpName]} selectable>
+                      {r[ci] || "—"}
+                    </Text>
+                  ))}
                 </View>
               ))}
             </View>
           ) : (
             <Text style={styles.vpEmpty}>
-              No "name qty price" lines found. Write one per line, e.g. "Potato 1kg 100".
+              No products recognised. A numbered list with "Quantity : / Price :" lines, a table, or
+              "Potato 1kg 100" per line all work.
             </Text>
           )}
-          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>Text Sarvam read</Text>
+          {docResult.english != null ? (
+            <>
+              <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>English (Sarvam Translate)</Text>
+              <Text style={styles.voiceResultBody} selectable>
+                {docResult.english || "(no translation)"}
+              </Text>
+            </>
+          ) : null}
+          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>
+            Text Sarvam read{docResult.lang === "te-IN" ? " (Telugu)" : ""}
+          </Text>
           <Text style={styles.voiceResultBody} selectable>
             {docResult.text || "(no text)"}
           </Text>

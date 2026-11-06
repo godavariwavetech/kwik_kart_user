@@ -21,6 +21,7 @@ import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage } from '..
 import { showToast } from '../../toast';
 import { MART_ORG_TYPE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
+import { resolveOrgLanding, landingFor } from '../../orgLanding';
 
 const { width } = Dimensions.get('window');
 
@@ -53,7 +54,9 @@ const ROLE_LABELS = {
   member: 'Member',
   volunteer: 'Volunteer',
   committee_member: 'Committee',
-  security_staff: 'Security',
+  // The built-in Staff role (staff invite code, 2026-10-31). A store's own staff roles
+  // (staff_*) aren't listed, so they show their own name ("Product Manager").
+  security_staff: 'Staff',
 };
 
 // Real orgs (from GET /my/orgs, every type — Temple/Utsav and Super Mart side by side, later
@@ -74,6 +77,8 @@ const toCardOrg = (o) => ({
   // The role this login holds in this org (org_members_t.role_id -> roles_t), so the list can
   // show Admin/Vendor/Member etc. per card (client, 2026-09-30).
   role: ROLE_LABELS[o.role_key] || o.role_name || 'Member',
+  // Raw key for resolveOrgLanding (orgLanding.js) -- the label above is display-only.
+  roleKey: o.role_key || null,
   // Platform Modules (Super Admin-granted, per org) — which of this org's product lines are
   // actually switchable to right now. See uapi/database/2026-09-28-platform-modules.sql.
   moduleKeys: o.module_keys || [],
@@ -146,13 +151,22 @@ export default function MyOrganizationsScreen({ navigation }) {
   // event and manage rights first, exactly like RootNavigator's own boot resolution does.
   const handleSwitchOrg = async (org) => {
     if (org.orgType === MART_ORG_TYPE) {
-      dispatch(setActiveOrg(org.id));
-      // Explicit nulls, not just landOn('Ecommerce')'s goBack(): if the Ecommerce instance
-      // already on the stack was opened with orgId/orgName forwarded as route params (the
-      // Utsav-flow module tile, scoped to one org), those stale params otherwise kept winning
-      // over the freshly-switched activeOrgId (EcommerceScreen's `paramOrgId ?? activeOrgId`),
-      // so the Home screen kept showing the previous org's categories/products (2026-09-30).
-      navigation.navigate('Ecommerce', { orgId: null, orgName: null });
+      // A role is per store (2026-11-06): the same login can be Admin in one store and Staff in
+      // another, so the role and permissions are re-read for THIS store before landing --
+      // admin/staff -> EcommerceAdmin (staff see only what their role grants), seller ->
+      // VendorHome, member -> storefront. The stack is reset, not pushed onto, so nothing from
+      // the previous store's dashboard stays reachable with Back. Ecommerce gets explicit null
+      // params so it reads the new activeOrgId rather than a stale forwarded orgId (2026-09-30).
+      setSwitchingId(org.id);
+      try {
+        const role = await resolveOrgLanding(org.id, org.roleKey, dispatch);
+        dispatch(setActiveOrg(org.id));
+        navigation.reset({ index: 0, routes: [landingFor(role, org.id)] });
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        setSwitchingId(null);
+      }
       return;
     }
 

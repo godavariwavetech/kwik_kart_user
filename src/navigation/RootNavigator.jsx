@@ -5,11 +5,11 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useDispatch, useSelector } from "react-redux";
 import * as orgsApi from "../api/endpoints/orgs";
 import * as vendorPortalApi from "../api/endpoints/vendorPortal";
-import * as staffApi from "../api/endpoints/staff";
 import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
-import { setAccess, fetchAccess } from "../store/slices/accessSlice";
+import { fetchAccess } from "../store/slices/accessSlice";
+import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { MART_ORG_TYPE } from "../config/config";
-import { initPush } from "../lib/push";
+import { initPush, setNotificationTapHandler } from "../lib/push";
 import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
 
 // Boot / auth
@@ -102,6 +102,11 @@ import EcommerceCategoryFormScreen from "../features/admin/screens/EcommerceCate
 import EcommerceBannersScreen from "../features/admin/screens/EcommerceBannersScreen";
 import EcommerceBannerFormScreen from "../features/admin/screens/EcommerceBannerFormScreen";
 import OrgBankKycScreen from "../features/kyc/screens/OrgBankKycScreen";
+import StoreNotificationsScreen from "../features/ecommerce/screens/admin/StoreNotificationsScreen";
+import StoreNotificationFormScreen from "../features/ecommerce/screens/admin/StoreNotificationFormScreen";
+import StoreNotificationDetailScreen from "../features/ecommerce/screens/admin/StoreNotificationDetailScreen";
+import MyNotificationsScreen from "../features/ecommerce/screens/user/MyNotificationsScreen";
+import MyNotificationDetailScreen from "../features/ecommerce/screens/user/MyNotificationDetailScreen";
 
 const Stack = createNativeStackNavigator();
 export const navRef = createNavigationContainerRef();
@@ -129,6 +134,10 @@ const GUARDED = {
   EcommerceBannerForm: withStoreAccess(EcommerceBannerFormScreen, editOrAdd('banners', 'banner')),
   EcommerceCategories: withStoreAccess(EcommerceCategoriesScreen, (a) => a.canView('categories')),
   EcommerceCategoryForm: withStoreAccess(EcommerceCategoryFormScreen, editOrAdd('categories', 'category')),
+  // Store notifications (2026-11-06): history needs View, the form needs Send.
+  StoreNotifications: withStoreAccess(StoreNotificationsScreen, (a) => a.canView('notifications')),
+  StoreNotificationDetail: withStoreAccess(StoreNotificationDetailScreen, (a) => a.canView('notifications')),
+  StoreNotificationForm: withStoreAccess(StoreNotificationFormScreen, (a) => a.can('notifications', 'send')),
   // Store owner only -- never grantable to staff.
   StaffAccess: withStoreAccess(StaffAccessScreen, 'admin'),
   StaffRoleForm: withStoreAccess(StaffRoleFormScreen, 'admin'),
@@ -234,20 +243,6 @@ export default function RootNavigator() {
     };
     const cap = setTimeout(finish, 5000);
 
-    // 'staff' when this login is store staff with at least one permission in orgId (2026-11-02
-    // staff roles), else null. Seeds the access slice so the dashboard renders without a second
-    // round trip.
-    const staffLanding = async (orgId) => {
-      try {
-        const res = await staffApi.myAccess(orgId);
-        dispatch(setAccess({ orgId, access: res.data }));
-        const perms = res.data?.permissions || {};
-        return res.data?.is_staff && Object.keys(perms).length ? "staff" : null;
-      } catch (e) {
-        return null;
-      }
-    };
-
     (async () => {
       let orgId = activeOrgId;
       let role = null;
@@ -267,23 +262,9 @@ export default function RootNavigator() {
           if (mine) {
             orgId = mine.id;
             dispatch(setActiveOrg(orgId));
-            if (mine.role_key === "org_admin") {
-              role = "admin";
-            } else if ((role = await staffLanding(orgId))) {
-              // Store staff with at least one permission -> the store dashboard (2026-11-02).
-            } else {
-              // A plain member can also be this store's approved vendor (e.g. joined with the
-              // store code before the admin-created vendor row got linked to the login) --
-              // same check as the returning-session branch below, so a fresh login lands on
-              // VendorHome too, not only a relaunch.
-              try {
-                const vRes = await vendorPortalApi.myVendor(orgId);
-                const v = vRes.data.vendor;
-                if (v?.approval_status === 2 && v.org_id === orgId) role = "vendor";
-              } catch (e2) {
-                // no vendor identity -- plain member Store view stands.
-              }
-            }
+            // Admin / staff / seller / member in THIS store (orgLanding.js) -- a role is per
+            // store, so the same login can be admin elsewhere and staff here.
+            role = await resolveOrgLanding(orgId, mine.role_key, dispatch);
           } else {
             // Registering as a vendor (vendors_t) never inserts an org_members_t row, so a
             // vendor-only login is invisible to myOrgs above -- activeOrgId stays null and
@@ -307,25 +288,13 @@ export default function RootNavigator() {
           }
         } else {
           // Returning session, already-active org -- which dashboard it lands on: org_admin ->
-          // EcommerceAdmin, an approved vendor -> VendorHome, else the plain member Store view
-          // (homeRoute's default when role stays null).
+          // EcommerceAdmin, staff -> EcommerceAdmin (granted modules only), an approved vendor
+          // -> VendorHome, else the plain member Store view (homeRoute's default when null).
           const res = await orgsApi.myOrgs();
           const mine = (res.data.orgs || []).find(
             (o) => o.id === orgId && o.membership_status === 2,
           );
-          if (mine?.role_key === "org_admin") {
-            role = "admin";
-          } else if (mine && (role = await staffLanding(orgId))) {
-            // Store staff -> the store dashboard (2026-11-02).
-          } else {
-            try {
-              const vRes = await vendorPortalApi.myVendor(orgId);
-              const v = vRes.data.vendor;
-              if (v?.approval_status === 2 && v.org_id === orgId) role = "vendor";
-            } catch (e2) {
-              // no vendor identity either — plain member Store view stands.
-            }
-          }
+          role = await resolveOrgLanding(orgId, mine?.role_key || null, dispatch);
         }
         if (role) setActiveOrgRole(role);
       } catch (e) {
@@ -355,6 +324,25 @@ export default function RootNavigator() {
     if (justCreatedStoreOrgId) dispatch(clearJustCreatedStore());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justCreatedStoreOrgId]);
+
+  // Push taps (2026-11-06). lib/push.js delivers a tap from every app state -- foreground,
+  // background, killed (a cold-start tap is held until this subscribes). A store notification
+  // opens its detail screen; held here until the signed-in stack is mounted, like invites below.
+  // Other push types (new-order alerts) keep their current behaviour: the app just opens.
+  const [pendingNotification, setPendingNotification] = useState(null);
+  useEffect(
+    () =>
+      setNotificationTapHandler((data) => {
+        if (data?.type === "ORG_NOTIFICATION" && data.recipient_id) setPendingNotification(data);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!authed || !pendingNotification || !navRef.isReady()) return;
+    const d = pendingNotification;
+    setPendingNotification(null);
+    navRef.navigate("MyNotificationDetail", { id: Number(d.recipient_id) });
+  }, [authed, pendingNotification, navReady]);
 
   // Store invite deep links (https://utsavz.com/mart/<CODE> — pendingInvite is { kind, code }).
   // Held rather than routed immediately: the join sheet only exists in the authed stack, and
@@ -408,6 +396,9 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceSearch" component={SearchScreen} />
             <Stack.Screen name="EcommerceCategory" component={CategoryProductsScreen} />
             <Stack.Screen name="EcommerceProductDetail" component={ProductDetailScreen} />
+            {/* Store notifications the customer received (2026-11-06). */}
+            <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
+            <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
             <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
@@ -456,6 +447,9 @@ export default function RootNavigator() {
 
             <Stack.Screen name="BecomeAVendor" component={BecomeAVendorScreen} />
             <Stack.Screen name="VendorRegistrationForm" component={VendorRegistrationFormScreen} />
+            {/* A customer's own Become a Seller (2026-11-06): the admin's Create Seller form in
+                self mode -- not guarded, it saves through the self-register endpoint (pending). */}
+            <Stack.Screen name="SellerSelfRegister" component={AdminVendorRegistrationFormScreen} />
             <Stack.Screen name="VendorApprovalStatus" component={VendorApprovalStatusScreen} />
 
             {/* Seller dashboard. initialParams is the fallback for landing here straight off the
@@ -496,6 +490,9 @@ export default function RootNavigator() {
             <Stack.Screen name="StaffAccess" component={GUARDED.StaffAccess} />
             <Stack.Screen name="StaffRoleForm" component={GUARDED.StaffRoleForm} />
             <Stack.Screen name="StaffMemberForm" component={GUARDED.StaffMemberForm} />
+            <Stack.Screen name="StoreNotifications" component={GUARDED.StoreNotifications} />
+            <Stack.Screen name="StoreNotificationDetail" component={GUARDED.StoreNotificationDetail} />
+            <Stack.Screen name="StoreNotificationForm" component={GUARDED.StoreNotificationForm} />
             <Stack.Screen name="BannersAndCampaigns" component={GUARDED.BannersAndCampaigns} />
             <Stack.Screen name="ManageBanners" component={GUARDED.ManageBanners} />
             <Stack.Screen name="ProductDetailsAdmin" component={GUARDED.ProductDetailsAdmin} />

@@ -26,6 +26,11 @@ export const create = (orgId, data) => api.post(`/orgs/${orgId}/delivery_boys`, 
 // patch: { name?, email?, suspended?, complete_registration?, city?, vehicle_type?, vehicle_number? }
 export const update = (orgId, id, patch) => api.put(`/orgs/${orgId}/delivery_boys/${id}`, patch);
 
+// Release from this store (2026-11-06): off the store's rosters, un-picked-up orders back to their
+// sellers, number free for another store. 409 ACTIVE_DELIVERY while carrying one of this store's
+// orders. -> { released_orders }
+export const release = (orgId, id) => api.post(`/orgs/${orgId}/delivery_boys/${id}/release`);
+
 // Which of the store's roles may manage delivery boys (store admin only).
 export const permissions = (orgId) => api.get(`/orgs/${orgId}/delivery_boys/permissions`);
 export const setPermission = (orgId, roleId, canManage) =>

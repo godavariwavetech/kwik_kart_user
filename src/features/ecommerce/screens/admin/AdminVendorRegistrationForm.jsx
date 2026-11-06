@@ -10,11 +10,15 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Dropdown } from 'react-native-element-dropdown';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { launchImageLibrary } from 'react-native-image-picker';
 import { showToast, confirm } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
@@ -30,6 +34,8 @@ const COLORS = {
   error: '#D32F2F',
 };
 
+const EMAIL_RE = /^\S+@\S+\.\S+$/;
+
 // Shared look for the two dropdowns; `error` outlines the box red after a failed submit.
 const dropdownProps = (error) => ({
   style: [styles.input, styles.dropdown, error && styles.inputError],
@@ -43,38 +49,63 @@ const dropdownProps = (error) => ({
   maxHeight: 260,
 });
 
-// Same field set/layout as the store tab's "Become a Vendor" self-registration
-// (features/ecommerce/screens/vendor/VendorRegistrationForm.jsx), reused here for Manage
-// Vendors > Create Vendor. Two differences from that screen: orgId is already known (this org's
-// admin is filling it in, not picking one of theirs), and the vendor lands approved immediately
-// instead of queued for Super Admin review — the admin is vouching for a vendor they know, not
-// a stranger self-registering.
+// Shop timings as Date (for the native clock) <-> "HH:MM" (vendors_t.open_time / close_time),
+// same conversion CreateYourStore.jsx uses.
+const toHHMM = (d) =>
+  d ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : null;
+const to12h = (d) => {
+  const h = d.getHours();
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(d.getMinutes()).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+};
+const timeSeed = (h) => {
+  const d = new Date();
+  d.setHours(h, 0, 0, 0);
+  return d;
+};
+
+// Manage Sellers > Create Seller: the store admin adds a seller they know, approved at once.
+//
+// Also the customer's own "Become a Seller" (2026-11-06) -- route "SellerSelfRegister", opened by
+// BecomeAVendor's Register for the store being browsed. Same form, except: the mobile is the
+// login's own (read-only), and it saves through POST /orgs/:id/vendors/self-register, which
+// always lands PENDING until the store admin approves it (Manage Sellers > Pending Approvals).
+//
+// Fields follow Create Your Store's seller-side fields (2026-11-06): shop name, logo, store type,
+// owner name, mobile, email, shop location pin, delivery radius, delivery charge (blank = free)
+// and shop timings -- everything that store creation saves onto its seller row (vendors_t).
+// The shop location pin is the rider's pickup point in the Delivery Partner app's directions.
 export default function AdminVendorRegistrationForm() {
   const navigation = useNavigation();
   const route = useRoute();
   const orgId = route.params?.orgId;
+  const selfMode = route.name === 'SellerSelfRegister';
+  const account = useSelector((s) => s.auth.user);
   const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState([]);
 
   const [businessName, setBusinessName] = useState('');
-  const [ownerName, setOwnerName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [category, setCategory] = useState(null); // ecommerce_categories_t.name
+  const [logo, setLogo] = useState(null); // data URI -> vendors_t.image_url (shop photo)
+  const [banner, setBanner] = useState(null); // data URI -> vendors_t.banner_image (optional)
   // store_types_t -- the server copies that type's Master Data products into this seller's
   // catalogue on create (ecommerceModel.autoPopulateDefaultProducts).
   const [storeTypes, setStoreTypes] = useState([]);
   const [storeTypeId, setStoreTypeId] = useState(null);
+  const [ownerName, setOwnerName] = useState(selfMode ? account?.name || '' : '');
+  const [mobile, setMobile] = useState(selfMode ? String(account?.mobile || '') : '');
+  const [email, setEmail] = useState(selfMode ? account?.email || '' : '');
+  const [category, setCategory] = useState(null); // ecommerce_categories_t.name
+  const [sells, setSells] = useState('');
   const [location, setLocation] = useState('');
-  // Store location (2026-10-01) -- set via MapSelection (same generic pick-a-point screen
-  // CreateMatrimonyMeetupScreen uses), stored alongside the free-text Location above rather
-  // than replacing it, same "seed, stay editable" convention that screen follows for
-  // city/state. null until a pin is actually dropped -- optional, not required to submit.
+  const [city, setCity] = useState(null);
+  // Shop location pin (MapSelection). Where the rider picks orders up -- the Delivery Partner
+  // app's directions go to vendors_t.latitude/longitude.
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
-  const [sells, setSells] = useState('');
-  const [freeDelivery, setFreeDelivery] = useState(null); // true | false | null
-  const [radius, setRadius] = useState('');
-  const [charge, setCharge] = useState('');
+  const [radius, setRadius] = useState('5');
+  const [charge, setCharge] = useState(''); // blank / 0 = free delivery, as in Create Your Store
+  const [openTime, setOpenTime] = useState(null);
+  const [closeTime, setCloseTime] = useState(null);
+  const [timePicker, setTimePicker] = useState(null); // 'open' | 'close' | null
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
@@ -91,14 +122,14 @@ export default function AdminVendorRegistrationForm() {
   }, []);
 
   // MapSelectionScreen's Confirm Location hands the pick back via navigate(..., merge: true) on
-  // THIS route, so it arrives as route.params -- same consume-then-clear pattern as
-  // CreateMatrimonyMeetupScreen's own effect.
+  // THIS route, so it arrives as route.params -- consume, then clear.
   useEffect(() => {
     if (!route?.params?.selectedCoordinates) return;
-    const { selectedAddress, selectedCoordinates } = route.params;
+    const { selectedAddress, selectedCoordinates, selectedCity } = route.params;
     setLatitude(selectedCoordinates.latitude);
     setLongitude(selectedCoordinates.longitude);
     setLocation((cur) => selectedAddress || cur);
+    if (selectedCity) setCity(selectedCity);
     navigation.setParams({
       selectedAddress: undefined,
       selectedCoordinates: undefined,
@@ -109,17 +140,42 @@ export default function AdminVendorRegistrationForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route?.params?.selectedCoordinates]);
 
+  // Logo and banner use the same picker settings as Create Your Store.
+  const pickImage = async (set) => {
+    try {
+      const r = await launchImageLibrary({ mediaType: 'photo', includeBase64: true, maxWidth: 1080, maxHeight: 1080, quality: 0.7 });
+      const asset = r.assets?.[0];
+      if (asset?.base64) set(`data:${asset.type || 'image/jpeg'};base64,${asset.base64}`);
+    } catch (e) {
+      showToast('Could not open the image picker');
+    }
+  };
+
+  const onTime = (event, value) => {
+    const which = timePicker;
+    setTimePicker(Platform.OS === 'ios' ? which : null);
+    if (event?.type === 'dismissed' || !value) return;
+    if (which === 'open') setOpenTime(value);
+    else setCloseTime(value);
+  };
+
   const mobileDigits = mobile.replace(/\D/g, '');
+  const chargeNum = Number(charge) || 0;
   const errors = {
     businessName: !businessName.trim(),
-    ownerName: !ownerName.trim(),
-    mobile: mobileDigits.length !== 10,
-    category: !category,
     // Only once the list has loaded -- a failed load mustn't block adding a seller.
     storeType: storeTypes.length > 0 && !storeTypeId,
-    location: !location.trim(),
+    ownerName: !ownerName.trim(),
+    // Self mode uses the login's own number (shown read-only; the server takes it from the login).
+    mobile: !selfMode && !/^[6-9]\d{9}$/.test(mobileDigits),
+    email: !!email.trim() && !EMAIL_RE.test(email.trim()),
+    // Business Category is hidden for now, like Create Your Store's Store Category (2026-11-06).
+    // category: !category,
     sells: !sells.trim(),
-    radius: !isValidDeliveryRadius(radius), // required (2026-10-05) -- see the field below
+    location: !location.trim(),
+    // The pickup point for riders and the centre of the delivery radius.
+    pin: latitude == null,
+    radius: !isValidDeliveryRadius(radius),
     terms: !agreed,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -127,25 +183,49 @@ export default function AdminVendorRegistrationForm() {
 
   const submit = async () => {
     setTried(true);
+    if (errors.pin && Object.entries(errors).filter(([k, v]) => v && k !== 'pin').length === 0) {
+      return showToast('Pick the shop location on the map');
+    }
+    if (errors.email) return showToast('Enter a valid email address');
     if (invalid) return showToast('Please fill all required fields');
     setSubmitting(true);
+    const details = {
+      business_name: businessName.trim(),
+      contact_name: ownerName.trim(),
+      email: email.trim() || undefined,
+      image_url: logo || undefined,
+      banner_image: banner || undefined,
+      // Business Category is hidden: the store type's name stands in for it, the same way Create
+      // Your Store fills the seller's category.
+      category: category || storeTypes.find((t) => t.value === storeTypeId)?.label || undefined,
+      store_type_id: storeTypeId || undefined,
+      address: location.trim(),
+      city: city || undefined,
+      latitude,
+      longitude,
+      products_offered: sells.trim(),
+      free_delivery: chargeNum <= 0,
+      delivery_radius_km: radius.trim() || undefined,
+      delivery_charge: chargeNum > 0 ? chargeNum : undefined,
+      open_time: toHHMM(openTime) || undefined,
+      close_time: toHHMM(closeTime) || undefined,
+      terms_accepted: true,
+    };
+    if (selfMode) {
+      try {
+        const res = await vendorsApi.selfRegister(orgId, details);
+        if (!res.data.already_vendor) showToast('Registration sent to the store for approval');
+        // Pending (or an earlier registration here) -> where it stands.
+        navigation.replace('VendorApprovalStatus', { vendorId: res.data.id, orgId });
+      } catch (e) {
+        showToast(e.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     try {
-      await vendorsApi.create(orgId, {
-        business_name: businessName.trim(),
-        contact_name: ownerName.trim(),
-        mobile: mobileDigits,
-        category,
-        store_type_id: storeTypeId || undefined,
-        address: location.trim(),
-        latitude: latitude ?? undefined,
-        longitude: longitude ?? undefined,
-        products_offered: sells.trim(),
-        free_delivery: freeDelivery,
-        delivery_radius_km: radius.trim() || undefined,
-        delivery_charge: freeDelivery === false ? charge.trim() || undefined : undefined,
-        terms_accepted: true,
-        auto_approve: true,
-      });
+      await vendorsApi.create(orgId, { ...details, mobile: mobileDigits, auto_approve: true });
       await confirm({
         title: 'Seller Added',
         message: `${businessName.trim()} has been added and approved.`,
@@ -160,18 +240,12 @@ export default function AdminVendorRegistrationForm() {
     }
   };
 
-  const Label = ({ n, children, required }) => (
+  const Label = ({ n, children, required, optional }) => (
     <Text style={styles.label}>
       {n}. {children}
       {required ? <Text style={styles.star}> *</Text> : null}
+      {optional ? <Text style={styles.optional}> (Optional)</Text> : null}
     </Text>
-  );
-
-  const Radio = ({ label, on, onPress }) => (
-    <TouchableOpacity style={styles.radioRow} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
-      <Text style={styles.radioText}>{label}</Text>
-    </TouchableOpacity>
   );
 
   return (
@@ -185,7 +259,7 @@ export default function AdminVendorRegistrationForm() {
         >
           <Icon name="arrow-back" size={20} color={COLORS.dark} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create Seller</Text>
+        <Text style={styles.headerTitle}>{selfMode ? 'Become a Seller' : 'Create Seller'}</Text>
         <View style={styles.backButton} />
       </View>
 
@@ -195,6 +269,19 @@ export default function AdminVendorRegistrationForm() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scroll}
         >
+          {selfMode ? (
+            <View style={styles.notice}>
+              <Icon name="information-circle-outline" size={18} color={COLORS.green} />
+              <Text style={styles.noticeText}>
+                Fill in your shop details. The store admin will review your registration — you can start
+                selling once it is approved.
+              </Text>
+            </View>
+          ) : null}
+
+          {/* ---- Shop info (Create Your Store: Store Info) ---- */}
+          <Text style={styles.section}>Shop Info</Text>
+
           <View style={styles.field}>
             <Label n={1} required>Business / Shop Name</Label>
             <TextInput
@@ -208,46 +295,45 @@ export default function AdminVendorRegistrationForm() {
           </View>
 
           <View style={styles.field}>
-            <Label n={2} required>Owner Name</Label>
-            <TextInput
-              style={[styles.input, show('ownerName') && styles.inputError]}
-              value={ownerName}
-              onChangeText={setOwnerName}
-              placeholder="Enter owner name"
-              placeholderTextColor="#9A9A9A"
-              maxLength={100}
-            />
+            <Label n={2} optional>Shop Logo</Label>
+            <TouchableOpacity style={styles.uploadBox} activeOpacity={0.8} onPress={() => pickImage(setLogo)}>
+              {logo ? (
+                <Image source={{ uri: logo }} style={styles.uploadPreview} resizeMode="cover" />
+              ) : (
+                <>
+                  <Icon name="image-outline" size={22} color={COLORS.green} />
+                  <Text style={styles.uploadText}>Upload Logo</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            {logo ? (
+              <TouchableOpacity onPress={() => setLogo(null)} hitSlop={8}>
+                <Text style={styles.removeLink}>Remove logo</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <View style={styles.field}>
-            <Label n={3} required>Mobile Number</Label>
-            <View style={[styles.input, styles.mobileRow, show('mobile') && styles.inputError]}>
-              <Text style={styles.prefix}>+91</Text>
-              <TextInput
-                style={styles.mobileInput}
-                value={mobile}
-                onChangeText={(v) => setMobile(v.replace(/\D/g, '').slice(0, 10))}
-                placeholder="XXXXX XXXXX"
-                placeholderTextColor="#9A9A9A"
-                keyboardType="number-pad"
-                maxLength={10}
-              />
-            </View>
+            <Label n={3} optional>Business Banner</Label>
+            <TouchableOpacity style={styles.uploadBox} activeOpacity={0.8} onPress={() => pickImage(setBanner)}>
+              {banner ? (
+                <Image source={{ uri: banner }} style={styles.uploadPreview} resizeMode="cover" />
+              ) : (
+                <>
+                  <Icon name="images-outline" size={22} color={COLORS.green} />
+                  <Text style={styles.uploadText}>Upload Banner</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            {banner ? (
+              <TouchableOpacity onPress={() => setBanner(null)} hitSlop={8}>
+                <Text style={styles.removeLink}>Remove banner</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <View style={styles.field}>
-            <Label n={4} required>Business Category</Label>
-            <Dropdown
-              {...dropdownProps(show('category'))}
-              data={categories}
-              value={category}
-              placeholder="Select Category"
-              onChange={(c) => setCategory(c.value)}
-            />
-          </View>
-
-          <View style={styles.field}>
-            <Label n={5} required>Store Type</Label>
+            <Label n={4} required>Store Type</Label>
             <Dropdown
               {...dropdownProps(show('storeType'))}
               data={storeTypes}
@@ -259,34 +345,22 @@ export default function AdminVendorRegistrationForm() {
             <Text style={styles.hint}>Products for this store type are added to the seller automatically.</Text>
           </View>
 
+          {/* Business Category hidden for now (2026-11-06), same as Create Your Store's Store
+              Category -- the store type's name is sent in its place (see submit).
           <View style={styles.field}>
-            <Label n={6} required>Location</Label>
-            <TextInput
-              style={[styles.input, show('location') && styles.inputError]}
-              value={location}
-              onChangeText={setLocation}
-              placeholder="Area / Locality"
-              placeholderTextColor="#9A9A9A"
+            <Label n={4} required>Business Category</Label>
+            <Dropdown
+              {...dropdownProps(show('category'))}
+              data={categories}
+              value={category}
+              placeholder="Select Category"
+              onChange={(c) => setCategory(c.value)}
             />
-            <TouchableOpacity
-              style={styles.mapSelectButton}
-              activeOpacity={0.7}
-              onPress={() =>
-                navigation.navigate('EcommerceMapSelection', {
-                  targetRoute: 'AdminVendorCreate',
-                  initialCoordinates: latitude != null && longitude != null ? { latitude, longitude } : undefined,
-                })
-              }
-            >
-              <Icon name="location-outline" size={14} color={COLORS.green} />
-              <Text style={styles.mapSelectButtonText}>
-                {latitude != null ? 'Store Location Selected — Change' : 'Select Store Location on Maps'}
-              </Text>
-            </TouchableOpacity>
           </View>
+          */}
 
           <View style={styles.field}>
-            <Label n={7} required>What Do They Sell?</Label>
+            <Label n={5} required>{selfMode ? 'What Do You Sell?' : 'What Do They Sell?'}</Label>
             <TextInput
               style={[styles.input, styles.multiline, show('sells') && styles.inputError]}
               value={sells}
@@ -298,19 +372,88 @@ export default function AdminVendorRegistrationForm() {
             />
           </View>
 
+          {/* ---- Owner details (Create Your Store: Business Details) ---- */}
+          <Text style={styles.section}>Owner Details</Text>
+
           <View style={styles.field}>
-            <Label n={8}>Free Home Delivery</Label>
-            <View style={styles.radioGroup}>
-              <Radio label="Yes" on={freeDelivery === true} onPress={() => setFreeDelivery(true)} />
-              <Radio label="No" on={freeDelivery === false} onPress={() => setFreeDelivery(false)} />
-            </View>
+            <Label n={6} required>Owner Name</Label>
+            <TextInput
+              style={[styles.input, show('ownerName') && styles.inputError]}
+              value={ownerName}
+              onChangeText={setOwnerName}
+              placeholder="Enter owner name"
+              placeholderTextColor="#9A9A9A"
+              maxLength={100}
+            />
           </View>
 
           <View style={styles.field}>
-            {/* Delivery radius (2026-10-05): how far from the STORE's location this seller
-                delivers. Required -- it decides Super Mart serviceability (utils/serviceability.js
-                on the server, which requires it too: above 0, under 1000 km). */}
-            <Label n={9} required>Delivery Radius</Label>
+            <Label n={7} required>Mobile Number</Label>
+            <View style={[styles.input, styles.mobileRow, show('mobile') && styles.inputError]}>
+              <Text style={styles.prefix}>+91</Text>
+              <TextInput
+                style={[styles.mobileInput, selfMode && styles.readOnly]}
+                value={mobile}
+                onChangeText={(v) => setMobile(v.replace(/\D/g, '').slice(0, 10))}
+                placeholder="XXXXX XXXXX"
+                placeholderTextColor="#9A9A9A"
+                keyboardType="number-pad"
+                maxLength={10}
+                editable={!selfMode}
+              />
+            </View>
+            {selfMode ? <Text style={styles.hint}>Your login number is used as the seller's number.</Text> : null}
+          </View>
+
+          <View style={styles.field}>
+            <Label n={8} optional>Email Address</Label>
+            <TextInput
+              style={[styles.input, show('email') && styles.inputError]}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="Enter email address"
+              placeholderTextColor="#9A9A9A"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              maxLength={255}
+            />
+          </View>
+
+          {/* ---- Delivery area (Create Your Store: Delivery Area) ---- */}
+          <Text style={styles.section}>Delivery Area</Text>
+
+          <View style={styles.field}>
+            <Label n={9} required>Shop Location</Label>
+            <TextInput
+              style={[styles.input, show('location') && styles.inputError]}
+              value={location}
+              onChangeText={setLocation}
+              placeholder="Area / Locality"
+              placeholderTextColor="#9A9A9A"
+            />
+            <TouchableOpacity
+              style={[styles.mapSelectButton, show('pin') && styles.mapSelectError]}
+              activeOpacity={0.7}
+              onPress={() =>
+                navigation.navigate('EcommerceMapSelection', {
+                  // Back to whichever route this form is mounted as (Create Seller or self-register).
+                  targetRoute: route.name,
+                  initialCoordinates: latitude != null && longitude != null ? { latitude, longitude } : undefined,
+                })
+              }
+            >
+              <Icon name="location-outline" size={16} color={show('pin') ? COLORS.error : COLORS.green} />
+              <Text style={[styles.mapSelectButtonText, show('pin') && { color: COLORS.error }]}>
+                {latitude != null ? 'Shop location pinned — Change' : 'Pin the shop location on Maps *'}
+              </Text>
+            </TouchableOpacity>
+            <Text style={styles.hint}>
+              Riders get directions to this pin for pickup, and the delivery radius is measured from it.
+            </Text>
+          </View>
+
+          <View style={styles.field}>
+            <Label n={10} required>Delivery Radius</Label>
             <View style={[styles.input, styles.mobileRow, show('radius') && styles.inputError]}>
               <TextInput
                 style={styles.mobileInput}
@@ -320,32 +463,58 @@ export default function AdminVendorRegistrationForm() {
                 placeholderTextColor="#9A9A9A"
                 keyboardType="decimal-pad"
               />
-              <Text style={styles.prefix}>km from store</Text>
+              <Text style={styles.prefix}>km from shop</Text>
             </View>
           </View>
 
-          {freeDelivery === false ? (
-            <View style={styles.field}>
-              <Label n={10}>Delivery Charge</Label>
-              <View style={[styles.input, styles.mobileRow]}>
-                <Text style={styles.prefix}>₹</Text>
-                <TextInput
-                  style={styles.mobileInput}
-                  value={charge}
-                  onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
-                  placeholder="0"
-                  placeholderTextColor="#9A9A9A"
-                  keyboardType="decimal-pad"
-                />
-              </View>
+          <View style={styles.field}>
+            <Label n={11} optional>Delivery Charge</Label>
+            <View style={[styles.input, styles.mobileRow]}>
+              <Text style={styles.prefix}>₹</Text>
+              <TextInput
+                style={styles.mobileInput}
+                value={charge}
+                onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
+                placeholder="Leave blank for free delivery"
+                placeholderTextColor="#9A9A9A"
+                keyboardType="decimal-pad"
+              />
             </View>
-          ) : null}
+          </View>
+
+          <View style={styles.field}>
+            <Label n={12} optional>Shop Timings</Label>
+            <View style={styles.timingsRow}>
+              <TouchableOpacity style={[styles.input, styles.timingField]} activeOpacity={0.8} onPress={() => setTimePicker('open')}>
+                <Icon name="time-outline" size={16} color={COLORS.light} />
+                <Text style={openTime ? styles.timingValue : styles.placeholder}>
+                  {openTime ? to12h(openTime) : 'Opening Time'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.input, styles.timingField]} activeOpacity={0.8} onPress={() => setTimePicker('close')}>
+                <Icon name="time-outline" size={16} color={COLORS.light} />
+                <Text style={closeTime ? styles.timingValue : styles.placeholder}>
+                  {closeTime ? to12h(closeTime) : 'Closing Time'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            {timePicker ? (
+              <DateTimePicker
+                value={(timePicker === 'open' ? openTime : closeTime) || timeSeed(timePicker === 'open' ? 9 : 21)}
+                mode="time"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={onTime}
+              />
+            ) : null}
+          </View>
 
           <TouchableOpacity style={styles.termsRow} onPress={() => setAgreed(!agreed)} activeOpacity={0.7}>
             <View style={[styles.checkbox, agreed && styles.checkboxOn, show('terms') && styles.checkboxError]}>
               {agreed ? <Icon name="checkmark" size={14} color="#FFFFFF" /> : null}
             </View>
-            <Text style={styles.termsText}>I confirm this seller agrees to Utsav Seller Terms</Text>
+            <Text style={styles.termsText}>
+              {selfMode ? 'I agree to Kwik Kart Seller Terms' : 'I confirm this seller agrees to Kwik Kart Seller Terms'}
+            </Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -359,7 +528,7 @@ export default function AdminVendorRegistrationForm() {
             {submitting ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.ctaText}>ADD SELLER</Text>
+              <Text style={styles.ctaText}>{selfMode ? 'REGISTER MY BUSINESS' : 'ADD SELLER'}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -389,9 +558,19 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.dark },
   scroll: { paddingHorizontal: 16, paddingBottom: 24 },
+  section: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: COLORS.green,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginTop: 6,
+    marginBottom: 12,
+  },
   field: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
   star: { color: COLORS.error },
+  optional: { color: COLORS.light, fontWeight: '500' },
   input: {
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -404,28 +583,54 @@ const styles = StyleSheet.create({
   },
   inputError: { borderColor: COLORS.error },
   hint: { fontSize: 12, color: COLORS.light, marginTop: 6 },
-  mapSelectButton: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-  mapSelectButtonText: { fontSize: 12.5, fontWeight: '600', color: COLORS.green },
+  readOnly: { color: COLORS.light },
+  notice: {
+    flexDirection: 'row',
+    gap: 8,
+    backgroundColor: COLORS.greenSoft,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
+  },
+  noticeText: { flex: 1, fontSize: 12.5, color: COLORS.dark, lineHeight: 18 },
+  uploadBox: {
+    height: 110,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.green,
+    borderRadius: 10,
+    backgroundColor: COLORS.greenSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    overflow: 'hidden',
+  },
+  uploadPreview: { width: '100%', height: '100%' },
+  uploadText: { color: COLORS.green, fontWeight: '700', fontSize: 13 },
+  removeLink: { color: COLORS.error, fontWeight: '600', fontSize: 12.5, marginTop: 8 },
+  mapSelectButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.green,
+    backgroundColor: COLORS.greenSoft,
+  },
+  mapSelectError: { borderColor: COLORS.error, backgroundColor: '#FDECEC' },
+  mapSelectButtonText: { fontSize: 13, fontWeight: '700', color: COLORS.green },
   multiline: { minHeight: 80 },
   selectText: { fontSize: 14, color: COLORS.dark },
-  placeholder: { color: '#9A9A9A' },
+  placeholder: { color: '#9A9A9A', fontSize: 14 },
   mobileRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0 },
   prefix: { fontSize: 14, color: COLORS.dark, fontWeight: '600', marginHorizontal: 4 },
   mobileInput: { flex: 1, fontSize: 14, color: COLORS.dark, paddingVertical: 12 },
-  radioGroup: { flexDirection: 'row', gap: 28 },
-  radioRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  radio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: COLORS.green },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.green },
-  radioText: { fontSize: 14, color: COLORS.dark },
+  timingsRow: { flexDirection: 'row', gap: 10 },
+  timingField: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  timingValue: { fontSize: 14, color: COLORS.dark, fontWeight: '600' },
   termsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   checkbox: {
     width: 20,

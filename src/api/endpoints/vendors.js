@@ -16,6 +16,11 @@ export const orgOrderDetail = (orgId, orderId) => api.get(`/orgs/${orgId}/ecomme
 // Lands pending Super Admin approval (approval_status 1) — see uapi/public_app/controllers/vendorsCtrl.js.
 export const create = (orgId, data) => api.post(`/orgs/${orgId}/vendors`, data);
 
+// A customer's own "Become a Seller" for this store (2026-11-06): same fields as create minus
+// mobile (the login's own number is used). Always lands pending the store admin's approval.
+// -> { id, approval_status, already_vendor }
+export const selfRegister = (orgId, data) => api.post(`/orgs/${orgId}/vendors/self-register`, data);
+
 // Store catalogue (2026-11-06) -- the store type's master data as
 // { store_type, categories: [{ id, name, image_url, products[], subcategories: [{ id, name, products[] }] }],
 //   selection: { category_ids, subcategory_ids } | null (never chosen) };

@@ -615,10 +615,16 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           email: formData.email.trim() || undefined,
           address: addr.businessAddress || undefined,
           city: addr.city || undefined,
+          // The store's map pin is also this seller's shop pin (2026-11-06): the Delivery Partner
+          // app's pickup directions go to vendors_t.latitude/longitude, which was left empty.
+          ...(pinLat != null ? { latitude: pinLat, longitude: pinLng } : {}),
           // The store logo doubles as the seller's shop photo (VendorProfile/VendorHome show
           // vendors_t.image_url, not the org logo) -- an S3 URL from the draft save, or a data
           // URI the backend uploads, same as VendorFormScreen sends.
           image_url: formData.logoUri || undefined,
+          // ...and the store banner its seller banner (2026-11-06, vendors_t.banner_image), so the
+          // owner's seller has the same logo + banner as a seller added through Create Seller.
+          banner_image: formData.bannerUri || undefined,
           free_delivery: homeDelivery && !Number(formData.deliveryCharge),
           delivery_radius_km: homeDelivery ? radiusKm : 0,
           delivery_charge: homeDelivery && Number(formData.deliveryCharge) ? Number(formData.deliveryCharge) : undefined,

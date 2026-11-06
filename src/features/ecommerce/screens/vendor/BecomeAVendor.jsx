@@ -105,7 +105,11 @@ export default function BecomeASellerScreen({ navigation, route }) {
       showToast('You are an approved seller — open the Kwik Kart Partner app to manage your store');
     }
     else if (latest && latest.approval_status !== 3) navigation.navigate('VendorApprovalStatus', { vendorId: latest.id, orgId: latest.org_id });
-    else navigation.navigate('VendorRegistrationForm', orgId ? { orgId } : undefined);
+    // Opened for a store (the store tab's "+"): the same form as the admin's Create Seller, for
+    // that store, pending its approval (2026-11-06). Reached without a store (cross-org entry
+    // points): the seller-code form, which works out the store from the code.
+    else if (orgId) navigation.navigate('SellerSelfRegister', { orgId });
+    else navigation.navigate('VendorRegistrationForm');
   };
 
   return (

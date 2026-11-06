@@ -16,6 +16,7 @@ import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
 import * as orgsApi from "../../../../api/endpoints/orgs";
 import * as eventsApi from "../../../../api/endpoints/events";
 import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
+import * as notificationsApi from "../../../../api/endpoints/notifications";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 
@@ -76,6 +77,22 @@ export default function EcommerceScreen({ navigation, route }) {
   // INITIAL route. Falling back through Redux state means this screen never depends on being
   // handed params at mount.
   const orgId = paramOrgId ?? activeOrgId ?? eventOrg?.id;
+
+  // Bell badge: unread store notifications for this store, refreshed whenever Home is shown.
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (!orgId) return undefined;
+      let cancelled = false;
+      notificationsApi
+        .unreadCount(orgId)
+        .then((res) => !cancelled && setUnreadNotifications(res.data.unread || 0))
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }, [orgId]),
+  );
 
   const loadVendor = useCallback(
     () =>
@@ -299,11 +316,20 @@ export default function EcommerceScreen({ navigation, route }) {
             </Text>
           </View>
 
-          {/* No notification feed wired up yet — inert, same as CurvedHeader's bell elsewhere
-              in the app until one exists. */}
-          <View style={styles.iconBtn}>
+          {/* Store notifications (2026-11-06): unread count for THIS store; the screen can also
+              show every store the customer belongs to. */}
+          <TouchableOpacity
+            style={styles.iconBtn}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('MyNotifications')}
+          >
             <Icon name="notifications-outline" size={20} color={ECOM.ink} />
-          </View>
+            {unreadNotifications > 0 ? (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{unreadNotifications > 9 ? '9+' : unreadNotifications}</Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.iconBtn}
