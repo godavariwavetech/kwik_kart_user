@@ -733,10 +733,12 @@ export default function AdminStatsActionsScreen() {
         {/* Quick Actions Header */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionHeading}>Quick Actions</Text>
+          {/* "Manage Platform" link hidden (2026-11-07) -- it only showed a coming-soon toast.
           <TouchableOpacity style={styles.sectionLinkRow} activeOpacity={0.7} onPress={comingSoon}>
             <Text style={styles.sectionLink}>Manage Platform</Text>
             <Icon name="chevron-forward" size={14} color={COLORS.accentGreen} />
           </TouchableOpacity>
+          */}
         </View>
 
         {/* Action Buttons -- one flexWrap grid, 2 per row (see QUICK_ACTIONS' own comment). */}
@@ -1113,14 +1115,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     rowGap: 10,
-    columnGap: 10,
+    // 2026-11-07: was columnGap 10 + width 48%, which left the right column short of the cards
+    // above and, on narrow screens / large display size, wrapped one per row. Two 48.5% columns
+    // pushed to the edges always fit and line up with the stat cards; an odd last one stays left.
+    justifyContent: 'space-between',
   },
   actionPillButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    // ~48% + the row's 10 columnGap lands two per row with no overflow (100% would wrap to one
-    // per row instead, since gap still takes space out of the row).
-    width: '48%',
+    width: '48.5%',
     backgroundColor: COLORS.cardBg,
     borderRadius: 12,
     paddingHorizontal: 12,

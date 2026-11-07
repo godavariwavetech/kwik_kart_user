@@ -20,10 +20,9 @@ import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 // APK. Not importing api/sarvam keeps SARVAM_API_KEY out of the bundle; the handlers below are
 // unreachable until this import and the two header buttons come back.
 // import { speechToText, documentToText } from "../../../../api/sarvam";
-// TEST ONLY (2026-11-06): handwriting/image scan switched back on for an on-device Sarvam test.
-// Puts SARVAM_API_KEY in the bundle -- revert this import, the documentToText call in runScan and
-// the scan button below before any release build.
-import { documentToText, translateText } from "../../../../api/sarvam";
+// Handwriting/image scan hidden again for the Play Store release (2026-11-07) -- re-enable later
+// by restoring this import, the documentToText/translateText calls in runScan and the scan button.
+// import { documentToText, translateText } from "../../../../api/sarvam";
 import { parseVoiceProducts } from "../../voiceProducts";
 import { productsFromDoc } from "../../docProducts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -167,18 +166,19 @@ export default function SearchScreen({ navigation, route }) {
     setDocResult(null);
     setDocBusy("Uploading image…");
     try {
-      // TEST ONLY (2026-11-06) -- see the import note at the top.
-      const res = await documentToText(asset.uri, {
-        language: lang,
-        mime: asset.type || "image/jpeg",
-        onStatus: setDocBusy,
-      });
-      let english = null;
-      if (lang !== "en-IN" && res.text.trim()) {
-        setDocBusy("Translating to English…");
-        english = await translateText(res.text, { source: lang, target: "en-IN" });
-      }
-      setDocResult({ ...res, lang, english });
+      // Sarvam off (2026-11-07) -- see the import note at the top.
+      // const res = await documentToText(asset.uri, {
+      //   language: lang,
+      //   mime: asset.type || "image/jpeg",
+      //   onStatus: setDocBusy,
+      // });
+      // let english = null;
+      // if (lang !== "en-IN" && res.text.trim()) {
+      //   setDocBusy("Translating to English…");
+      //   english = await translateText(res.text, { source: lang, target: "en-IN" });
+      // }
+      // setDocResult({ ...res, lang, english });
+      throw new Error("Scan is not available yet.");
     } catch (e) {
       Alert.alert("Scan failed", e.message);
     }
@@ -261,7 +261,7 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="close-circle" size={18} color="#999" />
             </TouchableOpacity>
           ) : null}
-          {/* TEST ONLY (2026-11-06): Sarvam image scan button back on -- see the import note. */}
+          {/* Sarvam image scan button hidden for the release (2026-11-07), see the import note.
           <TouchableOpacity onPress={startScan} hitSlop={8} style={styles.mic}>
             {docBusy ? (
               <ActivityIndicator size="small" color={ECOM.accent} />
@@ -269,6 +269,7 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="document-text-outline" size={22} color={ECOM.accent} />
             )}
           </TouchableOpacity>
+          */}
           {/* Sarvam mic button still hidden (2026-10-29), see the import note above.
           <TouchableOpacity onPress={toggleVoice} hitSlop={8} style={styles.mic}>
             {voice === "busy" ? (

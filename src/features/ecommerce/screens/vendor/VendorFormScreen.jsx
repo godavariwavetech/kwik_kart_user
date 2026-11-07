@@ -184,7 +184,9 @@ export default function VendorFormScreen({ navigation, route }) {
           meta={t("admin.imageMeta")}
           onPress={pickImage}
         />
-        {categories && categories.length === 0 ? (
+        {/* Category hidden on Edit Seller (2026-11-07) -- the saved category is still sent
+            unchanged in the payload. Only Add Seller shows the picker / "no categories" note. */}
+        {vendor?.id ? null : categories && categories.length === 0 ? (
           <NoteCard
             title={t("vendors.categoryNoneTitle")}
             body={t("vendors.categoryNoneBody")}
@@ -290,7 +292,10 @@ export default function VendorFormScreen({ navigation, route }) {
           />
         </View>
 
-        <NoteCard title={t("createEvent.noteTitle")} body={t("vendors.formNote")} />
+        {/* "Goes to the Super Admin for review" only applies to a new seller, so it's hidden on Edit. */}
+        {!vendor?.id ? (
+          <NoteCard title={t("createEvent.noteTitle")} body={t("vendors.formNote")} />
+        ) : null}
       </FormScreen>
 
       {picker ? (
