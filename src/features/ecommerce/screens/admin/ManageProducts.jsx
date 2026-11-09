@@ -232,13 +232,24 @@ export default function ManageProductsScreen() {
         <Text style={styles.headerTitle}>Manage Products</Text>
 
         {can('products', 'add') ? (
-          <TouchableOpacity
-            style={styles.createBtn}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('ProductFormAdmin', { orgId })}
-          >
-            <Text style={styles.createBtnText}>+ Add Product</Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {/* Quick Add (2026-11-09): voice / photo -> draft list -> approve. */}
+            <TouchableOpacity
+              style={styles.quickBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('QuickAddProducts', { orgId })}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Icon name="mic" size={16} color={COLORS.primaryGreen} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.createBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('ProductFormAdmin', { orgId })}
+            >
+              <Text style={styles.createBtnText}>+ Add Product</Text>
+            </TouchableOpacity>
+          </View>
         ) : null}
       </View>
 
@@ -369,6 +380,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  quickBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
   // Search

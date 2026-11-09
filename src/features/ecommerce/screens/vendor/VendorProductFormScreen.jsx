@@ -26,6 +26,8 @@ import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import { showToast } from '../../toast';
 import SellerWebBanner from '../../components/SellerWebBanner';
 import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
+import { sellerDrafts } from '../../../../api/endpoints/productDrafts';
+import { DraftReviewBanner, issueHint } from '../../draftReview';
 
 const MAX_IMAGES = 8;
 
@@ -34,25 +36,37 @@ const MAX_IMAGES = 8;
 // params for edit (the VendorProductsScreen list-row shape — no description/images/variants
 // on it), so edit mode re-fetches the full record first. VendorProductsScreen refetches via
 // its own useFocusEffect once this pops back, so there's no save callback to thread through.
+// Quick Add draft mode (2026-11-09): route.params.draft (api/endpoints/productDrafts) -- the form
+// edits the seller's draft and SAVE TO LIST writes it back to the review list; nothing reaches
+// inventory from here. draft.data is this form's own payload.
+const str = (v) => (v === null || v === undefined ? '' : String(v));
+
 export default function VendorProductFormScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
-  const { product } = route.params || {};
+  const { product, draft } = route.params || {};
   const isEdit = !!product;
+  const isDraft = !isEdit && !!draft;
+  const d = isDraft ? draft.data || {} : {};
+  const hint = (key) => (isDraft ? issueHint(draft, key) : undefined);
 
-  const [name, setName] = useState(product?.name || '');
-  const [brand, setBrand] = useState(product?.brand || '');
-  const [manufacturer, setManufacturer] = useState('');
-  const [description, setDescription] = useState('');
-  const [weightLabel, setWeightLabel] = useState('');
-  const [price, setPrice] = useState(product ? String(product.price) : '');
-  const [mrp, setMrp] = useState(product ? String(product.mrp) : '');
-  const [stockQty, setStockQty] = useState('');
+  const [name, setName] = useState(product?.name || d.name || '');
+  const [brand, setBrand] = useState(product?.brand || d.brand || '');
+  const [manufacturer, setManufacturer] = useState(d.manufacturer || '');
+  const [description, setDescription] = useState(d.description || '');
+  const [weightLabel, setWeightLabel] = useState(d.weight_label || '');
+  const [price, setPrice] = useState(product ? String(product.price) : str(d.price));
+  const [mrp, setMrp] = useState(product ? String(product.mrp) : str(d.mrp));
+  const [stockQty, setStockQty] = useState(str(d.stock_qty));
   // Other apps' price range (2026-10-15) -- optional, shown to customers to compare with ours.
-  const [otherMin, setOtherMin] = useState('');
-  const [otherMax, setOtherMax] = useState('');
+  const [otherMin, setOtherMin] = useState(str(d.other_price_min));
+  const [otherMax, setOtherMax] = useState(str(d.other_price_max));
   const [active, setActive] = useState(product ? !!product.is_available : true);
-  const [images, setImages] = useState([]); // string[] — https URLs or freshly-picked data URIs
-  const [variants, setVariants] = useState([]); // [{name, price, mrp, stock_qty}] — quantity options
+  // string[] — https URLs or freshly-picked data URIs
+  const [images, setImages] = useState((d.images || []).map((im) => (typeof im === 'string' ? im : im.image_url)));
+  // [{name, price, mrp, stock_qty}] — quantity options; a draft's unknown stock stays blank, never 0
+  const [variants, setVariants] = useState(
+    (d.variants || []).map((v) => ({ name: str(v.name), price: str(v.price), mrp: str(v.mrp), stock_qty: str(v.stock_qty) })),
+  );
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
@@ -65,7 +79,11 @@ export default function VendorProductFormScreen({ navigation, route }) {
   const [storeTypeId, setStoreTypeId] = useState(undefined);
   // The categories/subcategories this store chose on StoreCatalogSetup (null = never chosen).
   const [catalog, setCatalog] = useState(null);
-  const structure = useProductStructure(storeTypeId, undefined, catalog);
+  const structure = useProductStructure(
+    storeTypeId,
+    isDraft && d.category_id ? { ...d, department_id: draft.labels?.department_id ?? null } : undefined,
+    catalog,
+  );
   // Convenience pre-fill for a new product (flat category mode only): if the vendor's own
   // registered category (vendors_t.category, free text) name-matches a platform category, pick
   // it. The dropdown stays fully editable -- this only saves a tap in the common case.
@@ -171,7 +189,38 @@ export default function VendorProductFormScreen({ navigation, route }) {
     setVariants((cur) => cur.map((v, i) => (i === index ? { ...v, ...patch } : v)));
   const removeVariant = (index) => setVariants((cur) => cur.filter((_, i) => i !== index));
 
+  // Draft: saved as it stands (empty stays empty); the server's review says what still blocks
+  // approval on the Quick Add list.
+  const saveDraft = async () => {
+    if (!name.trim()) return showToast('Enter the product name');
+    setSaving(true);
+    const body = {
+      name: name.trim(), brand: brand.trim(), manufacturer: manufacturer.trim(), description: description.trim(),
+      category_id: structure.categoryId || null,
+      subcategory_id: structure.categoryId ? structure.subcategoryId || null : null,
+      attributes: structure.categoryId ? structure.cleanAttributes() : {},
+      weight_label: weightLabel.trim(), price: price.trim(), mrp: mrp.trim(), stock_qty: stockQty.trim(),
+      other_price_min: otherMin.trim(), other_price_max: otherMax.trim(),
+      images: images.map((uri) => ({ image_url: uri })),
+      variants: variants
+        .filter((v) => v.name.trim() || v.price !== '' || v.mrp !== '' || v.stock_qty !== '')
+        .map((v) => ({ name: v.name.trim(), price: v.price, mrp: v.mrp, stock_qty: v.stock_qty })),
+    };
+    try {
+      const api = sellerDrafts();
+      if (draft.id) await api.update(draft.id, body);
+      else await api.create(body);
+      showToast('Saved to the review list');
+      navigation.goBack();
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
+    if (isDraft) return saveDraft();
     const trimmedName = name.trim();
     const priceNum = Number(price);
     const mrpNum = mrp.trim() ? Number(mrp) : priceNum;
@@ -263,15 +312,17 @@ export default function VendorProductFormScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <VendorHeader navigation={navigation} title={isEdit ? 'Edit Product' : 'Add Product'} />
+      <VendorHeader navigation={navigation} title={isEdit ? 'Edit Product' : isDraft ? 'Review Product' : 'Add Product'} />
 
       {/* VendorHeader already pads for the status bar, so no extra keyboard offset (it left a
           blank strip above the keyboard). */}
       <FormScreen style={styles.body} keyboardVerticalOffset={0}>
-        {!isEdit ? <SellerWebBanner vendorId={ownVendorId} /> : null}
+        {!isEdit && !isDraft ? <SellerWebBanner vendorId={ownVendorId} /> : null}
+        {isDraft && draft.id ? <DraftReviewBanner draft={draft} /> : null}
         <TextField
           label="Product name"
           required
+          hint={hint('name')}
           value={name}
           onChangeText={setName}
           placeholder="e.g. Chicken Mughlai Biryani"
@@ -316,6 +367,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
           <TextField
             style={styles.col}
             label="Pack / Quantity"
+            hint={hint('weight_label')}
             value={weightLabel}
             onChangeText={setWeightLabel}
             placeholder="e.g. 1 kg, 500 g"
@@ -324,9 +376,11 @@ export default function VendorProductFormScreen({ navigation, route }) {
           <TextField
             style={styles.col}
             label="Available Quantity"
+            required={isDraft}
+            hint={hint('stock_qty')}
             value={stockQty}
             onChangeText={(v) => setStockQty(v.replace(/[^0-9]/g, ''))}
-            placeholder="0"
+            placeholder={isDraft ? 'How many?' : '0'}
             keyboardType="number-pad"
           />
         </View>
@@ -336,6 +390,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
             style={styles.col}
             label="Selling Price"
             required
+            hint={hint('price')}
             prefix="₹"
             value={price}
             onChangeText={(v) => setPrice(v.replace(/[^0-9.]/g, ''))}
@@ -345,10 +400,12 @@ export default function VendorProductFormScreen({ navigation, route }) {
           <TextField
             style={styles.col}
             label="MRP"
+            required={isDraft}
+            hint={hint('mrp')}
             prefix="₹"
             value={mrp}
             onChangeText={(v) => setMrp(v.replace(/[^0-9.]/g, ''))}
-            placeholder={price || '0'}
+            placeholder={isDraft ? 'MRP' : price || '0'}
             keyboardType="decimal-pad"
           />
         </View>
@@ -416,6 +473,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
               <TextField
                 style={styles.variantFieldCol}
                 label="Quantity"
+                hint={hint(`variants.${i}.name`)}
                 value={v.name}
                 onChangeText={(text) => updateVariant(i, { name: text })}
                 placeholder="e.g. 1 kg"
@@ -424,6 +482,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
               <TextField
                 style={styles.variantFieldCol}
                 label="Selling Price"
+                hint={hint(`variants.${i}.price`)}
                 prefix="₹"
                 value={v.price}
                 onChangeText={(text) => updateVariant(i, { price: text.replace(/[^0-9.]/g, '') })}
@@ -435,6 +494,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
               <TextField
                 style={styles.variantFieldCol}
                 label="MRP"
+                hint={hint(`variants.${i}.mrp`)}
                 prefix="₹"
                 value={v.mrp}
                 onChangeText={(text) => updateVariant(i, { mrp: text.replace(/[^0-9.]/g, '') })}
@@ -444,9 +504,10 @@ export default function VendorProductFormScreen({ navigation, route }) {
               <TextField
                 style={styles.variantFieldCol}
                 label="Stock Quantity"
+                hint={hint(`variants.${i}.stock_qty`)}
                 value={v.stock_qty}
                 onChangeText={(text) => updateVariant(i, { stock_qty: text.replace(/[^0-9]/g, '') })}
-                placeholder="0"
+                placeholder={isDraft ? '?' : '0'}
                 keyboardType="number-pad"
               />
             </View>
@@ -469,7 +530,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
 
       <FooterBar style={{ paddingBottom: Math.max(insets.bottom, 10) }}>
         <Button
-          title={saving ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Product'}
+          title={saving ? 'Saving...' : isEdit ? 'Save Changes' : isDraft ? 'Save to List' : 'Add Product'}
           onPress={save}
           disabled={saving}
           style={styles.saveBtn}

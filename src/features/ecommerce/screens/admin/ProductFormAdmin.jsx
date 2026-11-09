@@ -26,6 +26,8 @@ import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import SellerWebBanner from '../../components/SellerWebBanner';
 import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
+import { storeDrafts } from '../../../../api/endpoints/productDrafts';
+import { DraftReviewBanner, issueOf } from '../../draftReview';
 
 const COLORS = {
   green: '#327C15',
@@ -56,8 +58,22 @@ const dropdownProps = (error) => ({
 export default function ProductFormAdminScreen() {
   const navigation = useNavigation();
   const route = useRoute();
-  const { product: initial, orgId } = route.params || {};
+  // draft: a Quick Add draft (QuickAddProductsScreen, 2026-11-09; api/endpoints/productDrafts).
+  // The form then edits that draft -- SAVE TO LIST writes it back to the review list; nothing is
+  // added to inventory from here. draft.data is this form's own payload.
+  const { product: initial, draft, orgId } = route.params || {};
   const isEdit = !!initial;
+  const isDraft = !isEdit && !!draft;
+  const draftsApi = useRef(isDraft ? storeDrafts(orgId) : null).current;
+  const seedRec = initial || (isDraft ? draft.data : null) || null;
+  const numStr = (v) => (v == null || v === '' ? '' : String(Number(v)));
+  // A Quick Add value that's missing or uncertain gets a red / amber border.
+  const flagStyle = (key) => {
+    const i = isDraft ? issueOf(draft, key) : null;
+    if (i === 'missing' || i === 'problem') return styles.inputError;
+    if (i === 'uncertain') return styles.inputCheck;
+    return null;
+  };
   const insets = useSafeAreaInsets();
   const scrollRef = useRef(null);
   const scrollY = useRef(0);
@@ -102,34 +118,40 @@ export default function ProductFormAdminScreen() {
   // Department > Category > Subcategory + Catalog Details (product structure by store type,
   // 2026-11-04) -- see components/ProductStructureFields. undefined = not known yet.
   const [storeTypeId, setStoreTypeId] = useState(undefined);
-  const structure = useProductStructure(storeTypeId);
-  const [vendorId, setVendorId] = useState(null);
+  const structure = useProductStructure(
+    storeTypeId,
+    isDraft ? { ...draft.data, department_id: draft.labels?.department_id ?? null } : undefined,
+  );
+  const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : null);
   // This admin's own seller record in this store (the store creator always has one) -- what
   // the "use the web version" banner opens. The web handoff only works for a vendor this login
   // owns, so it's this one, not whichever seller the picker below has selected.
   const [ownVendorId, setOwnVendorId] = useState(null);
 
-  const [name, setName] = useState(initial?.name || '');
-  const [brand, setBrand] = useState(initial?.brand || '');
-  const [manufacturer, setManufacturer] = useState(initial?.manufacturer || '');
-  const [description, setDescription] = useState(initial?.description || '');
-  const [weightLabel, setWeightLabel] = useState(initial?.weight_label || '');
-  const [price, setPrice] = useState(initial?.price != null ? String(initial.price) : '');
-  const [mrp, setMrp] = useState(initial?.mrp != null ? String(initial.mrp) : '');
+  const [name, setName] = useState(seedRec?.name || '');
+  const [brand, setBrand] = useState(seedRec?.brand || '');
+  const [manufacturer, setManufacturer] = useState(seedRec?.manufacturer || '');
+  const [description, setDescription] = useState(seedRec?.description || '');
+  const [weightLabel, setWeightLabel] = useState(seedRec?.weight_label || '');
+  const [price, setPrice] = useState(seedRec?.price != null ? String(seedRec.price) : '');
+  const [mrp, setMrp] = useState(seedRec?.mrp != null ? String(seedRec.mrp) : '');
   // Other apps' price range (2026-10-15) -- optional, shown to customers to compare with ours.
-  const [otherMin, setOtherMin] = useState(initial?.other_price_min != null ? String(Number(initial.other_price_min)) : '');
-  const [otherMax, setOtherMax] = useState(initial?.other_price_max != null ? String(Number(initial.other_price_max)) : '');
-  const [stockQty, setStockQty] = useState(initial?.stock_qty != null ? String(initial.stock_qty) : '0');
-  const [images, setImages] = useState(initial?.images?.map((im) => im.image_url) || []);
+  const [otherMin, setOtherMin] = useState(numStr(seedRec?.other_price_min));
+  const [otherMax, setOtherMax] = useState(numStr(seedRec?.other_price_max));
+  // A draft's unknown stock stays blank -- never shown (or saved) as 0.
+  const [stockQty, setStockQty] = useState(seedRec?.stock_qty != null ? String(seedRec.stock_qty) : isDraft ? '' : '0');
+  const [images, setImages] = useState(
+    seedRec?.images?.map((im) => (typeof im === 'string' ? im : im.image_url)) || [],
+  );
   // Quantity-based Pricing (2026-10-02) -- same ecommerce_product_variants_t field
   // VendorProductFormScreen's own "Add Product" form already has; this form was missing it
   // entirely, so the two "add a product" forms didn't collect the same fields.
   const [variants, setVariants] = useState(
-    (initial?.variants || []).map((v) => ({
+    (seedRec?.variants || []).map((v) => ({
       name: v.name || '',
       price: v.price != null ? String(v.price) : '',
       mrp: v.mrp != null ? String(v.mrp) : '',
-      stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
+      stock_qty: v.stock_qty != null ? String(v.stock_qty) : isDraft ? '' : '0',
     })),
   );
   const [saving, setSaving] = useState(false);
@@ -186,14 +208,16 @@ export default function ProductFormAdminScreen() {
       .catch(() => {});
   }, [isEdit, orgId]);
 
+  // A draft only needs a name to be saved back to the list -- seller, price and category may come
+  // later (or from the Quick Add screen's defaults); approval checks them.
   const errors = {
     name: !name.trim(),
-    price: !(Number(price) >= 0) || price === '',
-    vendor: !isEdit && !vendorId,
+    price: isDraft ? price !== '' && !(Number(price) >= 0) : !(Number(price) >= 0) || price === '',
+    vendor: !isEdit && !isDraft && !vendorId,
   };
   // Department / category / subcategory (required whenever the category has any) and the
-  // category's required Catalog Details fields.
-  const structureError = structure.validationMessage();
+  // category's required Catalog Details fields. A draft with no category yet skips this.
+  const structureError = isDraft && !structure.categoryId ? null : structure.validationMessage();
   const invalid = Object.values(errors).some(Boolean) || !!structureError;
   const show = (k) => tried && errors[k];
 
@@ -257,7 +281,49 @@ export default function ProductFormAdminScreen() {
     setVariants((cur) => cur.map((v, i) => (i === idx ? { ...v, ...patch } : v)));
   const removeVariant = (idx) => setVariants((cur) => cur.filter((_, i) => i !== idx));
 
+  // Quick Add draft: saved back to the review list as it stands -- empty stays empty (never 0),
+  // and the server's review (missing / problems) says what still blocks approval.
+  const saveDraft = async () => {
+    if (!name.trim()) {
+      setTried(true);
+      return showToast('Enter the product name');
+    }
+    setSaving(true);
+    const body = {
+      name: name.trim(),
+      brand: brand.trim() || null,
+      manufacturer: manufacturer.trim() || null,
+      description: description.trim() || null,
+      category_id: structure.categoryId || null,
+      subcategory_id: structure.categoryId ? structure.subcategoryId || null : null,
+      attributes: structure.categoryId ? structure.cleanAttributes() : {},
+      weight_label: weightLabel.trim() || null,
+      price: price.trim(),
+      mrp: mrp.trim(),
+      stock_qty: stockQty.trim(),
+      other_price_min: otherMin.trim(),
+      other_price_max: otherMax.trim(),
+      // [{image_url}] so the server's media step stores picked photos (data URIs) on S3.
+      images: images.map((uri) => ({ image_url: uri })),
+      variants: variants
+        .filter((v) => v.name.trim() || v.price !== '' || v.mrp !== '' || v.stock_qty !== '')
+        .map((v) => ({ name: v.name.trim(), price: v.price, mrp: v.mrp, stock_qty: v.stock_qty })),
+      vendor_id: vendorId,
+    };
+    try {
+      if (draft.id) await draftsApi.update(draft.id, body);
+      else await draftsApi.create({ ...body, vendor_id: vendorId });
+      showToast('Saved to the review list');
+      navigation.goBack();
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
+    if (isDraft) return saveDraft();
     setTried(true);
     if (invalid) {
       return showToast(Object.values(errors).some(Boolean) ? 'Please fill all required fields' : structureError);
@@ -349,7 +415,7 @@ export default function ProductFormAdminScreen() {
         >
           <Icon name="arrow-back" size={20} color={COLORS.dark} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isEdit ? 'Edit Product' : 'Add Product'}</Text>
+        <Text style={styles.headerTitle}>{isEdit ? 'Edit Product' : isDraft ? 'Edit Draft' : 'Add Product'}</Text>
         <View style={styles.backButton} />
       </View>
 
@@ -362,13 +428,14 @@ export default function ProductFormAdminScreen() {
           onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
           scrollEventThrottle={16}
         >
-          {!isEdit ? <SellerWebBanner vendorId={ownVendorId} /> : null}
+          {!isEdit && !isDraft ? <SellerWebBanner vendorId={ownVendorId} /> : null}
+          {isDraft && draft.id ? <DraftReviewBanner draft={draft} /> : null}
 
           {!isEdit ? (
             <View style={styles.field}>
               <Label required>Seller</Label>
               <Dropdown
-                {...dropdownProps(show('vendor'))}
+                {...dropdownProps(show('vendor') || (isDraft && !vendorId && issueOf(draft, 'vendor_id') === 'missing'))}
                 data={vendors}
                 value={vendorId}
                 placeholder={vendors.length ? 'Select Seller' : 'No approved sellers in this org yet'}
@@ -402,7 +469,7 @@ export default function ProductFormAdminScreen() {
           <View style={styles.field}>
             <Label required>Product Name</Label>
             <TextInput
-              style={[styles.input, show('name') && styles.inputError]}
+              style={[styles.input, flagStyle('name'), show('name') && styles.inputError]}
               value={name}
               onChangeText={setName}
               placeholder="Enter product name"
@@ -414,7 +481,7 @@ export default function ProductFormAdminScreen() {
           <View style={styles.field}>
             <Label>Brand</Label>
             <TextInput
-              style={styles.input}
+              style={[styles.input, flagStyle('brand')]}
               value={brand}
               onChangeText={setBrand}
               placeholder="e.g. Aashirvaad, Amul"
@@ -462,7 +529,7 @@ export default function ProductFormAdminScreen() {
           <View style={styles.field}>
             <Label>Unit / Weight</Label>
             <TextInput
-              style={styles.input}
+              style={[styles.input, flagStyle('weight_label')]}
               value={weightLabel}
               onChangeText={setWeightLabel}
               placeholder="e.g. 1 kg, 500 g"
@@ -474,7 +541,7 @@ export default function ProductFormAdminScreen() {
           <View style={styles.row2}>
             <View style={[styles.field, styles.col]}>
               <Label required>Price</Label>
-              <View style={[styles.input, styles.mobileRow, show('price') && styles.inputError]}>
+              <View style={[styles.input, styles.mobileRow, flagStyle('price'), show('price') && styles.inputError]}>
                 <Text style={styles.prefix}>₹</Text>
                 <TextInput
                   style={styles.mobileInput}
@@ -487,8 +554,8 @@ export default function ProductFormAdminScreen() {
               </View>
             </View>
             <View style={[styles.field, styles.col]}>
-              <Label>MRP</Label>
-              <View style={[styles.input, styles.mobileRow]}>
+              <Label required={isDraft}>MRP</Label>
+              <View style={[styles.input, styles.mobileRow, flagStyle('mrp')]}>
                 <Text style={styles.prefix}>₹</Text>
                 <TextInput
                   style={styles.mobileInput}
@@ -534,12 +601,12 @@ export default function ProductFormAdminScreen() {
           </View>
 
           <View style={styles.field}>
-            <Label>Stock Quantity</Label>
+            <Label required={isDraft}>Stock Quantity</Label>
             <TextInput
-              style={styles.input}
+              style={[styles.input, flagStyle('stock_qty')]}
               value={stockQty}
               onChangeText={(v) => setStockQty(v.replace(/[^0-9]/g, ''))}
-              placeholder="0"
+              placeholder={isDraft ? 'How many in stock?' : '0'}
               placeholderTextColor="#9A9A9A"
               keyboardType="number-pad"
             />
@@ -559,7 +626,7 @@ export default function ProductFormAdminScreen() {
               <View key={i} style={styles.variantCard}>
                 <View style={styles.variantNameRow}>
                   <TextInput
-                    style={[styles.input, styles.variantLabelCol]}
+                    style={[styles.input, styles.variantLabelCol, flagStyle(`variants.${i}.name`)]}
                     value={v.name}
                     onChangeText={(text) => updateVariant(i, { name: text })}
                     placeholder="e.g. 1 kg"
@@ -573,7 +640,7 @@ export default function ProductFormAdminScreen() {
                 <View style={styles.variantValuesRow}>
                   <View style={styles.variantValue}>
                     <Text style={styles.variantFieldLabel}>Price</Text>
-                    <View style={[styles.input, styles.mobileRow]}>
+                    <View style={[styles.input, styles.mobileRow, flagStyle(`variants.${i}.price`)]}>
                       <Text style={styles.prefix}>₹</Text>
                       <TextInput
                         style={styles.mobileInput}
@@ -587,7 +654,7 @@ export default function ProductFormAdminScreen() {
                   </View>
                   <View style={styles.variantValue}>
                     <Text style={styles.variantFieldLabel}>MRP</Text>
-                    <View style={[styles.input, styles.mobileRow]}>
+                    <View style={[styles.input, styles.mobileRow, flagStyle(`variants.${i}.mrp`)]}>
                       <Text style={styles.prefix}>₹</Text>
                       <TextInput
                         style={styles.mobileInput}
@@ -602,10 +669,10 @@ export default function ProductFormAdminScreen() {
                   <View style={styles.variantValue}>
                     <Text style={styles.variantFieldLabel}>Stock</Text>
                     <TextInput
-                      style={[styles.input, styles.variantStockInput]}
+                      style={[styles.input, styles.variantStockInput, flagStyle(`variants.${i}.stock_qty`)]}
                       value={v.stock_qty}
                       onChangeText={(text) => updateVariant(i, { stock_qty: text.replace(/[^0-9]/g, '') })}
-                      placeholder="0"
+                      placeholder={isDraft ? '?' : '0'}
                       placeholderTextColor="#9A9A9A"
                       keyboardType="number-pad"
                     />
@@ -629,7 +696,7 @@ export default function ProductFormAdminScreen() {
             {saving ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.ctaText}>{isEdit ? 'SAVE CHANGES' : 'ADD PRODUCT'}</Text>
+              <Text style={styles.ctaText}>{isEdit ? 'SAVE CHANGES' : isDraft ? 'SAVE TO LIST' : 'ADD PRODUCT'}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -676,6 +743,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FAFAFA',
   },
   inputError: { borderColor: COLORS.error },
+  // Quick Add: a value the AI filled but wasn't sure of.
+  inputCheck: { borderColor: '#E0A030', backgroundColor: '#FFF9EE' },
   multiline: { minHeight: 90 },
   selectText: { fontSize: 14, color: COLORS.dark },
   placeholder: { color: '#9A9A9A' },

@@ -42,3 +42,12 @@ export const assignDeliveryPartner = (orderId, partnerId) =>
   api.post(`/my/vendor/orders/${orderId}/assign`, { partner_id: partnerId });
 // Takes the order back from a partner who hasn't answered or hasn't picked it up yet.
 export const unassignDeliveryPartner = (orderId) => api.post(`/my/vendor/orders/${orderId}/unassign`);
+
+// Seller coupons (2026-11-19) -- the seller's own coupons only (resolved from the login).
+export const myCoupons = () => api.get("/my/vendor/coupons");
+export const couponOptions = () => api.get("/my/vendor/coupons/options");
+export const getCoupon = (id) => api.get(`/my/vendor/coupons/${id}`);
+export const createCoupon = (data) => api.post("/my/vendor/coupons", data);
+export const updateCoupon = (id, data) => api.put(`/my/vendor/coupons/${id}`, data);
+export const setCouponActive = (id, isActive) => api.put(`/my/vendor/coupons/${id}/status`, { is_active: isActive });
+export const deleteCoupon = (id) => api.delete(`/my/vendor/coupons/${id}`);

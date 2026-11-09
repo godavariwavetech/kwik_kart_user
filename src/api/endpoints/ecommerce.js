@@ -78,6 +78,15 @@ export const deleteStoreDraft = () => api.delete("/ecommerce/store-draft");
 export const listDeliverySlots = () => api.get("/ecommerce/delivery-slots");
 export const validateCoupon = (code, orderAmount) =>
   api.post("/ecommerce/coupons/validate", { code, order_amount: orderAmount });
+// Seller coupons in the cart (2026-11-19): every seller in the cart with their coupons (and why
+// one doesn't apply), and the bill priced by the server for the coupons the buyer picked.
+export const listCartCoupons = (orgId) => api.get("/ecommerce/cart/coupons", { params: { org_id: orgId } });
+export const previewCartCoupons = (orgId, sellerCoupons, couponCode) =>
+  api.post("/ecommerce/cart/coupons/preview", {
+    org_id: orgId,
+    seller_coupons: sellerCoupons,
+    coupon_code: couponCode || undefined,
+  });
 
 export const placeOrder = (payload) => api.post("/ecommerce/orders", payload);
 // orgId optional -- omitted returns every org's orders, passed scopes to that org only.

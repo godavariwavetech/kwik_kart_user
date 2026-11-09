@@ -66,6 +66,8 @@ import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProf
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
+import VendorCouponsScreen from "../features/ecommerce/screens/vendor/VendorCouponsScreen";
+import VendorCouponFormScreen from "../features/ecommerce/screens/vendor/VendorCouponFormScreen";
 import StoreCatalogSetupScreen from "../features/ecommerce/screens/vendor/StoreCatalogSetupScreen";
 import VendorAccountsScreen from "../features/ecommerce/screens/vendor/VendorAccountsScreen";
 import VendorAccountHistoryScreen from "../features/ecommerce/screens/vendor/VendorAccountHistoryScreen";
@@ -93,6 +95,7 @@ import BannersAndCampaignsScreen from "../features/ecommerce/screens/admin/Banne
 import ManageBannersScreen from "../features/ecommerce/screens/admin/ManageBanners";
 import ProductDetailsAdminScreen from "../features/ecommerce/screens/admin/ProductDetailsAdmin";
 import ProductFormAdminScreen from "../features/ecommerce/screens/admin/ProductFormAdmin";
+import QuickAddProductsScreen from "../features/ecommerce/screens/admin/QuickAddProductsScreen";
 import SubscriptionPlansScreen from "../features/ecommerce/screens/admin/Subscriptions_List";
 import SubscriptionPlanDetailsScreen from "../features/ecommerce/screens/admin/PlanDetails";
 import SubscriptionPaymentSummaryScreen from "../features/ecommerce/screens/admin/PaymentSummary";
@@ -122,6 +125,7 @@ const GUARDED = {
   ManageProducts: withStoreAccess(ManageProductsScreen, (a) => a.canView('products')),
   ProductDetailsAdmin: withStoreAccess(ProductDetailsAdminScreen, (a) => a.canView('products')),
   ProductFormAdmin: withStoreAccess(ProductFormAdminScreen, editOrAdd('products', 'product')),
+  QuickAddProducts: withStoreAccess(QuickAddProductsScreen, (a) => a.can('products', 'add')),
   EcommerceAdminOrders: withStoreAccess(EcommerceAdminOrdersScreen, (a) => a.canView('orders')),
   EcommerceAdminOrderDetails: withStoreAccess(EcommerceAdminOrderDetailScreen, (a) => a.canView('orders')),
   EcommerceAdminCustomers: withStoreAccess(EcommerceAdminCustomersScreen, (a) => a.canView('customers')),
@@ -463,6 +467,11 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
+            <Stack.Screen name="VendorCoupons" component={VendorCouponsScreen} />
+            <Stack.Screen name="VendorCouponForm" component={VendorCouponFormScreen} />
+            {/* A seller's own Quick Add (mode 'seller') -- not behind store-staff access: the
+                server scopes it to the seller's login (/my/vendor/product-drafts). */}
+            <Stack.Screen name="VendorQuickAddProducts" component={QuickAddProductsScreen} initialParams={{ mode: 'seller' }} />
             <Stack.Screen name="VendorAccounts" component={VendorAccountsScreen} />
             <Stack.Screen name="VendorAccountHistory" component={VendorAccountHistoryScreen} />
             <Stack.Screen name="VendorSupport" component={VendorSupportScreen} />
@@ -497,6 +506,7 @@ export default function RootNavigator() {
             <Stack.Screen name="ManageBanners" component={GUARDED.ManageBanners} />
             <Stack.Screen name="ProductDetailsAdmin" component={GUARDED.ProductDetailsAdmin} />
             <Stack.Screen name="ProductFormAdmin" component={GUARDED.ProductFormAdmin} />
+            <Stack.Screen name="QuickAddProducts" component={GUARDED.QuickAddProducts} />
             <Stack.Screen name="EcommerceCategories" component={GUARDED.EcommerceCategories} />
             <Stack.Screen name="EcommerceCategoryForm" component={GUARDED.EcommerceCategoryForm} />
             <Stack.Screen name="EcommerceBanners" component={GUARDED.EcommerceBanners} />

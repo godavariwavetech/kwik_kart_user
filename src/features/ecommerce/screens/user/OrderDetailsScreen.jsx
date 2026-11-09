@@ -39,6 +39,24 @@ const COLORS = {
   inputBg: '#F9F9F9',
 };
 
+// Discount lines for an order (2026-11-19): each seller's own coupon on its own line, then any
+// other discount (a platform coupon's share). A checkout (parent) lists every seller's coupon.
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function discountLines(o) {
+  const lines = [];
+  const sellerOrders = Array.isArray(o.vendor_orders) ? o.vendor_orders : [o];
+  sellerOrders.forEach((vo) => {
+    if (Number(vo.seller_discount_amount) > 0) {
+      const who = Array.isArray(o.vendor_orders) && vo.vendor_name ? `${vo.vendor_name} coupon` : 'Seller coupon';
+      lines.push({ key: `s${vo.id}`, label: `${who} (${vo.seller_coupon_code})`, amount: r2(vo.seller_discount_amount) });
+    }
+  });
+  const sellerSum = r2(lines.reduce((sum, l) => sum + l.amount, 0));
+  const other = r2(Number(o.discount_amount) - sellerSum);
+  if (other > 0) lines.push({ key: 'other', label: lines.length ? 'Other discount' : 'Discount', amount: other });
+  return lines;
+}
+
 // Timeline is read directly off ecommerce_orders_t's milestone *_at columns — there's no
 // separate status-history table in the live schema, so a non-null column IS a completed step.
 const TIMELINE_DEFS = [
@@ -253,12 +271,12 @@ function ParentOrderView({ navigation, route }) {
               <Text style={styles.billRowLabel}>Items</Text>
               <Text style={styles.billRowValue}>₹{Number(vo.items_total).toFixed(2)}</Text>
             </View>
-            {Number(vo.discount_amount) > 0 ? (
-              <View style={styles.billRow}>
-                <Text style={styles.discountLabel}>Discount</Text>
-                <Text style={styles.discountValue}>-₹{Number(vo.discount_amount).toFixed(2)}</Text>
+            {discountLines(vo).map((l) => (
+              <View key={l.key} style={styles.billRow}>
+                <Text style={styles.discountLabel}>{l.label}</Text>
+                <Text style={styles.discountValue}>-₹{l.amount.toFixed(2)}</Text>
               </View>
-            ) : null}
+            ))}
             <View style={styles.billRow}>
               <Text style={styles.billRowLabel}>Delivery</Text>
               <Text style={styles.billRowValue}>
@@ -345,11 +363,19 @@ function ParentOrderView({ navigation, route }) {
             </View>
             <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
           </View>
-          {Number(order.discount_amount) > 0 ? (
-            <View style={styles.billRow}>
+          {discountLines(order).map((l) => (
+            <View key={l.key} style={styles.billRow}>
               <View style={styles.billRowLeft}>
                 <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
-                <Text style={styles.discountLabel}>Discount</Text>
+                <Text style={styles.discountLabel}>{l.label}</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{l.amount.toFixed(2)}</Text>
+            </View>
+          ))}
+          {discountLines(order).length > 1 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <Text style={styles.discountLabel}>Total discount</Text>
               </View>
               <Text style={styles.discountValue}>-₹{Number(order.discount_amount).toFixed(2)}</Text>
             </View>
@@ -661,11 +687,19 @@ function SingleOrderView({ navigation, route }) {
             <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
           </View>
 
-          {Number(order.discount_amount) > 0 ? (
-            <View style={styles.billRow}>
+          {discountLines(order).map((l) => (
+            <View key={l.key} style={styles.billRow}>
               <View style={styles.billRowLeft}>
                 <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
-                <Text style={styles.discountLabel}>Discount</Text>
+                <Text style={styles.discountLabel}>{l.label}</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{l.amount.toFixed(2)}</Text>
+            </View>
+          ))}
+          {discountLines(order).length > 1 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <Text style={styles.discountLabel}>Total discount</Text>
               </View>
               <Text style={styles.discountValue}>-₹{Number(order.discount_amount).toFixed(2)}</Text>
             </View>

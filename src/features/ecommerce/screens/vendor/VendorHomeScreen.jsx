@@ -70,7 +70,8 @@ const STAT_CARDS = [
 const QUICK_ACTIONS = [
   { key: 'add_product', label: 'Add Product', icon: 'cube', tint: VENDOR_GREEN, route: 'VendorProductForm' },
   { key: 'manage_inventory', label: 'Manage Products', icon: 'cube', tint: '#F57C00', route: 'VendorProducts' },
-  // { key: 'create_offer', label: 'Create Offer', icon: 'cube', tint: '#DC2626' },
+  // Seller coupons (2026-11-19) -- vendor-scoped now, so Create Offer is back.
+  { key: 'create_offer', label: 'Coupons', icon: 'cube', tint: '#DC2626', route: 'VendorCoupons' },
   // { key: 'add_banner', label: 'Add Banner', icon: 'cube', tint: '#1E88E5' },
 ];
 

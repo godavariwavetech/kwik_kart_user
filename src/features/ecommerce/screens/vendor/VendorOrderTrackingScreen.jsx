@@ -450,10 +450,17 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
             <Text style={styles.billLabel}>Items Total</Text>
             <Text style={styles.billValue}>₹{itemsTotal.toFixed(2)}</Text>
           </View>
-          {discount > 0 ? (
+          {/* The seller's own coupon (2026-11-19) on its own line; the rest is the platform's share. */}
+          {Number(detail?.seller_discount_amount) > 0 ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Your coupon ({detail.seller_coupon_code})</Text>
+              <Text style={styles.billValue}>-₹{Number(detail.seller_discount_amount).toFixed(2)}</Text>
+            </View>
+          ) : null}
+          {discount - (Number(detail?.seller_discount_amount) || 0) > 0.004 ? (
             <View style={styles.billRow}>
               <Text style={styles.billLabel}>Discount</Text>
-              <Text style={styles.billValue}>-₹{discount.toFixed(2)}</Text>
+              <Text style={styles.billValue}>-₹{(discount - (Number(detail?.seller_discount_amount) || 0)).toFixed(2)}</Text>
             </View>
           ) : null}
           {Number(detail?.delivery_charge) > 0 ? (

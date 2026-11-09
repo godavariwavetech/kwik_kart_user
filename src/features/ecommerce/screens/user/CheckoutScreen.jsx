@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -61,8 +61,18 @@ export default function CheckoutScreen({ navigation, route }) {
   const [instruction, setInstruction] = useState('');
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(route?.params?.selectedAddressId || null);
+  // The "Have a coupon?" box: a seller's code goes to that seller, anything else is tried as a
+  // platform coupon (whole checkout, unchanged).
   const [couponCode, setCouponCode] = useState('');
-  const [discount, setDiscount] = useState(0);
+  const [platformCode, setPlatformCode] = useState(null);
+  // Seller coupons (2026-11-19): { [vendor_id]: code }, one per seller. Kept while this screen is
+  // up; every amount comes from the server's preview of the cart, never worked out here.
+  const [sellerCodes, setSellerCodes] = useState({});
+  const [quote, setQuote] = useState(null);
+  const [cartCoupons, setCartCoupons] = useState(null); // GET /ecommerce/cart/coupons -> sellers
+  const [couponSheetVendor, setCouponSheetVendor] = useState(null);
+  const [sheetCode, setSheetCode] = useState('');
+  const quoteSeq = useRef(0);
   const [paymentMethod, setPaymentMethod] = useState('cod');
   // Wallet coins (2026-10-22): credited when a store cut an order the buyer had paid for, usable
   // at any store. The server decides how much is actually used; this mirrors it for the bill.
@@ -156,17 +166,119 @@ export default function CheckoutScreen({ navigation, route }) {
     if (route?.params?.selectedAddressId) setSelectedAddressId(route.params.selectedAddressId);
   }, [route?.params?.selectedAddressId]);
 
-  const applyCoupon = async () => {
-    if (!couponCode.trim()) return;
-    try {
-      const res = await ecommerceApi.validateCoupon(couponCode.trim(), itemsTotal);
-      setDiscount(res.data.discount_amount);
-      showToast(`Coupon applied: -₹${res.data.discount_amount}`);
-    } catch (e) {
-      setDiscount(0);
-      showToast(e.message);
+  // ---- coupons (2026-11-19) ----
+  // Cart rows grouped by seller, in cart order -- each seller's section carries its own coupon.
+  const sellerGroups = useMemo(() => {
+    const groups = [];
+    const byVendor = {};
+    cart.items.forEach((it) => {
+      if (!byVendor[it.vendor_id]) {
+        byVendor[it.vendor_id] = { vendor_id: it.vendor_id, vendor_name: it.vendor_name, items: [] };
+        groups.push(byVendor[it.vendor_id]);
+      }
+      byVendor[it.vendor_id].items.push(it);
+    });
+    return groups;
+  }, [cart.items]);
+  const cartKey = cart.items.map((it) => `${it.id}:${it.qty}`).join(',');
+
+  // Each seller's coupons, and whether they apply to this cart -- refreshed as the cart changes.
+  useEffect(() => {
+    if (!cart.items.length) {
+      setCartCoupons(null);
+      return;
     }
+    ecommerceApi
+      .listCartCoupons(cartOrgId ?? undefined)
+      .then((res) => setCartCoupons(res.data.sellers || []))
+      .catch(() => setCartCoupons([]));
+  }, [cartKey, cartOrgId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The server prices the bill for the chosen coupons (re-run on any cart or coupon change; only
+  // the latest answer counts).
+  const sellerCouponList = useMemo(
+    () => Object.keys(sellerCodes).map((v) => ({ vendor_id: Number(v), code: sellerCodes[v] })),
+    [sellerCodes],
+  );
+  useEffect(() => {
+    if (!cart.items.length || (!sellerCouponList.length && !platformCode)) {
+      setQuote(null);
+      return;
+    }
+    const seq = ++quoteSeq.current;
+    ecommerceApi
+      .previewCartCoupons(cartOrgId ?? undefined, sellerCouponList, platformCode)
+      .then((res) => {
+        if (seq === quoteSeq.current) setQuote(res.data);
+      })
+      .catch((e) => {
+        if (seq === quoteSeq.current) {
+          setQuote(null);
+          showToast(e.message);
+        }
+      });
+  }, [cartKey, cartOrgId, sellerCouponList, platformCode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const quoteFor = (vendorId) => quote?.sellers?.find((s) => s.vendor_id === vendorId) || null;
+  const couponsFor = (vendorId) => cartCoupons?.find((s) => s.vendor_id === vendorId)?.coupons || [];
+
+  const applySellerCoupon = (vendorId, code) => {
+    setSellerCodes((cur) => ({ ...cur, [vendorId]: String(code).trim().toUpperCase() }));
+    setCouponSheetVendor(null);
+    setSheetCode('');
   };
+  const removeSellerCoupon = (vendorId) =>
+    setSellerCodes((cur) => {
+      const next = { ...cur };
+      delete next[vendorId];
+      return next;
+    });
+
+  const applyCoupon = () => {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) return;
+    // A seller's code typed in the general box goes to that seller.
+    const seller = (cartCoupons || []).find((s) => s.coupons.some((c) => c.code === code));
+    if (seller) {
+      applySellerCoupon(seller.vendor_id, code);
+      setCouponCode('');
+      return;
+    }
+    setPlatformCode(code);
+  };
+
+  // Toast the outcome once the server has priced a newly applied coupon.
+  const lastToasted = useRef('');
+  useEffect(() => {
+    if (!quote) return;
+    const msgs = [];
+    quote.sellers.forEach((s) => {
+      if (!s.coupon) return;
+      const k = `${s.vendor_id}:${s.coupon.code}:${s.coupon.applied}:${s.discount}`;
+      if (lastToasted.current.includes(k)) return;
+      msgs.push(s.coupon.applied ? `${s.coupon.code} applied: -₹${s.discount}` : `${s.coupon.code}: ${s.coupon.reason}`);
+    });
+    if (quote.platform_coupon) {
+      const p = quote.platform_coupon;
+      const k = `p:${p.code}:${p.applied}:${p.discount}`;
+      if (!lastToasted.current.includes(k)) msgs.push(p.applied ? `Coupon applied: -₹${p.discount}` : p.reason);
+    }
+    lastToasted.current = [
+      ...quote.sellers.filter((s) => s.coupon).map((s) => `${s.vendor_id}:${s.coupon.code}:${s.coupon.applied}:${s.discount}`),
+      quote.platform_coupon ? `p:${quote.platform_coupon.code}:${quote.platform_coupon.applied}:${quote.platform_coupon.discount}` : '',
+    ].join('|');
+    if (msgs.length) showToast(msgs[0]);
+  }, [quote]);
+
+  const platformApplied = !!quote?.platform_coupon?.applied;
+  const platformDiscount = platformApplied ? Number(quote.platform_coupon.discount) || 0 : 0;
+  const sellerDiscountTotal = Number(quote?.seller_discount_total) || 0;
+  const discount = Math.round((sellerDiscountTotal + platformDiscount) * 100) / 100;
+  // Only coupons the server says apply go to the order; the server checks them all again.
+  const appliedSellerCoupons = (quote?.sellers || [])
+    .filter((s) => s.coupon && s.coupon.applied)
+    .map((s) => ({ vendor_id: s.vendor_id, code: s.coupon.code }));
+  const appliedSellerLines = (quote?.sellers || []).filter((s) => s.coupon && s.coupon.applied);
 
   const itemsTotal = cart.items.reduce((sum, it) => {
     const unit = it.variant_id ? Number(it.variant_price) : Number(it.product_price);
@@ -228,7 +340,8 @@ export default function CheckoutScreen({ navigation, route }) {
         orgId: cartOrgId ?? undefined,
         addressId: selectedAddressId,
         deliverySlotId: selectedSlotId,
-        couponCode: discount > 0 ? couponCode.trim() : undefined,
+        couponCode: platformApplied ? platformCode : undefined,
+        sellerCoupons: appliedSellerCoupons,
         instructions: instruction,
         paymentMethod,
         useWallet: walletUsed > 0,
@@ -263,10 +376,12 @@ export default function CheckoutScreen({ navigation, route }) {
       const code = e.payload?.code;
       if (
         e.paymentCancelled ||
-        ['not_serviceable', 'address_location_required', 'insufficient_stock', 'out_of_stock', 'unavailable'].includes(code)
+        ['not_serviceable', 'address_location_required', 'insufficient_stock', 'out_of_stock', 'unavailable', 'coupon_invalid'].includes(code)
       ) {
         dispatch(fetchCart());
       }
+      // A seller coupon stopped applying (expired, used up...): re-price so its section says why.
+      if (code === 'coupon_invalid') setSellerCodes((cur) => ({ ...cur }));
       let message = e.message;
       if (code === 'not_serviceable') {
         message = NOT_DELIVERABLE;
@@ -335,6 +450,9 @@ export default function CheckoutScreen({ navigation, route }) {
             {item.variant_name ? ` - ${item.variant_name}` : ''}
           </Text>
           <Text style={styles.itemWeight}>{item.weight_label}</Text>
+          {quote?.item_discounts?.[item.id] ? (
+            <Text style={styles.itemCouponNote}>Coupon saves ₹{Number(quote.item_discounts[item.id]).toFixed(2)}</Text>
+          ) : null}
           <NotServiceableBadge item={item} style={styles.itemBadge} />
           {stockNote ? (
             <Text style={[styles.stockNote, item.stock_status === 'ok' && styles.stockNoteSoft]}>{stockNote}</Text>
@@ -379,6 +497,130 @@ export default function CheckoutScreen({ navigation, route }) {
       </View>
     );
   };
+
+  // Under each seller's items: the applied coupon (with Remove), why a chosen one doesn't apply,
+  // or "Apply coupon" when the seller has coupons.
+  const renderSellerCoupon = (g) => {
+    const chosen = sellerCodes[g.vendor_id];
+    const q = quoteFor(g.vendor_id);
+    const available = couponsFor(g.vendor_id);
+    const usable = available.filter((c) => c.applicable).length;
+    if (chosen) {
+      const c = q?.coupon;
+      const pending = !c || c.code !== chosen;
+      const ok = !pending && c.applied;
+      return (
+        <View style={[styles.sellerCouponRow, ok ? styles.sellerCouponOk : !pending && styles.sellerCouponBad]}>
+          <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={ok ? COLORS.primaryGreen : pending ? COLORS.textLight : '#B45309'} />
+          <View style={styles.sellerCouponTextCol}>
+            <Text style={styles.sellerCouponTitle}>
+              {chosen}
+              {ok ? ' applied' : pending ? '' : ' not applied'}
+            </Text>
+            {pending ? (
+              <Text style={styles.sellerCouponSub}>Checking…</Text>
+            ) : ok ? (
+              <Text style={styles.sellerCouponSub}>
+                {c.offer_text ? `${c.offer_text} · ` : ''}on ₹{Number(c.eligible_subtotal).toFixed(2)} of eligible items
+              </Text>
+            ) : (
+              <Text style={styles.sellerCouponReason}>{c.reason}</Text>
+            )}
+          </View>
+          {ok ? <Text style={styles.sellerCouponSave}>-₹{Number(c.discount).toFixed(2)}</Text> : null}
+          <TouchableOpacity onPress={() => removeSellerCoupon(g.vendor_id)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Text style={styles.sellerCouponRemove}>Remove</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    return (
+      <TouchableOpacity style={styles.sellerCouponRow} activeOpacity={0.7} onPress={() => setCouponSheetVendor(g.vendor_id)}>
+        <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={COLORS.primaryGreen} />
+        <View style={styles.sellerCouponTextCol}>
+          <Text style={styles.sellerCouponApply}>Apply coupon</Text>
+          <Text style={styles.sellerCouponSub}>
+            {cartCoupons === null
+              ? 'View coupons from this seller'
+              : usable
+                ? `${usable} coupon${usable === 1 ? '' : 's'} available`
+                : available.length
+                  ? 'View coupons from this seller'
+                  : 'No coupons from this seller right now'}
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color="#C4C4C4" />
+      </TouchableOpacity>
+    );
+  };
+
+  const sheetGroup = sellerGroups.find((g) => g.vendor_id === couponSheetVendor) || null;
+  const renderCouponSheet = () => (
+    <Modal visible={!!sheetGroup} transparent animationType="slide" onRequestClose={() => setCouponSheetVendor(null)}>
+      <Pressable style={styles.sheetBackdrop} onPress={() => setCouponSheetVendor(null)}>
+        <Pressable style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]} onPress={() => {}}>
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle} numberOfLines={1}>Coupons from {sheetGroup?.vendor_name}</Text>
+            <TouchableOpacity onPress={() => setCouponSheetVendor(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Icon name="close" size={22} color={COLORS.textDark} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.sheetNote}>These coupons apply only to this seller's items in your cart.</Text>
+          <View style={styles.sheetCodeRow}>
+            <TextInput
+              style={styles.sheetCodeInput}
+              placeholder="Enter coupon code"
+              placeholderTextColor="#B0B0B0"
+              value={sheetCode}
+              onChangeText={(t) => setSheetCode(t.toUpperCase())}
+              autoCapitalize="characters"
+              onSubmitEditing={() => sheetCode.trim() && applySellerCoupon(couponSheetVendor, sheetCode)}
+            />
+            <TouchableOpacity
+              disabled={!sheetCode.trim()}
+              onPress={() => applySellerCoupon(couponSheetVendor, sheetCode)}
+            >
+              <Text style={[styles.applyText, !sheetCode.trim() && { opacity: 0.4 }]}>Apply</Text>
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={styles.sheetList} showsVerticalScrollIndicator={false}>
+            {cartCoupons === null ? <ActivityIndicator color={COLORS.primaryGreen} style={{ marginVertical: 20 }} /> : null}
+            {cartCoupons !== null && sheetGroup && !couponsFor(sheetGroup.vendor_id).length ? (
+              <Text style={styles.sheetEmpty}>This seller has no coupons right now.</Text>
+            ) : null}
+            {sheetGroup
+              ? couponsFor(sheetGroup.vendor_id).map((c) => (
+                <View key={c.id} style={[styles.couponCard, !c.applicable && styles.couponCardOff]}>
+                  <View style={styles.couponCardTop}>
+                    <View style={styles.couponCodeBox}>
+                      <Text style={styles.couponCodeText}>{c.code}</Text>
+                    </View>
+                    <View style={{ flex: 1 }} />
+                    {c.applicable ? (
+                      <TouchableOpacity onPress={() => applySellerCoupon(sheetGroup.vendor_id, c.code)}>
+                        <Text style={styles.applyText}>Apply</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                  <Text style={styles.couponTitle}>{c.title}</Text>
+                  <Text style={styles.couponOffer}>
+                    {c.offer_text}
+                    {c.min_order_amount ? ` · min ₹${Number(c.min_order_amount)}` : ''}
+                  </Text>
+                  {c.description ? <Text style={styles.couponDesc}>{c.description}</Text> : null}
+                  {c.applicable ? (
+                    <Text style={styles.couponSave}>You save ₹{Number(c.discount).toFixed(2)} on this cart</Text>
+                  ) : (
+                    <Text style={styles.couponWhy}>{c.reason}</Text>
+                  )}
+                </View>
+              ))
+              : null}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
 
   if (supermartLoading) {
     return (
@@ -428,9 +670,18 @@ export default function CheckoutScreen({ navigation, route }) {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* One flat list whatever number of vendors fulfil the cart — which vendor sells what,
-            and each one's delivery charge, are back-office detail the buyer doesn't see. */}
-        <View style={styles.cartList}>{cart.items.map(renderCartItem)}</View>
+        {/* Grouped by seller (2026-11-19, was one flat list): each seller's coupon applies only to
+            that seller's items, so the buyer sees which items it covers. */}
+        {sellerGroups.map((g) => (
+          <View key={g.vendor_id} style={styles.sellerSection}>
+            <View style={styles.sellerHeader}>
+              <MaterialCommunityIcons name="storefront-outline" size={16} color={COLORS.primaryGreen} />
+              <Text style={styles.sellerName} numberOfLines={1}>{g.vendor_name || 'Seller'}</Text>
+            </View>
+            <View style={styles.cartList}>{g.items.map(renderCartItem)}</View>
+            {renderSellerCoupon(g)}
+          </View>
+        ))}
 
         <TouchableOpacity
           style={styles.addMoreBtn}
@@ -476,7 +727,10 @@ export default function CheckoutScreen({ navigation, route }) {
             placeholder="Have a coupon? Enter code"
             placeholderTextColor="#B0B0B0"
             value={couponCode}
-            onChangeText={setCouponCode}
+            onChangeText={(t) => {
+              setCouponCode(t);
+              if (platformCode) setPlatformCode(null); // editing the code drops the old one
+            }}
             onSubmitEditing={applyCoupon}
             autoCapitalize="characters"
           />
@@ -532,11 +786,32 @@ export default function CheckoutScreen({ navigation, route }) {
             <Text style={styles.billRowValue}>₹{itemsTotal.toFixed(2)}</Text>
           </View>
 
-          {discount > 0 ? (
+          {/* One line per seller coupon, then the platform coupon, then the total when there's
+              more than one -- each seller's discount is on that seller's items only. */}
+          {appliedSellerLines.map((s) => (
+            <View key={s.vendor_id} style={styles.billRow}>
+              <View style={[styles.billRowLeft, styles.billRowLeftShrink]}>
+                <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                <Text style={styles.discountLabel} numberOfLines={2}>
+                  {s.vendor_name} coupon ({s.coupon.code})
+                </Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{Number(s.discount).toFixed(2)}</Text>
+            </View>
+          ))}
+          {platformDiscount > 0 ? (
             <View style={styles.billRow}>
               <View style={styles.billRowLeft}>
                 <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
-                <Text style={styles.discountLabel}>Coupon discount</Text>
+                <Text style={styles.discountLabel}>Coupon discount ({quote.platform_coupon.code})</Text>
+              </View>
+              <Text style={styles.discountValue}>-₹{platformDiscount.toFixed(2)}</Text>
+            </View>
+          ) : null}
+          {appliedSellerLines.length + (platformDiscount > 0 ? 1 : 0) > 1 ? (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <Text style={styles.discountLabel}>Total discount</Text>
               </View>
               <Text style={styles.discountValue}>-₹{discount.toFixed(2)}</Text>
             </View>
@@ -800,11 +1075,57 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
         </View>
       </Modal>
+      {renderCouponSheet()}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // ---- seller sections + coupons (2026-11-19) ----
+  sellerSection: { marginBottom: 14 },
+  sellerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, paddingHorizontal: 2 },
+  sellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  sellerCouponRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLORS.border, borderStyle: 'dashed',
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, backgroundColor: '#FFFFFF',
+  },
+  sellerCouponOk: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg, borderStyle: 'solid' },
+  sellerCouponBad: { borderColor: '#F5C77E', backgroundColor: '#FFF8EC', borderStyle: 'solid' },
+  sellerCouponTextCol: { flex: 1 },
+  sellerCouponTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  sellerCouponApply: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
+  sellerCouponSub: { fontSize: 11, color: COLORS.textLight, marginTop: 2 },
+  sellerCouponReason: { fontSize: 11, color: '#B45309', marginTop: 2 },
+  sellerCouponSave: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
+  sellerCouponRemove: { fontSize: 12, fontWeight: '700', color: '#D64545' },
+  itemCouponNote: { fontSize: 11, color: COLORS.primaryGreen, fontWeight: '600', marginTop: 2 },
+  billRowLeftShrink: { flex: 1, paddingRight: 8 },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 16, maxHeight: '80%' },
+  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sheetTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: COLORS.textDark },
+  sheetNote: { fontSize: 12, color: COLORS.textLight, marginTop: 4, marginBottom: 12 },
+  sheetCodeRow: {
+    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, borderRadius: 10,
+    paddingHorizontal: 12, marginBottom: 12,
+  },
+  sheetCodeInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: COLORS.textDark },
+  sheetList: { flexGrow: 0 },
+  sheetEmpty: { fontSize: 13, color: COLORS.textLight, textAlign: 'center', marginVertical: 20 },
+  couponCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, marginBottom: 10 },
+  couponCardOff: { backgroundColor: '#FAFAFA' },
+  couponCardTop: { flexDirection: 'row', alignItems: 'center' },
+  couponCodeBox: {
+    borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primaryGreen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3,
+    backgroundColor: COLORS.lightGreenBg,
+  },
+  couponCodeText: { fontSize: 12, fontWeight: '800', color: COLORS.primaryGreen, letterSpacing: 0.5 },
+  couponTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textDark, marginTop: 8 },
+  couponOffer: { fontSize: 12, color: '#444444', marginTop: 2 },
+  couponDesc: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
+  couponSave: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, marginTop: 6 },
+  couponWhy: { fontSize: 12, color: '#B45309', marginTop: 6 },
+
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

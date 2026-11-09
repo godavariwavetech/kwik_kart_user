@@ -192,6 +192,17 @@ export default function VendorProductsScreen({ navigation }) {
         }
       />
 
+      {/* Quick Add (2026-11-09): speak / photograph products -> review -> add to inventory. */}
+      <TouchableOpacity
+        style={styles.catalogBar}
+        activeOpacity={0.7}
+        onPress={() => navigation.navigate('VendorQuickAddProducts', { mode: 'seller' })}
+      >
+        <Icon name="mic-outline" size={18} color={VENDOR_GREEN} />
+        <Text style={styles.catalogBarText}>Add products by voice or photo</Text>
+        <Icon name="chevron-forward" size={18} color={VENDOR_GREEN} />
+      </TouchableOpacity>
+
       {catalogVendorId ? (
         <TouchableOpacity style={styles.catalogBar} activeOpacity={0.7} onPress={openCatalogSetup}>
           <Icon name="albums-outline" size={18} color={VENDOR_GREEN} />

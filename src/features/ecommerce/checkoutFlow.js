@@ -12,6 +12,7 @@ export async function placeEcommerceOrder({
   addressId,
   deliverySlotId,
   couponCode,
+  sellerCoupons, // [{ vendor_id, code }] -- one per seller (2026-11-19)
   instructions,
   paymentMethod,
   useWallet = false,
@@ -25,6 +26,7 @@ export async function placeEcommerceOrder({
     address_id: addressId,
     delivery_slot_id: deliverySlotId,
     coupon_code: couponCode || undefined,
+    seller_coupons: sellerCoupons && sellerCoupons.length ? sellerCoupons : undefined,
     instructions: instructions || undefined,
     payment_method: paymentMethod,
     use_wallet: useWallet || undefined, // spend wallet coins first (server caps it at the total)
