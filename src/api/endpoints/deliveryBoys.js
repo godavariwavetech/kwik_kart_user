@@ -13,9 +13,9 @@ export const list = (orgId, status) =>
 
 export const show = (orgId, id) => api.get(`/orgs/${orgId}/delivery_boys/${id}`);
 
-// An ID proof photo (base64 data URI) -> private storage, returns { file_ref } for `documents`.
-// Same upload the Delivery app's own sign-up uses (kycCtrl.uploadDocument).
-export const uploadDocument = (image) => api.post("/kyc/documents", { image, doc_side: 1 });
+// An ID proof photo (base64 data URI) -> private S3 (2026-11-20), returns { file_ref } for
+// `documents`. Same upload the Delivery app's own sign-up uses (deliveryCtrl.uploadDocument).
+export const uploadDocument = (image) => api.post("/delivery/documents", { image });
 
 // data: { name, mobile, email?, photo? (data URI), complete_registration, city, dob (YYYY-MM-DD),
 // vehicle_type, vehicle_number, documents: { drivingLicence, aadhaar, vehicleRc?, pan? } (file_refs) }

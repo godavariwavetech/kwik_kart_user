@@ -32,6 +32,12 @@ import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 
 import { resolveImage } from '../../imageUrl';
 
+// ₹ amounts: whole rupees without decimals (₹450), otherwise two places (₹449.50).
+const money = (n) => {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
+
 // The only place "can't be delivered" is shown (2026-10-24): judged against the delivery address
 // chosen here, never while browsing.
 const NOT_DELIVERABLE = 'Not deliverable to the selected delivery address. Please change the address.';
@@ -430,6 +436,8 @@ export default function CheckoutScreen({ navigation, route }) {
     const unit = item.variant_id ? Number(item.variant_price) : Number(item.product_price);
     const atStockLimit =
       (item.stock_status && item.stock_status !== 'ok') || (item.max_qty != null && item.qty >= item.max_qty);
+    const lineTotal = unit * Number(item.qty || 0);
+    const couponOff = lineTotal > 0 ? Number(quote?.item_discounts?.[item.id] || 0) : 0;
     const stockNote = stockNoteFor(item)
       || (item.max_qty != null && item.qty >= item.max_qty ? `Only ${item.max_qty} available` : null);
     return (
@@ -450,9 +458,6 @@ export default function CheckoutScreen({ navigation, route }) {
             {item.variant_name ? ` - ${item.variant_name}` : ''}
           </Text>
           <Text style={styles.itemWeight}>{item.weight_label}</Text>
-          {quote?.item_discounts?.[item.id] ? (
-            <Text style={styles.itemCouponNote}>Coupon saves ₹{Number(quote.item_discounts[item.id]).toFixed(2)}</Text>
-          ) : null}
           <NotServiceableBadge item={item} style={styles.itemBadge} />
           {stockNote ? (
             <Text style={[styles.stockNote, item.stock_status === 'ok' && styles.stockNoteSoft]}>{stockNote}</Text>
@@ -489,10 +494,22 @@ export default function CheckoutScreen({ navigation, route }) {
               <Text style={styles.qtyBtnText}>+</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.priceContainer}>
-            {item.mrp && Number(item.mrp) > unit ? <Text style={styles.mrpText}>₹{item.mrp}</Text> : null}
-            <Text style={styles.priceText}>₹{unit}</Text>
-          </View>
+          {couponOff > 0 ? (
+            // Coupon applied (Flipkart style): this line's total struck through, the price after
+            // the coupon, and the % off. item_discounts is for the whole line (unit × qty).
+            <View style={styles.couponPriceCol}>
+              <View style={styles.priceContainer}>
+                <Text style={styles.mrpText}>₹{money(lineTotal)}</Text>
+                <Text style={styles.priceText}>₹{money(Math.max(0, lineTotal - couponOff))}</Text>
+              </View>
+              <Text style={styles.itemCouponNote}>{Math.round((couponOff / lineTotal) * 100)}% off</Text>
+            </View>
+          ) : (
+            <View style={styles.priceContainer}>
+              {item.mrp && Number(item.mrp) > unit ? <Text style={styles.mrpText}>₹{item.mrp}</Text> : null}
+              <Text style={styles.priceText}>₹{unit}</Text>
+            </View>
+          )}
         </View>
       </View>
     );
@@ -521,7 +538,10 @@ export default function CheckoutScreen({ navigation, route }) {
               <Text style={styles.sellerCouponSub}>Checking…</Text>
             ) : ok ? (
               <Text style={styles.sellerCouponSub}>
-                {c.offer_text ? `${c.offer_text} · ` : ''}on ₹{Number(c.eligible_subtotal).toFixed(2)} of eligible items
+                {c.offer_text ? `${c.offer_text} · ` : ''}
+                {c.is_combo
+                  ? `${c.sets} combo${c.sets === 1 ? '' : 's'} (${c.combo_text})`
+                  : `on ₹${Number(c.eligible_subtotal).toFixed(2)} of eligible items`}
               </Text>
             ) : (
               <Text style={styles.sellerCouponReason}>{c.reason}</Text>
@@ -607,9 +627,13 @@ export default function CheckoutScreen({ navigation, route }) {
                     {c.offer_text}
                     {c.min_order_amount ? ` · min ₹${Number(c.min_order_amount)}` : ''}
                   </Text>
+                  {c.is_combo && c.combo_text ? <Text style={styles.couponDesc}>Combo: {c.combo_text}</Text> : null}
                   {c.description ? <Text style={styles.couponDesc}>{c.description}</Text> : null}
                   {c.applicable ? (
-                    <Text style={styles.couponSave}>You save ₹{Number(c.discount).toFixed(2)} on this cart</Text>
+                    <Text style={styles.couponSave}>
+                      You save ₹{Number(c.discount).toFixed(2)}
+                      {c.is_combo ? ` on ${c.sets} combo${c.sets === 1 ? '' : 's'}` : ' on this cart'}
+                    </Text>
                   ) : (
                     <Text style={styles.couponWhy}>{c.reason}</Text>
                   )}
@@ -1263,6 +1287,9 @@ const styles = StyleSheet.create({
   priceContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  couponPriceCol: {
+    alignItems: 'flex-end',
   },
   mrpText: {
     fontSize: 10,

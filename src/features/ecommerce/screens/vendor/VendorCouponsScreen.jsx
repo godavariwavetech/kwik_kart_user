@@ -19,6 +19,7 @@ const fmtDate = (v) => {
 const rupees = (n) => `₹${Number(n) % 1 === 0 ? Number(n) : Number(n).toFixed(2)}`;
 
 function appliesText(c) {
+  if (c.applies_to === 4) return `Combo: ${c.combo_text || 'products'}${c.max_sets ? ` · max ${c.max_sets} per order` : ''}`;
   if (c.applies_to === 2) return `${c.product_ids.length} selected product${c.product_ids.length === 1 ? '' : 's'}`;
   if (c.applies_to === 3) {
     const n = c.category_ids.length + c.subcategory_ids.length;

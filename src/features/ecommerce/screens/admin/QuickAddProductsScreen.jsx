@@ -21,6 +21,7 @@ import { storeDrafts, sellerDrafts } from '../../../../api/endpoints/productDraf
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import { showToast } from '../../toast';
 import { REVIEW, issueOf, issueList, heardPrices } from '../../draftReview';
+import DraftFixModal from '../../components/DraftFixModal';
 
 const C = {
   green: '#327C15',
@@ -46,6 +47,10 @@ const LANGS = [
 // saves each one as a draft -> the seller reviews, edits, approves -> "Add Approved Products to
 // Inventory" creates them through the regular Add Product endpoint. Drafts live on the server,
 // so closing the app loses nothing.
+// One batch at a time (2026-11-20): while any product is waiting in the review list (or a reading
+// is running), Speak / Upload / + are locked until each one is added to inventory or deleted, so
+// the list never piles up. The server enforces the same rule (409 pending_review).
+// Edit opens DraftFixModal -- only the fields the review flagged -- instead of the full form.
 // route.params: { orgId, mode: 'store' (Manage Products, default) | 'seller' (Vendor Products) }
 export default function QuickAddProductsScreen() {
   const navigation = useNavigation();
@@ -61,6 +66,7 @@ export default function QuickAddProductsScreen() {
   const [lastRead, setLastRead] = useState(null); // { kind, text } -- what was heard / read
   const [submitting, setSubmitting] = useState(null); // progress text while adding to inventory
   const [vendors, setVendors] = useState([]);
+  const [fixing, setFixing] = useState(null); // the draft open in DraftFixModal
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
 
@@ -139,6 +145,7 @@ export default function QuickAddProductsScreen() {
   const speak = async () => {
     if (job || submitting) return;
     if (recRef.current) { stopRecording(); return; }
+    if (lockedAlert()) return;
     if (Platform.OS === 'android') {
       const ok = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
       if (ok !== PermissionsAndroid.RESULTS.GRANTED) {
@@ -188,6 +195,7 @@ export default function QuickAddProductsScreen() {
 
   const uploadImage = () => {
     if (job || recording || submitting) return;
+    if (lockedAlert()) return;
     Alert.alert('Upload Product List Image', 'Handwritten or printed list.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Gallery', onPress: () => readPhoto(false) },
@@ -206,8 +214,31 @@ export default function QuickAddProductsScreen() {
   };
 
   const formRoute = isStore ? 'ProductFormAdmin' : 'VendorProductForm';
-  const edit = (d) => navigation.navigate(formRoute, { orgId, draft: d });
-  const addByHand = () => navigation.navigate(formRoute, { orgId, draft: { data: {} } });
+  const edit = (d) => setFixing(d);
+  const fullForm = (d) => {
+    setFixing(null);
+    navigation.navigate(formRoute, { orgId, draft: d });
+  };
+  const onFixed = (next, opts) => {
+    if (!opts?.keepOpen) setFixing(null);
+    reload();
+  };
+
+  // One batch at a time: nothing new while products are waiting for review.
+  const pendingCount = (drafts || []).length;
+  const locked = pendingCount > 0;
+  function lockedAlert() {
+    if (!locked) return false;
+    Alert.alert(
+      'Finish these products first',
+      `${pendingCount} product${pendingCount > 1 ? 's are' : ' is'} waiting for review. Add ${pendingCount > 1 ? 'them' : 'it'} to inventory or delete ${pendingCount > 1 ? 'them' : 'it'}, then you can add more.`,
+    );
+    return true;
+  }
+  const addByHand = () => {
+    if (busy || lockedAlert()) return;
+    navigation.navigate(formRoute, { orgId, draft: { data: {} } });
+  };
 
   const remove = (ids) =>
     Alert.alert(ids.length > 1 ? `Delete ${ids.length} products?` : 'Delete this product?', 'It is removed from this list only.', [
@@ -396,7 +427,7 @@ export default function QuickAddProductsScreen() {
       </View>
 
       <TouchableOpacity
-        style={[styles.bigBtn, recording && styles.bigBtnRec, busy && styles.dim]}
+        style={[styles.bigBtn, recording && styles.bigBtnRec, (busy || (locked && !recording)) && styles.dim]}
         activeOpacity={0.85}
         onPress={speak}
         disabled={busy}
@@ -413,7 +444,7 @@ export default function QuickAddProductsScreen() {
       </TouchableOpacity>
 
       <TouchableOpacity
-        style={[styles.bigBtn, (busy || recording) && styles.dim]}
+        style={[styles.bigBtn, (busy || recording || locked) && styles.dim]}
         activeOpacity={0.85}
         onPress={uploadImage}
         disabled={busy || recording}
@@ -462,8 +493,23 @@ export default function QuickAddProductsScreen() {
         </View>
       ) : null}
 
+      {locked ? (
+        <View style={styles.lockBox}>
+          <Icon name="lock-closed-outline" size={16} color={REVIEW.amber} />
+          <Text style={styles.lockText}>
+            Finish the {pendingCount} product{pendingCount > 1 ? 's' : ''} below first — add {pendingCount > 1 ? 'them' : 'it'} to
+            inventory or delete {pendingCount > 1 ? 'them' : 'it'}. Then you can add more.
+          </Text>
+        </View>
+      ) : null}
+
       <View style={styles.listHead}>
         <Text style={styles.listTitle}>Review Products ({list.length})</Text>
+        {list.length > 1 && !busy ? (
+          <TouchableOpacity onPress={() => remove(list.map((d) => d.id))} hitSlop={6}>
+            <Text style={[styles.link, { color: C.red }]}>Delete all</Text>
+          </TouchableOpacity>
+        ) : null}
         {ready.length ? (
           <TouchableOpacity onPress={approveAllReady} hitSlop={6}>
             <Text style={styles.link}>Approve all ready ({ready.length})</Text>
@@ -483,7 +529,7 @@ export default function QuickAddProductsScreen() {
           <Icon name="arrow-back" size={20} color={C.dark} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Add by Voice / Photo</Text>
-        <TouchableOpacity style={styles.headBtn} onPress={addByHand} hitSlop={8} disabled={busy}>
+        <TouchableOpacity style={[styles.headBtn, (busy || locked) && styles.dim]} onPress={addByHand} hitSlop={8} disabled={busy}>
           <Icon name="add" size={24} color={C.green} />
         </TouchableOpacity>
       </View>
@@ -519,6 +565,19 @@ export default function QuickAddProductsScreen() {
           </TouchableOpacity>
           {!approvedCount ? <Text style={styles.ctaHint}>Tap Approve on each product you have checked.</Text> : null}
         </View>
+      ) : null}
+
+      {fixing ? (
+        <DraftFixModal
+          key={fixing.id}
+          draft={fixing}
+          api={api}
+          isStore={isStore}
+          vendors={vendors}
+          onSaved={onFixed}
+          onClose={() => setFixing(null)}
+          onFullForm={fullForm}
+        />
       ) : null}
     </SafeAreaView>
   );
@@ -628,6 +687,8 @@ const styles = StyleSheet.create({
   ddPlaceholder: { fontSize: 14, color: '#9A9A9A' },
   ddText: { fontSize: 14, color: C.dark },
 
+  lockBox: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 10, borderRadius: 10, backgroundColor: REVIEW.amberSoft, borderWidth: 1, borderColor: '#F2D19B', marginTop: 6 },
+  lockText: { flex: 1, fontSize: 12, fontWeight: '600', color: REVIEW.amber, lineHeight: 17 },
   listHead: { marginTop: 14, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   listTitle: { fontSize: 15, fontWeight: '700', color: C.dark },
   link: { fontSize: 13, fontWeight: '700', color: C.green },

@@ -19,11 +19,20 @@ const TYPES = [
   { key: 'percentage', label: 'Percentage (%)' },
   { key: 'fixed', label: 'Fixed Amount (₹)' },
 ];
+// Combo (applies_to 4, 2026-11-20): a set of the seller's products with a quantity each.
+const COMBO_TYPES = [
+  { key: 'combo_price', label: 'Combo price (₹)' },
+  { key: 'fixed', label: '₹ off per combo' },
+  { key: 'percentage', label: '% off combo' },
+];
 const APPLIES = [
   { key: 1, label: 'All my products' },
   { key: 2, label: 'Selected products' },
   { key: 3, label: 'Selected categories' },
+  { key: 4, label: 'Combo' },
 ];
+const typeKey = (t) => (t === 1 ? 'fixed' : t === 3 ? 'combo_price' : 'percentage');
+const rupees = (n) => `₹${Math.round(Number(n) * 100) / 100}`;
 
 const str = (v) => (v === null || v === undefined ? '' : String(Number(v) % 1 === 0 ? Number(v) : v));
 const toDate = (v) => {
@@ -82,6 +91,60 @@ function PickList({ items, isOn, onToggle, empty, render }) {
   );
 }
 
+// Combo builder: each product with a - qty + stepper (0 = not in the combo), searchable.
+function ComboPicker({ products, qtys, onChange }) {
+  const [q, setQ] = useState('');
+  const shown = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    const list = s ? products.filter((p) => String(p.name).toLowerCase().includes(s)) : products;
+    // Products already in the combo stay on top.
+    return [...list].sort((a, b) => (qtys[b.id] ? 1 : 0) - (qtys[a.id] ? 1 : 0));
+  }, [products, q, qtys]);
+  if (!products.length) return <Text style={styles.hint}>You have no products yet.</Text>;
+  const set = (id, n) => {
+    const next = { ...qtys };
+    if (n > 0) next[id] = Math.min(99, n);
+    else delete next[id];
+    onChange(next);
+  };
+  return (
+    <View style={styles.pickBox}>
+      {products.length > 8 ? (
+        <View style={styles.searchRow}>
+          <Icon name="search" size={15} color="#8A8A8A" />
+          <TextInput style={styles.searchInput} placeholder="Search" placeholderTextColor="#B0B0B0" value={q} onChangeText={setQ} />
+        </View>
+      ) : null}
+      {shown.slice(0, 200).map((p) => {
+        const n = qtys[p.id] || 0;
+        return (
+          <View key={p.id} style={styles.pickRow}>
+            <Text style={[styles.pickText, n > 0 && styles.pickTextOn]} numberOfLines={2}>
+              {p.name}
+              {p.weight_label ? ` (${p.weight_label})` : ''}  ·  ₹{p.price}
+            </Text>
+            {n > 0 ? (
+              <View style={styles.stepper}>
+                <TouchableOpacity style={styles.stepBtn} onPress={() => set(p.id, n - 1)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                  <Icon name="remove" size={16} color={VENDOR_GREEN} />
+                </TouchableOpacity>
+                <Text style={styles.stepQty}>{n}</Text>
+                <TouchableOpacity style={styles.stepBtn} onPress={() => set(p.id, n + 1)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                  <Icon name="add" size={16} color={VENDOR_GREEN} />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity style={styles.addBtn} onPress={() => set(p.id, 1)}>
+                <Text style={styles.addBtnText}>Add</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function VendorCouponFormScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const existing = route?.params?.coupon || null;
@@ -90,7 +153,7 @@ export default function VendorCouponFormScreen({ navigation, route }) {
   const [code, setCode] = useState(existing?.code || '');
   const [title, setTitle] = useState(existing?.title || '');
   const [description, setDescription] = useState(existing?.description || '');
-  const [type, setType] = useState(existing?.discount_type === 1 ? 'fixed' : 'percentage');
+  const [type, setType] = useState(typeKey(existing?.discount_type));
   const [value, setValue] = useState(str(existing?.discount_value));
   const [minOrder, setMinOrder] = useState(str(existing?.min_order_amount));
   const [maxDiscount, setMaxDiscount] = useState(str(existing?.max_discount_amount));
@@ -98,6 +161,13 @@ export default function VendorCouponFormScreen({ navigation, route }) {
   const [productIds, setProductIds] = useState(existing?.product_ids || []);
   const [categoryIds, setCategoryIds] = useState(existing?.category_ids || []);
   const [subcategoryIds, setSubcategoryIds] = useState(existing?.subcategory_ids || []);
+  const [comboQtys, setComboQtys] = useState(() => {
+    const out = {};
+    (existing?.combo_items || []).forEach((i) => { out[i.product_id] = i.qty; });
+    return out;
+  });
+  const [maxSets, setMaxSets] = useState(str(existing?.max_sets));
+  const isCombo = appliesTo === 4;
   const [validFrom, setValidFrom] = useState(toDate(existing?.valid_from));
   const [validTo, setValidTo] = useState(toDate(existing?.valid_to));
   const [usageLimit, setUsageLimit] = useState(str(existing?.usage_limit));
@@ -133,6 +203,37 @@ export default function VendorCouponFormScreen({ navigation, route }) {
     return out;
   }, [options]);
 
+  // Switching to / from Combo keeps the discount type valid for it.
+  const pickApplies = (k) => {
+    setAppliesTo(k);
+    if (k === 4 && appliesTo !== 4) setType('combo_price');
+    if (k !== 4 && type === 'combo_price') setType('percentage');
+  };
+
+  // One combo at today's base prices, and what the customer pays for it.
+  const comboPreview = useMemo(() => {
+    if (!isCombo || !options) return null;
+    const ids = Object.keys(comboQtys).map(Number);
+    if (!ids.length) return null;
+    const normal = ids.reduce((s, id) => {
+      const p = options.products.find((x) => x.id === id);
+      return s + (p ? Number(p.price) * comboQtys[id] : 0);
+    }, 0);
+    const v = Number(value);
+    let pays = null;
+    if (v > 0) {
+      if (type === 'combo_price') pays = v;
+      else if (type === 'fixed') pays = normal - v;
+      else {
+        let off = (normal * v) / 100;
+        if (Number(maxDiscount) > 0) off = Math.min(off, Number(maxDiscount));
+        pays = normal - off;
+      }
+    }
+    const units = ids.reduce((s, id) => s + comboQtys[id], 0);
+    return { normal, pays, units };
+  }, [isCombo, options, comboQtys, value, type, maxDiscount]);
+
   const save = async () => {
     if (saving) return;
     setErrorField(null);
@@ -142,9 +243,11 @@ export default function VendorCouponFormScreen({ navigation, route }) {
       description: description.trim() || null,
       discount_type: type,
       discount_value: value,
-      min_order_amount: minOrder,
+      min_order_amount: isCombo ? null : minOrder,
       max_discount_amount: type === 'percentage' ? maxDiscount : null,
       applies_to: appliesTo,
+      combo_items: isCombo ? Object.keys(comboQtys).map((id) => ({ product_id: Number(id), qty: comboQtys[id] })) : [],
+      max_sets: isCombo ? maxSets : null,
       product_ids: appliesTo === 2 ? productIds : [],
       category_ids: appliesTo === 3 ? categoryIds : [],
       subcategory_ids: appliesTo === 3 ? subcategoryIds : [],
@@ -206,46 +309,8 @@ export default function VendorCouponFormScreen({ navigation, route }) {
           maxLength={150}
         />
 
-        <FieldLabel required>Discount type</FieldLabel>
-        <Segments options={TYPES} value={type} onSelect={setType} />
-        <View style={styles.row}>
-          <TextField
-            style={styles.col}
-            label={type === 'percentage' ? 'Discount (%)' : 'Discount amount'}
-            required
-            prefix={type === 'fixed' ? '₹' : undefined}
-            value={value}
-            onChangeText={setValue}
-            keyboardType="decimal-pad"
-            placeholder={type === 'percentage' ? 'e.g. 5' : 'e.g. 50'}
-          />
-          {type === 'percentage' ? (
-            <TextField
-              style={styles.col}
-              label="Max discount"
-              prefix="₹"
-              value={maxDiscount}
-              onChangeText={setMaxDiscount}
-              keyboardType="decimal-pad"
-              placeholder="No limit"
-            />
-          ) : null}
-        </View>
-        {err('discount_value')}
-        {err('max_discount_amount')}
-        <TextField
-          label="Minimum eligible order amount"
-          prefix="₹"
-          value={minOrder}
-          onChangeText={setMinOrder}
-          keyboardType="decimal-pad"
-          placeholder="No minimum"
-          hint="Checked against your eligible items in the cart"
-        />
-        {err('min_order_amount')}
-
         <FieldLabel required>Applies to</FieldLabel>
-        <Segments options={APPLIES} value={appliesTo} onSelect={setAppliesTo} />
+        <Segments options={APPLIES} value={appliesTo} onSelect={pickApplies} />
         {appliesTo !== 1 && !options ? <ActivityIndicator color={VENDOR_GREEN} style={{ marginVertical: 12 }} /> : null}
         {appliesTo === 2 && options ? (
           <PickList
@@ -267,8 +332,80 @@ export default function VendorCouponFormScreen({ navigation, route }) {
             render={(i) => (i.kind === 's' ? `    ${i.name}` : i.name)}
           />
         ) : null}
+        {isCombo ? (
+          <Text style={styles.hint}>
+            Add the products that make one combo and how many of each. Customers get the offer for every
+            complete combo in their cart; extra items are charged normally.
+          </Text>
+        ) : null}
+        {isCombo && options ? <ComboPicker products={options.products} qtys={comboQtys} onChange={setComboQtys} /> : null}
         {err('product_ids')}
         {err('category_ids')}
+        {err('combo_items')}
+
+        <FieldLabel required>{isCombo ? 'Combo offer' : 'Discount type'}</FieldLabel>
+        <Segments options={isCombo ? COMBO_TYPES : TYPES} value={type} onSelect={setType} />
+        <View style={styles.row}>
+          <TextField
+            style={styles.col}
+            label={
+              type === 'combo_price' ? 'Price for one combo' : type === 'percentage' ? 'Discount (%)' : isCombo ? 'Off per combo' : 'Discount amount'
+            }
+            required
+            prefix={type !== 'percentage' ? '₹' : undefined}
+            value={value}
+            onChangeText={setValue}
+            keyboardType="decimal-pad"
+            placeholder={type === 'combo_price' ? 'e.g. 99' : type === 'percentage' ? 'e.g. 5' : 'e.g. 50'}
+          />
+          {type === 'percentage' ? (
+            <TextField
+              style={styles.col}
+              label="Max discount"
+              prefix="₹"
+              value={maxDiscount}
+              onChangeText={setMaxDiscount}
+              keyboardType="decimal-pad"
+              placeholder="No limit"
+            />
+          ) : null}
+        </View>
+        {err('discount_value')}
+        {err('max_discount_amount')}
+        {comboPreview ? (
+          <View style={styles.comboPreview}>
+            <Text style={styles.comboPreviewText}>
+              One combo ({comboPreview.units} items): normal price {rupees(comboPreview.normal)}
+              {comboPreview.pays !== null ? ' → customer pays ' : ''}
+              {comboPreview.pays !== null ? <Text style={styles.comboPreviewPay}>{rupees(Math.max(0, comboPreview.pays))}</Text> : null}
+            </Text>
+            {comboPreview.pays !== null && comboPreview.pays >= comboPreview.normal ? (
+              <Text style={styles.error}>The combo must cost less than the normal price.</Text>
+            ) : null}
+          </View>
+        ) : null}
+        {isCombo ? (
+          <TextField
+            label="Combos per order"
+            value={maxSets}
+            onChangeText={setMaxSets}
+            keyboardType="number-pad"
+            placeholder="No limit"
+            hint="How many combos in one order get the offer"
+          />
+        ) : (
+          <TextField
+            label="Minimum eligible order amount"
+            prefix="₹"
+            value={minOrder}
+            onChangeText={setMinOrder}
+            keyboardType="decimal-pad"
+            placeholder="No minimum"
+            hint="Checked against your eligible items in the cart"
+          />
+        )}
+        {err('min_order_amount')}
+        {err('max_sets')}
 
         <View style={styles.row}>
           <SelectField
@@ -364,6 +501,15 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, paddingVertical: 8, fontSize: 13, color: '#1A1A1A' },
   pickRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
   pickText: { flex: 1, fontSize: 13, color: '#1A1A1A' },
+  pickTextOn: { fontWeight: '700' },
+  stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: VENDOR_GREEN, borderRadius: 8 },
+  stepBtn: { paddingHorizontal: 8, paddingVertical: 4 },
+  stepQty: { minWidth: 20, textAlign: 'center', fontSize: 13, fontWeight: '700', color: VENDOR_GREEN },
+  addBtn: { borderWidth: 1, borderColor: VENDOR_GREEN, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 5 },
+  addBtnText: { fontSize: 12, fontWeight: '700', color: VENDOR_GREEN },
+  comboPreview: { backgroundColor: '#F4FAF0', borderRadius: 10, padding: 12, marginBottom: 12 },
+  comboPreviewText: { fontSize: 12, color: '#3F6B2A', lineHeight: 17 },
+  comboPreviewPay: { fontWeight: '700' },
   hint: { fontSize: 12, color: '#8A8A8A', marginBottom: 12 },
   error: { fontSize: 12, color: '#DC2626', marginTop: -6, marginBottom: 10 },
   activeRow: {
