@@ -29,6 +29,7 @@ import NotServiceableBadge, { isNotServiceable } from '../../components/NotServi
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { ECOM } from '../../palette';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
+import CartTypeSwitch from '../../components/CartTypeSwitch';
 
 import { resolveImage } from '../../imageUrl';
 
@@ -656,6 +657,7 @@ export default function CheckoutScreen({ navigation, route }) {
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Checkout</Text>
         </View>
+        <CartTypeSwitch navigation={navigation} value="cart" />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <CheckoutSkeleton />
         </ScrollView>
@@ -692,6 +694,9 @@ export default function CheckoutScreen({ navigation, route }) {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Checkout</Text>
       </View>
+      {/* Cart | Try at Home (2026-11-11): only switches screens -- the Try at Home list has its
+          own state and never enters this cart, its coupons or its totals. */}
+      <CartTypeSwitch navigation={navigation} value="cart" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Grouped by seller (2026-11-19, was one flat list): each seller's coupon applies only to

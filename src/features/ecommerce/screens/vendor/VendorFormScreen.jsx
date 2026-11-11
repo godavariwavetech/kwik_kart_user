@@ -20,6 +20,13 @@ import { t } from "../../../../i18n";
 import { showToast, confirm } from "../../toast";
 import * as vendorsApi from "../../../../api/endpoints/vendors";
 import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
+import * as tryBuyApi from "../../../../api/endpoints/tryBuy";
+import TryBuyConfigSection, {
+  initTryBuyValue,
+  supportedDepartments,
+  validateTryBuy,
+  toTryBuySettings,
+} from "../../components/TryBuyConfigSection";
 import { VENDOR_GREEN } from "./vendorMock";
 import { isValidDeliveryRadius } from "../../location";
 import { resolveImage } from "../../imageUrl";
@@ -80,6 +87,26 @@ export default function VendorFormScreen({ navigation, route }) {
   const [categories, setCategories] = useState(null);
   const resolvedOrgId = orgId || vendor?.org_id;
 
+  // Try & Buy (2026-11-21), Edit only: the store's saved per-department setting. A new seller
+  // added here has no store type of its own yet -- its settings are set from Edit afterwards.
+  const [tryBuyDepts, setTryBuyDepts] = useState([]);
+  const [tryBuyValue, setTryBuyValue] = useState({});
+  const [tryBuyLoading, setTryBuyLoading] = useState(!!vendor?.id);
+  const [tryBuyLoadFailed, setTryBuyLoadFailed] = useState(false);
+
+  useEffect(() => {
+    if (!vendor?.id) return;
+    tryBuyApi
+      .getStoreSettings(vendor.id)
+      .then((r) => {
+        const depts = r.data.departments || [];
+        setTryBuyDepts(depts);
+        setTryBuyValue(initTryBuyValue(depts));
+      })
+      .catch(() => setTryBuyLoadFailed(true))
+      .finally(() => setTryBuyLoading(false));
+  }, [vendor?.id]);
+
   // Same platform taxonomy (ecommerce_categories_t) the seller picked from at registration
   // (VendorRegistrationForm / AdminVendorRegistrationForm), so vendor.category always matches an
   // option. Was the org-admin-only /orgs/:id/ecommerce_categories list, which 403s for a seller
@@ -126,6 +153,8 @@ export default function VendorFormScreen({ navigation, route }) {
     // Delivery radius (2026-10-05): required -- km from the store's location this seller
     // delivers to, which decides Super Mart serviceability.
     if (!isValidDeliveryRadius(radius)) return showToast("Enter a delivery radius in km (more than 0)");
+    const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue);
+    if (tryBuyError) return showToast(tryBuyError);
     setSaving(true);
     try {
       const payload = {
@@ -145,6 +174,11 @@ export default function VendorFormScreen({ navigation, route }) {
       };
       if (vendor?.id) await vendorsApi.update(vendor.id, payload);
       else await vendorsApi.create(resolvedOrgId, payload);
+      // Try & Buy settings have their own endpoint -- only sent when this store has departments
+      // that support it, so other store settings are never touched by it.
+      if (vendor?.id && supportedDepartments(tryBuyDepts).length) {
+        await tryBuyApi.saveStoreSettings(vendor.id, toTryBuySettings(tryBuyDepts, tryBuyValue));
+      }
       // A toast alone was easy to miss right before the screen navigates away — this needs an
       // explicit tap so the admin is certain the save went through before leaving the form.
       await confirm({
@@ -291,6 +325,27 @@ export default function VendorFormScreen({ navigation, route }) {
             onClear={() => setCloseTime(null)}
           />
         </View>
+
+        {vendor?.id ? (
+          <View style={{ marginTop: 16 }}>
+            <TryBuyConfigSection
+              departments={tryBuyDepts}
+              value={tryBuyValue}
+              onChange={setTryBuyValue}
+              loading={tryBuyLoading}
+              accent={VENDOR_GREEN}
+            />
+            {tryBuyLoadFailed ? (
+              <NoteCard
+                title="Try & Buy settings unavailable"
+                body="They couldn't be loaded right now. Other changes can still be saved."
+                icon="alert-circle-outline"
+                accentColor={VENDOR_GREEN}
+                badgeBg="#EAF7EC"
+              />
+            ) : null}
+          </View>
+        ) : null}
 
         {/* "Goes to the Super Admin for review" only applies to a new seller, so it's hidden on Edit. */}
         {!vendor?.id ? (

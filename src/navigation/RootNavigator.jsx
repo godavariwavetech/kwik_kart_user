@@ -26,6 +26,8 @@ import SearchScreen from "../features/ecommerce/screens/user/SearchScreen";
 import CategoryProductsScreen from "../features/ecommerce/screens/user/CategoryProductsScreen";
 import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetailScreen";
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
+import TryAtHomeCartScreen from "../features/ecommerce/screens/user/TryAtHomeCartScreen";
+import TryBuyRequestsScreen from "../features/ecommerce/screens/user/TryBuyRequestsScreen";
 import YourOrdersScreen from "../features/ecommerce/screens/user/YourOrdersScreen";
 import OrderDetailsScreen from "../features/ecommerce/screens/user/OrderDetailsScreen";
 import WalletScreen from "../features/ecommerce/screens/user/WalletScreen";
@@ -404,6 +406,8 @@ export default function RootNavigator() {
             <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
             <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
+            <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
+            <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
             <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
             <Stack.Screen name="EcommerceWallet" component={WalletScreen} />

@@ -30,6 +30,12 @@ import { Dropdown } from 'react-native-element-dropdown';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import TryBuyConfigSection, {
+  supportedDepartments,
+  validateTryBuy,
+  toTryBuySettings,
+} from '../../components/TryBuyConfigSection';
 import { showToast } from '../../toast';
 import { MART_ORG_TYPE } from '../../../../config/config';
 import { showStoreExists, storeForNumber } from '../../createStoreGuard';
@@ -169,6 +175,47 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
   // Which of openTime/closeTime the native clock picker below is currently open for -- 'open' |
   // 'close' | null, same pattern as the date-range screens' own `picker` state.
   const [timePicker, setTimePicker] = useState(null);
+
+  // Try & Buy (2026-11-21): the chosen store type's departments, and the per-department on/off +
+  // delivery charge. Shown only for departments the server marks as supporting it (their
+  // vertical has the Try & Buy attribute). Saved right after the seller row is created.
+  const [tryBuyDepts, setTryBuyDepts] = useState([]);
+  const [tryBuyLoading, setTryBuyLoading] = useState(false);
+  const [tryBuyValue, setTryBuyValue] = useState({});
+
+  useEffect(() => {
+    const storeTypeId = formData.storeTypeId;
+    if (!storeTypeId) {
+      setTryBuyDepts([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setTryBuyLoading(true);
+    tryBuyApi
+      .storeTypeDepartments(storeTypeId)
+      .then((r) => {
+        if (cancelled) return;
+        const depts = r.data.departments || [];
+        setTryBuyDepts(depts);
+        // Keep what was already entered for departments that are still offered.
+        setTryBuyValue((prev) => {
+          const next = {};
+          supportedDepartments(depts).forEach((d) => {
+            next[d.id] = prev[d.id] || { enabled: false, charge: '' };
+          });
+          return next;
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setTryBuyDepts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTryBuyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [formData.storeTypeId]);
 
   // user.email can still be hydrating (fetchMe/verifyOtp) when this screen first mounts, so the
   // formData initializer above can miss it and Step 2's Email field opens blank even though the
@@ -460,6 +507,10 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     if (step === 3 && formData.serviceType === 'Home Delivery' && !(radiusKm > 0 && radiusKm < 1000)) {
       return 'Enter a delivery radius in km (more than 0)';
     }
+    if (step === 3) {
+      const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue);
+      if (tryBuyError) return tryBuyError;
+    }
     return null;
   };
 
@@ -640,6 +691,14 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           showToast(`Store created, but seller setup failed: ${e.message}`);
           return null;
         });
+      // Try & Buy per department (2026-11-21) -- validated in step 3, re-validated by the server.
+      if (vendorId && supportedDepartments(tryBuyDepts).length) {
+        await tryBuyApi
+          .saveStoreSettings(vendorId, toTryBuySettings(tryBuyDepts, tryBuyValue))
+          .catch((e) =>
+            showToast(`Store created, but Try & Buy settings weren't saved (${e.message}). Set them from Edit Store.`),
+          );
+      }
       // The store exists now -- its draft is done with (the backend also drops it on create).
       ecommerceApi.deleteStoreDraft().catch(() => {});
       // SuccessFullyJoined sets activeOrgId on "Continue" (see there for why not here).
@@ -1283,6 +1342,15 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         </View>
       </View>
 
+      {/* Try & Buy (2026-11-21) -- only for departments of this store type that support it. */}
+      <TryBuyConfigSection
+        departments={tryBuyDepts}
+        value={tryBuyValue}
+        onChange={setTryBuyValue}
+        loading={tryBuyLoading}
+        accent={COLORS.primaryGreen}
+      />
+
       {/* Store Timings -- optional; vendors_t.open_time/close_time, the same fields
           VendorFormScreen's own Shop Timings edit, so the admin can set them upfront instead of
           only from Manage Vendors > Edit Vendor afterwards. */}
@@ -1450,6 +1518,17 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
             {Number(formData.deliveryCharge) ? `₹${formData.deliveryCharge}` : 'Free Delivery'}
           </Text>
         </View>
+        {supportedDepartments(tryBuyDepts).map((d) => {
+          const row = tryBuyValue[d.id] || {};
+          return (
+            <View key={`tb-${d.id}`} style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{d.try_buy_label || 'Try & Buy'} · {d.name}</Text>
+              <Text style={styles.detailVal}>
+                {row.enabled ? `Enabled · ₹${String(row.charge).trim() || '0'} delivery` : 'Disabled'}
+              </Text>
+            </View>
+          );
+        })}
         {formData.openTime || formData.closeTime ? (
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Store Timings</Text>

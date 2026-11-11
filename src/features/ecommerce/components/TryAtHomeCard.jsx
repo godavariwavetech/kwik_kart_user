@@ -1,0 +1,183 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { ECOM } from '../palette';
+
+// Purple, not the store green: Try & Buy needs to read as a different path from the normal
+// green "Add to cart" at a glance (2026-11-11).
+export const TRY_COLORS = {
+  main: '#6D3FC0',
+  soft: '#F3EDFC',
+  border: '#D9C9F2',
+};
+
+// The feature's name comes from the server (the vertical attribute's own label, product.try_buy
+// .label); this is only the fallback before anything has loaded.
+export const TRY_LABEL = 'Try & Buy';
+
+const money = (n) => {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
+export const formatCharge = (n) => (Number(n) > 0 ? `₹${money(n)}` : 'Free');
+
+export function TryAtHomeBadge({ style, small, label = TRY_LABEL }) {
+  return (
+    <View style={[styles.badge, small && styles.badgeSmall, style]}>
+      <Icon name="home" size={small ? 10 : 12} color="#FFFFFF" />
+      <Text style={[styles.badgeText, small && styles.badgeTextSmall]}>{label}</Text>
+    </View>
+  );
+}
+
+// Single-choice chip row. options: [{ key, label }].
+export function OptionChips({ options, value, onChange, compact }) {
+  return (
+    <View style={styles.chipsRow}>
+      {options.map((opt) => {
+        const on = opt.key === value;
+        return (
+          <TouchableOpacity
+            key={String(opt.key)}
+            style={[styles.chip, compact && styles.chipCompact, on && styles.chipOn]}
+            activeOpacity={0.8}
+            onPress={() => onChange(opt.key)}
+            accessibilityState={{ selected: on }}
+          >
+            <Text style={[styles.chipText, compact && styles.chipTextCompact, on && styles.chipTextOn]}>
+              {opt.label}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+// Product Details card, rendered only when the server says product.try_buy.available.
+// sizes: [{ key: variantId, label }] -- only the options the seller opted in (empty = the product
+// has no size options); colors: [{ key, label }] (empty = no colour choice).
+export default function TryAtHomeCard({ label = TRY_LABEL, deliveryCharge, sizes, colors, size, color, onSize, onColor, missing }) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.headRow}>
+        <View style={styles.iconDisc}>
+          <Icon name="shirt-outline" size={18} color={TRY_COLORS.main} />
+        </View>
+        <View style={styles.flex1}>
+          <Text style={styles.title}>{label} available</Text>
+          <Text style={styles.sub}>
+            Choose your size and colour, try it at home, and decide once you've seen it on.
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.chargeRow}>
+        <Icon name="bicycle-outline" size={15} color={TRY_COLORS.main} />
+        <Text style={styles.chargeText}>
+          {label} delivery charge: <Text style={styles.chargeValue}>{formatCharge(deliveryCharge)}</Text>
+        </Text>
+      </View>
+
+      {sizes.length ? (
+        <>
+          <Text style={styles.label}>
+            Size{size != null ? <Text style={styles.labelValue}>: {sizes.find((s) => s.key === size)?.label}</Text> : null}
+          </Text>
+          <OptionChips options={sizes} value={size} onChange={onSize} />
+          {missing && size == null ? <Text style={styles.missing}>Select a size</Text> : null}
+        </>
+      ) : null}
+
+      {colors.length ? (
+        <>
+          <Text style={[styles.label, sizes.length ? styles.labelGap : null]}>
+            Colour{color ? <Text style={styles.labelValue}>: {color}</Text> : null}
+          </Text>
+          <OptionChips options={colors} value={color} onChange={onColor} />
+          {missing && !color ? <Text style={styles.missing}>Select a colour</Text> : null}
+        </>
+      ) : null}
+
+      <View style={styles.note}>
+        <Icon name="information-circle-outline" size={14} color={TRY_COLORS.main} />
+        <Text style={styles.noteText}>
+          "{label}" adds to your separate {label} list, not your shopping cart.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex1: { flex: 1 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: TRY_COLORS.main,
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  badgeSmall: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, gap: 3 },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  badgeTextSmall: { fontSize: 10 },
+
+  card: {
+    backgroundColor: TRY_COLORS.soft,
+    borderWidth: 1,
+    borderColor: TRY_COLORS.border,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 20,
+  },
+  headRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  iconDisc: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: { fontSize: 14, fontWeight: '800', color: ECOM.ink },
+  sub: { fontSize: 12, color: '#5B5B66', marginTop: 2, lineHeight: 17 },
+  chargeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 14,
+  },
+  chargeText: { fontSize: 12.5, color: '#4A4A55', fontWeight: '600' },
+  chargeValue: { fontWeight: '800', color: ECOM.ink },
+  label: { fontSize: 13, fontWeight: '600', color: ECOM.ink, marginBottom: 8 },
+  labelGap: { marginTop: 12 },
+  labelValue: { fontWeight: '800' },
+  missing: { fontSize: 11.5, color: '#D32F2F', marginTop: 6, fontWeight: '600' },
+
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    minWidth: 48,
+    borderWidth: 1,
+    borderColor: '#D5D5D5',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  chipCompact: { minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  chipOn: { backgroundColor: TRY_COLORS.main, borderColor: TRY_COLORS.main },
+  chipText: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  chipTextCompact: { fontSize: 11.5 },
+  chipTextOn: { color: '#FFFFFF' },
+
+  note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
+  noteText: { flex: 1, fontSize: 11.5, color: '#5B5B66' },
+});

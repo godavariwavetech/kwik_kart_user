@@ -1,13 +1,16 @@
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
-import { persistStore, persistReducer } from "redux-persist";
+import { persistStore, persistReducer, createMigrate } from "redux-persist";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import authReducer from "./slices/authSlice";
 import ecommerceReducer from "./slices/ecommerceSlice";
 import accessReducer from "./slices/accessSlice";
+import tryAtHomeReducer, { migrateTryAtHomeV1 } from "./slices/tryAtHomeSlice";
 
 const rootReducer = combineReducers({
   auth: authReducer,
   ecommerce: ecommerceReducer,
+  // Try at Home cart (2026-11-11): its own key, never part of ecommerce.cart (see the slice).
+  tryAtHome: tryAtHomeReducer,
   // Store staff permissions -- left out of the persist whitelist below on purpose (accessSlice).
   access: accessReducer,
 });
@@ -19,7 +22,12 @@ const persistConfig = {
   // auth.activeEventId's persisted-selection pattern) — the cart half of that slice
   // persists along with it, but fetchCart() overwrites it with the server's copy on
   // every screen mount, so the stale cache is never shown for more than a render.
-  whitelist: ["auth", "ecommerce"],
+  // tryAtHome is local-only, so persisting is the only way it survives a restart. Adding it here
+  // doesn't touch saved auth/ecommerce data -- an existing install just starts with an empty list.
+  whitelist: ["auth", "ecommerce", "tryAtHome"],
+  // v1 (2026-11-21): drops the static phase's mock Try & Buy lines; touches nothing else.
+  version: 1,
+  migrate: createMigrate({ 1: migrateTryAtHomeV1 }, { debug: false }),
 };
 
 export const store = configureStore({

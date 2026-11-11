@@ -12,9 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
-import { showToast } from '../../toast';
+import { showToast, confirm } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import {
   fetchCart,
@@ -28,6 +28,8 @@ import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
+import { addTryAtHomeItem } from '../../../../store/slices/tryAtHomeSlice';
+import TryAtHomeCard, { TryAtHomeBadge, TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -82,6 +84,7 @@ function RatingBadge({ avg, count, style }) {
 export default function ProductDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
+  const store = useStore();
   const productId = route?.params?.id;
   const cart = useSelector((st) => st.ecommerce.cart);
   // Buyer location -> this product's (and other sellers') delivery serviceability, 2026-10-03.
@@ -99,6 +102,10 @@ export default function ProductDetailScreen({ navigation, route }) {
   const [adding, setAdding] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [similar, setSimilar] = useState([]);
+  // Try & Buy selection (2026-11-21) -- separate from selectedVariant (the normal cart's pack).
+  const [trySize, setTrySize] = useState(null); // variant id
+  const [tryColor, setTryColor] = useState(null);
+  const [tryMissing, setTryMissing] = useState(false);
 
   useEffect(() => {
     if (!productId) return;
@@ -115,6 +122,12 @@ export default function ProductDetailScreen({ navigation, route }) {
         // product list/grid already showed for this product (product.price/mrp), instead of
         // silently swapping to a different pack's price the customer never selected.
         setSelectedVariant(null);
+        // Try & Buy: a single option needs no choice.
+        const tb = p.try_buy || {};
+        const tbSizes = (p.variants || []).filter((v) => (tb.variant_ids || []).includes(v.id));
+        setTrySize(tbSizes.length === 1 ? tbSizes[0].id : null);
+        setTryColor(tb.colors?.length === 1 ? tb.colors[0] : null);
+        setTryMissing(false);
       })
       .catch((e) => showToast(e.message));
     ecommerceApi
@@ -152,6 +165,59 @@ export default function ProductDetailScreen({ navigation, route }) {
     } finally {
       setAdding(false);
     }
+  };
+
+  // Try & Buy (2026-11-21): shown only when the server says so (product.try_buy.available --
+  // product + size opt-in, the vertical's attribute, and this store's own Try & Buy setting).
+  const tryBuy = product?.try_buy?.available ? product.try_buy : null;
+  const tryLabel = tryBuy?.label || TRY_LABEL;
+  const trySizes = tryBuy
+    ? (product.variants || [])
+        .filter((v) => (tryBuy.variant_ids || []).includes(v.id))
+        .map((v) => ({ key: v.id, label: v.name, price: v.price, mrp: v.mrp }))
+    : [];
+  const tryColors = tryBuy ? (tryBuy.colors || []).map((c) => ({ key: c, label: c })) : [];
+
+  // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart.
+  const tryAtHome = async () => {
+    const needsSize = (product.variants || []).length > 0;
+    if ((needsSize && trySize == null) || (tryColors.length && !tryColor)) {
+      setTryMissing(true);
+      showToast(`Select a ${needsSize && trySize == null ? 'size' : 'colour'} for ${tryLabel}`);
+      return;
+    }
+    setTryMissing(false);
+    const size = trySizes.find((s) => s.key === trySize);
+    dispatch(
+      addTryAtHomeItem({
+        productId: product.id,
+        variantId: size ? size.key : null,
+        variantName: size ? size.label : product.weight_label || null,
+        color: tryColor,
+        vendorId: product.vendor_id,
+        vendorName: product.vendor_name,
+        orgId: product.org_id,
+        name: product.name,
+        brand: product.brand,
+        image: product.image_url || product.images?.[0]?.image_url || null,
+        price: size ? size.price : product.price,
+        mrp: size ? size.mrp : product.mrp,
+        sizeOptions: trySizes.map((s) => ({ id: s.key, name: s.label })),
+        colors: tryBuy.colors || [],
+      }),
+    );
+    const duplicate = store.getState().tryAtHome.lastAddResult === 'duplicate';
+    const what = [size?.label, tryColor].filter(Boolean).join(', ');
+    const go = await confirm({
+      title: duplicate ? `Already in ${tryLabel}` : `Added to ${tryLabel}`,
+      message: duplicate
+        ? `${product.name}${what ? ` (${what})` : ''} is already in your ${tryLabel} list.`
+        : `${product.name}${what ? ` (${what})` : ''} was added to your ${tryLabel} list. Your shopping cart is unchanged.`,
+      confirmText: `View ${tryLabel}`,
+      cancelText: 'Keep browsing',
+      accentColor: TRY_COLORS.main,
+    });
+    if (go) navigation.navigate('EcommerceTryAtHomeCart');
   };
 
   const addSimilar = (item) =>
@@ -244,6 +310,8 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {tryBuy ? <TryAtHomeBadge label={tryLabel} style={styles.heroTryBadge} /> : null}
+
           {images.length > 1 ? (
             <View style={styles.dotsRow}>
               {images.map((img, i) => (
@@ -320,6 +388,20 @@ export default function ProductDetailScreen({ navigation, route }) {
               );
             })}
           </View>
+
+          {tryBuy ? (
+            <TryAtHomeCard
+              label={tryLabel}
+              deliveryCharge={tryBuy.delivery_charge}
+              sizes={trySizes}
+              colors={tryColors}
+              size={trySize}
+              color={tryColor}
+              onSize={setTrySize}
+              onColor={setTryColor}
+              missing={tryMissing}
+            />
+          ) : null}
 
           {product.description ? (
             <Text style={styles.description}>{product.description}</Text>
@@ -449,7 +531,18 @@ export default function ProductDetailScreen({ navigation, route }) {
           </View>
           <Text style={styles.footerTaxes}>MRP ₹{displayMrp || displayPrice} (Incl. of taxes)</Text>
         </View>
-        <TouchableOpacity style={styles.addToCartBtn} activeOpacity={0.9} onPress={addToCart} disabled={adding}>
+        {tryBuy ? (
+          <TouchableOpacity style={styles.tryBtn} activeOpacity={0.9} onPress={tryAtHome}>
+            <Icon name="home-outline" size={15} color={TRY_COLORS.main} />
+            <Text style={styles.tryBtnText}>{tryLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
+        <TouchableOpacity
+          style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact]}
+          activeOpacity={0.9}
+          onPress={addToCart}
+          disabled={adding}
+        >
           <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
         </TouchableOpacity>
       </View>
@@ -695,6 +788,23 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
   addToCartText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  // Try & Buy (2026-11-21): outlined purple next to the solid green Add to cart, so which list a
+  // tap goes to is never ambiguous.
+  addToCartBtnCompact: { paddingHorizontal: 16, marginLeft: 8 },
+  tryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1.5,
+    borderColor: TRY_COLORS.main,
+    backgroundColor: TRY_COLORS.soft,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12.5,
+    marginLeft: 8,
+  },
+  tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
+  heroTryBadge: { position: 'absolute', left: 12, top: 108 },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {
