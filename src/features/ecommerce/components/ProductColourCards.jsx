@@ -54,9 +54,15 @@ export function colourCardsError(colours) {
     if (seen.has(key)) return `${label} is added twice`;
     seen.add(key);
     if (!c.images.length) return `Add at least one image for ${label}`;
-    if (c.options.length - 1 > MAX_EXTRA_OPTIONS) return `${label}: up to ${MAX_EXTRA_OPTIONS} extra options`;
+    if (c.options.length - 1 > MAX_EXTRA_OPTIONS) return `${label}: up to ${MAX_EXTRA_OPTIONS + 1} sizes`;
+    const sizes = new Set();
     for (const [oi, o] of c.options.entries()) {
-      const row = oi === 0 ? 'the default option' : `option ${oi + 1}`;
+      const row = `size ${oi + 1}`;
+      const sizeKey = o.name.trim().toLowerCase();
+      if (sizeKey) {
+        if (sizes.has(sizeKey)) return `${label}: size ${o.name.trim()} is added twice`;
+        sizes.add(sizeKey);
+      }
       const price = Number(o.price);
       // The default row's size may be blank only when it is the colour's only option -- with
       // extra sizes it is a size of its own (and the one Try & Buy offers by that name).
@@ -167,22 +173,21 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
 
           <View style={styles.optionsHeader}>
             <Text style={[styles.label, styles.noMargin]}>
-              Pricing & Quantity Options<Text style={styles.star}> *</Text>
+              {c.name.trim() ? `${c.name.trim()} — Sizes & Prices` : 'Sizes & Prices'}
+              <Text style={styles.star}> *</Text>
             </Text>
-            {c.options.length - 1 < MAX_EXTRA_OPTIONS ? (
-              <TouchableOpacity onPress={() => patch(ci, { options: [...c.options, emptyOption()] })} hitSlop={8}>
-                <Text style={[styles.addLink, { color: accent }]}>+ Add Option</Text>
-              </TouchableOpacity>
-            ) : null}
           </View>
           <Text style={styles.hint}>
-            The first row is this colour's own price. Add more rows for additional sizes (optional).
+            Add one row per size this colour comes in, each with its own price and stock — e.g. S ₹499, M ₹549,
+            L ₹599. The first size is the price customers see first.
           </Text>
 
           {c.options.map((o, oi) => (
             <View key={oi} style={styles.optionBox}>
               <View style={styles.optionHeader}>
-                <Text style={styles.optionTag}>{oi === 0 ? 'DEFAULT' : `OPTION ${oi + 1}`}</Text>
+                <Text style={styles.optionTag}>
+                  {c.options.length > 1 ? `SIZE ${oi + 1}${oi === 0 ? ' (DEFAULT)' : ''}` : 'SIZE & PRICE'}
+                </Text>
                 {oi > 0 ? (
                   <TouchableOpacity
                     onPress={() => patch(ci, { options: c.options.filter((_, k) => k !== oi) })}
@@ -196,6 +201,7 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
                 <Field
                   style={styles.col}
                   label="Size"
+                  required={c.options.length > 1}
                   value={o.name}
                   onChangeText={(t) => patchOption(ci, oi, { name: t })}
                   placeholder="E.g. M / UK 9"
@@ -203,7 +209,8 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
                 />
                 <Field
                   style={styles.col}
-                  label="Price"
+                  label="Price (₹)"
+                  required
                   value={o.price}
                   onChangeText={(t) => patchOption(ci, oi, { price: decimal(t) })}
                   placeholder="Price"
@@ -230,6 +237,19 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
               </View>
             </View>
           ))}
+
+          {c.options.length - 1 < MAX_EXTRA_OPTIONS ? (
+            <TouchableOpacity
+              style={[styles.addSize, { borderColor: accent }]}
+              onPress={() => patch(ci, { options: [...c.options, emptyOption()] })}
+              activeOpacity={0.8}
+            >
+              <Icon name="add" size={16} color={accent} />
+              <Text style={[styles.addLink, { color: accent }]}>
+                Add Size{c.name.trim() ? ` for ${c.name.trim()}` : ''}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ))}
 
@@ -315,4 +335,15 @@ const styles = StyleSheet.create({
   optionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   optionTag: { fontSize: 10, fontWeight: '800', color: '#555555', letterSpacing: 0.5 },
   addColour: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 12 },
+  addSize: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    paddingVertical: 10,
+    marginBottom: 4,
+  },
 });

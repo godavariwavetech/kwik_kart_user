@@ -28,6 +28,14 @@ import SellerWebBanner from '../../components/SellerWebBanner';
 import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 import { storeDrafts } from '../../../../api/endpoints/productDrafts';
 import { DraftReviewBanner, issueOf } from '../../draftReview';
+import ProductColourCards, {
+  COLOUR_ATTR_KEY,
+  MAX_COLOUR_IMAGES,
+  emptyColour,
+  colourFromProduct,
+  colourCardsError,
+  colourPayload,
+} from '../../components/ProductColourCards';
 
 const COLORS = {
   green: '#327C15',
@@ -122,6 +130,19 @@ export default function ProductFormAdminScreen() {
     storeTypeId,
     isDraft ? { ...draft.data, department_id: draft.labels?.department_id ?? null } : undefined,
   );
+  // Fashion / Footwear style departments (attribute defs carry `colors`): colour cards, same as
+  // the seller's VendorProductFormScreen -- one product per colour, linked by style_group_id.
+  // Quick Add drafts are single products and keep the plain form.
+  const colourMode = !isDraft && structure.attributeDefs.some((def) => def.attr_key === COLOUR_ATTR_KEY);
+  const { setHiddenKeys } = structure;
+  useEffect(() => {
+    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : []);
+  }, [colourMode, setHiddenKeys]);
+  const [colours, setColours] = useState([emptyColour()]);
+  // Colour products this edit started with, so a card removed here is deleted on save.
+  const [savedColourIds, setSavedColourIds] = useState([]);
+  // Edit mode: the store the product belongs to, when route params don't carry orgId.
+  const [productOrgId, setProductOrgId] = useState(orgId || null);
   const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : null);
   // This admin's own seller record in this store (the store creator always has one) -- what
   // the "use the web version" banner opens. The web handoff only works for a vendor this login
@@ -163,8 +184,20 @@ export default function ProductFormAdminScreen() {
     if (!isEdit) return;
     productsApi
       .get(initial.id)
-      .then((r) => {
+      .then(async (r) => {
         const p = r.data.product;
+        // Its colours (same-seller style_group_id siblings, root first) as cards -- used only if
+        // the department is a colour one. A sibling that fails to load is left out of the cards
+        // AND of savedColourIds, so saving never deletes it.
+        const ids = Array.isArray(p.colour_product_ids) && p.colour_product_ids.length ? p.colour_product_ids : [p.id];
+        const records = await Promise.all(
+          ids.map((cid) => (cid === p.id ? p : productsApi.get(cid).then((res) => res.data.product).catch(() => null))),
+        );
+        const loaded = records.filter(Boolean);
+        setColours(loaded.map(colourFromProduct));
+        setSavedColourIds(loaded.map((rec) => rec.id));
+        setVendorId(p.vendor_id ?? null);
+        if (!orgId && p.org_id) setProductOrgId(p.org_id);
         setBrand(p.brand || '');
         setManufacturer(p.manufacturer || '');
         setDescription(p.description || '');
@@ -212,7 +245,8 @@ export default function ProductFormAdminScreen() {
   // later (or from the Quick Add screen's defaults); approval checks them.
   const errors = {
     name: !name.trim(),
-    price: isDraft ? price !== '' && !(Number(price) >= 0) : !(Number(price) >= 0) || price === '',
+    // Colour mode prices live on each colour card (checked by colourCardsError on save).
+    price: colourMode ? false : isDraft ? price !== '' && !(Number(price) >= 0) : !(Number(price) >= 0) || price === '',
     vendor: !isEdit && !isDraft && !vendorId,
   };
   // Department / category / subcategory (required whenever the category has any) and the
@@ -221,15 +255,16 @@ export default function ProductFormAdminScreen() {
   const invalid = Object.values(errors).some(Boolean) || !!structureError;
   const show = (k) => tried && errors[k];
 
-  const addAssets = (r) => {
+  // onUris defaults to the main gallery; colour cards pass their own.
+  const addAssets = (r, onUris = (uris) => setImages((cur) => [...cur, ...uris])) => {
     if (r?.didCancel) return;
     if (r?.errorCode) return showToast(r.errorMessage || 'Could not get the photo');
     const assets = r?.assets || [];
     const uris = assets.filter((a) => a.base64).map((a) => `data:${a.type || 'image/jpeg'};base64,${a.base64}`);
-    if (uris.length) setImages((cur) => [...cur, ...uris]);
+    if (uris.length) onUris(uris);
   };
 
-  const pickFromGallery = async () => {
+  const pickFromGallery = async (onUris) => {
     addAssets(
       await launchImageLibrary({
         mediaType: 'photo',
@@ -239,13 +274,14 @@ export default function ProductFormAdminScreen() {
         quality: 0.8,
         selectionLimit: 0,
       }),
+      onUris,
     );
   };
 
   // launchCamera failed silently before (2026-10-02): the manifest declares CAMERA, and once an
   // app declares it Android refuses the camera intent until the permission is granted at
   // runtime -- so ask for it first.
-  const takePhoto = async () => {
+  const takePhoto = async (onUris) => {
     if (Platform.OS === 'android') {
       const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
       if (res !== PermissionsAndroid.RESULTS.GRANTED) {
@@ -261,15 +297,44 @@ export default function ProductFormAdminScreen() {
         quality: 0.8,
         saveToPhotos: false,
       }),
+      onUris,
     );
   };
 
   const pickImage = () =>
     Alert.alert('Add Product Image', undefined, [
-      { text: 'Take Photo', onPress: takePhoto },
-      { text: 'Choose from Gallery', onPress: pickFromGallery },
+      { text: 'Take Photo', onPress: () => takePhoto() },
+      { text: 'Choose from Gallery', onPress: () => pickFromGallery() },
       { text: 'Cancel', style: 'cancel' },
     ]);
+
+  // One colour card's photos -- same pickers, appended to that card (up to MAX_COLOUR_IMAGES).
+  const addColourImage = (ci) => {
+    const onUris = (uris) =>
+      setColours((cur) =>
+        cur.map((c, i) => (i === ci ? { ...c, images: [...c.images, ...uris].slice(0, MAX_COLOUR_IMAGES) } : c)),
+      );
+    Alert.alert('Add Product Image', undefined, [
+      { text: 'Take Photo', onPress: () => takePhoto(onUris) },
+      { text: 'Choose from Gallery', onPress: () => pickFromGallery(onUris) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
+
+  // A colour that's already saved is deleted on Save -- ask first.
+  const removeColour = (ci) => {
+    const c = colours[ci];
+    const drop = () => setColours((cur) => cur.filter((_, i) => i !== ci));
+    if (!c?.id) return drop();
+    Alert.alert(
+      'Remove colour?',
+      `${c.name.trim() || `Colour ${ci + 1}`} will be deleted from the store when you save.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: drop },
+      ],
+    );
+  };
 
   const removeImage = (idx) => setImages((cur) => cur.filter((_, i) => i !== idx));
 
@@ -322,8 +387,72 @@ export default function ProductFormAdminScreen() {
     }
   };
 
+  // Colour cards: one product per colour, linked by style_group_id (duplicate_from_product_id),
+  // exactly like the seller form. Shared fields go to every colour; each colour adds its own name
+  // (attributes.colors), images, DEFAULT row and extra sizes. Existing colours are updated, new
+  // ones created into the group, removed ones deleted. A created id is kept on its card straight
+  // away, so a retry after a failure never creates a colour twice.
+  const saveColours = async () => {
+    setTried(true);
+    if (Object.values(errors).some(Boolean)) return showToast('Please fill all required fields');
+    if (structureError) return showToast(structureError);
+    const cardsError = colourCardsError(colours);
+    if (cardsError) return showToast(cardsError);
+    if (otherMin.trim() && otherMax.trim() && Number(otherMin) > Number(otherMax)) {
+      return showToast('Other apps price: "From" must not be more than "To"');
+    }
+    const targetOrg = orgId || productOrgId;
+    if (colours.some((c) => !c.id) && (!targetOrg || !vendorId)) {
+      return showToast('Could not find the store/seller for this product');
+    }
+    const shared = {
+      name: name.trim(),
+      brand: brand.trim() || null,
+      manufacturer: manufacturer.trim() || null,
+      description: description.trim() || null,
+      category_id: structure.categoryId,
+      subcategory_id: structure.subcategoryId || null,
+      other_price_min: otherMin.trim(),
+      other_price_max: otherMax.trim(),
+    };
+    const baseAttributes = structure.cleanAttributes();
+    const cards = colours.map((c) => ({ ...c }));
+    setSaving(true);
+    try {
+      let groupId = cards.find((c) => c.id)?.id ?? null;
+      for (const c of cards) {
+        const body = { ...shared, attributes: { ...baseAttributes, [COLOUR_ATTR_KEY]: c.name.trim() }, ...colourPayload(c) };
+        if (c.id) {
+          await productsApi.update(c.id, body);
+        } else {
+          const res = await productsApi.create(targetOrg, {
+            ...body,
+            vendor_id: vendorId,
+            ...(groupId ? { duplicate_from_product_id: groupId } : {}),
+          });
+          c.id = res.data.id;
+          groupId = groupId ?? c.id;
+        }
+      }
+      const keep = new Set(cards.map((c) => c.id));
+      for (const id of savedColourIds.filter((cid) => !keep.has(cid))) {
+        await productsApi.remove(id);
+      }
+      setSavedColourIds([...keep]);
+      if (isEdit) showToast('Product updated');
+      else showToast(cards.length > 1 ? `${cards.length} colours added — waiting for approval` : 'Product added — waiting for approval');
+      navigation.goBack();
+    } catch (e) {
+      setColours(cards);
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
     if (isDraft) return saveDraft();
+    if (colourMode) return saveColours();
     setTried(true);
     if (invalid) {
       return showToast(Object.values(errors).some(Boolean) ? 'Please fill all required fields' : structureError);
@@ -450,23 +579,6 @@ export default function ProductFormAdminScreen() {
           ) : null}
 
           <View style={styles.field}>
-            <Label>Product Images</Label>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {images.map((uri, idx) => (
-                <View key={idx} style={styles.thumbWrap}>
-                  <Image source={{ uri }} style={styles.thumb} />
-                  <TouchableOpacity style={styles.thumbRemove} onPress={() => removeImage(idx)}>
-                    <Icon name="close" size={12} color="#FFFFFF" />
-                  </TouchableOpacity>
-                </View>
-              ))}
-              <TouchableOpacity style={styles.addThumb} onPress={pickImage} activeOpacity={0.8}>
-                <Icon name="add" size={22} color={COLORS.green} />
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-
-          <View style={styles.field}>
             <Label required>Product Name</Label>
             <TextInput
               style={[styles.input, flagStyle('name'), show('name') && styles.inputError]}
@@ -526,6 +638,26 @@ export default function ProductFormAdminScreen() {
             }}
           />
 
+          {/* Images come after the Department / Category / Subcategory selections (not at the top). */}
+          {!colourMode ? (
+          <>
+          <View style={styles.field}>
+            <Label>Product Images</Label>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {images.map((uri, idx) => (
+                <View key={idx} style={styles.thumbWrap}>
+                  <Image source={{ uri }} style={styles.thumb} />
+                  <TouchableOpacity style={styles.thumbRemove} onPress={() => removeImage(idx)}>
+                    <Icon name="close" size={12} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              <TouchableOpacity style={styles.addThumb} onPress={pickImage} activeOpacity={0.8}>
+                <Icon name="add" size={22} color={COLORS.green} />
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+
           <View style={styles.field}>
             <Label>Unit / Weight</Label>
             <TextInput
@@ -568,6 +700,8 @@ export default function ProductFormAdminScreen() {
               </View>
             </View>
           </View>
+          </>
+          ) : null}
 
           <View style={styles.field}>
             <Label>Price on Other Apps (optional)</Label>
@@ -600,6 +734,16 @@ export default function ProductFormAdminScreen() {
             </Text>
           </View>
 
+          {colourMode ? (
+            <ProductColourCards
+              colours={colours}
+              onChange={setColours}
+              onAddImage={addColourImage}
+              onRemoveColour={removeColour}
+              accent={COLORS.green}
+            />
+          ) : (
+          <>
           <View style={styles.field}>
             <Label required={isDraft}>Stock Quantity</Label>
             <TextInput
@@ -681,6 +825,8 @@ export default function ProductFormAdminScreen() {
               </View>
             ))}
           </View>
+          </>
+          )}
         </ScrollView>
 
         <View

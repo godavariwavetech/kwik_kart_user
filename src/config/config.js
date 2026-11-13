@@ -7,9 +7,9 @@
 // FCM credentials, so a payment there is real money and a push there reaches real handsets.
 // Fallbacks: LAN http://192.168.1.25:2407/public_app · emulator http://10.0.2.2:2407/public_app
 // export const baseURL = "https://api.utsavz.com/public_app";
-// export const baseURL = "https://api.kwikkart.in/public_app";
+export const baseURL = "https://api.kwikkart.in/public_app";
 // Local backend (staging DB) on this PC, reached from a USB phone via `adb reverse tcp:2407 tcp:2407`.
-export const baseURL = "http://localhost:2407/public_app";
+// export const baseURL = "http://localhost:2407/public_app";
 // Same local backend over Wi-Fi (this PC's LAN IP), so a flaky USB cable doesn't cut the app off.
 // export const baseURL = "http://192.168.0.152:2407/public_app";
 // export const baseURL = "https://dev-api.utsavz.com/public_app";
@@ -17,7 +17,7 @@ export const baseURL = "http://localhost:2407/public_app";
 
 // Sent as a header on every request; the server replies with the minimum it still supports and
 // api/updateCheck.js raises the update prompt. Bump this with each store release.
-export const APP_VERSION_CODE = 7;
+export const APP_VERSION_CODE = 8;
 
 // This app's Play Store listing (2026-10-29). Used by the update prompt and by Super Mart invite
 // links / QR codes (lib/share.js martInviteUrl), which used to point at the Utsav app.
