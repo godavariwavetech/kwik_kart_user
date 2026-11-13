@@ -65,6 +65,8 @@ import VendorOrdersScreen from "../features/ecommerce/screens/vendor/VendorOrder
 import VendorOrderTrackingScreen from "../features/ecommerce/screens/vendor/VendorOrderTrackingScreen";
 import VendorDetailsScreen from "../features/ecommerce/screens/vendor/VendorDetailsScreen";
 import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProfileScreen";
+import VendorTryBuySlotsScreen from "../features/ecommerce/screens/vendor/VendorTryBuySlotsScreen";
+import VendorTryBuyRequestsScreen from "../features/ecommerce/screens/vendor/VendorTryBuyRequestsScreen";
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
@@ -468,6 +470,9 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorOrderTracking" component={VendorOrderTrackingScreen} />
             <Stack.Screen name="VendorDetails" component={VendorDetailsScreen} />
             <Stack.Screen name="VendorProfile" component={VendorProfileScreen} />
+            {/* Try & Buy delivery slots + the seller's Try & Buy requests (2026-11-22). */}
+            <Stack.Screen name="VendorTryBuySlots" component={VendorTryBuySlotsScreen} />
+            <Stack.Screen name="VendorTryBuyRequests" component={VendorTryBuyRequestsScreen} />
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />

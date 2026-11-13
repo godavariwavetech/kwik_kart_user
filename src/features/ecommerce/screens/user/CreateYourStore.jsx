@@ -508,7 +508,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       return 'Enter a delivery radius in km (more than 0)';
     }
     if (step === 3) {
-      const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue);
+      const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
       if (tryBuyError) return tryBuyError;
     }
     return null;
@@ -1349,6 +1349,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         onChange={setTryBuyValue}
         loading={tryBuyLoading}
         accent={COLORS.primaryGreen}
+        common
       />
 
       {/* Store Timings -- optional; vendors_t.open_time/close_time, the same fields
@@ -1518,11 +1519,12 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
             {Number(formData.deliveryCharge) ? `₹${formData.deliveryCharge}` : 'Free Delivery'}
           </Text>
         </View>
-        {supportedDepartments(tryBuyDepts).map((d) => {
+        {supportedDepartments(tryBuyDepts).slice(0, 1).map((d) => {
+          // One common Try & Buy setting for the store (the same row is saved to every department).
           const row = tryBuyValue[d.id] || {};
           return (
             <View key={`tb-${d.id}`} style={styles.detailRow}>
-              <Text style={styles.detailLabel}>{d.try_buy_label || 'Try & Buy'} · {d.name}</Text>
+              <Text style={styles.detailLabel}>{d.try_buy_label || 'Try & Buy'}</Text>
               <Text style={styles.detailVal}>
                 {row.enabled ? `Enabled · ₹${String(row.charge).trim() || '0'} delivery` : 'Disabled'}
               </Text>

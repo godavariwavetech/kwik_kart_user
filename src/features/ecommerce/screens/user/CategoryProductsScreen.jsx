@@ -9,6 +9,9 @@ import {
   Image,
   StatusBar,
   ActivityIndicator,
+  Modal,
+  ScrollView,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -29,6 +32,38 @@ import {
 } from '../../../../store/slices/ecommerceSlice';
 
 const ALL_TILE = { id: null, name: 'All' };
+// Sort + filters (2026-11-12) -- all applied server-side (searchProducts' sort / brand /
+// min_price / max_price / min_discount / min_rating), so the whole list is sorted and filtered,
+// not just the page on screen.
+const SORTS = [
+  { key: null, label: 'Relevance' },
+  { key: 'price_asc', label: 'Price: Low to High' },
+  { key: 'price_desc', label: 'Price: High to Low' },
+  { key: 'discount', label: 'Discount: High to Low' },
+  { key: 'rating', label: 'Top rated' },
+  { key: 'newest', label: 'Newest first' },
+];
+const DISCOUNTS = [10, 25, 50];
+const NO_FILTERS = { brand: null, minPrice: null, maxPrice: null, minDiscount: null, minRating: null };
+
+// What the current listing can be filtered by, from its own (unfiltered) products: distinct
+// brands A-Z, and whether any product has a discount / a 4+ rating. Nothing hardcoded.
+function facetsOf(list) {
+  const seen = new Map();
+  let hasDiscount = false;
+  let hasRating = false;
+  (list || []).forEach((p) => {
+    const b = String(p.brand || '').trim();
+    if (b && !seen.has(b.toLowerCase())) seen.set(b.toLowerCase(), b);
+    if (discountPercent(p.price, p.mrp) >= DISCOUNTS[0]) hasDiscount = true;
+    if (Number(p.rating_avg) >= 4) hasRating = true;
+  });
+  return { brands: [...seen.values()].sort((a, b) => a.localeCompare(b)), hasDiscount, hasRating };
+}
+const money = (s) => {
+  const n = Number(String(s).trim());
+  return String(s).trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
+};
 // Same grey as the other store skeletons; the theme default is too faint on this white surface.
 const SKEL_TONE = { backgroundColor: "#EBEBEB" };
 
@@ -77,6 +112,23 @@ export default function CategoryProductsScreen({ navigation, route }) {
   const [debouncedQuery, setDebouncedQuery] = useState(query.trim());
   const [searchFocused, setSearchFocused] = useState(false);
   const searching = searchFocused || query.length > 0;
+  // Sort + filters (2026-11-12). Filter choices come from the products this listing actually
+  // returns (captured while no filter is applied), never a fixed list.
+  const [sort, setSort] = useState(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [facets, setFacets] = useState({ brands: [], hasDiscount: false, hasRating: false });
+  const [sheet, setSheet] = useState(null); // 'sort' | 'brand' | 'price' | 'discount' | null
+  const [priceDraft, setPriceDraft] = useState({ min: '', max: '' });
+  const [refreshing, setRefreshing] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const { brand, minPrice, maxPrice, minDiscount, minRating } = filters;
+  const anyFilter = Object.values(filters).some((v) => v != null);
+  const setFilter = (patch) => setFilters((f) => ({ ...f, ...patch }));
+
+  // A different category / sub-category / search has its own brands and prices.
+  useEffect(() => {
+    setFilters(NO_FILTERS);
+  }, [categoryId, activeSubcategoryId, debouncedQuery]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(query.trim()), 350);
@@ -105,21 +157,35 @@ export default function CategoryProductsScreen({ navigation, route }) {
       if (categoryId) params.category_id = categoryId;
       if (activeSubcategoryId) params.subcategory_id = activeSubcategoryId;
     }
+    if (sort) params.sort = sort;
+    if (brand) params.brand = brand;
+    if (minPrice != null) params.min_price = minPrice;
+    if (maxPrice != null) params.max_price = maxPrice;
+    if (minDiscount != null) params.min_discount = minDiscount;
+    if (minRating != null) params.min_rating = minRating;
+    const unfiltered = brand == null && minPrice == null && maxPrice == null && minDiscount == null && minRating == null;
     let stale = false;
     ecommerceApi
       .searchProducts(params)
-      .then((res) => !stale && setProducts(res.data.products))
+      .then((res) => {
+        if (stale) return;
+        const list = res.data.products || [];
+        setProducts(list);
+        if (unfiltered) setFacets(facetsOf(list));
+      })
       .catch((e) => {
         if (stale) return;
         showToast(e.message);
         setProducts([]);
-      });
+      })
+      .finally(() => !stale && setRefreshing(false));
     return () => {
       stale = true;
     };
-  }, [categoryId, activeSubcategoryId, debouncedQuery, orgId, locLat, locLng]);
+  }, [categoryId, activeSubcategoryId, debouncedQuery, orgId, locLat, locLng, sort, brand, minPrice, maxPrice, minDiscount, minRating]);
 
-  useEffect(() => loadProducts(), [loadProducts]);
+  // reloadKey: pull-to-refresh re-runs the same query.
+  useEffect(() => loadProducts(), [loadProducts, reloadKey]);
 
   useFocusEffect(
     useCallback(() => {
@@ -374,6 +440,85 @@ export default function CategoryProductsScreen({ navigation, route }) {
         <View style={styles.sidebarDivider} />
 
         <View style={styles.contentArea}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterBar}
+            contentContainerStyle={styles.filterBarContent}
+          >
+            {[
+              {
+                key: 'sort',
+                on: !!sort,
+                label: sort ? SORTS.find((s) => s.key === sort)?.label : 'Sort',
+                icon: 'swap-vertical',
+                show: true,
+              },
+              { key: 'brand', on: !!brand, label: brand ? `Brand: ${brand}` : 'Brand', show: facets.brands.length > 0 || !!brand },
+              {
+                key: 'price',
+                on: minPrice != null || maxPrice != null,
+                label:
+                  minPrice != null || maxPrice != null
+                    ? `₹${minPrice ?? 0} – ${maxPrice != null ? `₹${maxPrice}` : 'Any'}`
+                    : 'Price',
+                show: true,
+              },
+              {
+                key: 'discount',
+                on: minDiscount != null,
+                label: minDiscount != null ? `${minDiscount}% off or more` : 'Discount',
+                show: facets.hasDiscount || minDiscount != null,
+              },
+            ]
+              .filter((c) => c.show)
+              .map((c) => (
+                <TouchableOpacity
+                  key={c.key}
+                  style={[styles.filterChip, c.on && styles.filterChipOn]}
+                  activeOpacity={0.8}
+                  onPress={() => {
+                    if (c.key === 'price') {
+                      setPriceDraft({
+                        min: minPrice != null ? String(minPrice) : '',
+                        max: maxPrice != null ? String(maxPrice) : '',
+                      });
+                    }
+                    setSheet(c.key);
+                  }}
+                  accessibilityState={{ selected: c.on }}
+                >
+                  {c.icon ? <Icon name={c.icon} size={13} color={c.on ? '#FFFFFF' : '#333'} /> : null}
+                  <Text style={[styles.filterChipText, c.on && styles.filterChipTextOn]} numberOfLines={1}>
+                    {c.label}
+                  </Text>
+                  <Icon name="chevron-down" size={13} color={c.on ? '#FFFFFF' : '#333'} />
+                </TouchableOpacity>
+              ))}
+            {facets.hasRating || minRating != null ? (
+              <TouchableOpacity
+                style={[styles.filterChip, minRating != null && styles.filterChipOn]}
+                activeOpacity={0.8}
+                onPress={() => setFilter({ minRating: minRating != null ? null : 4 })}
+                accessibilityState={{ selected: minRating != null }}
+              >
+                <Icon name="star" size={12} color={minRating != null ? '#FFFFFF' : '#F5A623'} />
+                <Text style={[styles.filterChipText, minRating != null && styles.filterChipTextOn]}>4 & above</Text>
+              </TouchableOpacity>
+            ) : null}
+            {sort || anyFilter ? (
+              <TouchableOpacity
+                style={styles.filterClear}
+                onPress={() => {
+                  setSort(null);
+                  setFilters(NO_FILTERS);
+                }}
+              >
+                <Text style={styles.filterClearText}>Clear all</Text>
+              </TouchableOpacity>
+            ) : null}
+          </ScrollView>
+
           {products === null ? (
             <View style={styles.productGrid}>
               <View style={styles.skeletonWrap}>
@@ -399,8 +544,26 @@ export default function CategoryProductsScreen({ navigation, route }) {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.productGrid}
               columnWrapperStyle={styles.columnWrapper}
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                setReloadKey((k) => k + 1);
+              }}
               ListEmptyComponent={
-                <Text style={styles.emptyText}>{debouncedQuery ? `No products found for "${debouncedQuery}".` : 'No products in this category yet.'}</Text>
+                <View style={styles.emptyWrap}>
+                  <Text style={styles.emptyText}>
+                    {anyFilter
+                      ? 'No products match these filters.'
+                      : debouncedQuery
+                        ? `No products found for "${debouncedQuery}".`
+                        : 'No products in this category yet.'}
+                  </Text>
+                  {anyFilter ? (
+                    <TouchableOpacity onPress={() => setFilters(NO_FILTERS)} style={styles.filterClear}>
+                      <Text style={styles.filterClearText}>Clear filters</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               }
             />
           )}
@@ -423,6 +586,111 @@ export default function CategoryProductsScreen({ navigation, route }) {
       ) : null}
 
       <VariantPickerSheet product={pickerProduct} onClose={() => setPickerProduct(null)} />
+
+      {/* Sort / filter sheet -- one bottom sheet, content per chip. */}
+      <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setSheet(null)} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>
+              {{ sort: 'Sort by', brand: 'Filter by brand', price: 'Price range', discount: 'Discount' }[sheet] || ''}
+            </Text>
+            <TouchableOpacity onPress={() => setSheet(null)} hitSlop={8}>
+              <Icon name="close" size={22} color="#333" />
+            </TouchableOpacity>
+          </View>
+
+          {sheet === 'price' ? (
+            <View style={styles.sheetList}>
+              <View style={styles.priceInputsRow}>
+                <View style={styles.priceInputWrap}>
+                  <Text style={styles.priceInputLabel}>Min ₹</Text>
+                  <TextInput
+                    style={styles.priceInput}
+                    value={priceDraft.min}
+                    onChangeText={(t) => setPriceDraft((d) => ({ ...d, min: t.replace(/[^0-9.]/g, '') }))}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                    placeholderTextColor="#999"
+                  />
+                </View>
+                <Text style={styles.priceDash}>–</Text>
+                <View style={styles.priceInputWrap}>
+                  <Text style={styles.priceInputLabel}>Max ₹</Text>
+                  <TextInput
+                    style={styles.priceInput}
+                    value={priceDraft.max}
+                    onChangeText={(t) => setPriceDraft((d) => ({ ...d, max: t.replace(/[^0-9.]/g, '') }))}
+                    keyboardType="decimal-pad"
+                    placeholder="Any"
+                    placeholderTextColor="#999"
+                  />
+                </View>
+              </View>
+              <View style={styles.sheetActions}>
+                <TouchableOpacity
+                  style={styles.sheetSecondaryBtn}
+                  onPress={() => {
+                    setFilter({ minPrice: null, maxPrice: null });
+                    setSheet(null);
+                  }}
+                >
+                  <Text style={styles.sheetSecondaryText}>Reset</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.sheetPrimaryBtn}
+                  onPress={() => {
+                    let lo = money(priceDraft.min);
+                    let hi = money(priceDraft.max);
+                    if (lo != null && hi != null && lo > hi) [lo, hi] = [hi, lo];
+                    setFilter({ minPrice: lo, maxPrice: hi });
+                    setSheet(null);
+                  }}
+                >
+                  <Text style={styles.sheetPrimaryText}>Apply</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <ScrollView style={styles.sheetList}>
+              {(sheet === 'sort'
+                ? SORTS.map((s) => ({ key: s.key, label: s.label, on: sort === s.key, pick: () => setSort(s.key) }))
+                : sheet === 'brand'
+                  ? [null, ...facets.brands].map((b) => ({
+                      key: b,
+                      label: b ?? 'All brands',
+                      on: (brand ?? null) === b,
+                      pick: () => setFilter({ brand: b }),
+                    }))
+                  : sheet === 'discount'
+                    ? [null, ...DISCOUNTS].map((d) => ({
+                        key: d,
+                        label: d == null ? 'Any discount' : `${d}% off or more`,
+                        on: (minDiscount ?? null) === d,
+                        pick: () => setFilter({ minDiscount: d }),
+                      }))
+                    : []
+              ).map((row) => (
+                <TouchableOpacity
+                  key={String(row.key)}
+                  style={styles.sheetRow}
+                  onPress={() => {
+                    row.pick();
+                    setSheet(null);
+                  }}
+                >
+                  <Text style={[styles.sheetRowText, row.on && styles.sheetRowTextOn]}>{row.label}</Text>
+                  <Icon
+                    name={row.on ? 'radio-button-on' : 'radio-button-off'}
+                    size={20}
+                    color={row.on ? ECOM.primary : '#B0B0B0'}
+                  />
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -532,6 +800,85 @@ const styles = StyleSheet.create({
   },
   emptyWrap: { padding: 24, alignItems: 'center' },
   emptyText: { fontSize: 13, color: '#666', textAlign: 'center', marginTop: 24 },
+
+  // Filters (2026-11-12)
+  filterBar: { flexGrow: 0 },
+  filterBarContent: { paddingHorizontal: 10, paddingVertical: 8, gap: 8, alignItems: 'center' },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 1,
+    borderColor: '#D5D5D5',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#FFFFFF',
+    maxWidth: 200,
+  },
+  filterChipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
+  filterChipText: { fontSize: 12, fontWeight: '600', color: '#333' },
+  filterChipTextOn: { color: '#FFFFFF' },
+  filterClear: { paddingHorizontal: 6, paddingVertical: 6 },
+  filterClearText: { fontSize: 12, fontWeight: '700', color: ECOM.primary },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingTop: 14,
+    maxHeight: '70%',
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
+  sheetList: { paddingHorizontal: 16 },
+  sheetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#E6E6E6',
+  },
+  sheetRowText: { fontSize: 14, color: '#333' },
+  sheetRowTextOn: { fontWeight: '700', color: '#1A1A1A' },
+  priceInputsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 12 },
+  priceInputWrap: { flex: 1 },
+  priceInputLabel: { fontSize: 12, color: '#666', marginBottom: 6, fontWeight: '600' },
+  priceInput: {
+    borderWidth: 1,
+    borderColor: '#D5D5D5',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    color: '#1A1A1A',
+  },
+  priceDash: { fontSize: 18, color: '#999', paddingBottom: 10 },
+  sheetActions: { flexDirection: 'row', gap: 10, paddingTop: 8, paddingBottom: 4 },
+  sheetSecondaryBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: '#D5D5D5',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  sheetSecondaryText: { fontSize: 14, fontWeight: '700', color: '#333' },
+  sheetPrimaryBtn: {
+    flex: 1,
+    backgroundColor: ECOM.primary,
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  sheetPrimaryText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 
   productGrid: {
     paddingTop: 12,

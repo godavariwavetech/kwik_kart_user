@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   StatusBar,
   Dimensions,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -28,8 +29,8 @@ import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
-import { addTryAtHomeItem } from '../../../../store/slices/tryAtHomeSlice';
-import TryAtHomeCard, { TryAtHomeBadge, TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
+import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
+import { TryAtHomeBadge, TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -85,7 +86,11 @@ export default function ProductDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const store = useStore();
-  const productId = route?.params?.id;
+  // The colour picker swaps which sibling product this screen shows, in place (2026-11-12).
+  const [productId, setProductId] = useState(route?.params?.id);
+  useEffect(() => setProductId(route?.params?.id), [route?.params?.id]);
+  const heroListRef = useRef(null);
+  const shownIdRef = useRef(null); // id of the product currently on screen
   const cart = useSelector((st) => st.ecommerce.cart);
   // Buyer location -> this product's (and other sellers') delivery serviceability, 2026-10-03.
   const userLocation = useSelector((st) => st.ecommerce.userLocation);
@@ -102,19 +107,22 @@ export default function ProductDetailScreen({ navigation, route }) {
   const [adding, setAdding] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
   const [similar, setSimilar] = useState([]);
-  // Try & Buy selection (2026-11-21) -- separate from selectedVariant (the normal cart's pack).
-  const [trySize, setTrySize] = useState(null); // variant id
-  const [tryColor, setTryColor] = useState(null);
-  const [tryMissing, setTryMissing] = useState(false);
+  // Colour being loaded after a swatch tap -- the current product stays on screen until it lands.
+  const [switchingTo, setSwitchingTo] = useState(null);
 
   useEffect(() => {
-    if (!productId) return;
+    if (!productId) return undefined;
+    let cancelled = false;
     const locParams = locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined;
     ecommerceApi
       .getProduct(productId, locParams)
       .then((res) => {
+        if (cancelled) return;
         const p = res.data.product;
+        shownIdRef.current = p.id;
         setProduct(p);
+        setActiveImage(0);
+        heroListRef.current?.scrollToOffset({ offset: 0, animated: false });
         setWishlisted(!!p.is_wishlisted);
         // Starts on the product's own default pack (variant_id null -- same "no variant" the
         // cart/order schema already treats as valid, see cartQtyByProduct above) rather than
@@ -122,19 +130,30 @@ export default function ProductDetailScreen({ navigation, route }) {
         // product list/grid already showed for this product (product.price/mrp), instead of
         // silently swapping to a different pack's price the customer never selected.
         setSelectedVariant(null);
-        // Try & Buy: a single option needs no choice.
-        const tb = p.try_buy || {};
-        const tbSizes = (p.variants || []).filter((v) => (tb.variant_ids || []).includes(v.id));
-        setTrySize(tbSizes.length === 1 ? tbSizes[0].id : null);
-        setTryColor(tb.colors?.length === 1 ? tb.colors[0] : null);
-        setTryMissing(false);
       })
-      .catch((e) => showToast(e.message));
+      .catch((e) => {
+        if (cancelled) return;
+        showToast(e.message);
+        // A colour that failed to load: stay on the one already shown.
+        if (shownIdRef.current && shownIdRef.current !== productId) setProductId(shownIdRef.current);
+      })
+      .finally(() => {
+        if (!cancelled) setSwitchingTo(null);
+      });
     ecommerceApi
       .listSimilarProducts(productId, locParams)
-      .then((res) => setSimilar(res.data.products))
-      .catch(() => setSimilar([]));
+      .then((res) => !cancelled && setSimilar(res.data.products))
+      .catch(() => !cancelled && setSimilar([]));
+    return () => {
+      cancelled = true;
+    };
   }, [productId, locLat, locLng]);
+
+  const selectColour = (opt) => {
+    if (!product || opt.product_id === product.id || switchingTo) return;
+    setSwitchingTo(opt.product_id);
+    setProductId(opt.product_id);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -144,8 +163,8 @@ export default function ProductDetailScreen({ navigation, route }) {
 
   const toggleWishlist = async () => {
     try {
-      if (wishlisted) await ecommerceApi.removeWishlist(productId);
-      else await ecommerceApi.addWishlist(productId);
+      if (wishlisted) await ecommerceApi.removeWishlist(product.id);
+      else await ecommerceApi.addWishlist(product.id);
       setWishlisted(!wishlisted);
     } catch (e) {
       showToast(e.message);
@@ -178,15 +197,46 @@ export default function ProductDetailScreen({ navigation, route }) {
     : [];
   const tryColors = tryBuy ? (tryBuy.colors || []).map((c) => ({ key: c, label: c })) : [];
 
+  // The colour of the product on screen (its own entry in the colour swatches), if named.
+  const onScreenColour = () =>
+    (Array.isArray(product?.colour_options) ? product.colour_options : []).find((o) => o.product_id === product.id)?.colour;
+
   // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart.
+  // The Try & Buy card with its own size / colour pickers is hidden (client, 2026-11-23): the
+  // size is the one chosen under "Selected Quantity", the colour is the colour on screen (the
+  // colour swatches at the top switch the product itself).
   const tryAtHome = async () => {
     const needsSize = (product.variants || []).length > 0;
-    if ((needsSize && trySize == null) || (tryColors.length && !tryColor)) {
-      setTryMissing(true);
-      showToast(`Select a ${needsSize && trySize == null ? 'size' : 'colour'} for ${tryLabel}`);
-      return;
+    let trySize = null;
+    if (needsSize) {
+      const picked = selectedVariant?.id ? trySizes.find((s) => s.key === selectedVariant.id) : null;
+      if (selectedVariant?.id && !picked) {
+        showToast(`Size ${selectedVariant.name} isn't available for ${tryLabel}. Choose another size.`);
+        return;
+      }
+      trySize = picked ? picked.key : trySizes.length === 1 ? trySizes[0].key : null;
+      if (trySize == null) {
+        showToast(`Select a size for ${tryLabel}`);
+        return;
+      }
     }
-    setTryMissing(false);
+    const tryColor = !tryColors.length
+      ? null
+      : (tryColors.find((c) => c.key === onScreenColour()) || tryColors[0]).key;
+    // One seller per Try & Buy list (2026-11-22): another seller's products are replaced only
+    // when the customer says so.
+    const existing = store.getState().tryAtHome.items;
+    if (existing.some((it) => it.vendorId !== product.vendor_id)) {
+      const replace = await confirm({
+        title: 'Replace ' + tryLabel + ' items?',
+        message: `You can add ${tryLabel} products from only one seller at a time. Do you want to replace your existing products with products from this seller?`,
+        confirmText: 'Replace',
+        cancelText: 'Cancel',
+        accentColor: TRY_COLORS.main,
+      });
+      if (!replace) return;
+      dispatch(clearTryAtHome());
+    }
     const size = trySizes.find((s) => s.key === trySize);
     dispatch(
       addTryAtHomeItem({
@@ -266,6 +316,10 @@ export default function ProductDetailScreen({ navigation, route }) {
     is_available: product.is_available,
   };
   const chips = [defaultChip, ...product.variants];
+  // Other colours of this design (server: product.colour_options from style_group_id). Hidden
+  // unless there are 2+; a colour without a name/image still gets a tile.
+  const colourOptions = Array.isArray(product.colour_options) ? product.colour_options : [];
+  const currentColour = colourOptions.find((o) => o.product_id === product.id)?.colour;
 
   return (
     <View style={styles.container}>
@@ -274,6 +328,7 @@ export default function ProductDetailScreen({ navigation, route }) {
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollArea}>
         <View style={styles.heroContainer}>
           <FlatList
+            ref={heroListRef}
             data={images}
             keyExtractor={(img) => String(img.id)}
             horizontal
@@ -320,6 +375,52 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
         </View>
+
+        {colourOptions.length > 1 ? (
+          <View style={styles.colourSection}>
+            <Text style={styles.quantityHeading}>
+              Colour{currentColour ? ': ' : ''}
+              {currentColour ? <Text style={styles.quantityValue}>{currentColour}</Text> : null}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colourRow}>
+              {colourOptions.map((opt, i) => {
+                const selected = opt.product_id === product.id;
+                const loading = switchingTo === opt.product_id;
+                const name = opt.colour || `Option ${i + 1}`;
+                return (
+                  <TouchableOpacity
+                    key={opt.product_id}
+                    style={styles.colourItem}
+                    activeOpacity={0.8}
+                    onPress={() => selectColour(opt)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Colour ${name}`}
+                  >
+                    <View style={[styles.colourThumb, selected && styles.colourThumbSelected]}>
+                      {opt.image_url ? (
+                        <Image source={{ uri: resolveImage(opt.image_url) }} style={styles.colourImage} />
+                      ) : (
+                        <Icon name="image-outline" size={22} color="#B0B0B0" />
+                      )}
+                      {loading ? (
+                        <View style={styles.colourLoading}>
+                          <ActivityIndicator size="small" color={COLORS.primaryGreen} />
+                        </View>
+                      ) : null}
+                    </View>
+                    <Text
+                      style={[styles.colourName, selected && styles.colourNameSelected]}
+                      numberOfLines={1}
+                    >
+                      {name}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <View style={styles.contentPadding}>
           <Text style={styles.productTitle}>{product.name}</Text>
@@ -389,6 +490,8 @@ export default function ProductDetailScreen({ navigation, route }) {
             })}
           </View>
 
+          {/* Try & Buy card hidden (client, 2026-11-23: "no need to show that") -- size and colour
+              come from the pickers above; the footer's "Add to Try & Buy" button stays.
           {tryBuy ? (
             <TryAtHomeCard
               label={tryLabel}
@@ -401,7 +504,7 @@ export default function ProductDetailScreen({ navigation, route }) {
               onColor={setTryColor}
               missing={tryMissing}
             />
-          ) : null}
+          ) : null} */}
 
           {product.description ? (
             <Text style={styles.description}>{product.description}</Text>
@@ -531,10 +634,19 @@ export default function ProductDetailScreen({ navigation, route }) {
           </View>
           <Text style={styles.footerTaxes}>MRP ₹{displayMrp || displayPrice} (Incl. of taxes)</Text>
         </View>
+        {/* Both choices side by side when Try & Buy is available: purple = Try & Buy list,
+            green = normal cart. Size/colour for Try & Buy are picked in the card above. */}
         {tryBuy ? (
-          <TouchableOpacity style={styles.tryBtn} activeOpacity={0.9} onPress={tryAtHome}>
-            <Icon name="home-outline" size={15} color={TRY_COLORS.main} />
-            <Text style={styles.tryBtnText}>{tryLabel}</Text>
+          <TouchableOpacity
+            style={styles.tryBtn}
+            activeOpacity={0.9}
+            onPress={tryAtHome}
+            accessibilityRole="button"
+            accessibilityLabel={tryLabel}
+          >
+            <Text style={styles.tryBtnText} numberOfLines={1}>
+              {tryLabel}
+            </Text>
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity
@@ -676,6 +788,36 @@ const styles = StyleSheet.create({
   chipNameSelected: { color: '#FFFFFF' },
   chipTextDisabled: { color: '#B0B0B0' },
 
+  // Colour picker (2026-11-12) -- same black selected border as the quantity chips.
+  colourSection: { paddingHorizontal: 16, paddingTop: 14 },
+  colourRow: { gap: 10 },
+  colourItem: { width: 64, alignItems: 'center' },
+  colourThumb: {
+    width: 60,
+    height: 60,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#D5D5D5',
+    backgroundColor: COLORS.imageBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  colourThumbSelected: { borderWidth: 2, borderColor: '#111111' },
+  colourImage: { width: '100%', height: '100%', resizeMode: 'cover' },
+  colourLoading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colourName: { fontSize: 11, color: COLORS.textLight, marginTop: 4, fontWeight: '600' },
+  colourNameSelected: { color: COLORS.textDark, fontWeight: '700' },
+
   description: { fontSize: 12, color: COLORS.textLight, lineHeight: 18, marginBottom: 24 },
   manufacturerSection: { marginBottom: 24 },
   manufacturerTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, marginBottom: 6 },
@@ -788,20 +930,17 @@ const styles = StyleSheet.create({
     marginLeft: 16,
   },
   addToCartText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
-  // Try & Buy (2026-11-21): outlined purple next to the solid green Add to cart, so which list a
-  // tap goes to is never ambiguous.
+  // Try & Buy next to Add to cart (2026-11-12): outlined purple vs solid green, so which list a
+  // tap goes to is clear at a glance.
   addToCartBtnCompact: { paddingHorizontal: 16, marginLeft: 8 },
   tryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
     borderWidth: 1.5,
     borderColor: TRY_COLORS.main,
     backgroundColor: TRY_COLORS.soft,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12.5,
-    marginLeft: 8,
+    marginLeft: 12,
   },
   tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
   heroTryBadge: { position: 'absolute', left: 12, top: 108 },

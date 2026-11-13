@@ -13,6 +13,7 @@ import VendorAssignPartnerModal from './components/VendorAssignPartnerModal';
 import { STATUS_META, VENDOR_GREEN, fmtVendorDate, toUiStatus } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import { resolveImage } from '../../imageUrl';
+import { dayLabel } from '../../tryBuySlots';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
 
 // Single-order tracking + Accept/Reject, pushed from VendorOrdersScreen (order arrives
@@ -317,6 +318,22 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
               <Text style={styles.priceText}>₹{grandTotal.toFixed(2)}</Text>
             </View>
           </View>
+
+          {detail?.try_buy_request_id || order.try_buy_request_id ? (
+            <View style={styles.tryBox}>
+              <Text style={styles.tryBoxTitle}>Try & Buy order</Text>
+              {(detail?.try_buy || order.try_buy)?.slot_label ? (
+                <Text style={styles.tryBoxText}>
+                  Delivery slot: {dayLabel((detail?.try_buy || order.try_buy).slot_date)},{' '}
+                  {(detail?.try_buy || order.try_buy).slot_label}
+                </Text>
+              ) : null}
+              <Text style={styles.tryBoxText}>
+                The customer tries the items at home. Collect only the Try & Buy delivery charge
+                (₹{grandTotal.toFixed(2)}). Items are not billed.
+              </Text>
+            </View>
+          ) : null}
 
           <View style={styles.stepperRow}>
             {STEPS.map((step, i) => (
@@ -722,6 +739,9 @@ const styles = StyleSheet.create({
 
   statusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   orderId: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  tryBox: { backgroundColor: '#F4F3FF', borderRadius: 10, padding: 10, marginTop: 10, gap: 3 },
+  tryBoxTitle: { fontSize: 12.5, fontWeight: '800', color: '#5925DC' },
+  tryBoxText: { fontSize: 12, color: '#3E1C96', lineHeight: 17 },
   dateText: { fontSize: 11, color: COLORS.textGray, marginTop: 2 },
   statusRight: { alignItems: 'flex-end' },
   statusPill: {

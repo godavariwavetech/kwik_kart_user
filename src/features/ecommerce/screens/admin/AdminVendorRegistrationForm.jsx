@@ -22,6 +22,12 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { showToast, confirm } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import TryBuyConfigSection, {
+  supportedDepartments,
+  validateTryBuy,
+  toTryBuySettings,
+} from '../../components/TryBuyConfigSection';
 import { isValidDeliveryRadius } from '../../location';
 
 const COLORS = {
@@ -109,6 +115,46 @@ export default function AdminVendorRegistrationForm() {
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
+  // Try & Buy (2026-11-12): same single on/off + delivery charge as Create Your Store, shown only
+  // when the chosen store type has departments that support it (server decides). Sent with the
+  // create call as try_buy_settings and saved with the new seller.
+  const [tryBuyDepts, setTryBuyDepts] = useState([]);
+  const [tryBuyLoading, setTryBuyLoading] = useState(false);
+  const [tryBuyValue, setTryBuyValue] = useState({});
+
+  useEffect(() => {
+    if (!storeTypeId) {
+      setTryBuyDepts([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setTryBuyLoading(true);
+    tryBuyApi
+      .storeTypeDepartments(storeTypeId)
+      .then((r) => {
+        if (cancelled) return;
+        const depts = r.data.departments || [];
+        setTryBuyDepts(depts);
+        // Keep what was already entered when the store type changes.
+        setTryBuyValue((prev) => {
+          const first = Object.values(prev)[0] || { enabled: false, charge: '' };
+          const next = {};
+          supportedDepartments(depts).forEach((d) => {
+            next[d.id] = prev[d.id] || first;
+          });
+          return next;
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setTryBuyDepts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTryBuyLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storeTypeId]);
 
   useEffect(() => {
     ecommerceApi
@@ -188,6 +234,9 @@ export default function AdminVendorRegistrationForm() {
     }
     if (errors.email) return showToast('Enter a valid email address');
     if (invalid) return showToast('Please fill all required fields');
+    const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
+    if (tryBuyError) return showToast(tryBuyError);
+    const tryBuyRows = supportedDepartments(tryBuyDepts).length ? toTryBuySettings(tryBuyDepts, tryBuyValue) : null;
     setSubmitting(true);
     const details = {
       business_name: businessName.trim(),
@@ -210,6 +259,7 @@ export default function AdminVendorRegistrationForm() {
       open_time: toHHMM(openTime) || undefined,
       close_time: toHHMM(closeTime) || undefined,
       terms_accepted: true,
+      ...(tryBuyRows ? { try_buy_settings: tryBuyRows } : {}),
     };
     if (selfMode) {
       try {
@@ -481,6 +531,16 @@ export default function AdminVendorRegistrationForm() {
               />
             </View>
           </View>
+
+          {/* Try & Buy -- renders nothing unless this store type supports it. */}
+          <TryBuyConfigSection
+            departments={tryBuyDepts}
+            value={tryBuyValue}
+            onChange={setTryBuyValue}
+            loading={tryBuyLoading}
+            accent={COLORS.green}
+            common
+          />
 
           <View style={styles.field}>
             <Label n={12} optional>Shop Timings</Label>

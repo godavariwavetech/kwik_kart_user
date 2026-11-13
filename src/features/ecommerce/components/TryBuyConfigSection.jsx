@@ -12,12 +12,63 @@ import { supportedDepartments } from '../tryBuyConfig';
 
 export { supportedDepartments, initTryBuyValue, validateTryBuy, toTryBuySettings } from '../tryBuyConfig';
 
-export default function TryBuyConfigSection({ departments, value, onChange, accent = '#005D28', loading }) {
+// common: one toggle + one charge for the whole store (Create Store), written to every supported
+// department's row so the per-department API/value shape stays the same.
+export default function TryBuyConfigSection({ departments, value, onChange, accent = '#005D28', loading, common = false }) {
   const list = supportedDepartments(departments);
   if (loading || !list.length) return null;
   const label = list[0].try_buy_label || 'Try & Buy';
 
   const patch = (id, p) => onChange({ ...value, [id]: { ...(value?.[id] || { enabled: false, charge: '' }), ...p } });
+  const sanitize = (t) => t.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+
+  if (common) {
+    const row = value?.[list[0].id] || { enabled: false, charge: '' };
+    const patchAll = (p) => {
+      const next = { ...value };
+      list.forEach((d) => {
+        next[d.id] = { ...row, ...p };
+      });
+      onChange(next);
+    };
+    return (
+      <View style={styles.wrap}>
+        <View style={styles.deptCard}>
+          <View style={styles.deptRow}>
+            <MaterialCommunityIcons name="hanger" size={18} color={accent} />
+            <View style={styles.flex1}>
+              <Text style={styles.deptName}>{label}</Text>
+              <Text style={styles.deptState}>Let customers try products at home before buying.</Text>
+            </View>
+            <Switch
+              value={!!row.enabled}
+              onValueChange={(v) => patchAll({ enabled: v })}
+              trackColor={{ false: '#D5D5D5', true: accent }}
+              thumbColor="#FFFFFF"
+              accessibilityLabel={label}
+            />
+          </View>
+          {row.enabled ? (
+            <View style={styles.chargeBlock}>
+              <Text style={styles.chargeLabel}>{label} Delivery Charges</Text>
+              <View style={styles.amountRow}>
+                <Text style={styles.currency}>₹</Text>
+                <TextInput
+                  style={styles.amountInput}
+                  value={row.charge}
+                  onChangeText={(t) => patchAll({ charge: sanitize(t) })}
+                  placeholder="Enter amount"
+                  placeholderTextColor="#9AA59D"
+                  keyboardType="decimal-pad"
+                  maxLength={8}
+                />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap}>
@@ -54,7 +105,7 @@ export default function TryBuyConfigSection({ departments, value, onChange, acce
                   <TextInput
                     style={styles.amountInput}
                     value={row.charge}
-                    onChangeText={(t) => patch(d.id, { charge: t.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1') })}
+                    onChangeText={(t) => patch(d.id, { charge: sanitize(t) })}
                     placeholder="Enter amount"
                     placeholderTextColor="#9AA59D"
                     keyboardType="decimal-pad"

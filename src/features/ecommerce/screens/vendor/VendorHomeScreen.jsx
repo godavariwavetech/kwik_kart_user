@@ -6,7 +6,10 @@ import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import VendorTabBar from './components/VendorTabBar';
 import { VendorHomeSkeleton, VendorOrderRowsSkeleton } from './components/VendorSkeletons';
-import { STATUS_META, VENDOR_GREEN, fmtTime, fmtVendorDate, mapOrder } from './vendorMock';
+import { STATUS_META, VENDOR_GREEN, fmtTime, fmtVendorDate, mapOrder, toUiStatus } from './vendorMock';
+import { dayLabel } from '../../tryBuySlots';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import { supportedDepartments } from '../../tryBuyConfig';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as orgsApi from '../../../../api/endpoints/orgs';
@@ -119,6 +122,18 @@ function RecentOrderCard({ order, onPress }) {
         <Text style={styles.orderNumber} numberOfLines={1}>#{order.order_number}</Text>
         <Text style={styles.orderMeta}>{order.item_count} Item{order.item_count === 1 ? '' : 's'} | ₹{Number(order.grand_total).toFixed(2)}</Text>
         <Text style={styles.orderDate}>{fmtVendorDate(order.placed_at)}</Text>
+        {order.try_buy_request_id ? (
+          <View style={styles.tryRow}>
+            <View style={styles.tryBadge}>
+              <Text style={styles.tryBadgeText}>Try & Buy</Text>
+            </View>
+            {order.try_buy?.slot_label ? (
+              <Text style={styles.trySlot} numberOfLines={1}>
+                {dayLabel(order.try_buy.slot_date)} · {order.try_buy.slot_label}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
       </View>
       <View style={styles.orderRight}>
         {order.locked ? (
@@ -135,6 +150,27 @@ function RecentOrderCard({ order, onPress }) {
       </View>
     </TouchableOpacity>
   );
+}
+
+// A Try & Buy request (seller's request list row) in the shape RecentOrderCard renders. Status
+// comes from its order when it has one (Accepted / Out for delivery / Delivered ...), else from
+// the request itself.
+const REQUEST_UI_STATUS = { requested: 'new', accepted: 'accepted', rejected: 'rejected', cancelled: 'cancelled' };
+function requestCard(r) {
+  return {
+    id: r.order_id ? `o${r.order_id}` : `r${r.id}`,
+    order_id: r.order_id || null,
+    order_number: r.order_number || `TRY-${r.id}`,
+    grand_total: r.delivery_charge,
+    item_count: (r.items || []).reduce((n, it) => n + Number(it.qty || 0), 0),
+    image_url: r.items?.[0]?.image_url || null,
+    placed_at: r.created_at,
+    status: r.order_status
+      ? toUiStatus({ status: r.order_status, confirmed_at: r.order_confirmed_at })
+      : REQUEST_UI_STATUS[r.status] || 'new',
+    try_buy_request_id: r.id,
+    try_buy: { slot_date: r.slot_date, slot_label: r.slot_label },
+  };
 }
 
 export default function VendorHomeScreen({ navigation, route }) {
@@ -156,6 +192,12 @@ export default function VendorHomeScreen({ navigation, route }) {
   const [orders, setOrders] = useState([]);
   // Recent Orders skeleton until the first /my/vendor/orders reply (not "No orders yet" flashing).
   const [ordersLoaded, setOrdersLoaded] = useState(false);
+  // Recent Orders tabs (2026-11-23): normal orders | Try & Buy requests (orders with
+  // try_buy_request_id). The Try & Buy tab shows when this store offers Try & Buy or has any.
+  const [recentTab, setRecentTab] = useState('orders');
+  const [offersTryBuy, setOffersTryBuy] = useState(false);
+  // Every Try & Buy request of this store, any date / status (GET /vendors/:id/try-buy-requests).
+  const [tryReqs, setTryReqs] = useState([]);
   // Gates the avatar menu's "Admin Dashboard" item — same membership check EcommerceScreen uses.
   const [isOrgAdmin, setIsOrgAdmin] = useState(false);
   // The seller's free trial / plan state (2026-10-14) -- once it ends, customers' new orders arrive
@@ -189,13 +231,21 @@ export default function VendorHomeScreen({ navigation, route }) {
           .then((r) => setSubStatus(r.data))
           .catch(() => setSubStatus(null));
         vendorsApi.analytics(v.id).then((r) => setStats(r.data)).catch((e) => showToast(e.message));
+        tryBuyApi
+          .getStoreSettings(v.id)
+          .then((r) => setOffersTryBuy(supportedDepartments(r.data.departments).some((d) => d.enabled)))
+          .catch(() => setOffersTryBuy(false));
+        tryBuyApi
+          .vendorRequests(v.id)
+          .then((r) => setTryReqs((r.data.requests || []).map(requestCard)))
+          .catch(() => setTryReqs([]));
         vendorPortalApi
           .myProducts()
           .then((r) => setProductCount((r.data.products || []).length))
           .catch(() => setProductCount(0));
         vendorPortalApi
           .myOrders()
-          .then((r) => setOrders((r.data.orders || []).slice(0, 3).map(mapOrder)))
+          .then((r) => setOrders((r.data.orders || []).map(mapOrder)))
           .catch((e) => showToast(e.message))
           .finally(() => setOrdersLoaded(true));
       })
@@ -290,6 +340,20 @@ export default function VendorHomeScreen({ navigation, route }) {
       </View>
     );
   }
+
+  // Recent Orders tabs: the 3 latest normal orders | ALL Try & Buy requests (every date).
+  const normalOrders = orders.filter((o) => !o.try_buy_request_id);
+  const tryOrders = tryReqs;
+  const showTryTab = offersTryBuy || tryOrders.length > 0;
+  const recentList = showTryTab && recentTab === 'try' ? tryOrders : normalOrders.slice(0, 3);
+  const openRecent = (order) => {
+    if (order.try_buy_request_id && !order.order_id) {
+      // A request from before requests became orders: answered on the requests screen.
+      navigation.navigate('VendorTryBuyRequests', { vendorId: vendor?.id });
+    } else {
+      navigation.navigate('VendorOrderTracking', { order: order.order_id ? { ...order, id: order.order_id } : order });
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -408,25 +472,58 @@ export default function VendorHomeScreen({ navigation, route }) {
 
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle}>Recent Orders</Text>
-          <TouchableOpacity activeOpacity={0.7} onPress={() => navigation.navigate('VendorOrders')}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() =>
+              showTryTab && recentTab === 'try'
+                ? navigation.navigate('VendorTryBuyRequests', { vendorId: vendor?.id })
+                : navigation.navigate('VendorOrders')
+            }
+          >
             <View style={styles.sectionLink}>
               <Text style={styles.sectionLinkText}>View All</Text>
               <Icon name="chevron-forward" size={13} color={COLORS.green} />
             </View>
           </TouchableOpacity>
         </View>
+        {showTryTab ? (
+          <View style={styles.recentTabs}>
+            {[
+              { key: 'orders', label: 'Orders', count: normalOrders.length },
+              { key: 'try', label: 'Try & Buy', count: tryOrders.length },
+            ].map((t) => {
+              const on = recentTab === t.key;
+              return (
+                <TouchableOpacity
+                  key={t.key}
+                  style={[styles.recentTab, on && (t.key === 'try' ? styles.recentTabTryOn : styles.recentTabOn)]}
+                  activeOpacity={0.8}
+                  onPress={() => setRecentTab(t.key)}
+                  accessibilityState={{ selected: on }}
+                >
+                  <Text style={[styles.recentTabText, on && styles.recentTabTextOn]}>
+                    {t.label}
+                    {t.count ? ` (${t.count})` : ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ) : null}
         {!ordersLoaded ? (
           <VendorOrderRowsSkeleton />
-        ) : orders.length ? (
-          orders.map((order) => (
+        ) : recentList.length ? (
+          recentList.map((order) => (
             <RecentOrderCard
               key={order.id}
               order={order}
-              onPress={() => navigation.navigate('VendorOrderTracking', { order })}
+              onPress={() => openRecent(order)}
             />
           ))
         ) : (
-          <Text style={styles.emptyText}>No orders yet.</Text>
+          <Text style={styles.emptyText}>
+            {showTryTab && recentTab === 'try' ? 'No Try & Buy bookings yet.' : 'No orders yet.'}
+          </Text>
         )}
       </ScrollView>
 
@@ -436,6 +533,24 @@ export default function VendorHomeScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  recentTabs: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  recentTab: {
+    borderWidth: 1,
+    borderColor: COLORS.borderColor,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    backgroundColor: '#FFFFFF',
+  },
+  recentTabOn: { backgroundColor: VENDOR_GREEN, borderColor: VENDOR_GREEN },
+  recentTabTryOn: { backgroundColor: '#5925DC', borderColor: '#5925DC' },
+  recentTabText: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark },
+  recentTabTextOn: { color: '#FFFFFF' },
+  // Try & Buy order (2026-11-23): bills only the Try & Buy delivery charge; booked slot shown.
+  tryRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, flexWrap: 'wrap' },
+  tryBadge: { backgroundColor: '#F4F3FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  tryBadgeText: { fontSize: 10.5, fontWeight: '800', color: '#5925DC' },
+  trySlot: { fontSize: 11.5, color: '#3E1C96', fontWeight: '600', flexShrink: 1 },
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { padding: 16, paddingBottom: 24 },
 

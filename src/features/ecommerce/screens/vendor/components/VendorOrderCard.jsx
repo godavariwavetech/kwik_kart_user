@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { STATUS_META, VENDOR_GREEN, fmtVendorDate } from '../vendorMock';
+import { dayLabel } from '../../../tryBuySlots';
 
 // Order card shared by VendorOrdersScreen (New Orders / Orders in Process) and
 // VendorHistoryScreen (Confirm/Cancel/Reject) — same thumbnail+id+date+price+address
@@ -34,6 +35,18 @@ export default function VendorOrderCard({ item, onPress, showStatus = false }) {
           ) : null}
         </View>
       </View>
+      {item.try_buy_request_id ? (
+        <View style={styles.tryRow}>
+          <View style={styles.tryBadge}>
+            <Text style={styles.tryBadgeText}>Try & Buy</Text>
+          </View>
+          {item.try_buy?.slot_label ? (
+            <Text style={styles.trySlot} numberOfLines={1}>
+              {dayLabel(item.try_buy.slot_date)} · {item.try_buy.slot_label}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       <View style={styles.metaRow}>
         <Icon name="location-outline" size={13} color="#8A8A8A" style={styles.metaIcon} />
         <Text style={styles.metaText}>{item.city}</Text>
@@ -76,6 +89,11 @@ const styles = StyleSheet.create({
   lockedPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FEECEC' },
   lockedPillText: { color: '#DC2626' },
   metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  // Try & Buy order (2026-11-23): bills only the Try & Buy delivery charge; booked slot shown.
+  tryRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, flexWrap: 'wrap' },
+  tryBadge: { backgroundColor: '#F4F3FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
+  tryBadgeText: { fontSize: 10.5, fontWeight: '800', color: '#5925DC' },
+  trySlot: { fontSize: 11.5, color: '#3E1C96', fontWeight: '600', flexShrink: 1 },
   metaIcon: { marginRight: 6 },
   metaText: { fontSize: 12, color: '#8A8A8A', flexShrink: 1 },
 });

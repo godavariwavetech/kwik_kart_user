@@ -57,7 +57,9 @@ export function OptionChips({ options, value, onChange, compact }) {
 // Product Details card, rendered only when the server says product.try_buy.available.
 // sizes: [{ key: variantId, label }] -- only the options the seller opted in (empty = the product
 // has no size options); colors: [{ key, label }] (empty = no colour choice).
-export default function TryAtHomeCard({ label = TRY_LABEL, deliveryCharge, sizes, colors, size, color, onSize, onColor, missing }) {
+// onAdd (2026-11-12): the card's own "Add to Try & Buy" button -- adds to the separate Try & Buy
+// list; the screen's normal Add to cart stays as the other choice.
+export default function TryAtHomeCard({ label = TRY_LABEL, deliveryCharge, sizes, colors, size, color, onSize, onColor, missing, onAdd }) {
   return (
     <View style={styles.card}>
       <View style={styles.headRow}>
@@ -67,43 +69,46 @@ export default function TryAtHomeCard({ label = TRY_LABEL, deliveryCharge, sizes
         <View style={styles.flex1}>
           <Text style={styles.title}>{label} available</Text>
           <Text style={styles.sub}>
-            Choose your size and colour, try it at home, and decide once you've seen it on.
+            Try it at home and decide once you've seen it on.{' '}
+            <Text style={styles.chargeValue}>Delivery {formatCharge(deliveryCharge)}</Text>
           </Text>
         </View>
       </View>
 
-      <View style={styles.chargeRow}>
-        <Icon name="bicycle-outline" size={15} color={TRY_COLORS.main} />
-        <Text style={styles.chargeText}>
-          {label} delivery charge: <Text style={styles.chargeValue}>{formatCharge(deliveryCharge)}</Text>
-        </Text>
-      </View>
+      <View style={styles.body}>
+        {sizes.length ? (
+          <>
+            <Text style={styles.label}>
+              Size{size != null ? <Text style={styles.labelValue}>: {sizes.find((s) => s.key === size)?.label}</Text> : null}
+            </Text>
+            <OptionChips options={sizes} value={size} onChange={onSize} />
+            {missing && size == null ? <Text style={styles.missing}>Select a size</Text> : null}
+          </>
+        ) : null}
 
-      {sizes.length ? (
-        <>
-          <Text style={styles.label}>
-            Size{size != null ? <Text style={styles.labelValue}>: {sizes.find((s) => s.key === size)?.label}</Text> : null}
+        {colors.length ? (
+          <>
+            <Text style={[styles.label, sizes.length ? styles.labelGap : null]}>
+              Colour{color ? <Text style={styles.labelValue}>: {color}</Text> : null}
+            </Text>
+            <OptionChips options={colors} value={color} onChange={onColor} />
+            {missing && !color ? <Text style={styles.missing}>Select a colour</Text> : null}
+          </>
+        ) : null}
+
+        {onAdd ? (
+          <TouchableOpacity style={styles.addBtn} activeOpacity={0.9} onPress={onAdd} accessibilityRole="button">
+            <Icon name="home-outline" size={16} color="#FFFFFF" />
+            <Text style={styles.addBtnText}>Add to {label}</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        <View style={styles.note}>
+          <Icon name="information-circle-outline" size={14} color={TRY_COLORS.main} />
+          <Text style={styles.noteText}>
+            This adds to your separate {label} cart, not your shopping cart.
           </Text>
-          <OptionChips options={sizes} value={size} onChange={onSize} />
-          {missing && size == null ? <Text style={styles.missing}>Select a size</Text> : null}
-        </>
-      ) : null}
-
-      {colors.length ? (
-        <>
-          <Text style={[styles.label, sizes.length ? styles.labelGap : null]}>
-            Colour{color ? <Text style={styles.labelValue}>: {color}</Text> : null}
-          </Text>
-          <OptionChips options={colors} value={color} onChange={onColor} />
-          {missing && !color ? <Text style={styles.missing}>Select a colour</Text> : null}
-        </>
-      ) : null}
-
-      <View style={styles.note}>
-        <Icon name="information-circle-outline" size={14} color={TRY_COLORS.main} />
-        <Text style={styles.noteText}>
-          "{label}" adds to your separate {label} list, not your shopping cart.
-        </Text>
+        </View>
       </View>
     </View>
   );
@@ -133,7 +138,19 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 20,
   },
-  headRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  addBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: TRY_COLORS.main,
+    borderRadius: 10,
+    paddingVertical: 12,
+    marginTop: 16,
+  },
+  addBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  body: { marginTop: 12 },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   iconDisc: {
     width: 36,
     height: 36,
@@ -144,17 +161,6 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 14, fontWeight: '800', color: ECOM.ink },
   sub: { fontSize: 12, color: '#5B5B66', marginTop: 2, lineHeight: 17 },
-  chargeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    marginBottom: 14,
-  },
-  chargeText: { fontSize: 12.5, color: '#4A4A55', fontWeight: '600' },
   chargeValue: { fontWeight: '800', color: ECOM.ink },
   label: { fontSize: 13, fontWeight: '600', color: ECOM.ink, marginBottom: 8 },
   labelGap: { marginTop: 12 },

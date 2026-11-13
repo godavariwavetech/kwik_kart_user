@@ -20,17 +20,30 @@ import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { TRY_COLORS, TRY_LABEL, formatCharge } from '../../components/TryAtHomeCard';
+import { dayLabel } from '../../tryBuySlots';
 
 const money = (n) => {
   const v = Math.round(Number(n || 0) * 100) / 100;
   return Number.isInteger(v) ? String(v) : v.toFixed(2);
 };
 
-// The two statuses the backend has today (2026-11-21); the seller-side lifecycle is a later phase.
+// requested -> accepted / rejected by the seller (2026-11-22), or cancelled by the customer
+// while still 'requested'.
 const STATUS = {
-  requested: { label: 'Requested', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
+  requested: { label: 'Waiting for seller', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
+  accepted: { label: 'Accepted', fg: '#067647', bg: '#ECFDF3' },
+  rejected: { label: 'Declined', fg: '#B42318', bg: '#FEF3F2' },
   cancelled: { label: 'Cancelled', fg: '#6B6B6B', bg: '#F1F1F1' },
+  // An accepted request is an order (2026-11-23): its delivery progress comes from the order.
+  out_for_delivery: { label: 'Out for delivery', fg: '#2F6FE4', bg: '#EEF4FF' },
+  delivered: { label: 'Delivered', fg: '#067647', bg: '#ECFDF3' },
 };
+const statusKey = (req) =>
+  req.status === 'accepted' && req.order_status === 5
+    ? 'delivered'
+    : req.status === 'accepted' && req.order_status === 4
+      ? 'out_for_delivery'
+      : req.status;
 
 const fmtDate = (v) => {
   const d = new Date(v);
@@ -51,7 +64,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
       setRequests(r.data.requests || []);
       setError(null);
     } catch (e) {
-      setError(e.message || 'Could not load requests');
+      setError(e.message || 'Could not load bookings');
       setRequests((cur) => cur || []);
     }
   }, []);
@@ -70,9 +83,9 @@ export default function TryBuyRequestsScreen({ navigation }) {
 
   const cancel = async (req) => {
     const ok = await confirm({
-      title: 'Cancel this request?',
-      message: `Your ${TRY_LABEL} request to ${req.vendor_name} will be cancelled.`,
-      confirmText: 'Cancel request',
+      title: 'Cancel this booking?',
+      message: `Your ${TRY_LABEL} booking with ${req.vendor_name} will be cancelled.`,
+      confirmText: 'Cancel booking',
       cancelText: 'Keep',
       destructive: true,
     });
@@ -90,14 +103,14 @@ export default function TryBuyRequestsScreen({ navigation }) {
   };
 
   const renderItem = ({ item: req }) => {
-    const st = STATUS[req.status] || { label: req.status, fg: '#444', bg: '#EEE' };
+    const st = STATUS[statusKey(req)] || { label: req.status, fg: '#444', bg: '#EEE' };
     return (
       <View style={styles.card}>
         <View style={styles.cardHead}>
           <MaterialCommunityIcons name="storefront-outline" size={18} color={ECOM.ink} />
           <View style={styles.flex1}>
             <Text style={styles.vendor} numberOfLines={1}>{req.vendor_name}</Text>
-            <Text style={styles.meta}>Request #{req.id} · {fmtDate(req.created_at)}</Text>
+            <Text style={styles.meta}>Booking #{req.id} · {fmtDate(req.created_at)}</Text>
           </View>
           <View style={[styles.status, { backgroundColor: st.bg }]}>
             <Text style={[styles.statusText, { color: st.fg }]}>{st.label}</Text>
@@ -120,14 +133,22 @@ export default function TryBuyRequestsScreen({ navigation }) {
         ))}
 
         <View style={styles.sumRow}>
-          <Text style={styles.sumLabel}>Items value</Text>
+          <Text style={styles.sumLabel}>Items value (not charged)</Text>
           <Text style={styles.sumValue}>₹{money(req.items_value)}</Text>
         </View>
         <View style={styles.sumRow}>
           <Text style={styles.sumLabel}>{TRY_LABEL} delivery</Text>
           <Text style={styles.sumValue}>{formatCharge(req.delivery_charge)}</Text>
         </View>
-        {req.slot_label ? <Text style={styles.meta}>Preferred slot: {req.slot_label}</Text> : null}
+        {req.slot_label ? (
+          <Text style={styles.meta}>
+            Delivery slot: {req.slot_date ? `${dayLabel(req.slot_date)}, ` : ''}
+            {req.slot_label}
+          </Text>
+        ) : null}
+        {req.status === 'rejected' && req.rejected_reason ? (
+          <Text style={styles.meta}>Seller's reason: {req.rejected_reason}</Text>
+        ) : null}
         {req.note ? <Text style={styles.meta}>Note: {req.note}</Text> : null}
 
         {req.status === 'requested' ? (
@@ -140,7 +161,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
             {cancelling === req.id ? (
               <ActivityIndicator size="small" color="#D32F2F" />
             ) : (
-              <Text style={styles.cancelText}>Cancel request</Text>
+              <Text style={styles.cancelText}>Cancel booking</Text>
             )}
           </TouchableOpacity>
         ) : null}
@@ -155,7 +176,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="arrow-back" size={20} color="#1A1A1A" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>My {TRY_LABEL} requests</Text>
+        <Text style={styles.headerTitle}>My {TRY_LABEL} bookings</Text>
       </View>
 
       {requests === null ? (
@@ -178,8 +199,8 @@ export default function TryBuyRequestsScreen({ navigation }) {
             error ? null : (
               <EmptyState
                 icon="receipt-outline"
-                title="No requests yet"
-                text={`Your ${TRY_LABEL} requests will appear here.`}
+                title="No bookings yet"
+                text={`Your ${TRY_LABEL} bookings will appear here.`}
                 accent={TRY_COLORS.main}
                 accentSoft={TRY_COLORS.soft}
               />

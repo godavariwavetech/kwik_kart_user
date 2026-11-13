@@ -7,6 +7,8 @@ import VendorHeader from './components/VendorHeader';
 import VendorTabBar from './components/VendorTabBar';
 import { VENDOR_GREEN } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import { supportedDepartments } from '../../tryBuyConfig';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 
@@ -39,16 +41,49 @@ export default function VendorProfileScreen({ navigation, route }) {
   // image land on) a different store than the one on their dashboard (2026-10-12).
   const orgId = route?.params?.orgId;
 
+  // Try & Buy (2026-11-12): this store's saved setting per department (GET /vendors/:id/try-buy-
+  // settings, the same one Edit Store saves), refetched on focus so an edit shows on return.
+  const [tryBuyDepts, setTryBuyDepts] = useState([]);
+  // Delivery slots + requests waiting for an answer (2026-11-22), for the same card.
+  const [slotInfo, setSlotInfo] = useState(null); // { active, total, pending }
+
   useFocusEffect(
     useCallback(() => {
+      let active = true;
       vendorPortalApi
         .myVendor(orgId)
-        .then((res) => setVendor(res.data.vendor))
+        .then((res) => {
+          if (!active) return;
+          const v = res.data.vendor;
+          setVendor(v);
+          if (v?.id) {
+            tryBuyApi
+              .getStoreSettings(v.id)
+              .then((r) => active && setTryBuyDepts(supportedDepartments(r.data.departments)))
+              .catch(() => active && setTryBuyDepts([]));
+            Promise.all([
+              tryBuyApi.getSlots(v.id).then((r) => r.data.slots || []),
+              tryBuyApi.vendorRequests(v.id, { status: 'requested' }).then((r) => (r.data.requests || []).length),
+            ])
+              .then(([slots, pending]) =>
+                active && setSlotInfo({ active: slots.filter((s) => s.is_active).length, total: slots.length, pending }),
+              )
+              .catch(() => active && setSlotInfo(null));
+          }
+        })
         .catch((e) => showToast(e.message));
+      return () => {
+        active = false;
+      };
     }, [orgId]),
   );
 
   if (!vendor) return <View style={styles.container} />;
+
+  const tryLabel = tryBuyDepts[0]?.try_buy_label || 'Try & Buy';
+  const chargeText = (d) => (d.enabled ? (Number(d.delivery_charge) > 0 ? `₹${Number(d.delivery_charge)}` : 'Free') : 'Off');
+  // One line when every department has the same setting (how Create / Edit Store save it).
+  const tryBuySame = tryBuyDepts.every((d) => chargeText(d) === chargeText(tryBuyDepts[0]));
 
   return (
     <View style={styles.container}>
@@ -108,6 +143,65 @@ export default function VendorProfileScreen({ navigation, route }) {
           />
           <InfoRow label="Timings:" value={vendor.open_time && vendor.close_time ? `${vendor.open_time} - ${vendor.close_time}` : '—'} />
         </View>
+
+        {tryBuyDepts.length ? (
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionHeadRow}>
+              <Text style={styles.sectionTitle}>{tryLabel}</Text>
+              <TouchableOpacity
+                style={styles.editBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('VendorForm', { vendor })}
+                accessibilityLabel={`Edit ${tryLabel} delivery charge`}
+              >
+                <Text style={styles.editText}>Edit</Text>
+              </TouchableOpacity>
+            </View>
+            <View style={styles.cardDivider} />
+            {tryBuySame ? (
+              <>
+                <InfoRow label="Status:" value={tryBuyDepts[0].enabled ? 'Enabled' : 'Disabled'} />
+                {tryBuyDepts[0].enabled ? (
+                  <InfoRow label={`${tryLabel} Delivery Charge:`} value={chargeText(tryBuyDepts[0])} />
+                ) : null}
+              </>
+            ) : (
+              tryBuyDepts.map((d) => (
+                <InfoRow key={d.id} label={`${d.name}:`} value={d.enabled ? `${chargeText(d)} delivery` : 'Disabled'} />
+              ))
+            )}
+            {slotInfo ? (
+              <InfoRow
+                label="Delivery Slots:"
+                value={
+                  slotInfo.total
+                    ? `${slotInfo.active} of ${slotInfo.total} on`
+                    : `None yet -- customers can't see ${tryLabel} until you add one`
+                }
+              />
+            ) : null}
+            <View style={styles.tryActions}>
+              <TouchableOpacity
+                style={styles.tryActionBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('VendorTryBuySlots', { vendorId: vendor.id, label: tryLabel })}
+              >
+                <Icon name="time-outline" size={16} color={COLORS.badgeGreen} />
+                <Text style={styles.tryActionText}>Manage Delivery Slots</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.tryActionBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('VendorTryBuyRequests', { vendorId: vendor.id, label: tryLabel })}
+              >
+                <Icon name="receipt-outline" size={16} color={COLORS.badgeGreen} />
+                <Text style={styles.tryActionText}>
+                  Bookings{slotInfo?.pending ? ` (${slotInfo.pending} new)` : ''}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Location</Text>
@@ -181,6 +275,20 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionTitle: { fontSize: 13, fontWeight: '700', color: COLORS.badgeGreen },
+  sectionHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tryActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  tryActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: COLORS.editBtnBg,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+  },
+  tryActionText: { fontSize: 12, fontWeight: '700', color: COLORS.badgeGreen, flexShrink: 1 },
   cardDivider: { height: 1, backgroundColor: '#F0F0F0', marginVertical: 10 },
 
   infoRow: { flexDirection: 'row', marginBottom: 10, alignItems: 'flex-start' },

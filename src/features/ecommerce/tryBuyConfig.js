@@ -22,13 +22,18 @@ export const initTryBuyValue = (departments) => {
 const validCharge = (s) => /^\d+(\.\d{1,2})?$/.test(String(s ?? '').trim());
 
 // First problem, or null. Same rules the server re-checks (utils/tryBuy.validateSettings).
-export const validateTryBuy = (departments, value) => {
+// common: the single store-wide setting (Create Store) -- messages don't name a department.
+export const validateTryBuy = (departments, value, common = false) => {
   for (const d of supportedDepartments(departments)) {
     const row = value?.[d.id];
     if (!row) continue;
     const charge = String(row.charge ?? '').trim();
-    if (row.enabled && !charge) return `Enter the ${d.try_buy_label || 'Try & Buy'} delivery charge for ${d.name}`;
-    if (charge && !validCharge(charge)) return `${d.name}: delivery charge must be a valid amount (0 or more)`;
+    const label = d.try_buy_label || 'Try & Buy';
+    if (row.enabled && !charge) return common ? `Enter the ${label} delivery charge` : `Enter the ${label} delivery charge for ${d.name}`;
+    if (charge && !validCharge(charge))
+      return common
+        ? `${label} delivery charge must be a valid amount (0 or more)`
+        : `${d.name}: delivery charge must be a valid amount (0 or more)`;
   }
   return null;
 };

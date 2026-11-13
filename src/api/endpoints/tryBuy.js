@@ -24,3 +24,29 @@ export const quote = (items, addressId) =>
 export const createRequest = (body) => api.post("/ecommerce/try-buy/requests", body);
 export const listRequests = () => api.get("/ecommerce/try-buy/requests");
 export const cancelRequest = (id) => api.post(`/ecommerce/try-buy/requests/${id}/cancel`);
+
+// ---- Delivery slots (2026-11-22) -- uapi tryBuySlotsCtrl / tryBuyCtrl.vendorSlots ----
+
+// Customer: a seller's bookable slots, today first.
+// -> { today, days: [{ date, weekday, slots: [{ slot_id, label, start_time, end_time,
+//      state: 'available'|'full'|'closed'|'ended'|'disabled', remaining, capacity, booking_closes_at }] }] }
+export const vendorSlots = (vendorId) => api.get("/ecommerce/try-buy/slots", { params: { vendor_id: vendorId } });
+
+// Seller (or the store admin): slots + the coming days with booked / remaining / pending / accepted.
+export const getSlots = (vendorId) => api.get(`/vendors/${vendorId}/try-buy-slots`);
+// body: { start_time 'HH:MM', end_time, days: [0-6, Sunday = 0], capacity, booking_cutoff_minutes,
+//   advance_days, grace_minutes, is_active }
+export const createSlot = (vendorId, body) => api.post(`/vendors/${vendorId}/try-buy-slots`, body);
+export const updateSlot = (vendorId, slotId, body) => api.put(`/vendors/${vendorId}/try-buy-slots/${slotId}`, body);
+export const setSlotActive = (vendorId, slotId, isActive) =>
+  api.put(`/vendors/${vendorId}/try-buy-slots/${slotId}/status`, { is_active: isActive });
+export const deleteSlot = (vendorId, slotId) => api.delete(`/vendors/${vendorId}/try-buy-slots/${slotId}`);
+// One date only: { date 'YYYY-MM-DD', end_time 'HH:MM' }.
+export const extendSlot = (vendorId, slotId, date, endTime) =>
+  api.post(`/vendors/${vendorId}/try-buy-slots/${slotId}/extend`, { date, end_time: endTime });
+
+// Seller's Try & Buy requests. params: { status?, date?, slot_id? }
+export const vendorRequests = (vendorId, params) => api.get(`/vendors/${vendorId}/try-buy-requests`, { params });
+// status: 'accepted' | 'rejected'
+export const respondRequest = (vendorId, requestId, status, reason) =>
+  api.put(`/vendors/${vendorId}/try-buy-requests/${requestId}/status`, { status, ...(reason ? { reason } : {}) });

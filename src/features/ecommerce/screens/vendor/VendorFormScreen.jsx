@@ -93,6 +93,10 @@ export default function VendorFormScreen({ navigation, route }) {
   const [tryBuyValue, setTryBuyValue] = useState({});
   const [tryBuyLoading, setTryBuyLoading] = useState(!!vendor?.id);
   const [tryBuyLoadFailed, setTryBuyLoadFailed] = useState(false);
+  // One common on/off + charge (2026-11-12), the same as Create Store sets it -- unless this
+  // store's departments were saved with different values, which then stay editable one by one
+  // so nothing is overwritten without the seller seeing it.
+  const [tryBuyCommon, setTryBuyCommon] = useState(true);
 
   useEffect(() => {
     if (!vendor?.id) return;
@@ -100,8 +104,13 @@ export default function VendorFormScreen({ navigation, route }) {
       .getStoreSettings(vendor.id)
       .then((r) => {
         const depts = r.data.departments || [];
+        const value = initTryBuyValue(depts);
+        const rows = Object.values(value);
         setTryBuyDepts(depts);
-        setTryBuyValue(initTryBuyValue(depts));
+        setTryBuyValue(value);
+        setTryBuyCommon(
+          rows.every((row) => row.enabled === rows[0].enabled && String(row.charge) === String(rows[0].charge)),
+        );
       })
       .catch(() => setTryBuyLoadFailed(true))
       .finally(() => setTryBuyLoading(false));
@@ -153,7 +162,7 @@ export default function VendorFormScreen({ navigation, route }) {
     // Delivery radius (2026-10-05): required -- km from the store's location this seller
     // delivers to, which decides Super Mart serviceability.
     if (!isValidDeliveryRadius(radius)) return showToast("Enter a delivery radius in km (more than 0)");
-    const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue);
+    const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, tryBuyCommon);
     if (tryBuyError) return showToast(tryBuyError);
     setSaving(true);
     try {
@@ -334,6 +343,7 @@ export default function VendorFormScreen({ navigation, route }) {
               onChange={setTryBuyValue}
               loading={tryBuyLoading}
               accent={VENDOR_GREEN}
+              common={tryBuyCommon}
             />
             {tryBuyLoadFailed ? (
               <NoteCard
