@@ -33,6 +33,9 @@ export function useProductStructure(storeTypeId, initial, catalog) {
   const [attributeDefs, setAttributeDefs] = useState([]);
   const [attributes, setAttributes] = useState(initial?.attributes || {});
   const [ready, setReady] = useState(false);
+  // Catalog Details keys the form collects elsewhere (e.g. `colors`, which the colour cards
+  // ask per colour) -- not rendered, validated or sent from here.
+  const [hiddenKeys, setHiddenKeys] = useState([]);
   // The edit form receives the full record asynchronously -- seed once when it lands.
   const seeded = useRef(!!initial?.category_id);
 
@@ -123,9 +126,10 @@ export function useProductStructure(storeTypeId, initial, catalog) {
   const shownSubcategories = subcategories;
 
   // Only keys the current category defines go to the server (it drops unknown ones anyway).
+  const shownDefs = attributeDefs.filter((d) => !hiddenKeys.includes(d.attr_key));
   const cleanAttributes = () => {
     const out = {};
-    attributeDefs.forEach((d) => {
+    shownDefs.forEach((d) => {
       const v = attributes[d.attr_key];
       if (d.data_type === 'boolean') out[d.attr_key] = !!v;
       else if (!isEmptyValue(v)) out[d.attr_key] = v;
@@ -138,7 +142,7 @@ export function useProductStructure(storeTypeId, initial, catalog) {
     category: !categoryId,
     subcategory: !!categoryId && shownSubcategories.length > 0 && !subcategoryId,
   };
-  attributeDefs.forEach((d) => {
+  shownDefs.forEach((d) => {
     if (d.is_required && d.data_type !== 'boolean' && isEmptyValue(attributes[d.attr_key])) {
       errors[`attr:${d.attr_key}`] = true;
     }
@@ -149,7 +153,7 @@ export function useProductStructure(storeTypeId, initial, catalog) {
     if (errors.department) return 'Select a department';
     if (errors.category) return 'Select a category';
     if (errors.subcategory) return 'Select a subcategory';
-    const missing = attributeDefs.find((d) => errors[`attr:${d.attr_key}`]);
+    const missing = shownDefs.find((d) => errors[`attr:${d.attr_key}`]);
     return missing ? `Enter ${missing.label}` : null;
   };
 
@@ -158,7 +162,9 @@ export function useProductStructure(storeTypeId, initial, catalog) {
     departments: shownDepartments, departmentId, setDepartmentId,
     categories: shownCategories, categoryId, setCategoryId,
     subcategories: shownSubcategories, subcategoryId, setSubcategoryId,
-    attributeDefs, attributes, setAttribute,
+    // attributeDefs: every field of the department/category (callers read it to decide layout);
+    // shownDefs: the ones this component renders (minus hiddenKeys).
+    attributeDefs, shownDefs, attributes, setAttribute, setHiddenKeys,
     cleanAttributes, errors, validationMessage,
   };
 }
@@ -232,10 +238,10 @@ export default function ProductStructureFields({ structure: s, showErrors, theme
         </View>
       ) : null}
 
-      {s.attributeDefs.length ? (
+      {s.shownDefs.length ? (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: accent }]}>Catalog Details</Text>
-          {s.attributeDefs.map((d) => (
+          {s.shownDefs.map((d) => (
             <AttributeField
               key={d.attr_key}
               def={d}

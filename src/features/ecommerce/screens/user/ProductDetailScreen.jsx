@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -29,8 +29,9 @@ import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
-import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 import { TryAtHomeBadge, TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
+import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -187,82 +188,69 @@ export default function ProductDetailScreen({ navigation, route }) {
   };
 
   // Try & Buy (2026-11-21): shown only when the server says so (product.try_buy.available --
-  // product + size opt-in, the vertical's attribute, and this store's own Try & Buy setting).
+  // product opt-in, the vertical's attribute, this store's own Try & Buy setting and slots).
   const tryBuy = product?.try_buy?.available ? product.try_buy : null;
   const tryLabel = tryBuy?.label || TRY_LABEL;
-  const trySizes = tryBuy
-    ? (product.variants || [])
-        .filter((v) => (tryBuy.variant_ids || []).includes(v.id))
-        .map((v) => ({ key: v.id, label: v.name, price: v.price, mrp: v.mrp }))
-    : [];
-  const tryColors = tryBuy ? (tryBuy.colors || []).map((c) => ({ key: c, label: c })) : [];
+  const [trySheetOpen, setTrySheetOpen] = useState(false);
+  const locParams = useMemo(
+    () => (locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined),
+    [locLat, locLng],
+  );
 
-  // The colour of the product on screen (its own entry in the colour swatches), if named.
-  const onScreenColour = () =>
-    (Array.isArray(product?.colour_options) ? product.colour_options : []).find((o) => o.product_id === product.id)?.colour;
+  // The Try & Buy button opens the selection sheet (2026-11-13): colours -> their images and
+  // Try & Buy sizes, several colour/size combinations at once (TryBuySelectSheet).
+  const tryAtHome = () => setTrySheetOpen(true);
 
-  // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart.
-  // The Try & Buy card with its own size / colour pickers is hidden (client, 2026-11-23): the
-  // size is the one chosen under "Selected Quantity", the colour is the colour on screen (the
-  // colour swatches at the top switch the product itself).
-  const tryAtHome = async () => {
-    const needsSize = (product.variants || []).length > 0;
-    let trySize = null;
-    if (needsSize) {
-      const picked = selectedVariant?.id ? trySizes.find((s) => s.key === selectedVariant.id) : null;
-      if (selectedVariant?.id && !picked) {
-        showToast(`Size ${selectedVariant.name} isn't available for ${tryLabel}. Choose another size.`);
-        return;
-      }
-      trySize = picked ? picked.key : trySizes.length === 1 ? trySizes[0].key : null;
-      if (trySize == null) {
-        showToast(`Select a size for ${tryLabel}`);
-        return;
-      }
-    }
-    const tryColor = !tryColors.length
-      ? null
-      : (tryColors.find((c) => c.key === onScreenColour()) || tryColors[0]).key;
-    // One seller per Try & Buy list (2026-11-22): another seller's products are replaced only
-    // when the customer says so.
-    const existing = store.getState().tryAtHome.items;
-    if (existing.some((it) => it.vendorId !== product.vendor_id)) {
-      const replace = await confirm({
-        title: 'Replace ' + tryLabel + ' items?',
-        message: `You can add ${tryLabel} products from only one seller at a time. Do you want to replace your existing products with products from this seller?`,
-        confirmText: 'Replace',
-        cancelText: 'Cancel',
-        accentColor: TRY_COLORS.main,
-      });
-      if (!replace) return;
-      dispatch(clearTryAtHome());
-    }
-    const size = trySizes.find((s) => s.key === trySize);
-    dispatch(
-      addTryAtHomeItem({
-        productId: product.id,
-        variantId: size ? size.key : null,
-        variantName: size ? size.label : product.weight_label || null,
-        color: tryColor,
-        vendorId: product.vendor_id,
-        vendorName: product.vendor_name,
-        orgId: product.org_id,
-        name: product.name,
-        brand: product.brand,
-        image: product.image_url || product.images?.[0]?.image_url || null,
-        price: size ? size.price : product.price,
-        mrp: size ? size.mrp : product.mrp,
-        sizeOptions: trySizes.map((s) => ({ id: s.key, name: s.label })),
-        colors: tryBuy.colors || [],
-      }),
-    );
-    const duplicate = store.getState().tryAtHome.lastAddResult === 'duplicate';
-    const what = [size?.label, tryColor].filter(Boolean).join(', ');
+  // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart. Each selection
+  // is one line: that colour's own product id, the size's variant id (null = the colour's
+  // DEFAULT row), its colour name, seller and display price.
+  // One seller per Try & Buy list (2026-11-22): the sheet tells the customer up front that
+  // adding replaces another seller's items, and its button says "Replace & add".
+  const tryOtherSeller = useSelector((st) => {
+    const other = st.tryAtHome.items.find((it) => it.vendorId !== product?.vendor_id);
+    return other ? other.vendorName || 'another seller' : null;
+  });
+  const addTrySelections = async (selections) => {
+    const vendorId = selections[0].product.vendor_id;
+    if (store.getState().tryAtHome.items.some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
+    setTrySheetOpen(false);
+    // Same colour + size already in the list -> its quantity goes up (slice, 2026-11-13).
+    const counts = { added: 0, increased: 0, max: 0 };
+    selections.forEach(({ product: p, size, colour }) => {
+      dispatch(
+        addTryAtHomeItem({
+          productId: p.id,
+          variantId: size.id,
+          variantName: size.name || null,
+          color: colour,
+          vendorId: p.vendor_id,
+          vendorName: p.vendor_name,
+          orgId: p.org_id,
+          name: p.name,
+          brand: p.brand,
+          image: p.images?.[0]?.image_url || p.image_url || null,
+          price: size.price,
+          mrp: size.mrp,
+          // The cart's "Change size" offers only this colour's Try & Buy sizes.
+          sizeOptions: trySizesOf(p).map((s) => ({ id: s.id, name: s.name || p.name })),
+          colors: p.try_buy?.colors || [],
+        }),
+      );
+      const r = store.getState().tryAtHome.lastAddResult;
+      if (r in counts) counts[r] += 1;
+    });
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const parts = [
+      counts.added ? `${plural(counts.added, 'item', 'items')} added` : null,
+      counts.increased ? `quantity increased for ${plural(counts.increased, 'item', 'items')} already in your list` : null,
+      counts.max ? `${plural(counts.max, 'item is', 'items are')} already at the maximum of ${TRY_AT_HOME_MAX_QTY}` : null,
+    ].filter(Boolean);
+    const changed = counts.added + counts.increased > 0;
     const go = await confirm({
-      title: duplicate ? `Already in ${tryLabel}` : `Added to ${tryLabel}`,
-      message: duplicate
-        ? `${product.name}${what ? ` (${what})` : ''} is already in your ${tryLabel} list.`
-        : `${product.name}${what ? ` (${what})` : ''} was added to your ${tryLabel} list. Your shopping cart is unchanged.`,
+      title: changed ? `Added to ${tryLabel}` : `Already in ${tryLabel}`,
+      message: `${parts.join('; ').replace(/^./, (c) => c.toUpperCase())}.${
+        changed ? ' Your shopping cart is unchanged.' : ''
+      }`,
       confirmText: `View ${tryLabel}`,
       cancelText: 'Keep browsing',
       accentColor: TRY_COLORS.main,
@@ -634,8 +622,8 @@ export default function ProductDetailScreen({ navigation, route }) {
           </View>
           <Text style={styles.footerTaxes}>MRP ₹{displayMrp || displayPrice} (Incl. of taxes)</Text>
         </View>
-        {/* Both choices side by side when Try & Buy is available: purple = Try & Buy list,
-            green = normal cart. Size/colour for Try & Buy are picked in the card above. */}
+        {/* Both choices side by side when Try & Buy is available: purple = Try & Buy list
+            (opens the colour/size selection sheet), green = normal cart. */}
         {tryBuy ? (
           <TouchableOpacity
             style={styles.tryBtn}
@@ -658,6 +646,16 @@ export default function ProductDetailScreen({ navigation, route }) {
           <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
         </TouchableOpacity>
       </View>
+
+      {trySheetOpen && tryBuy ? (
+        <TryBuySelectSheet
+          product={product}
+          locParams={locParams}
+          otherSeller={tryOtherSeller}
+          onClose={() => setTrySheetOpen(false)}
+          onConfirm={addTrySelections}
+        />
+      ) : null}
     </View>
   );
 }

@@ -7,8 +7,9 @@ import { createSlice } from "@reduxjs/toolkit";
 // Prices, eligibility and delivery charges shown in the cart always come from the server's
 // quote (api/endpoints/tryBuy.js), never from what was cached here.
 //
-// One line per product + size option + colour. Re-adding the same combination is refused
-// (lastAddResult 'duplicate'); a different size or colour is its own line.
+// One line per product + size option + colour. Re-adding the same combination raises that
+// line's quantity by one (lastAddResult 'increased'; 'max' when already at
+// TRY_AT_HOME_MAX_QTY, 2026-11-13); a different size or colour is its own line.
 
 export const TRY_AT_HOME = "TRY_AT_HOME";
 export const TRY_AT_HOME_MAX_QTY = 5; // same bound the server checks (utils/tryBuy MAX_QTY)
@@ -17,7 +18,7 @@ export const lineIdOf = (productId, variantId, color) => `${productId}|${variant
 
 const initialState = {
   items: [],
-  // 'added' | 'duplicate' | null -- result of the most recent addTryAtHomeItem.
+  // 'added' | 'increased' | 'max' | null -- result of the most recent addTryAtHomeItem.
   lastAddResult: null,
 };
 
@@ -33,8 +34,14 @@ const tryAtHomeSlice = createSlice({
       const variantId = p.variantId ?? null;
       const color = p.color ?? null;
       const lineId = lineIdOf(p.productId, variantId, color);
-      if (state.items.some((it) => it.lineId === lineId)) {
-        state.lastAddResult = "duplicate";
+      const existing = state.items.find((it) => it.lineId === lineId);
+      if (existing) {
+        if (existing.quantity >= TRY_AT_HOME_MAX_QTY) {
+          state.lastAddResult = "max";
+          return;
+        }
+        existing.quantity += 1;
+        state.lastAddResult = "increased";
         return;
       }
       state.items.push({

@@ -28,6 +28,13 @@ import SellerWebBanner from '../../components/SellerWebBanner';
 import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 import { sellerDrafts } from '../../../../api/endpoints/productDrafts';
 import { DraftReviewBanner, issueHint } from '../../draftReview';
+import ProductColourCards, {
+  COLOUR_ATTR_KEY,
+  emptyColour,
+  colourFromProduct,
+  colourCardsError,
+  colourPayload,
+} from '../../components/ProductColourCards';
 
 const MAX_IMAGES = 8;
 
@@ -67,6 +74,12 @@ export default function VendorProductFormScreen({ navigation, route }) {
   const [variants, setVariants] = useState(
     (d.variants || []).map((v) => ({ name: str(v.name), price: str(v.price), mrp: str(v.mrp), stock_qty: str(v.stock_qty) })),
   );
+  // Colour cards (2026-11-13, components/ProductColourCards) -- used instead of the single
+  // price / images / quantity options when the department's vertical has a `colors` field.
+  const [colours, setColours] = useState([emptyColour()]);
+  // Colour products this edit started with (the edited product + its style_group_id siblings),
+  // so a card removed here is deleted on save.
+  const [savedColourIds, setSavedColourIds] = useState([]);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
@@ -84,6 +97,15 @@ export default function VendorProductFormScreen({ navigation, route }) {
     isDraft && d.category_id ? { ...d, department_id: draft.labels?.department_id ?? null } : undefined,
     catalog,
   );
+  // Fashion / Footwear style departments: the server's attribute defs for the picked department
+  // carry the `colors` field (dashboard: vertical_attribute_defs_t), so the form switches to colour
+  // cards like the dashboard's. Every other department keeps the form as it was. Quick Add drafts
+  // are single products and keep the plain form.
+  const colourMode = !isDraft && structure.attributeDefs.some((def) => def.attr_key === COLOUR_ATTR_KEY);
+  const { setHiddenKeys } = structure;
+  useEffect(() => {
+    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : []);
+  }, [colourMode, setHiddenKeys]);
   // Convenience pre-fill for a new product (flat category mode only): if the vendor's own
   // registered category (vendors_t.category, free text) name-matches a platform category, pick
   // it. The dropdown stays fully editable -- this only saves a tap in the common case.
@@ -127,8 +149,22 @@ export default function VendorProductFormScreen({ navigation, route }) {
     if (!isEdit) return;
     vendorPortalApi
       .getProduct(product.id)
-      .then((res) => {
+      .then(async (res) => {
         const p = res.data.product;
+        // Its colours (style_group_id siblings in this store, oldest first) as cards -- used only
+        // if the department turns out to be a colour one. A sibling that fails to load is left out
+        // of the cards AND of savedColourIds, so saving never deletes it.
+        const ids = Array.isArray(p.colour_product_ids) && p.colour_product_ids.length ? p.colour_product_ids : [p.id];
+        const records = await Promise.all(
+          ids.map((cid) =>
+            cid === p.id
+              ? p
+              : vendorPortalApi.getProduct(cid).then((r) => r.data.product).catch(() => null),
+          ),
+        );
+        const loaded = records.filter(Boolean);
+        setColours(loaded.map(colourFromProduct));
+        setSavedColourIds(loaded.map((r) => r.id));
         setBrand(p.brand || '');
         setManufacturer(p.manufacturer || '');
         structure.seed(p);
@@ -152,35 +188,59 @@ export default function VendorProductFormScreen({ navigation, route }) {
 
   const PICK_OPTIONS = { mediaType: 'photo', includeBase64: true, maxWidth: 1200, maxHeight: 1200, quality: 0.8 };
 
-  const addAsset = (r) => {
+  // onUri(dataUri) receives the picked photo -- the main gallery or one colour card's.
+  const addAsset = (r, onUri) => {
     if (r?.didCancel) return;
     if (r?.errorCode) return showToast(r.errorMessage || 'Could not get the photo');
     const asset = r?.assets?.[0];
-    if (asset?.base64) setImages((cur) => [...cur, `data:${asset.type || 'image/jpeg'};base64,${asset.base64}`]);
+    if (asset?.base64) onUri(`data:${asset.type || 'image/jpeg'};base64,${asset.base64}`);
   };
 
   // launchCamera failed silently before (2026-10-02): the manifest declares CAMERA, and once an
   // app declares it Android refuses the camera intent until the permission is granted at
   // runtime -- so ask for it first.
-  const takePhoto = async () => {
+  const takePhoto = async (onUri) => {
     if (Platform.OS === 'android') {
       const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
       if (res !== PermissionsAndroid.RESULTS.GRANTED) {
         return showToast('Camera permission is needed to take a photo');
       }
     }
-    addAsset(await launchCamera({ ...PICK_OPTIONS, saveToPhotos: false }));
+    addAsset(await launchCamera({ ...PICK_OPTIONS, saveToPhotos: false }), onUri);
   };
 
-  const pickFromGallery = async () => addAsset(await launchImageLibrary(PICK_OPTIONS));
+  const pickFromGallery = async (onUri) => addAsset(await launchImageLibrary(PICK_OPTIONS), onUri);
+
+  const askForImage = (onUri) =>
+    Alert.alert('Add Product Image', undefined, [
+      { text: 'Take Photo', onPress: () => takePhoto(onUri) },
+      { text: 'Choose from Gallery', onPress: () => pickFromGallery(onUri) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
 
   const addImage = () => {
     if (images.length >= MAX_IMAGES) return showToast(`Up to ${MAX_IMAGES} images`);
-    Alert.alert('Add Product Image', undefined, [
-      { text: 'Take Photo', onPress: takePhoto },
-      { text: 'Choose from Gallery', onPress: pickFromGallery },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    askForImage((uri) => setImages((cur) => [...cur, uri]));
+  };
+
+  const addColourImage = (ci) =>
+    askForImage((uri) =>
+      setColours((cur) => cur.map((c, i) => (i === ci ? { ...c, images: [...c.images, uri].slice(0, MAX_IMAGES) } : c))),
+    );
+
+  // A colour that's already saved is deleted on Save -- ask first.
+  const removeColour = (ci) => {
+    const c = colours[ci];
+    const drop = () => setColours((cur) => cur.filter((_, i) => i !== ci));
+    if (!c?.id) return drop();
+    Alert.alert(
+      'Remove colour?',
+      `${c.name.trim() || `Colour ${ci + 1}`} will be deleted from your store when you save.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: drop },
+      ],
+    );
   };
   const removeImage = (index) => setImages((cur) => cur.filter((_, i) => i !== index));
 
@@ -219,8 +279,62 @@ export default function VendorProductFormScreen({ navigation, route }) {
     }
   };
 
+  // Colour cards: one product per colour, linked by style_group_id (duplicate_from_product_id,
+  // the dashboard's own field). Shared fields go to every colour; each colour adds its own
+  // name (attributes.colors), images, DEFAULT row and extra sizes. Existing colours are
+  // updated, new ones created into the group, removed ones deleted. Each created id is kept on
+  // its card straight away, so a retry after a failure never creates a colour twice.
+  const saveColours = async () => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return showToast('Enter the product name');
+    setTried(true);
+    const structureError = structure.validationMessage();
+    if (structureError) return showToast(structureError);
+    const cardsError = colourCardsError(colours);
+    if (cardsError) return showToast(cardsError);
+    if (otherMin.trim() && otherMax.trim() && Number(otherMin) > Number(otherMax)) {
+      return showToast('Other apps price: "From" must not be more than "To"');
+    }
+    const shared = {
+      name: trimmedName, brand: brand.trim(), manufacturer: manufacturer.trim(), description: description.trim(),
+      is_available: active, other_price_min: otherMin.trim(), other_price_max: otherMax.trim(),
+      category_id: structure.categoryId, subcategory_id: structure.subcategoryId,
+    };
+    const baseAttributes = structure.cleanAttributes();
+    const cards = colours.map((c) => ({ ...c }));
+    setSaving(true);
+    try {
+      let groupId = cards.find((c) => c.id)?.id ?? null;
+      for (const c of cards) {
+        const body = { ...shared, attributes: { ...baseAttributes, [COLOUR_ATTR_KEY]: c.name.trim() }, ...colourPayload(c) };
+        if (c.id) {
+          await vendorPortalApi.updateProduct(c.id, body);
+        } else {
+          const res = await vendorPortalApi.createProduct(
+            groupId ? { ...body, duplicate_from_product_id: groupId } : body,
+          );
+          c.id = res.data.id;
+          groupId = groupId ?? c.id;
+        }
+      }
+      const keep = new Set(cards.map((c) => c.id));
+      for (const id of savedColourIds.filter((cid) => !keep.has(cid))) {
+        await vendorPortalApi.deleteProduct(id);
+      }
+      setSavedColourIds([...keep]);
+      if (!isEdit) showToast(cards.length > 1 ? `${cards.length} colours added — waiting for approval` : 'Product added — waiting for approval');
+      navigation.goBack();
+    } catch (e) {
+      setColours(cards);
+      showToast(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const save = async () => {
     if (isDraft) return saveDraft();
+    if (colourMode) return saveColours();
     const trimmedName = name.trim();
     const priceNum = Number(price);
     const mrpNum = mrp.trim() ? Number(mrp) : priceNum;
@@ -363,6 +477,8 @@ export default function VendorProductFormScreen({ navigation, route }) {
           />
         ) : null}
 
+        {!colourMode ? (
+        <>
         <View style={styles.row2}>
           <TextField
             style={styles.col}
@@ -409,6 +525,8 @@ export default function VendorProductFormScreen({ navigation, route }) {
             keyboardType="decimal-pad"
           />
         </View>
+        </>
+        ) : null}
 
         <View style={styles.row2}>
           <TextField
@@ -434,6 +552,16 @@ export default function VendorProductFormScreen({ navigation, route }) {
           What this product costs on other apps, e.g. ₹100 – ₹150. Customers see it next to your price.
         </Text>
 
+        {colourMode ? (
+          <ProductColourCards
+            colours={colours}
+            onChange={setColours}
+            onAddImage={addColourImage}
+            onRemoveColour={removeColour}
+            accent={VENDOR_GREEN}
+          />
+        ) : (
+        <>
         <Text style={styles.sectionLabel}>Product Images</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesRow}>
           {images.map((uri, i) => (
@@ -513,6 +641,8 @@ export default function VendorProductFormScreen({ navigation, route }) {
             </View>
           </View>
         ))}
+        </>
+        )}
 
         <View style={styles.activeRow}>
           <View style={styles.activeTextCol}>
