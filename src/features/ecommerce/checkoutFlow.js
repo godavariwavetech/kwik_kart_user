@@ -13,6 +13,7 @@ export async function placeEcommerceOrder({
   deliverySlotId,
   couponCode,
   sellerCoupons, // [{ vendor_id, code }] -- one per seller (2026-11-19)
+  sellerSlots, // [{ vendor_id, slot_id, date }] -- one per seller that has slots (2026-11-24)
   instructions,
   paymentMethod,
   useWallet = false,
@@ -27,6 +28,9 @@ export async function placeEcommerceOrder({
     delivery_slot_id: deliverySlotId,
     coupon_code: couponCode || undefined,
     seller_coupons: sellerCoupons && sellerCoupons.length ? sellerCoupons : undefined,
+    // Sent even when empty: it tells the server this build picks seller slots, so a seller that
+    // has bookable slots must have one picked. undefined (older callers) = no slots, as before.
+    seller_slots: Array.isArray(sellerSlots) ? sellerSlots : undefined,
     instructions: instructions || undefined,
     payment_method: paymentMethod,
     use_wallet: useWallet || undefined, // spend wallet coins first (server caps it at the total)

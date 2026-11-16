@@ -11,7 +11,6 @@ import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
-
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
 import LoginScreen from "../features/ecommerce/screens/user/Login";
@@ -67,6 +66,7 @@ import VendorDetailsScreen from "../features/ecommerce/screens/vendor/VendorDeta
 import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProfileScreen";
 import VendorTryBuySlotsScreen from "../features/ecommerce/screens/vendor/VendorTryBuySlotsScreen";
 import VendorTryBuyRequestsScreen from "../features/ecommerce/screens/vendor/VendorTryBuyRequestsScreen";
+import VendorDeliverySlotsScreen from "../features/ecommerce/screens/vendor/VendorDeliverySlotsScreen";
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
@@ -473,6 +473,8 @@ export default function RootNavigator() {
             {/* Try & Buy delivery slots + the seller's Try & Buy requests (2026-11-22). */}
             <Stack.Screen name="VendorTryBuySlots" component={VendorTryBuySlotsScreen} />
             <Stack.Screen name="VendorTryBuyRequests" component={VendorTryBuyRequestsScreen} />
+            {/* Delivery slots for normal orders (2026-11-24) -- separate from Try & Buy's. */}
+            <Stack.Screen name="VendorDeliverySlots" component={VendorDeliverySlotsScreen} />
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />

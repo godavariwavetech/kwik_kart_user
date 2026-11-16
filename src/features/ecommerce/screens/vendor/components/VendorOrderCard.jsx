@@ -47,6 +47,15 @@ export default function VendorOrderCard({ item, onPress, showStatus = false }) {
           ) : null}
         </View>
       ) : null}
+      {/* Normal order: the delivery slot the customer booked at checkout (2026-11-24). */}
+      {!item.try_buy_request_id && item.delivery_slot?.slot_label ? (
+        <View style={styles.slotRow}>
+          <Icon name="time-outline" size={13} color="#067647" style={styles.metaIcon} />
+          <Text style={styles.slotText} numberOfLines={1}>
+            Deliver {dayLabel(item.delivery_slot.slot_date)} · {item.delivery_slot.slot_label}
+          </Text>
+        </View>
+      ) : null}
       <View style={styles.metaRow}>
         <Icon name="location-outline" size={13} color="#8A8A8A" style={styles.metaIcon} />
         <Text style={styles.metaText}>{item.city}</Text>
@@ -94,6 +103,8 @@ const styles = StyleSheet.create({
   tryBadge: { backgroundColor: '#F4F3FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   tryBadgeText: { fontSize: 10.5, fontWeight: '800', color: '#5925DC' },
   trySlot: { fontSize: 11.5, color: '#3E1C96', fontWeight: '600', flexShrink: 1 },
+  slotRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  slotText: { fontSize: 12, color: '#067647', fontWeight: '600', flexShrink: 1 },
   metaIcon: { marginRight: 6 },
   metaText: { fontSize: 12, color: '#8A8A8A', flexShrink: 1 },
 });

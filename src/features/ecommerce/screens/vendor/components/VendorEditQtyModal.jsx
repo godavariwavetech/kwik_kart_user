@@ -51,8 +51,12 @@ function useKeyboardHeight() {
 // confirm() overlay renders under an RN Modal.
 //   variantOptions: { [product_id]: [{ variant_id, name, price, mrp }] } (GET order detail)
 //   agreedTotal:    the items total as the customer placed it, the ceiling for the new one
+// Clothes and Try & Buy (2026-11-25): a line with `whole_units` (from the server -- clothes, and
+// every Try & Buy line) changes only by whole pieces, and the server offers no other size for it
+// (the customer chose that size/colour). `tryBuy`: the items go out on trial at no charge, so the
+// sheet counts pieces instead of rupees.
 export default function VendorEditQtyModal({
-  visible, orderNumber, items, variantOptions = {}, agreedTotal = 0, mode, busy, onClose, onSubmit,
+  visible, orderNumber, items, variantOptions = {}, agreedTotal = 0, mode, busy, onClose, onSubmit, tryBuy = false,
 }) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -78,10 +82,13 @@ export default function VendorEditQtyModal({
     const v = Number(String(draft[it.id] ?? '').replace(',', '.'));
     return Number.isFinite(v) ? v : NaN;
   };
-  const setQty = (it, v) => setDraft((d) => ({ ...d, [it.id]: v }));
+  const whole = (it) => tryBuy || !!it.whole_units;
+  // Whole-piece lines take digits only.
+  const setQty = (it, v) => setDraft((d) => ({ ...d, [it.id]: whole(it) ? String(v).replace(/[^0-9]/g, '') : v }));
   const step = (it, delta) => {
     const cur = Number.isFinite(qtyOf(it)) ? qtyOf(it) : effectiveQty(it);
-    const next = Math.min(effectiveQty(it), Math.max(0, Math.round((cur + delta) * 1000) / 1000));
+    const base = whole(it) ? Math.round(cur) : cur;
+    const next = Math.min(effectiveQty(it), Math.max(0, Math.round((base + delta) * 1000) / 1000));
     setQty(it, fmtQty(next));
   };
 
@@ -111,18 +118,24 @@ export default function VendorEditQtyModal({
   const ceiling = agreedTotal || oldTotal;
   const overCeiling = newTotal > ceiling + 0.005;
   const changedCount = items.filter((it) => qtyOf(it) !== effectiveQty(it)).length + addedRows.length;
+  // Try & Buy: pieces, not rupees (every trial item is at ₹0).
+  const oldPieces = items.reduce((s, it) => s + effectiveQty(it), 0);
+  const newPieces = items.reduce((s, it) => s + (qtyOf(it) || 0), 0);
+  const allWhole = items.length > 0 && items.every(whole);
+  const someWhole = items.some(whole);
 
   const submit = () => {
     const changes = [];
     for (const it of items) {
       const q = qtyOf(it);
       if (!Number.isFinite(q) || q < 0) return showToast(`Enter a valid quantity for ${it.product_name}`);
+      if (whole(it) && !Number.isInteger(q)) return showToast(`${it.product_name}: whole pieces only`);
       if (q > effectiveQty(it)) return showToast(`${it.product_name}: quantity can only be reduced`);
       if (q !== effectiveQty(it)) changes.push({ item_id: it.id, qty: Math.round(q * 1000) / 1000 });
     }
     if (!changes.length && !addedRows.length && mode === 'save') return showToast('No quantity was changed');
-    if (newTotal <= 0) return showToast('Every item is at zero. Reject the order instead.');
-    if (overCeiling) {
+    if (tryBuy ? newPieces <= 0 : newTotal <= 0) return showToast('Every item is at zero. Reject the order instead.');
+    if (!tryBuy && overCeiling) {
       return showToast(`The new total can't be more than the customer's order (${fmtMoney(ceiling)}). Reduce something else or add fewer packs.`);
     }
     onSubmit({
@@ -170,8 +183,13 @@ export default function VendorEditQtyModal({
             <View style={styles.tip}>
               <Icon name="information-circle" size={16} color={C.amber} />
               <Text style={styles.tipText}>
-                Partial packs are allowed: 0.5 of a 500 g pack is 250 g, charged at half the price. Out of a size? Add
-                another size of the same product instead.
+                {tryBuy
+                  ? 'Remove the pieces you can\'t send for the trial. Whole pieces only -- sizes and colours can\'t be swapped, the customer picked them. The charge stays the Try & Buy delivery charge.'
+                  : allWhole
+                    ? 'Reduce or remove the pieces you can\'t supply. Whole pieces only -- sizes and colours can\'t be swapped, the customer picked them.'
+                    : someWhole
+                      ? 'Partial packs are allowed on groceries: 0.5 of a 500 g pack is 250 g, charged at half the price. Clothes can only be reduced in whole pieces.'
+                      : 'Partial packs are allowed: 0.5 of a 500 g pack is 250 g, charged at half the price. Out of a size? Add another size of the same product instead.'}
               </Text>
             </View>
 
@@ -193,7 +211,8 @@ export default function VendorEditQtyModal({
                     <View style={styles.flex}>
                       <Text style={[styles.itemName, removed && styles.dim]} numberOfLines={2}>{it.product_name}</Text>
                       <Text style={styles.itemMeta}>
-                        {it.weight_label ? `${it.weight_label} · ` : ''}₹{it.unit_price} each
+                        {it.weight_label ? `${it.weight_label} · ` : ''}
+                        {tryBuy ? 'On trial' : `₹${it.unit_price} each`}
                       </Text>
                     </View>
                     {changed ? (
@@ -218,7 +237,7 @@ export default function VendorEditQtyModal({
                         style={styles.stepInput}
                         value={draft[it.id]}
                         onChangeText={(v) => setQty(it, v)}
-                        keyboardType="decimal-pad"
+                        keyboardType={whole(it) ? 'number-pad' : 'decimal-pad'}
                         maxLength={8}
                         selectTextOnFocus
                         editable={!busy}
@@ -233,10 +252,12 @@ export default function VendorEditQtyModal({
                     </View>
                     <View style={styles.lineRight}>
                       <Text style={styles.ofText}>of {fmtQty(max)}{amount ? ` · ${amount}` : ''}</Text>
-                      <View style={styles.lineTotals}>
-                        {changed ? <Text style={styles.struck}>{fmtMoney(Number(it.unit_price) * max)}</Text> : null}
-                        <Text style={styles.lineTotal}>{valid ? fmtMoney(Number(it.unit_price) * q) : '—'}</Text>
-                      </View>
+                      {tryBuy ? null : (
+                        <View style={styles.lineTotals}>
+                          {changed ? <Text style={styles.struck}>{fmtMoney(Number(it.unit_price) * max)}</Text> : null}
+                          <Text style={styles.lineTotal}>{valid ? fmtMoney(Number(it.unit_price) * q) : '—'}</Text>
+                        </View>
+                      )}
                     </View>
                   </View>
 
@@ -312,7 +333,7 @@ export default function VendorEditQtyModal({
                 style={styles.reasonInput}
                 value={reason}
                 onChangeText={setReason}
-                placeholder="e.g. only 2 kg packs in stock"
+                placeholder={allWhole ? 'e.g. size L is out of stock' : 'e.g. only 2 kg packs in stock'}
                 placeholderTextColor={C.gray}
                 maxLength={255}
                 editable={!busy}
@@ -342,6 +363,21 @@ export default function VendorEditQtyModal({
           {/* Clear of the phone's navigation bar when the keyboard is down; right on top of the
               keyboard when it's up. */}
           <View style={[styles.footer, { paddingBottom: keyboard ? 12 : 16 + insets.bottom }]}>
+            {tryBuy ? (
+              // Try & Buy: nothing is billed for the items, so the sheet counts pieces.
+              <View style={styles.summary}>
+                <View style={styles.flex}>
+                  <Text style={styles.summaryLabel}>Pieces going out for trial</Text>
+                  <Text style={styles.summarySub}>
+                    {changedCount ? `${changedCount} change${changedCount > 1 ? 's' : ''}` : 'No changes yet'}
+                  </Text>
+                </View>
+                <View style={styles.summaryRight}>
+                  {changedCount ? <Text style={styles.struck}>{fmtQty(oldPieces)}</Text> : null}
+                  <Text style={styles.summaryTotal}>{fmtQty(newPieces)}</Text>
+                </View>
+              </View>
+            ) : (
             <View style={styles.summary}>
               <View style={styles.flex}>
                 <Text style={styles.summaryLabel}>New items total</Text>
@@ -363,6 +399,7 @@ export default function VendorEditQtyModal({
                 <Text style={[styles.summaryTotal, overCeiling && styles.summaryTotalWarn]}>{fmtMoney(newTotal)}</Text>
               </View>
             </View>
+            )}
 
             <View style={styles.actions}>
               <TouchableOpacity style={[styles.btn, styles.cancelBtn]} activeOpacity={0.85} onPress={onClose} disabled={busy}>

@@ -147,10 +147,11 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
   // becomes Subscribe (the server refuses it with 402 subscription_required); Reject stays.
   const locked = status === 'new' && !!(detail ? detail.locked : order.locked);
   const openPlans = () => navigation.navigate('SubscriptionPlans', { orgId: detail?.org_id ?? order.org_id });
-  // Until it's out for delivery, and an online order only once its payment is confirmed (the
-  // server enforces both; this just hides a button that would be refused).
+  // Only while the order is new (client, 2026-11-16; was until out for delivery) -- quantities are
+  // fixed before accepting, never after -- and an online order only once its payment is confirmed
+  // (the server enforces both; this just hides a button that would be refused).
   const canEdit =
-    !!detail && !locked && (status === 'new' || status === 'accepted') &&
+    !!detail && !locked && status === 'new' &&
     (detail.payment_method !== 'online' || detail.parent_payment_status === 2);
 
   const startEdit = () => {
@@ -331,6 +332,17 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
               <Text style={styles.tryBoxText}>
                 The customer tries the items at home. Collect only the Try & Buy delivery charge
                 (₹{grandTotal.toFixed(2)}). Items are not billed.
+              </Text>
+            </View>
+          ) : null}
+
+          {/* Normal order: the delivery slot the customer booked at checkout (2026-11-24). */}
+          {!(detail?.try_buy_request_id || order.try_buy_request_id) && (detail?.delivery_slot || order.delivery_slot)?.slot_label ? (
+            <View style={styles.slotBox}>
+              <Icon name="time-outline" size={16} color="#067647" />
+              <Text style={styles.slotBoxText}>
+                Delivery slot: {dayLabel((detail?.delivery_slot || order.delivery_slot).slot_date)},{' '}
+                {(detail?.delivery_slot || order.delivery_slot).slot_label}
               </Text>
             </View>
           ) : null}
@@ -702,6 +714,7 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
         variantOptions={detail?.variant_options || {}}
         agreedTotal={Number(detail?.original_items_total ?? detail?.items_total) || 0}
         mode={status === 'new' ? 'accept' : 'save'}
+        tryBuy={!!(detail?.try_buy_request_id || order.try_buy_request_id)}
         busy={busy}
         onClose={() => setEditing(false)}
         onSubmit={submitEdit}
@@ -742,6 +755,16 @@ const styles = StyleSheet.create({
   tryBox: { backgroundColor: '#F4F3FF', borderRadius: 10, padding: 10, marginTop: 10, gap: 3 },
   tryBoxTitle: { fontSize: 12.5, fontWeight: '800', color: '#5925DC' },
   tryBoxText: { fontSize: 12, color: '#3E1C96', lineHeight: 17 },
+  slotBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ECFDF3',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 10,
+  },
+  slotBoxText: { flex: 1, fontSize: 12.5, color: '#067647', fontWeight: '600', lineHeight: 17 },
   dateText: { fontSize: 11, color: COLORS.textGray, marginTop: 2 },
   statusRight: { alignItems: 'flex-end' },
   statusPill: {

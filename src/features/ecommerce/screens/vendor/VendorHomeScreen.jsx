@@ -134,6 +134,12 @@ function RecentOrderCard({ order, onPress }) {
             ) : null}
           </View>
         ) : null}
+        {/* Normal order: the delivery slot the customer booked at checkout (2026-11-24). */}
+        {!order.try_buy_request_id && order.delivery_slot?.slot_label ? (
+          <Text style={styles.orderSlot} numberOfLines={1}>
+            Deliver {dayLabel(order.delivery_slot.slot_date)} · {order.delivery_slot.slot_label}
+          </Text>
+        ) : null}
       </View>
       <View style={styles.orderRight}>
         {order.locked ? (
@@ -551,6 +557,7 @@ const styles = StyleSheet.create({
   tryBadge: { backgroundColor: '#F4F3FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
   tryBadgeText: { fontSize: 10.5, fontWeight: '800', color: '#5925DC' },
   trySlot: { fontSize: 11.5, color: '#3E1C96', fontWeight: '600', flexShrink: 1 },
+  orderSlot: { fontSize: 11.5, color: '#067647', fontWeight: '600', marginTop: 4 },
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { padding: 16, paddingBottom: 24 },
 

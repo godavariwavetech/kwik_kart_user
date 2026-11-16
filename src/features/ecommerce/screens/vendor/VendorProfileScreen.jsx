@@ -8,6 +8,7 @@ import VendorTabBar from './components/VendorTabBar';
 import { VENDOR_GREEN } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { supportedDepartments } from '../../tryBuyConfig';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
@@ -46,6 +47,8 @@ export default function VendorProfileScreen({ navigation, route }) {
   const [tryBuyDepts, setTryBuyDepts] = useState([]);
   // Delivery slots + requests waiting for an answer (2026-11-22), for the same card.
   const [slotInfo, setSlotInfo] = useState(null); // { active, total, pending }
+  // Normal-order delivery slots (2026-11-24) -- a separate list from the Try & Buy slots above.
+  const [orderSlotInfo, setOrderSlotInfo] = useState(null); // { active, total }
 
   useFocusEffect(
     useCallback(() => {
@@ -69,6 +72,13 @@ export default function VendorProfileScreen({ navigation, route }) {
                 active && setSlotInfo({ active: slots.filter((s) => s.is_active).length, total: slots.length, pending }),
               )
               .catch(() => active && setSlotInfo(null));
+            deliverySlotsApi
+              .getSlots(v.id)
+              .then((r) => {
+                const slots = r.data.slots || [];
+                if (active) setOrderSlotInfo({ active: slots.filter((s) => s.is_active).length, total: slots.length });
+              })
+              .catch(() => active && setOrderSlotInfo(null));
           }
         })
         .catch((e) => showToast(e.message));
@@ -142,6 +152,32 @@ export default function VendorProfileScreen({ navigation, route }) {
             value={vendor.free_delivery === 1 ? 'Free' : vendor.delivery_charge != null ? `₹${vendor.delivery_charge}` : '—'}
           />
           <InfoRow label="Timings:" value={vendor.open_time && vendor.close_time ? `${vendor.open_time} - ${vendor.close_time}` : '—'} />
+        </View>
+
+        {/* Delivery slots for normal orders (2026-11-24) -- what customers pick at checkout. */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Delivery Slots</Text>
+          <View style={styles.cardDivider} />
+          <InfoRow
+            label="Order Delivery Slots:"
+            value={
+              orderSlotInfo
+                ? orderSlotInfo.total
+                  ? `${orderSlotInfo.active} of ${orderSlotInfo.total} on`
+                  : 'None yet -- customers order without choosing a time'
+                : '—'
+            }
+          />
+          <View style={styles.tryActions}>
+            <TouchableOpacity
+              style={styles.tryActionBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('VendorDeliverySlots', { vendorId: vendor.id })}
+            >
+              <Icon name="time-outline" size={16} color={COLORS.badgeGreen} />
+              <Text style={styles.tryActionText}>Manage Delivery Slots</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {tryBuyDepts.length ? (

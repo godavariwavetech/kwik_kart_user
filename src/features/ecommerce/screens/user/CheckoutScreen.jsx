@@ -30,6 +30,9 @@ import { placeEcommerceOrder } from '../../checkoutFlow';
 import { ECOM } from '../../palette';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 import CartTypeSwitch from '../../components/CartTypeSwitch';
+import DeliverySlotSheet from '../../components/DeliverySlotSheet';
+import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
+import { dayLabel } from '../../tryBuySlots';
 
 import { resolveImage } from '../../imageUrl';
 
@@ -189,6 +192,68 @@ export default function CheckoutScreen({ navigation, route }) {
   }, [cart.items]);
   const cartKey = cart.items.map((it) => `${it.id}:${it.qty}`).join(',');
 
+  // ---- seller delivery slots (2026-11-24) ----
+  // One slot section per seller in the cart (shown as "Section 1, 2, ..." -- never the seller's
+  // name). The server lists only bookable slots and names each seller's earliest one as the
+  // default; picks are kept per seller, so changing one never touches another. A seller with no
+  // bookable slot is still ordered, without a slot (client, 2026-11-16).
+  const [slotSections, setSlotSections] = useState(null); // { [vendor_id]: section } | null = loading
+  const [slotsError, setSlotsError] = useState(null);
+  const [slotPicks, setSlotPicks] = useState({}); // { [vendor_id]: { slot_id, date, label } }
+  const [slotSheetVendor, setSlotSheetVendor] = useState(null);
+  const slotSeq = useRef(0);
+  const vendorKey = sellerGroups.map((g) => g.vendor_id).join(',');
+
+  const loadSlots = useCallback(async () => {
+    const seq = ++slotSeq.current;
+    if (!vendorKey) {
+      setSlotSections({});
+      return {};
+    }
+    setSlotsError(null);
+    try {
+      const res = await deliverySlotsApi.cartSlots(cartOrgId ?? undefined);
+      if (seq !== slotSeq.current) return null;
+      const map = {};
+      (res.data.sellers || []).forEach((s) => {
+        map[s.vendor_id] = s;
+      });
+      setSlotSections(map);
+      return map;
+    } catch (e) {
+      if (seq === slotSeq.current) setSlotsError(e.message || 'Could not load delivery slots');
+      return null;
+    }
+  }, [vendorKey, cartOrgId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadSlots();
+    }, [loadSlots]),
+  );
+
+  // Keep each seller's pick while it is still offered; otherwise (first load, or it filled up /
+  // closed) fall back to that seller's earliest slot. Sellers with none get no pick.
+  useEffect(() => {
+    if (!slotSections) return;
+    setSlotPicks((cur) => {
+      const next = {};
+      Object.values(slotSections).forEach((sec) => {
+        const c = cur[sec.vendor_id];
+        const still = c && sec.days.some((d) => d.date === c.date && d.slots.some((s) => s.slot_id === c.slot_id));
+        if (still) next[sec.vendor_id] = c;
+        else if (sec.default) next[sec.vendor_id] = sec.default;
+      });
+      return next;
+    });
+  }, [slotSections]);
+
+  // What placeOrder sends: one pick per seller in this cart that has slots.
+  const sellerSlotList = sellerGroups
+    .filter((g) => slotPicks[g.vendor_id])
+    .map((g) => ({ vendor_id: g.vendor_id, slot_id: slotPicks[g.vendor_id].slot_id, date: slotPicks[g.vendor_id].date }));
+  const slotsMissing = !!slotSections && sellerGroups.some((g) => slotSections[g.vendor_id]?.has_slots && !slotPicks[g.vendor_id]);
+
   // Each seller's coupons, and whether they apply to this cart -- refreshed as the cart changes.
   useEffect(() => {
     if (!cart.items.length) {
@@ -341,6 +406,12 @@ export default function CheckoutScreen({ navigation, route }) {
     if (supermart && !supermart.cod_enabled && !supermart.online_payment_enabled) {
       return showToast('No payment method is currently available for this store');
     }
+    if (slotsError) {
+      loadSlots();
+      return showToast('Could not load delivery slots. Please try again.');
+    }
+    if (!slotSections) return showToast('Loading delivery slots, please wait…');
+    if (slotsMissing) return showToast('Choose a delivery slot for each section');
     setPlacing(true);
     try {
       const result = await placeEcommerceOrder({
@@ -349,6 +420,7 @@ export default function CheckoutScreen({ navigation, route }) {
         deliverySlotId: selectedSlotId,
         couponCode: platformApplied ? platformCode : undefined,
         sellerCoupons: appliedSellerCoupons,
+        sellerSlots: sellerSlotList,
         instructions: instruction,
         paymentMethod,
         useWallet: walletUsed > 0,
@@ -389,8 +461,17 @@ export default function CheckoutScreen({ navigation, route }) {
       }
       // A seller coupon stopped applying (expired, used up...): re-price so its section says why.
       if (code === 'coupon_invalid') setSellerCodes((cur) => ({ ...cur }));
+      // A picked delivery slot filled up / closed (or a seller added slots) since the list was
+      // loaded: nothing was ordered. Reload -- a pick no longer offered falls back to that
+      // seller's earliest slot -- and let the buyer check the sections before placing again.
+      const slotProblem = code === 'delivery_slot_unavailable' || code === 'delivery_slot_required';
+      if (slotProblem) loadSlots();
       let message = e.message;
-      if (code === 'not_serviceable') {
+      if (slotProblem) {
+        message = code === 'delivery_slot_required'
+          ? 'Please choose a delivery slot for each section.'
+          : 'A delivery slot you picked is no longer available. Please check your delivery slots and try again.';
+      } else if (code === 'not_serviceable') {
         message = NOT_DELIVERABLE;
       } else if (!e.paymentCancelled && (!e.status || e.status >= 500)) {
         // Network failure or server error: no success is shown without the server's confirmation.
@@ -720,6 +801,61 @@ export default function CheckoutScreen({ navigation, route }) {
           <Icon name="add" size={16} color={COLORS.primaryGreen} />
           <Text style={styles.addMoreText}>Add More Items</Text>
         </TouchableOpacity>
+
+        {/* Seller delivery slots (2026-11-24): one section per seller, numbered -- no seller names.
+            Each section lists that seller's items so the buyer knows which delivery it is. */}
+        {sellerGroups.length ? (
+          <View style={styles.deliverySlotCard}>
+            <View style={styles.slotHeader}>
+              <MaterialCommunityIcons name="timer-outline" size={20} color={COLORS.primaryGreen} />
+              <Text style={styles.slotTitle}>Delivery Slot</Text>
+            </View>
+            {slotsError ? (
+              <TouchableOpacity style={styles.slotPickRow} activeOpacity={0.8} onPress={loadSlots}>
+                <Icon name="alert-circle-outline" size={18} color="#B42318" />
+                <Text style={[styles.slotPickSub, styles.slotPickFlex]}>Could not load delivery slots. Tap to retry.</Text>
+              </TouchableOpacity>
+            ) : slotSections === null ? (
+              <ActivityIndicator color={COLORS.primaryGreen} style={styles.slotLoading} />
+            ) : (
+              sellerGroups.map((g, i) => {
+                const sec = slotSections[g.vendor_id];
+                const pick = slotPicks[g.vendor_id];
+                const itemNames = g.items.map((it) => it.name).join(', ');
+                return (
+                  <View key={g.vendor_id} style={[styles.slotSection, i > 0 && styles.slotSectionGap]}>
+                    {sellerGroups.length > 1 ? (
+                      <Text style={styles.slotSectionTitle}>Delivery Slot – Section {i + 1}</Text>
+                    ) : null}
+                    <Text style={styles.slotSectionItems} numberOfLines={1}>For: {itemNames}</Text>
+                    {sec?.has_slots ? (
+                      <TouchableOpacity
+                        style={[styles.slotPickRow, pick && styles.slotPickRowOn]}
+                        activeOpacity={0.8}
+                        onPress={() => setSlotSheetVendor(g.vendor_id)}
+                      >
+                        <Icon name="time-outline" size={18} color={COLORS.primaryGreen} />
+                        <View style={styles.slotPickFlex}>
+                          {pick ? (
+                            <>
+                              <Text style={styles.slotPickDay}>{dayLabel(pick.date, sec.today)}</Text>
+                              <Text style={styles.slotPickSub}>{pick.label}</Text>
+                            </>
+                          ) : (
+                            <Text style={styles.slotPickSub}>Choose a delivery slot</Text>
+                          )}
+                        </View>
+                        <Text style={styles.slotPickChange}>{pick ? 'Change' : 'Choose'}</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <Text style={styles.slotNone}>No delivery slot available. These items will be delivered as usual.</Text>
+                    )}
+                  </View>
+                );
+              })
+            )}
+          </View>
+        ) : null}
 
         {/* Delivery Slot section hidden (client, 2026-09-30) -- selectedSlotId still defaults to
             the first fetched slot and is sent as deliverySlotId in placeOrder below, just not
@@ -1105,6 +1241,22 @@ export default function CheckoutScreen({ navigation, route }) {
         </View>
       </Modal>
       {renderCouponSheet()}
+      <DeliverySlotSheet
+        visible={slotSheetVendor !== null}
+        title={
+          sellerGroups.length > 1
+            ? `Delivery Slot – Section ${sellerGroups.findIndex((g) => g.vendor_id === slotSheetVendor) + 1}`
+            : 'Choose a delivery slot'
+        }
+        section={slotSheetVendor !== null ? slotSections?.[slotSheetVendor] : null}
+        pick={slotSheetVendor !== null ? slotPicks[slotSheetVendor] : null}
+        onPick={(p) => {
+          setSlotPicks((cur) => ({ ...cur, [slotSheetVendor]: p }));
+          setSlotSheetVendor(null);
+        }}
+        onClose={() => setSlotSheetVendor(null)}
+        onRefresh={loadSlots}
+      />
     </View>
   );
 }
@@ -1377,6 +1529,28 @@ const styles = StyleSheet.create({
     color: COLORS.textLight,
     marginLeft: 4,
   },
+  // Seller delivery slot sections (2026-11-24).
+  slotLoading: { marginVertical: 8 },
+  slotSection: {},
+  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
+  slotSectionTitle: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark, marginBottom: 2 },
+  slotSectionItems: { fontSize: 11.5, color: COLORS.textLight, marginBottom: 8 },
+  slotPickRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  slotPickRowOn: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg },
+  slotPickFlex: { flex: 1 },
+  slotPickDay: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
+  slotPickSub: { fontSize: 12, color: COLORS.textDark, marginTop: 1 },
+  slotPickChange: { fontSize: 12.5, fontWeight: '700', color: COLORS.primaryGreen },
+  slotNone: { fontSize: 12, color: COLORS.textLight, lineHeight: 17 },
 
   actionCard: {
     flexDirection: 'row',
