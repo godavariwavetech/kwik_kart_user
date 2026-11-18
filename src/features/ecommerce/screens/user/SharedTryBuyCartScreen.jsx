@@ -30,6 +30,8 @@ import {
   rupees,
   feeText,
   shareTryBuyInvite,
+  shareAddClosed,
+  SHARE_CUTOFF_MESSAGE,
 } from './sharedTryBuyUi';
 
 const MAX_QTY = 5; // same bound the server checks (utils/tryBuy MAX_QTY)
@@ -116,6 +118,8 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
 
   const setQty = async (item, qty) => {
     if (qty > MAX_QTY) return showToast(`Up to ${MAX_QTY} per item`);
+    // Share from a placed order (2026-11-18): nothing more can be added past the cutoff.
+    if (qty > item.qty && shareAddClosed(share)) return showToast(SHARE_CUTOFF_MESSAGE);
     if (qty < 1) {
       const ok = await confirm({
         title: 'Remove item?',
@@ -481,14 +485,17 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        {shareAddClosed(share) ? <Text style={styles.blocker}>{SHARE_CUTOFF_MESSAGE}</Text> : null}
         {blocker ? <Text style={styles.blocker}>{blocker}</Text> : null}
         <View style={styles.footerRow}>
           <TouchableOpacity
             style={styles.outlineBtn}
             activeOpacity={0.9}
-            onPress={() => navigation.navigate('SharedTryBuyStore', { shareId })}
+            onPress={() =>
+              shareAddClosed(share) ? showToast(SHARE_CUTOFF_MESSAGE) : navigation.navigate('SharedTryBuyStore', { shareId })
+            }
           >
-            <Text style={styles.outlineBtnText}>Add more</Text>
+            <Text style={[styles.outlineBtnText, shareAddClosed(share) && styles.btnOff]}>Add more</Text>
           </TouchableOpacity>
           {isOwner ? (
             <TouchableOpacity

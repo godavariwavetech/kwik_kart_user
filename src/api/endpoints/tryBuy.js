@@ -55,7 +55,9 @@ export const respondRequest = (vendorId, requestId, status, reason) =>
 // The owner shares their Try & Buy cart; friends who open the link / enter the code add their
 // own items to the same booking, and the owner confirms it as one request.
 
-// Owner: { items, address_id?, slot_id?, slot_date?, note? } -> { share_id, code }
+// Owner: { items, address_id?, slot_id?, slot_date?, note?, request_id? } -> { share_id, code }
+// request_id (2026-11-18): sharing a placed order -- the share takes that order's slot and closes
+// for adding one hour before it (400 SHARE_SLOT_CUTOFF after that).
 export const createShare = (body) => api.post("/ecommerce/try-buy/shares", body);
 // -> { shares: [{ id, code, org_id, org_name, vendor_id, vendor_name, owner_name, is_owner }] }
 export const myShares = (orgId) =>

@@ -18,7 +18,8 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import LinearGradient from 'react-native-linear-gradient';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { resolveImage } from '../../imageUrl';
-import { SHARE_GREEN, AvatarStack, firstNameOf } from './sharedTryBuyUi';
+import { showToast } from '../../toast';
+import { SHARE_GREEN, AvatarStack, firstNameOf, shareAddClosed, SHARE_CUTOFF_MESSAGE } from './sharedTryBuyUi';
 
 function discountPercent(price, mrp) {
   const p = Number(price);
@@ -97,11 +98,15 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
   const myCount = me?.items_count || 0;
   const ownerFirst = firstNameOf(share?.owner?.name);
   const booked = share && share.status !== 'open';
+  // Share from a placed order (2026-11-18): adding closes one hour before that order's slot.
+  const addClosed = !booked && shareAddClosed(share);
 
   const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MyMarts'));
 
   const openProduct = (p) =>
-    navigation.navigate('EcommerceProductDetail', { id: p.id, openTry: true, shareId });
+    shareAddClosed(share)
+      ? showToast(SHARE_CUTOFF_MESSAGE)
+      : navigation.navigate('EcommerceProductDetail', { id: p.id, openTry: true, shareId });
 
   const renderItem = ({ item }) => {
     const off = discountPercent(item.price, item.mrp);
@@ -231,6 +236,8 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
           <Text style={styles.noteText}>
             {booked
               ? `This booking is already ${share.status}. New items can't be added.`
+              : addClosed
+              ? SHARE_CUTOFF_MESSAGE
               : `Only Try & Buy items from ${share.vendor_name} can be added to this booking`}
           </Text>
         </View>

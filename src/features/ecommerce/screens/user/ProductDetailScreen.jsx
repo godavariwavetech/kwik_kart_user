@@ -16,6 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { showToast, confirm } from '../../toast';
+import { shareAddClosed, SHARE_CUTOFF_MESSAGE } from './sharedTryBuyUi';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import {
@@ -200,7 +201,8 @@ export default function ProductDetailScreen({ navigation, route }) {
 
   // The Try & Buy button opens the selection sheet (2026-11-13): colours -> their images and
   // Try & Buy sizes, several colour/size combinations at once (TryBuySelectSheet).
-  const tryAtHome = () => setTrySheetOpen(true);
+  // Share from a placed order (2026-11-18): past its cutoff nothing more can be added to it.
+  const tryAtHome = () => (shareAddClosed(tryShare) ? showToast(SHARE_CUTOFF_MESSAGE) : setTrySheetOpen(true));
 
   // A list card's "Try at Home" (2026-11-17) opens this screen with openTry: the sheet opens
   // once the product has loaded and the server says Try & Buy is available.
@@ -249,6 +251,7 @@ export default function ProductDetailScreen({ navigation, route }) {
 
   const addToShare = async (selections) => {
     setTrySheetOpen(false);
+    if (shareAddClosed(tryShare)) return showToast(SHARE_CUTOFF_MESSAGE);
     try {
       for (const { product: p, size, colour, qty } of selections) {
         await tryBuyApi.addShareItem(tryShare.id, {

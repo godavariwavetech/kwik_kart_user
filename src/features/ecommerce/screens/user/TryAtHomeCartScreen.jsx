@@ -361,7 +361,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
   // "Added by friends" section -- and "Confirm booking" books the share (everyone's items, one
   // booking). Shares the person is a guest in keep their banner (a friend's cart, not theirs).
   const ownShare = sellerId
-    ? openShares.find(s => s.is_owner && String(s.vendor_id) === String(sellerId))
+    ? // A share made from a placed order (2026-11-18, source_request_id) is not this cart's share.
+      openShares.find(s => s.is_owner && !s.source_request_id && String(s.vendor_id) === String(sellerId))
     : null;
   const ownShareId = ownShare?.id ?? null;
   const guestShares = openShares.filter(s => !s.is_owner);
