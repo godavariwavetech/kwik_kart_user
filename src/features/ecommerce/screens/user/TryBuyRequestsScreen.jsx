@@ -150,8 +150,13 @@ export default function TryBuyRequestsScreen({ navigation }) {
           <Text style={styles.meta}>Seller's reason: {req.rejected_reason}</Text>
         ) : null}
         {req.note ? <Text style={styles.meta}>Note: {req.note}</Text> : null}
+        {/* Shared Try & Buy (2026-11-17): a friend's booking you're part of -- only its owner
+            can cancel it. is_mine is absent on older servers, so treat that as "mine". */}
+        {req.share_id && req.is_mine === 0 ? (
+          <Text style={styles.meta}>Shared booking · booked by a friend</Text>
+        ) : null}
 
-        {req.status === 'requested' ? (
+        {req.status === 'requested' && req.is_mine !== 0 ? (
           <TouchableOpacity
             style={styles.cancelBtn}
             onPress={() => cancel(req)}

@@ -18,6 +18,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { isNotServiceable } from '../../components/NotServiceableBadge';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
@@ -77,11 +79,9 @@ function discountPercent(price, mrp) {
   return Math.round(((m - p) / m) * 100);
 }
 
-const VegIcon = () => (
-  <View style={styles.vegIconOuter}>
-    <View style={styles.vegIconInner} />
-  </View>
-);
+// Delivery ETA line on the card -- commented out for now (2026-11-17); no store/product
+// delivery-time data exists yet. Restore with the JSX block in renderProductItem.
+// const DELIVERY_ETA_TEXT = 'Delivery in 60 min';
 
 export default function CategoryProductsScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -270,12 +270,66 @@ export default function CategoryProductsScreen({ navigation, route }) {
     );
   };
 
+  // Product card (client mock, 2026-11-17): image with wishlist + "TRY & BUY" ribbon, name,
+  // rating, price / MRP / % off pill, delivery line, then the buttons -- "Add to cart" across
+  // the card, or for a Try & Buy product a cart icon button + "Try at Home". Once in the cart the
+  // cart button becomes − qty +.
   const renderProductItem = ({ item }) => {
     const inCart = cartQtyByProduct[item.id];
     // Some of this product's variant packs are in the cart: the card shows the combined count
     // and its − / + reopen the pack sheet (a bare +1 couldn't know which pack was meant).
     const multiPackQty =
       (cartTotalByProduct[item.id] || 0) > (inCart?.qty || 0) ? cartTotalByProduct[item.id] : 0;
+    const tryBuy = !!item.try_buy?.available;
+    const blocked = isNotServiceable(item);
+    const off = discountPercent(item.price, item.mrp);
+    const compact = tryBuy; // the cart control shares the row with "Try at Home"
+
+    const cartControl =
+      loadingId === item.id ? (
+        <View style={[styles.cartBtn, compact && styles.cartBtnIcon]}>
+          <ActivityIndicator size="small" color="#FFFFFF" />
+        </View>
+      ) : multiPackQty || inCart ? (
+        <View style={[styles.cartStepper, compact && styles.cartStepperCompact]}>
+          <TouchableOpacity
+            style={styles.cartStepBtn}
+            hitSlop={6}
+            onPress={() =>
+              multiPackQty
+                ? openPacks(item, { addIfSingle: false })
+                : dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty - 1 }))
+            }
+          >
+            <Icon name="remove" size={16} color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text style={styles.cartStepQty}>{multiPackQty || inCart.qty}</Text>
+          <TouchableOpacity
+            style={styles.cartStepBtn}
+            hitSlop={6}
+            disabled={blocked}
+            onPress={() =>
+              multiPackQty
+                ? openPacks(item, { addIfSingle: false })
+                : dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty + 1 }))
+            }
+          >
+            <Icon name="add" size={16} color="#FFFFFF" style={blocked && styles.dimmed} />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <TouchableOpacity
+          style={[styles.cartBtn, compact && styles.cartBtnIcon, blocked && styles.btnBlocked]}
+          activeOpacity={0.9}
+          disabled={blocked}
+          onPress={() => openPacks(item, { addIfSingle: true })}
+          accessibilityLabel="Add to cart"
+        >
+          <MaterialCommunityIcons name="cart-plus" size={20} color="#FFFFFF" />
+          {compact ? null : <Text style={styles.cartBtnText}>Add to cart</Text>}
+        </TouchableOpacity>
+      );
+
     return (
     <TouchableOpacity
       style={styles.productCard}
@@ -285,6 +339,12 @@ export default function CategoryProductsScreen({ navigation, route }) {
       <View style={styles.productImageContainer}>
         <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
 
+        {tryBuy ? (
+          <View style={styles.tryRibbon}>
+            <Text style={styles.tryRibbonText}>TRY & BUY</Text>
+          </View>
+        ) : null}
+
         <TouchableOpacity
           style={styles.heartButton}
           activeOpacity={0.8}
@@ -293,73 +353,15 @@ export default function CategoryProductsScreen({ navigation, route }) {
           <Icon
             name={item.is_wishlisted ? 'heart' : 'heart-outline'}
             size={18}
-            color={item.is_wishlisted ? ECOM.primary : '#666'}
+            color={item.is_wishlisted ? '#E91E63' : '#444'}
           />
         </TouchableOpacity>
-
-        {loadingId === item.id ? (
-          <View style={[styles.addButton, styles.addButtonLoading]}>
-            <ActivityIndicator size="small" color={ECOM.primary} />
-          </View>
-        ) : multiPackQty ? (
-          <View style={styles.stepper}>
-            <TouchableOpacity
-              style={styles.stepperBtn}
-              onPress={() => openPacks(item, { addIfSingle: false })}
-            >
-              <Text style={styles.stepperBtnText}>−</Text>
-            </TouchableOpacity>
-            <Text style={styles.stepperQty}>{multiPackQty}</Text>
-            <TouchableOpacity
-              style={styles.stepperBtn}
-              onPress={() => openPacks(item, { addIfSingle: false })}
-            >
-              <Text style={styles.stepperBtnText}>+</Text>
-            </TouchableOpacity>
-          </View>
-        ) : inCart ? (
-          <View style={styles.stepper}>
-            <TouchableOpacity
-              style={styles.stepperBtn}
-              onPress={() => dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty - 1 }))}
-            >
-              <Text style={styles.stepperBtnText}>−</Text>
-            </TouchableOpacity>
-            <Text style={styles.stepperQty}>{inCart.qty}</Text>
-            <TouchableOpacity
-              style={styles.stepperBtn}
-              onPress={() => dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty + 1 }))}
-            >
-              <Text style={styles.stepperBtnText}>+</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <TouchableOpacity
-            style={styles.addButton}
-            activeOpacity={0.9}
-            onPress={() => openPacks(item, { addIfSingle: true })}
-          >
-            <Text style={styles.addButtonText}>ADD</Text>
-          </TouchableOpacity>
-        )}
       </View>
 
       <View style={styles.detailsContainer}>
-        <View style={styles.weightRow}>
-          <VegIcon />
-          <View style={styles.weightBadge}>
-            <Text style={styles.weightText}>{item.weight_label}</Text>
-          </View>
-        </View>
-
         <Text style={styles.productTitle} numberOfLines={2}>
           {item.name}
         </Text>
-        {item.vendor_name ? (
-          <Text style={styles.sellerText} numberOfLines={1}>
-            by {item.vendor_name}
-          </Text>
-        ) : null}
 
         {item.rating_avg > 0 ? (
           <View style={styles.ratingRow}>
@@ -369,26 +371,53 @@ export default function CategoryProductsScreen({ navigation, route }) {
                   key={star}
                   name="star"
                   size={12}
-                  color={star <= Math.round(item.rating_avg) ? '#F5C518' : '#E0E0E0'}
+                  color={star <= Math.round(item.rating_avg) ? '#F5B301' : '#E0E0E0'}
                 />
               ))}
             </View>
-            <Text style={styles.ratingCount}>({item.rating_count})</Text>
+            <Text style={styles.ratingCount}>({Number(item.rating_count || 0).toLocaleString()})</Text>
           </View>
         ) : null}
 
         <View style={styles.priceRow}>
           <Text style={styles.priceText}>₹{item.price}</Text>
-          {item.mrp && Number(item.mrp) > Number(item.price) ? (
-            <Text style={styles.mrpText}>₹{item.mrp}</Text>
-          ) : null}
-          {discountPercent(item.price, item.mrp) > 0 ? (
-            <Text style={styles.discountText}>{discountPercent(item.price, item.mrp)}% OFF</Text>
+          {off > 0 ? <Text style={styles.mrpText}>₹{item.mrp}</Text> : null}
+          {off > 0 ? (
+            <View style={styles.offPill}>
+              <Text style={styles.offPillText}>{off}% off</Text>
+            </View>
           ) : null}
         </View>
         {otherPriceLabel(item) ? (
           <Text style={styles.otherPriceText} numberOfLines={1}>Other apps: {otherPriceLabel(item)}</Text>
         ) : null}
+
+        {blocked ? (
+          <Text style={styles.notDeliverable} numberOfLines={1}>Not deliverable here</Text>
+        ) : null}
+        {/* Delivery ETA line -- hidden for now (2026-11-17), to be used later with real data.
+        {!blocked ? (
+          <View style={styles.deliveryRow}>
+            <Icon name="flash" size={15} color="#F5B301" />
+            <Text style={styles.deliveryText} numberOfLines={1}>{DELIVERY_ETA_TEXT}</Text>
+          </View>
+        ) : null}
+        */}
+
+        <View style={styles.btnRow}>
+          {cartControl}
+          {tryBuy ? (
+            <TouchableOpacity
+              style={[styles.tryBtn, blocked && styles.btnBlocked]}
+              activeOpacity={0.9}
+              disabled={blocked}
+              onPress={() => navigation.navigate('EcommerceProductDetail', { id: item.id, openTry: true })}
+            >
+              <Icon name="home" size={14} color="#FFFFFF" />
+              <Text style={styles.tryBtnText} numberOfLines={1}>Try at Home</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
     </TouchableOpacity>
     );
@@ -909,115 +938,135 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     marginHorizontal: 4,
   },
+  // Product card (client mock, 2026-11-17).
   productImageContainer: {
     width: '100%',
-    height: 130,
-    backgroundColor: '#EEEEEE',
-    borderRadius: 12,
-    marginBottom: 12,
-    position: 'relative',
+    aspectRatio: 0.92,
+    backgroundColor: '#F1F1F1',
+    borderRadius: 14,
+    marginBottom: 10,
+    overflow: 'hidden',
   },
   productImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 12,
+    resizeMode: 'cover',
   },
+  tryRibbon: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    backgroundColor: '#7B2FF7',
+    borderBottomRightRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  tryRibbonText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
   heartButton: {
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: '#FFFFFF',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#BDBDBD',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
-  addButton: {
-    position: 'absolute',
-    bottom: -10,
-    right: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: ECOM.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  addButtonLoading: { width: 64, alignItems: 'center' },
-  addButtonText: {
-    color: ECOM.primary,
-    fontWeight: '700',
-    fontSize: 12,
-  },
-  stepper: {
-    position: 'absolute',
-    bottom: -10,
-    right: 8,
-    width: 70,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: ECOM.primary,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  stepperBtn: { paddingHorizontal: 2 },
-  stepperBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF', lineHeight: 16 },
-  stepperQty: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
 
   detailsContainer: {
     paddingHorizontal: 2,
   },
-  weightRow: {
+  productTitle: {
+    fontSize: 14,
+    color: '#1A1A1A',
+    fontWeight: '500',
+    lineHeight: 19,
+    marginBottom: 4,
+  },
+  ratingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 6,
   },
-  vegIconOuter: {
-    width: 12,
-    height: 12,
-    borderWidth: 1,
-    borderColor: '#007817',
-    justifyContent: 'center',
+  stars: {
+    flexDirection: 'row',
+    marginRight: 4,
+  },
+  ratingCount: {
+    fontSize: 12,
+    color: '#6B6B6B',
+  },
+  priceRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 6,
-    borderRadius: 2,
+    flexWrap: 'wrap',
+    gap: 5,
   },
-  vegIconInner: {
-    width: 6,
-    height: 6,
-    backgroundColor: '#007817',
-    borderRadius: 3,
+  priceText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1A1A1A',
   },
-  weightBadge: {
-    backgroundColor: '#F5F5F5',
+  mrpText: {
+    fontSize: 12,
+    color: '#8A8A8A',
+    textDecorationLine: 'line-through',
+  },
+  offPill: {
+    backgroundColor: '#E31B23',
+    borderRadius: 5,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 4,
   },
-  weightText: {
-    fontSize: 10,
-    color: '#333',
-    fontWeight: '600',
+  offPillText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' },
+  otherPriceText: { fontSize: 11, fontWeight: '700', color: '#333', marginTop: 4 },
+  deliveryRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 6 },
+  deliveryText: { fontSize: 12.5, fontWeight: '700', color: '#0F8A3C', flexShrink: 1 },
+  notDeliverable: { fontSize: 12, fontWeight: '700', color: '#C62828', marginTop: 6 },
+
+  btnRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  cartBtn: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#0F8A3C',
+    borderRadius: 8,
   },
-  sellerText: { fontSize: 10, color: "#8A8A8A", marginBottom: 4 },
+  cartBtnIcon: { flex: 0, width: 44, gap: 0 },
+  cartBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  cartStepper: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#0F8A3C',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+  },
+  cartStepperCompact: { flex: 0, width: 84, paddingHorizontal: 2 },
+  cartStepBtn: { paddingHorizontal: 6, height: '100%', justifyContent: 'center' },
+  cartStepQty: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  tryBtn: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#E91E63',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+  },
+  tryBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF', flexShrink: 1 },
+  btnBlocked: { backgroundColor: '#C9C9C9' },
+  dimmed: { opacity: 0.4 },
   cartBar: {
     position: "absolute",
     alignSelf: "center",
@@ -1032,46 +1081,4 @@ const styles = StyleSheet.create({
   },
   cartBarText: { fontSize: 13, fontWeight: "700", color: "#FFFFFF" },
   cartBarViewCart: { fontSize: 13, fontWeight: "700", color: "#FFFFFF", marginLeft: 6 },
-  productTitle: {
-    fontSize: 11,
-    color: '#1A1A1A',
-    fontWeight: '500',
-    lineHeight: 16,
-    marginBottom: 4,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  stars: {
-    flexDirection: 'row',
-    marginRight: 4,
-  },
-  ratingCount: {
-    fontSize: 10,
-    color: '#666',
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  priceText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#1A1A1A',
-    marginRight: 6,
-  },
-  mrpText: {
-    fontSize: 10,
-    color: '#999',
-    textDecorationLine: 'line-through',
-  },
-  otherPriceText: { fontSize: 11, fontWeight: '700', color: '#333', marginTop: 2 },
-  discountText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: ECOM.discount,
-    marginLeft: 6,
-  },
 });

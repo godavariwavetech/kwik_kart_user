@@ -34,13 +34,15 @@ const tryAtHomeSlice = createSlice({
       const variantId = p.variantId ?? null;
       const color = p.color ?? null;
       const lineId = lineIdOf(p.productId, variantId, color);
+      // qty (optional, 2026-11-17): how many to add -- the selection sheet's quantity stepper.
+      const addQty = Math.max(1, Math.round(Number(p.qty) || 1));
       const existing = state.items.find((it) => it.lineId === lineId);
       if (existing) {
         if (existing.quantity >= TRY_AT_HOME_MAX_QTY) {
           state.lastAddResult = "max";
           return;
         }
-        existing.quantity += 1;
+        existing.quantity = Math.min(existing.quantity + addQty, TRY_AT_HOME_MAX_QTY);
         state.lastAddResult = "increased";
         return;
       }
@@ -60,7 +62,7 @@ const tryAtHomeSlice = createSlice({
         mrp: p.mrp != null && p.mrp !== "" ? Number(p.mrp) : null,
         sizeOptions: p.sizeOptions || [],
         colors: p.colors || [],
-        quantity: 1,
+        quantity: Math.min(addQty, TRY_AT_HOME_MAX_QTY),
         fulfillmentType: TRY_AT_HOME,
         addedAt: Date.now(),
       });

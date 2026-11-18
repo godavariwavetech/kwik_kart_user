@@ -57,6 +57,8 @@ const ROLE_LABELS = {
   // The built-in Staff role (staff invite code, 2026-10-31). A store's own staff roles
   // (staff_*) aren't listed, so they show their own name ("Product Manager").
   security_staff: 'Staff',
+  // Joined through a friend's shared Try & Buy (2026-11-17): Try & Buy only in that store.
+  try_buy_guest: 'Try & Buy',
 };
 
 // Real orgs (from GET /my/orgs, every type — Temple/Utsav and Super Mart side by side, later
@@ -378,6 +380,22 @@ export default function MyOrganizationsScreen({ navigation }) {
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>
         */}
+
+        {/* Join a friend's shared Try & Buy with its code (2026-11-17). */}
+        <TouchableOpacity
+          style={styles.actionTile}
+          activeOpacity={0.8}
+          onPress={() => navigation?.navigate('SharedTryBuyJoin')}
+        >
+          <View style={[styles.tileIconCircle, { backgroundColor: COLORS.circleGreenBg }]}>
+            <MaterialCommunityIcons name="account-group-outline" size={18} color={COLORS.primaryGreen} />
+          </View>
+          <View style={styles.tileTextCol}>
+            <Text style={styles.tileTitle}>Join shared Try & Buy</Text>
+            <Text style={styles.tileSubtitle}>Got a Try & Buy code from a friend? Enter it to add your items.</Text>
+          </View>
+          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+        </TouchableOpacity>
 
         {/* Create Your Own Store -- shown again (client, 2026-11-03). Always opens the form: a
             login may create stores for others; the one-store-per-number rule is checked on the

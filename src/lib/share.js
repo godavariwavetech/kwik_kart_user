@@ -15,6 +15,10 @@ export const inviteUrl = (code) => `https://utsavz.com/join/${encodeURIComponent
 // Older Play Store and https://utsavz.com/mart/<CODE> links/QRs are still parsed there too.
 export const martInviteUrl = (code) =>
   `https://api.kwikkart.in/invite/mart/${encodeURIComponent(code)}`;
+// Shared Try & Buy link (2026-11-17): same hand-off as martInviteUrl (inviteCtrl.tryBuyPage) --
+// the app via utsav://trybuy/<CODE>, else Play with referrer "trybuy_code=<CODE>".
+export const tryBuyShareUrl = (code) =>
+  `https://api.kwikkart.in/invite/trybuy/${encodeURIComponent(code)}`;
 
 // Build the date from its YYYY-MM-DD parts rather than `new Date(iso)`: the API sends
 // midnight UTC, which east of UTC parses to the previous evening and formats as the

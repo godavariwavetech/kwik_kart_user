@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -27,6 +27,9 @@ import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetai
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
 import TryAtHomeCartScreen from "../features/ecommerce/screens/user/TryAtHomeCartScreen";
 import TryBuyRequestsScreen from "../features/ecommerce/screens/user/TryBuyRequestsScreen";
+import SharedTryBuyJoinScreen from "../features/ecommerce/screens/user/SharedTryBuyJoinScreen";
+import SharedTryBuyStoreScreen from "../features/ecommerce/screens/user/SharedTryBuyStoreScreen";
+import SharedTryBuyCartScreen from "../features/ecommerce/screens/user/SharedTryBuyCartScreen";
 import YourOrdersScreen from "../features/ecommerce/screens/user/YourOrdersScreen";
 import OrderDetailsScreen from "../features/ecommerce/screens/user/OrderDetailsScreen";
 import WalletScreen from "../features/ecommerce/screens/user/WalletScreen";
@@ -175,7 +178,9 @@ export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
       ? "EcommerceAdmin"
       : activeOrgRole === "vendor"
         ? "VendorHome"
-        : "Ecommerce";
+        : activeOrgRole === "trybuy"
+          ? "SharedTryBuyStore" // Try & Buy guest (2026-11-17): Try & Buy only in this store
+          : "Ecommerce";
 
 // Boot splash (timed) → tree swaps on auth state: no token → login; token without a completed
 // profile → profile gate; else → the store.
@@ -355,7 +360,38 @@ export default function RootNavigator() {
   // Store invite deep links (https://utsavz.com/mart/<CODE> — pendingInvite is { kind, code }).
   // Held rather than routed immediately: the join sheet only exists in the authed stack, and
   // the person tapping an invite has usually just installed the app and still has to sign in.
-  useEffect(() => subscribeToInviteLinks(setPendingInvite), []);
+  useEffect(
+    () =>
+      subscribeToInviteLinks((link) =>
+        link.kind === "trybuy" ? setPendingTryBuy(link.code) : setPendingInvite(link),
+      ),
+    [],
+  );
+
+  // Shared Try & Buy link (2026-11-17), held apart from the Super Mart invite: while it is
+  // pending, the join screen is the navigator's FIRST screen once signed in (initialRouteName
+  // below), so the friend never lands on the normal home first. It is consumed only when the join
+  // screen is actually showing -- a remount (login, the boot store resolution) can't lose it, and
+  // the on-disk copy carries it through a Play Store install. A link tapped while the app is
+  // already open is navigated to directly.
+  const [pendingTryBuy, setPendingTryBuy] = useState(null);
+  const pendingTryBuyRef = useRef(null);
+  pendingTryBuyRef.current = pendingTryBuy;
+  const routePendingTryBuy = useCallback(() => {
+    const code = pendingTryBuyRef.current;
+    if (!code || !authed || !navRef.isReady()) return;
+    const current = navRef.getCurrentRoute();
+    if (!current || current.name === "Splash") return;
+    if (current.name === "SharedTryBuyJoin" && current.params?.code === code) {
+      clearStoredInvite();
+      setPendingTryBuy(null);
+      return;
+    }
+    navRef.navigate("SharedTryBuyJoin", { code });
+  }, [authed]);
+  useEffect(() => {
+    routePendingTryBuy();
+  }, [routePendingTryBuy, pendingTryBuy, navReady]);
 
   useEffect(() => {
     if (!authed || !pendingInvite || !navRef.isReady()) return;
@@ -379,11 +415,16 @@ export default function RootNavigator() {
       key={authed ? String(!!activeOrgId) : "anon"}
       ref={navRef}
       onReady={() => setNavReady((n) => n + 1)}
+      onStateChange={routePendingTryBuy}
     >
       <Stack.Navigator
         screenOptions={{ headerShown: false }}
         initialRouteName={
-          authed ? homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) : undefined
+          !authed
+            ? undefined
+            : pendingTryBuy
+              ? "SharedTryBuyJoin"
+              : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }
       >
         {showSplash ? (
@@ -410,6 +451,14 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
             <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
             <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
+            {/* Shared Try & Buy (2026-11-17) */}
+            <Stack.Screen
+              name="SharedTryBuyJoin"
+              component={SharedTryBuyJoinScreen}
+              initialParams={pendingTryBuy ? { code: pendingTryBuy } : undefined}
+            />
+            <Stack.Screen name="SharedTryBuyStore" component={SharedTryBuyStoreScreen} />
+            <Stack.Screen name="SharedTryBuyCart" component={SharedTryBuyCartScreen} />
             <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
             <Stack.Screen name="EcommerceWallet" component={WalletScreen} />

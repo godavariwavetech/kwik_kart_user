@@ -21,6 +21,7 @@ import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { downloadInvoice } from '../../invoice';
 import { ECOM } from '../../palette';
+import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
 
 import { resolveImage } from '../../imageUrl';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
@@ -226,6 +227,9 @@ function ParentOrderView({ navigation, route }) {
       >
         <View style={styles.topInfoContainer}>
           <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
+          {isTryBuyOrder(order) ? (
+            <Text style={styles.tryOrderText}>{TRY_LABEL} order · pay for what you keep after the trial</Text>
+          ) : null}
           <View style={styles.dividerFull} />
           <Text style={styles.itemsCountText}>
             {vendorOrders.length > 1 ? `Delivered by ${vendorOrders.length} stores` : 'Order Items'}
@@ -799,6 +803,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 16,
   },
+  tryOrderText: { fontSize: 12, fontWeight: '700', color: TRY_COLORS.main, marginTop: 4 },
   orderIdText: {
     fontSize: 12,
     color: COLORS.textGray,

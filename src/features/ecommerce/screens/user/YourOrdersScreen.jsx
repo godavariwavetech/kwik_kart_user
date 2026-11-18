@@ -19,6 +19,7 @@ import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 
 import { resolveImage } from '../../imageUrl';
+import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
 const COLORS = {
   headerGreen: ECOM.primary,
   badgeGreen: ECOM.primary,
@@ -62,7 +63,15 @@ export default function YourOrdersScreen({ navigation }) {
         </View>
 
         <View style={styles.orderInfo}>
-          <Text style={styles.label}>Order ID:</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Order ID:</Text>
+            {isTryBuyOrder(item) ? (
+              <View style={styles.tryBadge}>
+                <Icon name="shirt-outline" size={11} color={TRY_COLORS.main} />
+                <Text style={styles.tryBadgeText}>{TRY_LABEL}</Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.orderIdText}>#{item.order_number}</Text>
 
           {/* status is null when the vendors of this order are at different steps — each
@@ -156,6 +165,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: TRY_COLORS.soft,
+    borderColor: TRY_COLORS.border,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  tryBadgeText: { fontSize: 11, fontWeight: '700', color: TRY_COLORS.main },
   vendorList: {
     marginTop: 12,
     borderTopWidth: 1,

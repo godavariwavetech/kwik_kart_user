@@ -17,6 +17,7 @@ import { useDispatch, useSelector, useStore } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { showToast, confirm } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import {
   fetchCart,
   updateCartItemThunk,
@@ -30,7 +31,7 @@ import { serviceabilityText } from '../../location';
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
 import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
-import { TryAtHomeBadge, TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
+import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 const { width } = Dimensions.get('window');
 
@@ -201,6 +202,15 @@ export default function ProductDetailScreen({ navigation, route }) {
   // Try & Buy sizes, several colour/size combinations at once (TryBuySelectSheet).
   const tryAtHome = () => setTrySheetOpen(true);
 
+  // A list card's "Try at Home" (2026-11-17) opens this screen with openTry: the sheet opens
+  // once the product has loaded and the server says Try & Buy is available.
+  useEffect(() => {
+    if (route?.params?.openTry && tryBuy && product?.id === route.params.id) {
+      setTrySheetOpen(true);
+      navigation.setParams({ openTry: undefined });
+    }
+  }, [route?.params?.openTry, route?.params?.id, tryBuy, product?.id, navigation]);
+
   // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart. Each selection
   // is one line: that colour's own product id, the size's variant id (null = the colour's
   // DEFAULT row), its colour name, seller and display price.
@@ -210,15 +220,71 @@ export default function ProductDetailScreen({ navigation, route }) {
     const other = st.tryAtHome.items.find((it) => it.vendorId !== product?.vendor_id);
     return other ? other.vendorName || 'another seller' : null;
   });
+  // Shared Try & Buy (2026-11-17): ONLY when this screen was opened from the shared store page
+  // (it passes its shareId) does "Add to Try & Buy" add to that shared cart. Opened anywhere
+  // else, items go to the customer's own Try & Buy cart (shown beside the normal cart), even
+  // if they are in an open share with this seller.
+  const [tryShare, setTryShare] = useState(null);
+  const paramShareId = route?.params?.shareId;
+  useEffect(() => {
+    if (!tryBuy || !product?.vendor_id || !paramShareId) {
+      setTryShare(null);
+      return undefined;
+    }
+    let cancelled = false;
+    tryBuyApi
+      .myShares(product.org_id)
+      .then((r) => {
+        if (cancelled) return;
+        const list = r.data.shares || [];
+        setTryShare(
+          list.find((s) => s.id === paramShareId && s.vendor_id === product.vendor_id) || null,
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [tryBuy, product?.vendor_id, product?.org_id, paramShareId]);
+
+  const addToShare = async (selections) => {
+    setTrySheetOpen(false);
+    try {
+      for (const { product: p, size, colour, qty } of selections) {
+        await tryBuyApi.addShareItem(tryShare.id, {
+          product_id: p.id,
+          variant_id: size.id ?? null,
+          color: colour ?? null,
+          qty: qty || 1,
+        });
+      }
+    } catch (e) {
+      showToast(e.message);
+      return;
+    }
+    const whose = tryShare.is_owner ? 'your' : `${(tryShare.owner_name || 'your friend').split(' ')[0]}'s`;
+    const go = await confirm({
+      title: `Added to ${whose} shared ${tryLabel}`,
+      message: `It will be delivered with the shared booking from ${tryShare.vendor_name}.`,
+      confirmText: 'View shared cart',
+      cancelText: 'Keep browsing',
+      accentColor: TRY_COLORS.main,
+    });
+    if (go) navigation.navigate('SharedTryBuyCart', { shareId: tryShare.id });
+    else if (paramShareId) navigation.goBack();
+  };
+
   const addTrySelections = async (selections) => {
+    if (tryShare) return addToShare(selections);
     const vendorId = selections[0].product.vendor_id;
     if (store.getState().tryAtHome.items.some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
     setTrySheetOpen(false);
     // Same colour + size already in the list -> its quantity goes up (slice, 2026-11-13).
     const counts = { added: 0, increased: 0, max: 0 };
-    selections.forEach(({ product: p, size, colour }) => {
+    selections.forEach(({ product: p, size, colour, qty }) => {
       dispatch(
         addTryAtHomeItem({
+          qty,
           productId: p.id,
           variantId: size.id,
           variantName: size.name || null,
@@ -256,6 +322,18 @@ export default function ProductDetailScreen({ navigation, route }) {
       accentColor: TRY_COLORS.main,
     });
     if (go) navigation.navigate('EcommerceTryAtHomeCart');
+  };
+
+  // The Try & Buy sheet's "Or add to bag for a regular purchase" (2026-11-17): the picked
+  // colour/size/qty goes into the normal cart instead.
+  const addTryPickToBag = async ({ product: p, size, qty }) => {
+    setTrySheetOpen(false);
+    const ok = await addToCartWithStoreCheck(
+      dispatch,
+      { product_id: p.id, variant_id: size?.id ?? undefined, qty },
+      p.vendor_name,
+    );
+    if (ok) showToast('Added to bag');
   };
 
   const addSimilar = (item) =>
@@ -345,7 +423,7 @@ export default function ProductDetailScreen({ navigation, route }) {
           <RatingBadge
             avg={product.rating_avg}
             count={product.rating_count}
-            style={styles.heroRating}
+            style={[styles.heroRating, tryBuy && styles.heroRatingAboveTry]}
           />
           {expiry ? (
             <View style={styles.expiryBadge}>
@@ -353,7 +431,12 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {tryBuy ? <TryAtHomeBadge label={tryLabel} style={styles.heroTryBadge} /> : null}
+          {/* Same "TRY & BUY" ribbon as the list card (2026-11-17) */}
+          {tryBuy ? (
+            <View style={styles.heroTryRibbon}>
+              <Text style={styles.heroTryRibbonText}>TRY & BUY</Text>
+            </View>
+          ) : null}
 
           {images.length > 1 ? (
             <View style={styles.dotsRow}>
@@ -422,7 +505,11 @@ export default function ProductDetailScreen({ navigation, route }) {
             {displayMrp && Number(displayMrp) > Number(displayPrice) ? (
               <Text style={styles.mrpText}>₹{displayMrp}</Text>
             ) : null}
-            {off > 0 ? <Text style={styles.offText}>{off}% OFF</Text> : null}
+            {off > 0 ? (
+              <View style={styles.offPill}>
+                <Text style={styles.offPillText}>{off}% off</Text>
+              </View>
+            ) : null}
           </View>
           {otherPrice ? (
             <View style={styles.otherPriceRow}>
@@ -651,9 +738,10 @@ export default function ProductDetailScreen({ navigation, route }) {
         <TryBuySelectSheet
           product={product}
           locParams={locParams}
-          otherSeller={tryOtherSeller}
+          otherSeller={tryShare ? null : tryOtherSeller}
           onClose={() => setTrySheetOpen(false)}
           onConfirm={addTrySelections}
+          onAddToBag={addTryPickToBag}
         />
       ) : null}
     </View>
@@ -690,6 +778,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroRating: { position: 'absolute', left: 12, bottom: 14 },
+  heroRatingAboveTry: { bottom: 52 }, // the TRY & BUY ribbon takes the bottom-left corner
   expiryBadge: {
     position: 'absolute',
     right: 12,
@@ -728,16 +817,15 @@ const styles = StyleSheet.create({
   contentPadding: { paddingHorizontal: 16, paddingTop: 16 },
   productTitle: { fontSize: 18, fontWeight: '700', color: COLORS.textDark },
   soldBy: { fontSize: 12, color: COLORS.textLight, marginTop: 4 },
-  offText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: COLORS.offBlue,
-    backgroundColor: '#EAF2FF',
-    borderRadius: 5,
-    paddingHorizontal: 7,
+  // Red "% off" pill, same as the list card (2026-11-17).
+  offPill: {
+    backgroundColor: '#E31B23',
+    borderRadius: 6,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     marginLeft: 2,
   },
+  offPillText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -941,7 +1029,17 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
-  heroTryBadge: { position: 'absolute', left: 12, top: 108 },
+  heroTryRibbon: {
+    position: 'absolute',
+    left: 0,
+    bottom: 14,
+    backgroundColor: '#7B2FF7',
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  heroTryRibbonText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {

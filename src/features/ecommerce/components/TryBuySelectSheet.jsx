@@ -11,22 +11,28 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import LinearGradient from 'react-native-linear-gradient';
 import * as ecommerceApi from '../../../api/endpoints/ecommerce';
 import { resolveImage } from '../imageUrl';
 import { packOptions } from './VariantPickerSheet';
-import { TRY_COLORS, TRY_LABEL } from './TryAtHomeCard';
+import { TRY_LABEL, formatCharge } from './TryAtHomeCard';
+import { TRY_AT_HOME_MAX_QTY } from '../../../store/slices/tryAtHomeSlice';
 
-// Try & Buy selection sheet (2026-11-13). Follows the dashboard's clothing product form exactly:
-// every "Colour" card there is its own product row (style_group_id siblings, listed by the
-// server as product.colour_options), named by its own attributes.colors, with its own images and
-// its own "Pricing & Quantity Options" -- the first (DEFAULT) row lives on the product itself
-// (weight_label / price / mrp / stock_qty, variant_id null) and the extra rows are its variants.
-// So a colour's full data is simply getProduct(colour's product_id) -- the same API this screen
-// already uses -- and its Try & Buy sizes are what that response's try_buy says, never guessed.
+// Try & Buy selection sheet (2026-11-13; redesigned 2026-11-17 to the client's mock: product
+// header, colour cards, size chips, quantity, Pay now / Pay after trial, gradient CTA).
+// Follows the dashboard's clothing product form: every "Colour" card there is its own product
+// row (style_group_id siblings, listed by the server as product.colour_options), with its own
+// images and its own "Pricing & Quantity Options" -- the first (DEFAULT) row lives on the
+// product itself (variant_id null) and the extra rows are its variants. A colour's full data is
+// getProduct(colour's product_id), and its Try & Buy sizes are what that response's try_buy
+// says, never guessed.
+
+const GREEN = '#0F8A3C';
+const PINK = '#E91E63';
+const LOW_STOCK = 3; // "N left" under a size at or below this
 
 const isNamed = (v) => v != null && String(v).trim() !== '';
 const inStock = (stock) => stock === null || stock === undefined || Number(stock) > 0;
-const keyOf = (productId, variantId) => `${productId}|${variantId ?? ''}`;
 
 function discountPercent(price, mrp) {
   const p = Number(price);
@@ -34,6 +40,11 @@ function discountPercent(price, mrp) {
   if (!m || m <= p) return 0;
   return Math.round(((m - p) / m) * 100);
 }
+
+const money = (n) => {
+  const v = Math.round(Number(n || 0) * 100) / 100;
+  return Number.isInteger(v) ? String(v) : v.toFixed(2);
+};
 
 // The sizes of one colour that the server offers for Try & Buy, in the dashboard's row order.
 // The DEFAULT row (id null) qualifies when the product itself is opted in -- it has no
@@ -47,28 +58,32 @@ export function trySizesOf(detail) {
   const allowed = new Set(tb.variant_ids || []);
   return packOptions(detail)
     .filter((o) => (o.id === null ? !variants.length || isNamed(detail.weight_label) : allowed.has(o.id)))
-    .map((o) => ({
-      id: o.id,
-      name: o.id === null ? detail.weight_label || null : o.name,
-      price: o.price,
-      mrp: o.mrp,
-      available:
-        o.id === null
-          ? !!detail.is_available && inStock(detail.stock_qty)
-          : o.is_available !== 0 && o.is_available !== false && inStock(o.stock_qty),
-    }));
+    .map((o) => {
+      const stock = o.id === null ? detail.stock_qty : o.stock_qty;
+      return {
+        id: o.id,
+        name: o.id === null ? detail.weight_label || null : o.name,
+        price: o.price,
+        mrp: o.mrp,
+        stock: stock === null || stock === undefined ? null : Number(stock),
+        available:
+          o.id === null
+            ? !!detail.is_available && inStock(detail.stock_qty)
+            : o.is_available !== 0 && o.is_available !== false && inStock(o.stock_qty),
+      };
+    });
 }
 
 // The colour name the server validates Try & Buy lines against (its attributes.colors).
 const serverColourOf = (detail) => (detail?.try_buy?.colors || [])[0] ?? null;
 
 // `product`: the full getProduct() record on screen. `locParams`: the buyer location the screen
-// fetched it with (prices/serviceability stay consistent). `otherSeller`: name of the seller
-// already in the Try & Buy list when it isn't this product's (adding replaces those items).
-// `onConfirm(selections)` gets [{ product, size, colour, colourName }] -- product = that
-// colour's own getProduct() record.
+// fetched it with. `otherSeller`: name of the seller already in the Try & Buy list when it isn't
+// this product's (adding replaces those items).
+// `onConfirm(selections)` gets [{ product, size, colour, colourName, qty }] -- product = that
+// colour's own getProduct() record. `onAddToBag({ product, size, qty })`: the regular-purchase link.
 // Messages are shown inside the sheet: the app's toast/confirm overlay renders under an RN Modal.
-export default function TryBuySelectSheet({ product, locParams, otherSeller, onClose, onConfirm }) {
+export default function TryBuySelectSheet({ product, locParams, otherSeller, onClose, onConfirm, onAddToBag }) {
   const insets = useSafeAreaInsets();
   const label = product?.try_buy?.label || TRY_LABEL;
 
@@ -82,10 +97,9 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
   // product_id -> getProduct() record | 'error'. The product on screen is already loaded.
   const [details, setDetails] = useState(() => ({ [product.id]: product }));
   const [activeId, setActiveId] = useState(product.id);
-  // key -> { productId, variantId }, in the order the customer picked them.
-  const [picked, setPicked] = useState([]);
+  const [sizeId, setSizeId] = useState(undefined); // undefined = nothing picked (null is the DEFAULT row)
+  const [qty, setQty] = useState(1);
   const [error, setError] = useState(null);
-  useEffect(() => setError(null), [picked]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,109 +117,133 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
   }, [colours, product.id, locParams]);
 
   const colourName = (c, i) => c.name || serverColourOf(details[c.productId]) || `Colour ${i + 1}`;
-  const colourIndex = (productId) => colours.findIndex((c) => c.productId === productId);
+  const activeIndex = colours.findIndex((c) => c.productId === activeId);
 
   const active = details[activeId];
   const activeLoaded = active && active !== 'error';
-  const activeSizes = activeLoaded ? trySizesOf(active) : [];
-  const activeImages = activeLoaded
-    ? (active.images || []).length
-      ? active.images
-      : active.image_url
-      ? [{ id: 'main', image_url: active.image_url }]
-      : []
-    : [];
-  const pickedKeys = new Set(picked.map((p) => keyOf(p.productId, p.variantId)));
+  const sizes = activeLoaded ? trySizesOf(active) : [];
+  const offered = activeLoaded && !!active.try_buy?.available;
 
-  const toggle = (size) => {
-    if (!size.available) return;
-    const k = keyOf(activeId, size.id);
-    setPicked((list) =>
-      pickedKeys.has(k)
-        ? list.filter((p) => keyOf(p.productId, p.variantId) !== k)
-        : [...list, { productId: activeId, variantId: size.id }],
-    );
+  // A colour/product with a single Try & Buy option needs no size pick.
+  const autoSize = sizes.length === 1 && sizes[0].available ? sizes[0] : null;
+  const size = sizes.find((s) => s.id === sizeId) || autoSize;
+  const showSizes = sizes.length > 1 || (sizes.length === 1 && isNamed(sizes[0].name));
+
+  // Keep the pick valid when the colour changes: same size name if this colour has it.
+  const switchColour = (id) => {
+    if (id === activeId) return;
+    const prevName = sizes.find((s) => s.id === sizeId)?.name;
+    setActiveId(id);
+    setError(null);
+    const d = details[id];
+    const next = d && d !== 'error' ? trySizesOf(d).find((s) => s.available && prevName && s.name === prevName) : null;
+    setSizeId(next ? next.id : undefined);
   };
-  const remove = (k) => setPicked((list) => list.filter((p) => keyOf(p.productId, p.variantId) !== k));
 
-  // Each pick resolved against the colour's current data -- a size that has since gone
-  // unavailable shows as such and blocks Add until removed.
-  const resolved = picked.map((p) => {
-    const detail = details[p.productId];
-    const size = detail && detail !== 'error' ? trySizesOf(detail).find((s) => s.id === p.variantId) : null;
-    const i = colourIndex(p.productId);
-    return {
-      key: keyOf(p.productId, p.variantId),
-      detail,
-      size,
-      ok: !!size?.available,
-      colourName: i >= 0 ? colourName(colours[i], i) : null,
-    };
-  });
+  const shown = size || sizes.find((s) => s.available) || null;
+  const headPrice = shown ? shown.price : activeLoaded ? active.price : product.price;
+  const headMrp = shown ? shown.mrp : activeLoaded ? active.mrp : product.mrp;
+  const headOff = discountPercent(headPrice, headMrp);
+  const headImage = activeLoaded
+    ? active.images?.[0]?.image_url || active.image_url
+    : colours[activeIndex]?.image || product.image_url;
+  const charge = offered ? active.try_buy.delivery_charge : null;
+  const maxQty = size?.stock != null ? Math.max(1, Math.min(TRY_AT_HOME_MAX_QTY, size.stock)) : TRY_AT_HOME_MAX_QTY;
+
+  useEffect(() => {
+    setQty((q) => Math.min(q, maxQty));
+  }, [maxQty]);
+
+  const check = () => {
+    if (!activeLoaded) return 'Loading this colour…';
+    if (!offered) return `This colour isn't available for ${label}`;
+    if (!size) return 'Select a size';
+    if (!size.available) return 'This size is out of stock';
+    return null;
+  };
 
   const confirm = () => {
-    if (!resolved.length) {
-      setError('Select at least one colour and size');
-      return;
-    }
-    if (resolved.some((r) => !r.ok)) {
-      setError('Remove the selections that are no longer available');
-      return;
-    }
-    // One seller per Try & Buy list -- colours of one design are normally one seller's, but
-    // the server lists them by design, so it's checked rather than assumed.
-    if (new Set(resolved.map((r) => r.detail.vendor_id)).size > 1) {
-      setError(`These colours are sold by different sellers. ${label} takes one seller at a time.`);
-      return;
-    }
-    onConfirm(
-      resolved.map((r) => ({
-        product: r.detail,
-        size: r.size,
-        colour: serverColourOf(r.detail),
-        colourName: r.colourName,
-      })),
-    );
+    const problem = check();
+    if (problem) return setError(problem);
+    onConfirm([
+      {
+        product: active,
+        size,
+        colour: serverColourOf(active),
+        colourName: activeIndex >= 0 ? colourName(colours[activeIndex], activeIndex) : null,
+        qty,
+      },
+    ]);
+  };
+
+  const addToBag = () => {
+    if (!activeLoaded) return setError('Loading this colour…');
+    const pick = size || (sizes.length ? null : { id: null, price: active.price, mrp: active.mrp });
+    if (!pick) return setError('Select a size');
+    onAddToBag?.({ product: active, size: pick, qty });
   };
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={styles.grabber} />
+
+        {/* Product header */}
         <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>{label}</Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {product.name}
-            </Text>
+          <View style={styles.headImageWrap}>
+            {headImage ? (
+              <Image source={{ uri: resolveImage(headImage) }} style={styles.headImage} />
+            ) : (
+              <Icon name="image-outline" size={24} color="#B0B0B0" />
+            )}
           </View>
-          <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Close">
-            <Icon name="close" size={22} color="#1A1A1A" />
+          <View style={styles.headInfo}>
+            <View style={styles.trialPill}>
+              <Icon name="home" size={11} color={PINK} />
+              <Text style={styles.trialPillText}>Home trial</Text>
+            </View>
+            {product.brand ? (
+              <Text style={styles.brand} numberOfLines={1}>
+                {String(product.brand).toUpperCase()}
+              </Text>
+            ) : null}
+            <Text style={styles.name} numberOfLines={1}>
+              {activeLoaded ? active.name : product.name}
+            </Text>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>₹{money(headPrice)}</Text>
+              {headOff > 0 ? <Text style={styles.mrp}>₹{money(headMrp)}</Text> : null}
+              {headOff > 0 ? <Text style={styles.off}>{headOff}% off</Text> : null}
+            </View>
+          </View>
+          <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Close" style={styles.close}>
+            <Icon name="close" size={24} color="#1A1A1A" />
           </TouchableOpacity>
         </View>
+        <View style={styles.divider} />
 
-        <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
+        <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
           {/* Colours */}
           <Text style={styles.sectionLabel}>
-            Colour: <Text style={styles.sectionValue}>{colourName(colours[colourIndex(activeId)] || {}, colourIndex(activeId))}</Text>
+            Colour: {activeIndex >= 0 ? colourName(colours[activeIndex], activeIndex) : ''}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.colourRow}>
             {colours.map((c, i) => {
               const d = details[c.productId];
               const selected = c.productId === activeId;
-              const count = picked.filter((p) => p.productId === c.productId).length;
               const notOffered = d && d !== 'error' && !d.try_buy?.available;
               return (
                 <TouchableOpacity
                   key={c.productId}
                   style={styles.colourItem}
                   activeOpacity={0.8}
-                  onPress={() => setActiveId(c.productId)}
+                  onPress={() => switchColour(c.productId)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   accessibilityLabel={`Colour ${colourName(c, i)}`}
                 >
-                  <View style={[styles.colourThumb, selected && styles.colourThumbSelected, notOffered && styles.dim]}>
+                  <View style={[styles.colourThumb, selected && styles.colourThumbOn, notOffered && styles.dim]}>
                     {c.image ? (
                       <Image source={{ uri: resolveImage(c.image) }} style={styles.colourImage} />
                     ) : (
@@ -213,16 +251,11 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
                     )}
                     {!d ? (
                       <View style={styles.colourLoading}>
-                        <ActivityIndicator size="small" color={TRY_COLORS.main} />
-                      </View>
-                    ) : null}
-                    {count ? (
-                      <View style={styles.countBadge}>
-                        <Text style={styles.countText}>{count}</Text>
+                        <ActivityIndicator size="small" color={GREEN} />
                       </View>
                     ) : null}
                   </View>
-                  <Text style={[styles.colourName, selected && styles.colourNameSelected]} numberOfLines={1}>
+                  <Text style={[styles.colourName, selected && styles.colourNameOn]} numberOfLines={1}>
                     {colourName(c, i)}
                   </Text>
                 </TouchableOpacity>
@@ -230,226 +263,277 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
             })}
           </ScrollView>
 
-          {/* The selected colour: all its images, then its Try & Buy sizes */}
           {!active ? (
-            <ActivityIndicator style={styles.loader} color={TRY_COLORS.main} />
+            <ActivityIndicator style={styles.loader} color={GREEN} />
           ) : active === 'error' ? (
             <Text style={styles.note}>Couldn't load this colour. Try another or reopen.</Text>
+          ) : !offered ? (
+            <Text style={styles.note}>This colour isn't available for {label}.</Text>
           ) : (
             <>
-              {activeImages.length ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryRow}>
-                  {activeImages.map((img) => (
-                    <Image key={String(img.id)} source={{ uri: resolveImage(img.image_url) }} style={styles.galleryImage} />
-                  ))}
-                </ScrollView>
-              ) : null}
-
-              {!active.try_buy?.available ? (
-                <Text style={styles.note}>This colour isn't available for {label}.</Text>
-              ) : (
+              {showSizes ? (
                 <>
-                  <Text style={styles.sectionLabel}>{activeSizes.some((s) => s.name) ? 'Select sizes' : 'Select'}</Text>
+                  <Text style={[styles.sectionLabel, styles.sizeLabel]}>Select size for trial</Text>
                   <View style={styles.sizeGrid}>
-                    {activeSizes.map((s) => {
-                      const on = pickedKeys.has(keyOf(activeId, s.id));
-                      const off = discountPercent(s.price, s.mrp);
+                    {sizes.map((s) => {
+                      const on = size?.id === s.id;
+                      const low = s.available && s.stock != null && s.stock <= LOW_STOCK;
                       return (
-                        <TouchableOpacity
-                          key={s.id ?? 'default'}
-                          style={[styles.sizeChip, on && styles.sizeChipOn, !s.available && styles.sizeChipOff]}
-                          activeOpacity={0.8}
-                          disabled={!s.available}
-                          onPress={() => toggle(s)}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{ checked: on, disabled: !s.available }}
-                        >
-                          <Text style={[styles.sizeName, on && styles.sizeTextOn, !s.available && styles.sizeTextOff]}>
-                            {s.name || active.name}
-                          </Text>
-                          <Text style={[styles.sizePrice, on && styles.sizeTextOn, !s.available && styles.sizeTextOff]}>
-                            ₹{s.price}
-                            {off > 0 ? <Text style={styles.sizeOff}>  {off}% off</Text> : null}
-                          </Text>
-                          {!s.available ? <Text style={styles.sizeStock}>Out of stock</Text> : null}
-                        </TouchableOpacity>
+                        <View key={s.id ?? 'default'} style={styles.sizeCell}>
+                          <TouchableOpacity
+                            style={[styles.sizeChip, on && styles.sizeChipOn, !s.available && styles.sizeChipOff]}
+                            activeOpacity={0.8}
+                            disabled={!s.available}
+                            onPress={() => {
+                              setSizeId(s.id);
+                              setError(null);
+                            }}
+                            accessibilityRole="radio"
+                            accessibilityState={{ selected: on, disabled: !s.available }}
+                          >
+                            <Text
+                              style={[styles.sizeText, on && styles.sizeTextOn, !s.available && styles.sizeTextOff]}
+                              numberOfLines={1}
+                            >
+                              {s.name || active.name}
+                            </Text>
+                          </TouchableOpacity>
+                          {low ? <Text style={styles.sizeLeft}>{s.stock} left</Text> : null}
+                        </View>
                       );
                     })}
                   </View>
                 </>
-              )}
-            </>
-          )}
+              ) : null}
 
-          {/* Everything picked so far, across colours */}
-          {resolved.length ? (
-            <>
-              <Text style={[styles.sectionLabel, styles.selectedLabel]}>Your selections ({resolved.length})</Text>
-              {resolved.map((r) => (
-                <View key={r.key} style={[styles.selRow, !r.ok && styles.selRowBad]}>
-                  <View style={styles.selInfo}>
-                    <Text style={styles.selTitle} numberOfLines={1}>
-                      {[r.colourName, r.size?.name].filter(Boolean).join(' · ') || r.detail?.name}
-                    </Text>
-                    <Text style={styles.selSub}>{r.ok ? `₹${r.size.price}` : 'No longer available'}</Text>
-                  </View>
-                  <TouchableOpacity onPress={() => remove(r.key)} hitSlop={10} accessibilityLabel="Remove selection">
-                    <Icon name="close-circle" size={22} color="#9A9A9A" />
+              {/* Quantity */}
+              <View style={styles.qtyRow}>
+                <View style={styles.flex1}>
+                  <Text style={styles.qtyTitle}>Quantity</Text>
+                  <Text style={styles.qtySub}>Up to {maxQty} per item</Text>
+                </View>
+                <View style={styles.stepper}>
+                  <TouchableOpacity
+                    style={styles.stepBtn}
+                    onPress={() => setQty((q) => Math.max(1, q - 1))}
+                    disabled={qty <= 1}
+                    hitSlop={6}
+                    accessibilityLabel="Decrease quantity"
+                  >
+                    <Icon name="remove" size={18} color="#FFFFFF" style={qty <= 1 && styles.stepOff} />
+                  </TouchableOpacity>
+                  <Text style={styles.stepQty}>{qty}</Text>
+                  <TouchableOpacity
+                    style={styles.stepBtn}
+                    onPress={() => setQty((q) => Math.min(maxQty, q + 1))}
+                    disabled={qty >= maxQty}
+                    hitSlop={6}
+                    accessibilityLabel="Increase quantity"
+                  >
+                    <Icon name="add" size={18} color="#FFFFFF" style={qty >= maxQty && styles.stepOff} />
                   </TouchableOpacity>
                 </View>
-              ))}
+              </View>
+
+              {/* Payment summary */}
+              <View style={styles.payBox}>
+                <View style={styles.payRow}>
+                  <View style={styles.flex1}>
+                    <Text style={styles.payTitle}>Pay now</Text>
+                    <Text style={styles.paySub}>{label} delivery fee</Text>
+                  </View>
+                  <Text style={styles.payNow}>{formatCharge(charge)}</Text>
+                </View>
+                <View style={[styles.payRow, styles.payRowGap]}>
+                  <View style={styles.flex1}>
+                    <Text style={styles.payTitle}>Pay after trial</Text>
+                    <Text style={styles.paySub}>Only if you keep it</Text>
+                  </View>
+                  <Text style={styles.payLater}>₹{money(Number(headPrice || 0) * qty)}</Text>
+                </View>
+              </View>
             </>
-          ) : null}
+          )}
         </ScrollView>
 
         {otherSeller ? (
           <View style={styles.notice}>
-            <Icon name="information-circle-outline" size={16} color={TRY_COLORS.main} />
+            <Icon name="information-circle-outline" size={16} color="#B54708" />
             <Text style={styles.noticeText}>
-              Your {label} list has items from {otherSeller}. {label} takes one seller at a time, so adding these
-              replaces them.
+              Your {label} list has items from {otherSeller}. Adding this replaces them ({label} takes one seller at a
+              time).
             </Text>
           </View>
         ) : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <TouchableOpacity
-          style={[styles.addBtn, !resolved.length && styles.addBtnOff]}
-          activeOpacity={0.9}
-          onPress={confirm}
-        >
-          <Text style={styles.addText}>
-            {!resolved.length
-              ? `Select items for ${label}`
-              : `${otherSeller ? 'Replace & add' : 'Add'} ${resolved.length} to ${label}`}
-          </Text>
+
+        <TouchableOpacity activeOpacity={0.9} onPress={confirm} style={styles.ctaWrap}>
+          <LinearGradient
+            colors={['#F2295B', '#FF7A2F']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.cta, !offered && styles.ctaOff]}
+          >
+            <Icon name="home" size={18} color="#FFFFFF" />
+            <Text style={styles.ctaText}>
+              {otherSeller ? 'Replace & add' : 'Add'} to {label}
+            </Text>
+          </LinearGradient>
         </TouchableOpacity>
+        {onAddToBag ? (
+          <TouchableOpacity onPress={addToBag} hitSlop={8} style={styles.bagLink}>
+            <Text style={styles.bagText}>Or add to bag for a regular purchase</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex1: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    maxHeight: '88%',
-    paddingTop: 16,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    maxHeight: '92%',
+    paddingTop: 8,
   },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 8 },
-  headerText: { flex: 1 },
-  title: { fontSize: 17, fontWeight: '800', color: TRY_COLORS.main },
-  subtitle: { fontSize: 12, color: '#777', marginTop: 2 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D9D9D9', marginBottom: 12 },
+
+  header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18 },
+  headImageWrap: {
+    width: 64,
+    height: 72,
+    borderRadius: 8,
+    backgroundColor: '#EEEEEE',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headImage: { width: '100%', height: '100%', resizeMode: 'cover' },
+  headInfo: { flex: 1, marginLeft: 12 },
+  trialPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FDE7EF',
+    borderWidth: 1,
+    borderColor: '#F8BBD0',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  trialPillText: { fontSize: 11.5, fontWeight: '700', color: PINK },
+  brand: { fontSize: 13.5, fontWeight: '800', color: '#1A1A1A', marginTop: 4, letterSpacing: 0.2 },
+  name: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
+  price: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  mrp: { fontSize: 12, color: '#9A9A9A', textDecorationLine: 'line-through' },
+  off: { fontSize: 12, fontWeight: '700', color: GREEN },
+  close: { marginLeft: 8 },
+  divider: { height: 1, backgroundColor: '#EFEFEF', marginHorizontal: 18, marginTop: 14 },
+
   body: { flexGrow: 0 },
-  bodyContent: { paddingHorizontal: 16, paddingBottom: 12 },
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: '#1A1A1A', marginTop: 12, marginBottom: 8 },
-  sectionValue: { fontWeight: '800' },
-  selectedLabel: { marginTop: 18 },
+  bodyContent: { paddingHorizontal: 18, paddingBottom: 12 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginTop: 16, marginBottom: 10 },
+  sizeLabel: { marginTop: 18 },
 
   colourRow: { gap: 10 },
-  colourItem: { width: 64, alignItems: 'center' },
+  colourItem: { width: 70, alignItems: 'center' },
   colourThumb: {
-    width: 60,
-    height: 60,
-    borderRadius: 10,
+    width: 66,
+    height: 76,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
-    backgroundColor: '#EEEEEE',
+    borderColor: '#E3E3E3',
+    backgroundColor: '#F2F2F2',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  colourThumbSelected: { borderWidth: 2, borderColor: TRY_COLORS.main },
+  colourThumbOn: { borderWidth: 2, borderColor: GREEN },
   dim: { opacity: 0.4 },
   colourImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   colourLoading: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255,255,255,0.6)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  countBadge: {
-    position: 'absolute',
-    top: 3,
-    right: 3,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: TRY_COLORS.main,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  colourName: { fontSize: 11, color: '#666', marginTop: 4, fontWeight: '600' },
-  colourNameSelected: { color: '#1A1A1A', fontWeight: '800' },
-
-  galleryRow: { gap: 8, marginTop: 14 },
-  galleryImage: { width: 110, height: 140, borderRadius: 10, backgroundColor: '#EEEEEE', resizeMode: 'cover' },
+  colourName: { fontSize: 12, color: '#6B6B6B', marginTop: 5 },
+  colourNameOn: { color: '#1A1A1A', fontWeight: '700' },
 
   sizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  sizeCell: { alignItems: 'center' },
   sizeChip: {
-    minWidth: 92,
+    minWidth: 52,
+    height: 44,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: '#D5D5D5',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
-  sizeChipOn: { backgroundColor: TRY_COLORS.main, borderColor: TRY_COLORS.main },
-  sizeChipOff: { backgroundColor: '#F3F3F3', borderStyle: 'dashed', borderColor: '#C8C8C8' },
-  sizeName: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
-  sizePrice: { fontSize: 12, fontWeight: '600', color: '#444', marginTop: 2 },
-  sizeOff: { fontSize: 11, fontWeight: '700', color: '#1E63D6' },
+  sizeChipOn: { backgroundColor: GREEN, borderColor: GREEN },
+  sizeChipOff: { backgroundColor: '#F0F0F0', borderColor: '#E3E3E3' },
+  sizeText: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
   sizeTextOn: { color: '#FFFFFF' },
-  sizeTextOff: { color: '#B0B0B0' },
-  sizeStock: { fontSize: 10, fontWeight: '700', color: '#C62828', marginTop: 2 },
+  sizeTextOff: { color: '#B0B0B0', textDecorationLine: 'line-through' },
+  sizeLeft: { fontSize: 11, fontWeight: '600', color: '#D97706', marginTop: 4 },
 
-  selRow: {
+  qtyRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
+  qtyTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  qtySub: { fontSize: 11.5, color: '#8A8A8A', marginTop: 2 },
+  stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: TRY_COLORS.border,
-    backgroundColor: TRY_COLORS.soft,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 8,
+    backgroundColor: GREEN,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    height: 40,
   },
-  selRowBad: { borderColor: '#F0B4B4', backgroundColor: '#FDECEC' },
-  selInfo: { flex: 1, marginRight: 8 },
-  selTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  selSub: { fontSize: 12, color: '#555', marginTop: 2 },
+  stepBtn: { paddingHorizontal: 8, height: '100%', justifyContent: 'center' },
+  stepOff: { opacity: 0.45 },
+  stepQty: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', minWidth: 22, textAlign: 'center' },
+
+  payBox: { backgroundColor: '#F6F7F6', borderRadius: 10, padding: 12, marginTop: 16 },
+  payRow: { flexDirection: 'row', alignItems: 'center' },
+  payRowGap: { marginTop: 10 },
+  payTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  paySub: { fontSize: 11.5, color: '#8A8A8A', marginTop: 1 },
+  payNow: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  payLater: { fontSize: 15, fontWeight: '800', color: '#6B6B6B' },
 
   note: { fontSize: 13, color: '#777', marginTop: 14 },
+  loader: { marginVertical: 24 },
   notice: {
     flexDirection: 'row',
     gap: 6,
-    marginHorizontal: 16,
+    marginHorizontal: 18,
     marginTop: 4,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: TRY_COLORS.soft,
+    backgroundColor: '#FFFAEB',
   },
   noticeText: { flex: 1, fontSize: 12, color: '#333', lineHeight: 17 },
-  error: { fontSize: 12.5, fontWeight: '700', color: '#C62828', marginHorizontal: 16, marginTop: 6 },
-  loader: { marginVertical: 24 },
+  error: { fontSize: 12.5, fontWeight: '700', color: '#C62828', marginHorizontal: 18, marginTop: 6 },
 
-  addBtn: {
-    marginHorizontal: 16,
-    marginTop: 8,
-    backgroundColor: TRY_COLORS.main,
-    borderRadius: 10,
-    paddingVertical: 14,
+  ctaWrap: { marginHorizontal: 18, marginTop: 10 },
+  cta: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 12,
+    paddingVertical: 15,
   },
-  addBtnOff: { opacity: 0.5 },
-  addText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  ctaOff: { opacity: 0.5 },
+  ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
+  bagLink: { alignSelf: 'center', marginTop: 12 },
+  bagText: { fontSize: 12.5, fontWeight: '600', color: GREEN },
 });

@@ -29,7 +29,7 @@ import NotServiceableBadge, { isNotServiceable } from '../../components/NotServi
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { ECOM } from '../../palette';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
-import CartTypeSwitch from '../../components/CartTypeSwitch';
+import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
 import DeliverySlotSheet from '../../components/DeliverySlotSheet';
 import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { dayLabel } from '../../tryBuySlots';
@@ -61,6 +61,11 @@ export default function CheckoutScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const { cart, cartOrgId, cartStatus } = useSelector((s) => s.ecommerce);
+  // A shared Try & Buy guest has no normal cart in this store (2026-11-17): straight to Try & Buy.
+  const tryBuyOnly = useTryBuyOnly();
+  useEffect(() => {
+    if (tryBuyOnly) navigation.replace('EcommerceTryAtHomeCart');
+  }, [tryBuyOnly, navigation]);
   // The cart (and with it serviceability for the chosen address and each item's stock) is being
   // re-checked with the server -- after load, an address change or a quantity change.
   const checking = cartStatus === 'loading';

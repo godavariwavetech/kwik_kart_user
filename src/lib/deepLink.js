@@ -23,9 +23,22 @@ const HOSTS = ["utsavz.com", "www.utsavz.com"];
 const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
 
 // First path segment -> link kind.
-const KINDS = { join: "join", mart: "mart" };
+// trybuy (2026-11-17): a shared Try & Buy (lib/share.js tryBuyShareUrl).
+const KINDS = { join: "join", mart: "mart", trybuy: "trybuy" };
 
-// { kind: "join" | "mart", code } for a link this app handles, else null. Accepts the https
+// A Play Store install referrer -> { kind, code }: "mart_code=<CODE>" (Super Mart invite) or
+// "trybuy_code=<CODE>" (shared Try & Buy, 2026-11-17).
+function referrerLink(referrer) {
+  const r = String(referrer || "");
+  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"]]) {
+    const m = r.match(new RegExp("(?:^|&)" + param + "=([^&]+)"));
+    const code = m ? normalizeCode(decodeURIComponent(m[1])) : null;
+    if (code) return { kind, code };
+  }
+  return null;
+}
+
+// { kind: "join" | "mart" | "trybuy", code } for a link this app handles, else null. Accepts the https
 // App Link and the utsav:// scheme, and tolerates a trailing slash, a query string or a
 // fragment — links get mangled by chat apps and mail clients.
 export function linkFromUrl(url) {
@@ -41,9 +54,7 @@ export function linkFromUrl(url) {
       if (k) params[k] = decodeURIComponent(v.replace(/\+/g, " "));
     });
     if (params.id !== PLAY_PACKAGE) return null;
-    const m = String(params.referrer || "").match(/(?:^|&)mart_code=([^&]+)/);
-    const code = m ? normalizeCode(m[1]) : null;
-    return code ? { kind: "mart", code } : null;
+    return referrerLink(params.referrer);
   }
   let path = null;
   const https = s.match(/^https?:\/\/([^/]+)(\/[^?#]*)/i);
@@ -89,9 +100,7 @@ async function installReferrerLink() {
     if ((await AsyncStorage.getItem(REFERRER_DONE_KEY)) === "1") return null;
     await AsyncStorage.setItem(REFERRER_DONE_KEY, "1");
     const referrer = await NativeModules.InstallReferrer.getReferrer();
-    const m = String(referrer || "").match(/(?:^|&)mart_code=([^&]+)/);
-    const code = m ? normalizeCode(decodeURIComponent(m[1])) : null;
-    return code ? { kind: "mart", code } : null;
+    return referrerLink(referrer);
   } catch (e) {
     return null;
   }
@@ -105,10 +114,11 @@ async function installReferrerLink() {
 const STORED_INVITE_KEY = "deepLink.pendingMartInvite";
 const STORED_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+// A shared Try & Buy link (2026-11-17) is held the same way, so it survives install + sign-in.
 async function storeInvite(link) {
-  if (link.kind !== "mart") return;
+  if (link.kind !== "mart" && link.kind !== "trybuy") return;
   try {
-    await AsyncStorage.setItem(STORED_INVITE_KEY, JSON.stringify({ code: link.code, at: Date.now() }));
+    await AsyncStorage.setItem(STORED_INVITE_KEY, JSON.stringify({ kind: link.kind, code: link.code, at: Date.now() }));
   } catch (e) {}
 }
 
@@ -116,9 +126,9 @@ async function storedInvite() {
   try {
     const raw = await AsyncStorage.getItem(STORED_INVITE_KEY);
     if (!raw) return null;
-    const { code, at } = JSON.parse(raw);
+    const { kind, code, at } = JSON.parse(raw);
     const c = normalizeCode(code);
-    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: "mart", code: c };
+    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: kind === "trybuy" ? "trybuy" : "mart", code: c };
     await AsyncStorage.removeItem(STORED_INVITE_KEY);
   } catch (e) {}
   return null;

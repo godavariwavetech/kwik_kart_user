@@ -15,6 +15,12 @@ export const TRY_COLORS = {
 // .label); this is only the fallback before anything has loaded.
 export const TRY_LABEL = 'Try & Buy';
 
+// A Try & Buy booking's order (2026-11-18): is_try_buy from the order lists. 'TRY' order numbers
+// are only written for Try & Buy (uapi tryBuyModel.createRequests) -- the fallback for a server
+// without is_try_buy yet.
+export const isTryBuyOrder = (o) =>
+  !!o?.is_try_buy || /^TRY/.test(String(o?.order_number || ''));
+
 const money = (n) => {
   const v = Math.round(Number(n || 0) * 100) / 100;
   return Number.isInteger(v) ? String(v) : v.toFixed(2);

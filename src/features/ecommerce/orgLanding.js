@@ -29,6 +29,8 @@ export async function resolveOrgLanding(orgId, roleKey, dispatch) {
   }
 
   if (roleKey === "org_admin" || access?.is_admin) return "admin";
+  // Shared Try & Buy guest (2026-11-17): Try & Buy only in this store.
+  if (roleKey === "try_buy_guest") return "trybuy";
   const perms = access?.permissions || {};
   if (access?.is_staff && !access?.suspended && Object.keys(perms).length) return "staff";
 
@@ -46,6 +48,7 @@ export async function resolveOrgLanding(orgId, roleKey, dispatch) {
 export function landingFor(role, orgId) {
   if (role === "admin" || role === "staff") return { name: "EcommerceAdmin", params: { orgId } };
   if (role === "vendor") return { name: "VendorHome", params: { orgId } };
+  if (role === "trybuy") return { name: "SharedTryBuyStore", params: { orgId } };
   // Explicit nulls so the storefront reads the freshly switched activeOrgId, not stale params.
   return { name: "Ecommerce", params: { orgId: null, orgName: null } };
 }

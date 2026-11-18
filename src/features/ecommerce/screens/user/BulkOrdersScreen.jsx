@@ -198,6 +198,7 @@ export default function BulkOrdersScreen({ navigation, route }) {
               onPress={() => navigation.navigate("EcommerceProductDetail", { id: item.id })}
               image={{ uri: resolveImage(item.image_url) }}
               badge="pre booking"
+              tag={item.try_buy?.available ? "Home Trial" : undefined}
               name={item.name}
               weightLabel={item.weight_label}
               rating={item.rating_avg}

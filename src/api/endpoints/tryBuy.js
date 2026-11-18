@@ -50,3 +50,30 @@ export const vendorRequests = (vendorId, params) => api.get(`/vendors/${vendorId
 // status: 'accepted' | 'rejected'
 export const respondRequest = (vendorId, requestId, status, reason) =>
   api.put(`/vendors/${vendorId}/try-buy-requests/${requestId}/status`, { status, ...(reason ? { reason } : {}) });
+
+// ---- Shared Try & Buy (2026-11-17) -- uapi tryBuyShareCtrl ----
+// The owner shares their Try & Buy cart; friends who open the link / enter the code add their
+// own items to the same booking, and the owner confirms it as one request.
+
+// Owner: { items, address_id?, slot_id?, slot_date?, note? } -> { share_id, code }
+export const createShare = (body) => api.post("/ecommerce/try-buy/shares", body);
+// -> { shares: [{ id, code, org_id, org_name, vendor_id, vendor_name, owner_name, is_owner }] }
+export const myShares = (orgId) =>
+  api.get("/ecommerce/try-buy/shares/mine", { params: orgId ? { org_id: orgId } : {} });
+// -> { share_id, org_id, org_name, status, is_owner, granted_role }
+export const joinShare = (code) => api.post("/ecommerce/try-buy/shares/join", { code });
+// Full view: { id, code, status, vendor_name, owner, is_owner, label, slot, address, members:
+//   [{ user_id, name, role, is_you, items: [...], items_count }], summary, request }
+export const getShare = (id) => api.get(`/ecommerce/try-buy/shares/${id}`);
+// Owner: { address_id?, slot_id?, slot_date?, note? }
+export const updateShare = (id, body) => api.put(`/ecommerce/try-buy/shares/${id}`, body);
+export const shareProducts = (id, params) => api.get(`/ecommerce/try-buy/shares/${id}/products`, { params });
+// { product_id, variant_id?, color?, qty? } -> the full view
+export const addShareItem = (id, item) => api.post(`/ecommerce/try-buy/shares/${id}/items`, item);
+export const updateShareItem = (id, itemId, qty) => api.put(`/ecommerce/try-buy/shares/${id}/items/${itemId}`, { qty });
+export const removeShareItem = (id, itemId) => api.delete(`/ecommerce/try-buy/shares/${id}/items/${itemId}`);
+export const notifyShareOwner = (id) => api.post(`/ecommerce/try-buy/shares/${id}/notify`);
+export const leaveShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/leave`);
+export const bookShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/book`);
+// Owner stops sharing -> { items (the owner's own lines), vendor_id, vendor_name, org_id }
+export const cancelShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/cancel`);

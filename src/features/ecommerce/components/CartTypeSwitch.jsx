@@ -10,9 +10,16 @@ import { TRY_LABEL } from './TryAtHomeCard';
 // are separate screens with separate state -- this only moves between them (navigation.replace,
 // so Back still returns to wherever the shopper opened the cart from). Each side shows its own
 // count; the two are never added together.
+// Someone who joined this store through a friend's shared Try & Buy (2026-11-17) has Try & Buy
+// only here: no normal cart, so no switch (server: GET /orgs/:id/my-access try_buy_only).
+export const useTryBuyOnly = () =>
+  useSelector((s) => !!s.access?.byOrg?.[s.auth.activeOrgId]?.try_buy_only);
+
 export default function CartTypeSwitch({ navigation, value }) {
   const cartCount = useSelector((s) => s.ecommerce.cart.items.reduce((n, it) => n + it.qty, 0));
   const tryCount = useSelector(selectTryAtHomeCount);
+  const tryBuyOnly = useTryBuyOnly();
+  if (tryBuyOnly) return null;
 
   const tabs = [
     { key: 'cart', label: 'Cart', icon: 'cart-outline', count: cartCount, route: 'EcommerceCheckout' },

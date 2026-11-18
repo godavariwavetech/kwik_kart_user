@@ -73,6 +73,15 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="utsav" android:host="mart" />
         </intent-filter>
+
+        <!-- Shared Try & Buy link (2026-11-17): the /invite/trybuy/<CODE> page opens
+             utsav://trybuy/<CODE> through intent:// (lib/deepLink.js, kind "trybuy"). -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="utsav" android:host="trybuy" />
+        </intent-filter>
       </activity>
     </application>
 </manifest>

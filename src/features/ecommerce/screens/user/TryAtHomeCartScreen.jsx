@@ -31,7 +31,6 @@ import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import CartTypeSwitch from '../../components/CartTypeSwitch';
 import {
-  TryAtHomeBadge,
   OptionChips,
   TRY_COLORS,
   TRY_LABEL,
@@ -46,6 +45,52 @@ import {
   TRY_AT_HOME_MAX_QTY,
 } from '../../../../store/slices/tryAtHomeSlice';
 import { dayLabel, SLOT_STATE_TEXT, SLOT_ERROR_CODES } from '../../tryBuySlots';
+import { shareTryBuyInvite } from './sharedTryBuyUi';
+
+// Slot picker sheet (2026-11-17, client mock): green accents, two-line day cards.
+const SLOT_GREEN = '#0F8A3C';
+const CART_GREEN = SLOT_GREEN;
+const QTY_OPTIONS = Array.from({ length: TRY_AT_HOME_MAX_QTY }, (_, i) => ({
+  key: i + 1,
+  label: String(i + 1),
+}));
+const SLOT_OFF_TEXT = { full: 'Fully booked', closed: 'Booking closed' };
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// Day card lines: "Tue" / "17 Nov"; today is "Today" / its date, or "Today" / "Closed"|"Full"
+// when nothing is left to book.
+const dayCardText = (day, today, open) => {
+  const [y, m, d] = day.date.split('-').map(Number);
+  const wd = SHORT_DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  const dateText = `${d} ${SHORT_MONTHS[m - 1]}`;
+  if (day.date === today)
+    return ['Today', open ? dateText : day.slots.every(s => s.state === 'full') ? 'Full' : 'Closed'];
+  return [wd, dateText];
+};
+
+const toMin = t => {
+  const [h, mm] = String(t || '').split(':').map(Number);
+  return Number.isFinite(h) ? h * 60 + (mm || 0) : null;
+};
+
+// "<Seller> delivers Try & Buy orders in 1-hour slots" -- the length is named only when every
+// slot the server listed is the same length.
+const slotSubtitle = (seller, data, label = 'Try & Buy') => {
+  const who = seller || 'This seller';
+  const lens = new Set();
+  (data?.days || []).forEach(d =>
+    d.slots.forEach(s => {
+      const a = toMin(s.start_time);
+      const b = toMin(s.end_time);
+      if (a != null && b != null && b > a) lens.add(b - a);
+    }),
+  );
+  if (lens.size !== 1) return `${who} delivers ${label} orders in these slots`;
+  const len = [...lens][0];
+  const text = len % 60 === 0 ? `${len / 60}-hour` : `${len}-minute`;
+  return `${who} delivers ${label} orders in ${text} slots`;
+};
 
 // The picked slot's current entry in a slot payload, if it is still listed.
 const findSlot = (data, pick) =>
@@ -265,6 +310,166 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       ? 'Choose a delivery slot to continue'
       : null;
 
+  // Booking details (client mock, 2026-11-17): MRP / discount from the server's quote lines.
+  const totals = useMemo(() => {
+    let mrp = 0;
+    let count = 0;
+    (quote?.sellers || []).forEach(s =>
+      s.items.forEach(l => {
+        if (!l.available) return;
+        const unit = Number(l.mrp) > Number(l.price) ? Number(l.mrp) : Number(l.price);
+        mrp += unit * l.qty;
+        count += l.qty;
+      }),
+    );
+    if (!quote) count = items.reduce((n, it) => n + it.quantity, 0);
+    const value = Number(quote?.items_value) || 0;
+    return { mrp, count, discount: Math.max(0, Math.round((mrp - value) * 100) / 100) };
+  }, [quote, items]);
+
+  // First open slot, for the slot box's "Next available: ..." line.
+  const nextSlot = useMemo(() => {
+    for (const d of slotData?.days || []) {
+      const s = d.slots.find(x => x.state === 'available');
+      if (s) return { date: d.date, label: s.label };
+    }
+    return null;
+  }, [slotData]);
+
+  const scrollRef = useRef(null);
+  const detailsY = useRef(0);
+
+  // Open shared Try & Buy bookings this person is in (2026-11-17) -- shown as a banner, so a
+  // shared cart (where the owner's items now live) is always one tap away.
+  const [openShares, setOpenShares] = useState([]);
+  const loadShares = useCallback(
+    () =>
+      tryBuyApi
+        .myShares()
+        .then(r => setOpenShares(r.data.shares || []))
+        .catch(() => {}),
+    [],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      loadShares();
+    }, [loadShares]),
+  );
+
+  // ONE Try & Buy cart (2026-11-18): sharing never moves the products out of this cart. The
+  // open share this person owns for the cart's seller is shown INSIDE it -- friends' items as an
+  // "Added by friends" section -- and "Confirm booking" books the share (everyone's items, one
+  // booking). Shares the person is a guest in keep their banner (a friend's cart, not theirs).
+  const ownShare = sellerId
+    ? openShares.find(s => s.is_owner && String(s.vendor_id) === String(sellerId))
+    : null;
+  const ownShareId = ownShare?.id ?? null;
+  const guestShares = openShares.filter(s => !s.is_owner);
+  const [shareView, setShareView] = useState(null);
+  const loadShareView = useCallback(() => {
+    if (!ownShareId) {
+      setShareView(null);
+      return;
+    }
+    tryBuyApi
+      .getShare(ownShareId)
+      .then(r => setShareView(r.data))
+      .catch(() => {});
+  }, [ownShareId]);
+  useFocusEffect(
+    useCallback(() => {
+      loadShareView();
+    }, [loadShareView]),
+  );
+  const friends =
+    shareView?.status === 'open'
+      ? (shareView.members || []).filter(m => !m.is_you && m.items.length)
+      : [];
+  const friendItems = friends.flatMap(m =>
+    m.items.map(it => ({ ...it, addedBy: (m.name || 'Friend').split(' ')[0] })),
+  );
+  const friendsCount = friendItems.reduce((n, it) => n + it.qty, 0);
+  const friendsValue = friendItems.reduce(
+    (n, it) => n + (it.available ? Number(it.line_value) || 0 : 0),
+    0,
+  );
+
+  // The cart's items / slot / address / note copied into the owner's share (one open share per
+  // owner + seller: createShare creates it, or refreshes it and replaces the owner's items).
+  const syncShare = () =>
+    tryBuyApi.createShare({
+      items: toQuoteItems(items),
+      ...(addressId ? { address_id: addressId } : {}),
+      ...(slotPick ? { slot_id: slotPick.slot_id, slot_date: slotPick.date } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    });
+
+  // While shared, friends see this cart's current products: a change here is copied to the
+  // share shortly after.
+  useEffect(() => {
+    if (!ownShareId || !items.length) return undefined;
+    const sent = toQuoteItems(items);
+    const t = setTimeout(() => {
+      tryBuyApi.createShare({ items: sent }).catch(() => {});
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownShareId, itemsKey]);
+
+  // "Share Try & Buy" (2026-11-17; one cart 2026-11-18): the cart is copied to a shared booking on
+  // the server (friends who open the link / enter the code add their own items there) and the
+  // share sheet opens with the link + code. The products STAY in this cart, and the customer
+  // stays here, until the booking is placed.
+  const [sharing, setSharing] = useState(false);
+  const me = useSelector(s => s.auth.user);
+  const shareTryBuy = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const r = await syncShare();
+      const { code } = r.data;
+      loadShares();
+      await shareTryBuyInvite({
+        code,
+        ownerName: me?.name || null,
+        storeName:
+          sellerById[sellerId]?.vendor_name || groups[0]?.vendorName || 'the store',
+        slotText: slotPick
+          ? `${dayLabel(slotPick.date, slotData?.today)}, ${slotPick.label}`
+          : null,
+        fee: quote ? quote.delivery_total : null,
+      }).catch(() => {});
+    } catch (e) {
+      showToast(e.message || 'Could not share');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const sharesBanner = guestShares.length ? (
+    <View style={styles.cShareBanners}>
+      {guestShares.map(s => (
+        <TouchableOpacity
+          key={String(s.id)}
+          style={styles.cShareBanner}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('SharedTryBuyCart', { shareId: s.id })}
+        >
+          <Icon name="people-outline" size={18} color={CART_GREEN} />
+          <View style={styles.flex1}>
+            <Text style={styles.cShareBannerTitle} numberOfLines={1}>
+              {s.is_owner
+                ? `Your shared ${label} · ${s.vendor_name}`
+                : `${(s.owner_name || 'Friend').split(' ')[0]}'s shared ${label} · ${s.vendor_name}`}
+            </Text>
+            <Text style={styles.cShareBannerSub}>Open the shared cart</Text>
+          </View>
+          <Icon name="chevron-forward" size={16} color={CART_GREEN} />
+        </TouchableOpacity>
+      ))}
+    </View>
+  ) : null;
+
   const continueShopping = () =>
     navigation.navigate('Ecommerce', { screen: 'StoreHome' });
 
@@ -318,13 +523,22 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         );
         return;
       }
-      await tryBuyApi.createRequest({
-        items: toQuoteItems(items),
-        address_id: addressId,
-        slot_id: pick.slot_id,
-        slot_date: pick.date,
-        ...(note.trim() ? { note: note.trim() } : {}),
-      });
+      if (ownShareId) {
+        // Shared: this cart's items, slot, address and note go into the share and the share is
+        // booked -- one booking with the friends' items listed above, never a second one.
+        await syncShare();
+        await tryBuyApi.bookShare(ownShareId);
+        setShareView(null);
+        loadShares();
+      } else {
+        await tryBuyApi.createRequest({
+          items: toQuoteItems(items),
+          address_id: addressId,
+          slot_id: pick.slot_id,
+          slot_date: pick.date,
+          ...(note.trim() ? { note: note.trim() } : {}),
+        });
+      }
       dispatch(removeTryAtHomeLines(sentLines));
       setNote('');
       setSlotPick(null);
@@ -335,12 +549,12 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           fresh?.today || slotData?.today,
         )}, ${
           pick.label
-        }. The seller will accept it soon. No payment has been taken.`,
-        confirmText: 'View bookings',
+        }. The seller will accept it soon. No payment has been taken. You can find it in your orders.`,
+        confirmText: 'View orders',
         cancelText: 'Close',
         accentColor: TRY_COLORS.main,
       }).then(go =>
-        go ? navigation.navigate('EcommerceTryBuyRequests') : null,
+        go ? navigation.navigate('EcommerceYourOrders') : null,
       );
     } catch (e) {
       if (SLOT_ERROR_CODES.includes(e.payload?.code)) {
@@ -361,6 +575,10 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           });
       } else {
         showToast(e.message || 'Could not place the booking');
+      }
+      if (ownShareId) {
+        loadShares(); // the share may have closed meanwhile
+        loadShareView();
       }
     } finally {
       setSubmitting(false);
@@ -394,6 +612,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         {header}
+        {sharesBanner}
         <EmptyState
           icon="shirt-outline"
           title={label}
@@ -419,25 +638,16 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       {header}
 
+      {/* Try & Buy cart layout (client mock, 2026-11-17) */}
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={styles.cScroll}
       >
-        <View style={styles.infoBanner}>
-          <Icon
-            name="information-circle-outline"
-            size={16}
-            color={TRY_COLORS.main}
-          />
-          <Text style={styles.infoText}>
-            This list is separate from your shopping cart. Cart coupons and
-            offers don't apply here.
-          </Text>
-        </View>
-
+        {sharesBanner}
         {quoteError ? (
           <TouchableOpacity
-            style={styles.errorBanner}
+            style={[styles.errorBanner, styles.cBannerGap]}
             onPress={refreshQuote}
             activeOpacity={0.85}
           >
@@ -446,7 +656,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           </TouchableOpacity>
         ) : null}
         {unavailable ? (
-          <View style={styles.errorBanner}>
+          <View style={[styles.errorBanner, styles.cBannerGap]}>
             <Icon name="alert-circle-outline" size={16} color="#B42318" />
             <Text style={styles.errorText}>
               {unavailable} {unavailable === 1 ? 'item is' : 'items are'} no
@@ -457,7 +667,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         ) : null}
 
         {groups.length > 1 ? (
-          <View style={styles.oneSellerBox}>
+          <View style={[styles.oneSellerBox, styles.cBannerGap]}>
             <View style={styles.oneSellerHead}>
               <Icon name="storefront-outline" size={16} color="#B54708" />
               <Text style={styles.oneSellerText}>
@@ -484,132 +694,133 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 
         {groups.map(g => {
           const seller = sellerById[g.vendorId];
+          const sellerName = seller?.vendor_name || g.vendorName;
+          const count = g.items.reduce((n, it) => n + it.quantity, 0);
           return (
-            <View key={String(g.vendorId)} style={styles.sellerSection}>
-              <View style={styles.sellerHead}>
+            <View key={String(g.vendorId)} style={styles.cSection}>
+              <View style={styles.cSellerHead}>
                 <MaterialCommunityIcons
                   name="storefront-outline"
                   size={18}
-                  color={ECOM.ink}
+                  color={CART_GREEN}
                 />
-                <Text style={styles.sellerName} numberOfLines={1}>
-                  Sold by {seller?.vendor_name || g.vendorName}
+                <Text style={styles.cSellerName} numberOfLines={1}>
+                  {sellerName} · {count} {count === 1 ? 'item' : 'items'}
                 </Text>
                 {seller ? (
-                  <Text style={styles.sellerCharge}>
-                    Delivery {formatCharge(seller.delivery_charge)}
+                  <Text style={styles.cSellerFee}>
+                    Trial fee {formatCharge(seller.delivery_charge)}
                   </Text>
                 ) : null}
               </View>
 
-              {g.items.map(it => {
+              {g.items.map((it, idx) => {
                 const live = lineByKey[it.lineId];
                 const isOff = live && !live.available;
                 const price = live ? live.price : it.price;
                 const mrp = live ? live.mrp : it.mrp;
+                const off =
+                  mrp && Number(mrp) > Number(price)
+                    ? Math.round(((Number(mrp) - Number(price)) / Number(mrp)) * 100)
+                    : 0;
                 const editing = editingLine === it.lineId;
+                const canSize = it.sizeOptions.length > 1;
+                const sizeName = live?.variant_name || it.variantName;
+                const brand = it.brand || live?.brand;
                 return (
                   <View
                     key={it.lineId}
-                    style={[styles.itemCard, isOff && styles.itemCardOff]}
+                    style={[styles.cItem, idx > 0 && styles.cItemDivider]}
                   >
-                    <View style={styles.itemRow}>
+                    <View style={styles.cItemRow}>
                       <Image
                         source={{
                           uri: resolveImage(live?.image_url || it.image),
                         }}
-                        style={[styles.itemImage, isOff && styles.dim]}
+                        style={[styles.cItemImage, isOff && styles.dim]}
                       />
-                      <View style={styles.itemBody}>
-                        <TryAtHomeBadge small label={label} />
-                        <Text style={styles.itemName} numberOfLines={2}>
-                          {live?.name || it.name}
-                        </Text>
-                        {it.brand ? (
-                          <Text style={styles.itemMeta}>{it.brand}</Text>
+                      <View style={styles.cItemBody}>
+                        <View style={styles.cItemTop}>
+                          <Text style={styles.cBrand} numberOfLines={1}>
+                            {brand
+                              ? String(brand).toUpperCase()
+                              : live?.name || it.name}
+                          </Text>
+                          <TouchableOpacity
+                            onPress={() => remove(it)}
+                            hitSlop={10}
+                            accessibilityLabel="Remove item"
+                          >
+                            <Icon name="close" size={18} color="#9A9A9A" />
+                          </TouchableOpacity>
+                        </View>
+                        {brand ? (
+                          <Text style={styles.cName} numberOfLines={1}>
+                            {live?.name || it.name}
+                          </Text>
                         ) : null}
-                        <Text style={styles.itemMeta}>
-                          {it.variantName ? (
-                            <>
-                              Size{' '}
-                              <Text style={styles.itemMetaBold}>
-                                {live?.variant_name || it.variantName}
-                              </Text>
-                              {'   '}
-                            </>
-                          ) : null}
-                          {it.color ? (
-                            <>
-                              Colour{' '}
-                              <Text style={styles.itemMetaBold}>
-                                {it.color}
-                              </Text>
-                            </>
-                          ) : null}
+                        <Text style={styles.cSoldBy} numberOfLines={1}>
+                          Sold by: {sellerName}
+                          {it.color ? ` · ${it.color}` : ''}
                         </Text>
-                        <View style={styles.priceRow}>
-                          <Text style={styles.price}>₹{money(price)}</Text>
-                          {mrp && Number(mrp) > Number(price) ? (
-                            <Text style={styles.mrp}>₹{money(mrp)}</Text>
+
+                        <View style={styles.cPills}>
+                          {sizeName || canSize ? (
+                            <TouchableOpacity
+                              style={styles.cPill}
+                              activeOpacity={0.8}
+                              disabled={!canSize && it.colors.length <= 1}
+                              onPress={() =>
+                                setEditingLine(editing ? null : it.lineId)
+                              }
+                            >
+                              <Text style={styles.cPillText}>
+                                Size: {sizeName || '-'}
+                              </Text>
+                              {canSize || it.colors.length > 1 ? (
+                                <Icon name="chevron-down" size={13} color="#1A1A1A" />
+                              ) : null}
+                            </TouchableOpacity>
+                          ) : null}
+                          <TouchableOpacity
+                            style={styles.cPill}
+                            activeOpacity={0.8}
+                            onPress={() =>
+                              setEditingLine(editing ? null : it.lineId)
+                            }
+                          >
+                            <Text style={styles.cPillText}>
+                              Qty: {it.quantity}
+                            </Text>
+                            <Icon name="chevron-down" size={13} color="#1A1A1A" />
+                          </TouchableOpacity>
+                        </View>
+
+                        <View style={styles.cPriceRow}>
+                          <Text style={styles.cPrice}>₹{money(price)}</Text>
+                          {off > 0 ? (
+                            <Text style={styles.cMrp}>₹{money(mrp)}</Text>
+                          ) : null}
+                          {off > 0 ? (
+                            <Text style={styles.cOff}>{off}% off</Text>
                           ) : null}
                         </View>
                         {isOff ? (
                           <Text style={styles.offReason}>{live.reason}</Text>
-                        ) : null}
+                        ) : (
+                          <View style={styles.cTrialRow}>
+                            <Icon name="home" size={12} color={CART_GREEN} />
+                            <Text style={styles.cTrialText}>
+                              Home trial · pay after you try
+                            </Text>
+                          </View>
+                        )}
                       </View>
-                    </View>
-
-                    <View style={styles.actionsRow}>
-                      <View style={styles.stepper}>
-                        <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => setQty(it, it.quantity - 1)}
-                        >
-                          <Icon
-                            name="remove"
-                            size={16}
-                            color={TRY_COLORS.main}
-                          />
-                        </TouchableOpacity>
-                        <Text style={styles.stepQty}>{it.quantity}</Text>
-                        <TouchableOpacity
-                          style={styles.stepBtn}
-                          onPress={() => setQty(it, it.quantity + 1)}
-                        >
-                          <Icon name="add" size={16} color={TRY_COLORS.main} />
-                        </TouchableOpacity>
-                      </View>
-                      {it.sizeOptions.length > 1 || it.colors.length > 1 ? (
-                        <TouchableOpacity
-                          style={styles.linkBtn}
-                          onPress={() =>
-                            setEditingLine(editing ? null : it.lineId)
-                          }
-                        >
-                          <Icon
-                            name={editing ? 'chevron-up' : 'create-outline'}
-                            size={15}
-                            color={ECOM.ink}
-                          />
-                          <Text style={styles.linkText}>
-                            {editing ? 'Done' : 'Change'}
-                          </Text>
-                        </TouchableOpacity>
-                      ) : null}
-                      <TouchableOpacity
-                        style={styles.linkBtn}
-                        onPress={() => remove(it)}
-                      >
-                        <Icon name="trash-outline" size={15} color="#D32F2F" />
-                        <Text style={[styles.linkText, styles.removeText]}>
-                          Remove
-                        </Text>
-                      </TouchableOpacity>
                     </View>
 
                     {editing ? (
                       <View style={styles.editor}>
-                        {it.sizeOptions.length > 1 ? (
+                        {canSize ? (
                           <>
                             <Text style={styles.editorLabel}>Size</Text>
                             <OptionChips
@@ -630,7 +841,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                             <Text
                               style={[
                                 styles.editorLabel,
-                                it.sizeOptions.length > 1 && styles.editorGap,
+                                canSize && styles.editorGap,
                               ]}
                             >
                               Colour
@@ -646,6 +857,21 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                             />
                           </>
                         ) : null}
+                        <Text
+                          style={[
+                            styles.editorLabel,
+                            (canSize || it.colors.length > 1) &&
+                              styles.editorGap,
+                          ]}
+                        >
+                          Quantity
+                        </Text>
+                        <OptionChips
+                          compact
+                          options={QTY_OPTIONS}
+                          value={it.quantity}
+                          onChange={q => setQty(it, q)}
+                        />
                       </View>
                     ) : null}
                   </View>
@@ -655,99 +881,203 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           );
         })}
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Booking details</Text>
-          <Text style={styles.fieldLabel}>Delivery address</Text>
-          {addresses === null ? (
-            <ActivityIndicator
-              color={TRY_COLORS.main}
-              style={styles.addrLoading}
-            />
-          ) : selectedAddress ? (
-            <TouchableOpacity
-              style={styles.addressBox}
-              activeOpacity={0.85}
-              onPress={pickAddress}
-            >
-              <Icon name="location-outline" size={18} color={TRY_COLORS.main} />
-              <View style={styles.flex1}>
-                <Text style={styles.addressName}>
-                  {selectedAddress.label ? `${selectedAddress.label} · ` : ''}
-                  {selectedAddress.contact_name}
-                </Text>
-                <Text style={styles.addressLine} numberOfLines={2}>
-                  {[
-                    selectedAddress.house_no,
-                    selectedAddress.address_line,
-                    selectedAddress.city,
-                    selectedAddress.pincode,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </Text>
-              </View>
-              <Text style={styles.changeText}>Change</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={styles.addressBox}
-              activeOpacity={0.85}
-              onPress={pickAddress}
-            >
-              <Icon
-                name="add-circle-outline"
-                size={18}
-                color={TRY_COLORS.main}
-              />
-              <Text style={[styles.flex1, styles.addressLine]}>
-                Add a delivery address
+        {/* Shared (2026-11-18): what friends added through the share link, in this same cart.
+            Each friend changes their own items; they are booked together with the products above. */}
+        {friendItems.length ? (
+          <View style={styles.cSection}>
+            <View style={styles.cSellerHead}>
+              <Icon name="people-outline" size={18} color={CART_GREEN} />
+              <Text style={styles.cSellerName} numberOfLines={1}>
+                Added by friends · {friendsCount}{' '}
+                {friendsCount === 1 ? 'item' : 'items'}
               </Text>
-            </TouchableOpacity>
-          )}
+            </View>
+            {friendItems.map((it, idx) => (
+              <View
+                key={`f${it.id}`}
+                style={[styles.cItem, idx > 0 && styles.cItemDivider]}
+              >
+                <View style={styles.cItemRow}>
+                  <Image
+                    source={{ uri: resolveImage(it.image_url) }}
+                    style={[styles.cItemImage, !it.available && styles.dim]}
+                  />
+                  <View style={styles.cItemBody}>
+                    <Text style={styles.cBrand} numberOfLines={1}>
+                      {it.brand ? String(it.brand).toUpperCase() : it.name}
+                    </Text>
+                    {it.brand ? (
+                      <Text style={styles.cName} numberOfLines={1}>
+                        {it.name}
+                      </Text>
+                    ) : null}
+                    <Text style={styles.cSoldBy} numberOfLines={1}>
+                      {[
+                        `Added by ${it.addedBy}`,
+                        it.variant_name && `Size ${it.variant_name}`,
+                        it.color,
+                        `Qty ${it.qty}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                    <View style={styles.cPriceRow}>
+                      <Text style={styles.cPrice}>₹{money(it.price)}</Text>
+                    </View>
+                    {!it.available ? (
+                      <Text style={styles.offReason}>
+                        {it.reason || 'No longer available'}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : null}
 
+        {/* Try together (client mock, 2026-11-17): invite friends & family over the share sheet */}
+        {sellerId ? (
+          <View style={styles.cSection}>
+            <View style={styles.cShareCard}>
+              <View style={styles.cShareIcon}>
+                <Icon name="people-outline" size={20} color={CART_GREEN} />
+              </View>
+              <View style={styles.flex1}>
+                <Text style={styles.cShareTitle}>
+                  Try together with friends & family
+                </Text>
+                <Text style={styles.cShareSub}>
+                  Invite them to add {label} items from{' '}
+                  {sellerById[sellerId]?.vendor_name || groups[0].vendorName} to
+                  this booking.
+                </Text>
+                {quote ? (
+                  <View style={styles.cShareFeeRow}>
+                    <MaterialCommunityIcons
+                      name="truck-outline"
+                      size={14}
+                      color={CART_GREEN}
+                    />
+                    <Text style={styles.cShareFee}>
+                      One delivery charge for everyone ·{' '}
+                      {formatCharge(quote.delivery_total)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+            <TouchableOpacity
+              style={styles.cShareBtn}
+              activeOpacity={0.9}
+              onPress={shareTryBuy}
+              disabled={sharing}
+            >
+              {sharing ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.cShareBtnText}>Share {label}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {/* Slot, address, note */}
+        <View style={styles.cSection}>
           {sellerId ? (
             <>
-              <Text style={[styles.fieldLabel, styles.fieldGap]}>
+              <Text style={styles.cSectionTitle}>
                 Delivery slot
               </Text>
               <TouchableOpacity
-                style={[styles.addressBox, slotPick && styles.slotBoxOn]}
+                style={[styles.cBox, styles.cSlotBox]}
                 activeOpacity={0.85}
                 onPress={openSlots}
               >
-                <Icon name="time-outline" size={18} color={TRY_COLORS.main} />
+                <Icon name="time-outline" size={20} color={CART_GREEN} />
                 <View style={styles.flex1}>
                   {slotPick ? (
                     <>
-                      <Text style={styles.addressName}>
-                        {dayLabel(slotPick.date, slotData?.today)}
+                      <Text style={styles.cBoxTitle}>
+                        {dayLabel(slotPick.date, slotData?.today)},{' '}
+                        {slotPick.label}
                       </Text>
-                      <Text style={styles.addressLine}>{slotPick.label}</Text>
+                      <Text style={styles.cBoxSub}>Delivery slot selected</Text>
                     </>
                   ) : (
-                    <Text style={styles.addressLine}>
-                      {slotsError
-                        ? 'Could not load slots. Tap to retry.'
-                        : slotData === null
-                        ? 'Loading slots…'
-                        : !slotData.days.length
-                        ? 'No delivery slots open right now'
-                        : 'Choose a delivery slot'}
-                    </Text>
+                    <>
+                      <Text style={styles.cBoxTitle}>Choose a delivery slot</Text>
+                      <Text style={styles.cBoxSub}>
+                        {slotsError
+                          ? 'Could not load slots. Tap to retry.'
+                          : slotData === null
+                          ? 'Loading slots…'
+                          : nextSlot
+                          ? `Next available: ${dayLabel(
+                              nextSlot.date,
+                              slotData.today,
+                            ).toLowerCase()}, ${nextSlot.label}`
+                          : 'No delivery slots open right now'}
+                      </Text>
+                    </>
                   )}
                 </View>
-                <Text style={styles.changeText}>
+                <Text style={styles.cBoxAction}>
                   {slotPick ? 'Change' : 'Choose'}
                 </Text>
               </TouchableOpacity>
             </>
           ) : null}
 
-          <Text style={[styles.fieldLabel, styles.fieldGap]}>
+          <Text style={[styles.cSectionTitle, sellerId && styles.cTitleGap]}>
+            Delivery address
+          </Text>
+          {addresses === null ? (
+            <ActivityIndicator color={CART_GREEN} style={styles.addrLoading} />
+          ) : (
+            <TouchableOpacity
+              style={styles.cBox}
+              activeOpacity={0.85}
+              onPress={pickAddress}
+            >
+              <Icon
+                name={selectedAddress ? 'location-outline' : 'add-circle-outline'}
+                size={20}
+                color={CART_GREEN}
+              />
+              <View style={styles.flex1}>
+                {selectedAddress ? (
+                  <>
+                    <Text style={styles.cBoxTitle}>
+                      {selectedAddress.label ? `${selectedAddress.label} · ` : ''}
+                      {selectedAddress.contact_name}
+                    </Text>
+                    <Text style={styles.cBoxSub} numberOfLines={2}>
+                      {[
+                        selectedAddress.house_no,
+                        selectedAddress.address_line,
+                        selectedAddress.city,
+                        selectedAddress.pincode,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={styles.cBoxTitle}>Add a delivery address</Text>
+                )}
+              </View>
+              <Text style={styles.cBoxAction}>
+                {selectedAddress ? 'Change' : 'Add'}
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          <Text style={[styles.cSectionTitle, styles.cTitleGap]}>
             Note for the seller (optional)
           </Text>
           <TextInput
-            style={styles.noteInput}
+            style={styles.cNote}
             value={note}
             onChangeText={setNote}
             placeholder="e.g. Please call before arriving"
@@ -757,41 +1087,72 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           />
         </View>
 
-        <View style={styles.card}>
-          <View style={styles.summaryHead}>
-            <Text style={styles.cardTitle}>Booking summary</Text>
+        {/* Booking details */}
+        <View
+          style={styles.cSection}
+          onLayout={e => {
+            detailsY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <View style={styles.cDetailsHead}>
+            <Text style={styles.cDetailsTitle}>
+              BOOKING DETAILS ({totals.count + friendsCount}{' '}
+              {totals.count + friendsCount === 1 ? 'ITEM' : 'ITEMS'})
+            </Text>
             {quoting ? (
-              <ActivityIndicator size="small" color={TRY_COLORS.main} />
+              <ActivityIndicator size="small" color={CART_GREEN} />
             ) : null}
           </View>
           {quote ? (
             <>
-              <View style={styles.sumRow}>
-                <Text style={styles.sumLabel}>Items value</Text>
-                <Text style={styles.sumValue}>₹{money(quote.items_value)}</Text>
+              <View style={styles.cRow}>
+                <Text style={styles.cRowLabel}>Total MRP</Text>
+                <Text style={styles.cRowValue}>₹{money(totals.mrp)}</Text>
               </View>
-              {quote.sellers
-                .filter(s => s.items_count > 0)
-                .map(s => (
-                  <View key={String(s.vendor_id)} style={styles.sumRow}>
-                    <Text style={styles.sumLabel} numberOfLines={1}>
-                      {label} delivery · {s.vendor_name}
-                    </Text>
-                    <Text style={styles.sumValue}>
-                      {formatCharge(s.delivery_charge)}
-                    </Text>
-                  </View>
-                ))}
-              <View style={[styles.sumRow, styles.sumTotal]}>
-                <Text style={styles.sumTotalLabel}>{label} delivery total</Text>
-                <Text style={styles.sumTotalValue}>
+              {totals.discount > 0 ? (
+                <View style={styles.cRow}>
+                  <Text style={styles.cRowLabel}>Discount on MRP</Text>
+                  <Text style={[styles.cRowValue, styles.cGreen]}>
+                    −₹{money(totals.discount)}
+                  </Text>
+                </View>
+              ) : null}
+              <View style={styles.cRow}>
+                <Text style={styles.cRowLabel}>Items value (pay after trial)</Text>
+                <Text style={styles.cRowValue}>₹{money(quote.items_value)}</Text>
+              </View>
+              {friendsCount ? (
+                <View style={styles.cRow}>
+                  <Text style={styles.cRowLabel}>
+                    Friends' items value ({friendsCount})
+                  </Text>
+                  <Text style={styles.cRowValue}>₹{money(friendsValue)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.cRow}>
+                <Text style={styles.cRowLabel}>{label} delivery fee</Text>
+                <Text style={styles.cRowValue}>
                   {formatCharge(quote.delivery_total)}
                 </Text>
               </View>
-              <Text style={styles.placeholderNote}>
-                No payment is taken when you place this booking. Items value is
-                shown for reference.
-              </Text>
+              <View style={[styles.cRow, styles.cPayRow]}>
+                <Text style={styles.cPayLabel}>To pay</Text>
+                <Text style={styles.cPayValue}>
+                  {formatCharge(quote.delivery_total)}
+                </Text>
+              </View>
+              <View style={styles.cInfo}>
+                <Icon
+                  name="information-circle-outline"
+                  size={16}
+                  color="#6B6B6B"
+                />
+                <Text style={styles.cInfoText}>
+                  Only the {formatCharge(quote.delivery_total)} fee is charged (paid on
+                  delivery). You pay for items after the trial, only for what you
+                  keep.
+                </Text>
+              </View>
             </>
           ) : quoteError ? null : (
             <Text style={styles.placeholderNote}>Loading prices…</Text>
@@ -800,19 +1161,25 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       </ScrollView>
 
       <View
-        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        style={[styles.cFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}
       >
         {blocker ? <Text style={styles.blockerText}>{blocker}</Text> : null}
-        <View style={styles.footerBtns}>
+        <View style={styles.cFooterRow}>
+          <View>
+            <Text style={styles.cFooterAmount}>
+              {quote ? formatCharge(quote.delivery_total) : '—'}
+            </Text>
+            <TouchableOpacity
+              hitSlop={8}
+              onPress={() =>
+                scrollRef.current?.scrollTo({ y: detailsY.current, animated: true })
+              }
+            >
+              <Text style={styles.cFooterLink}>View details</Text>
+            </TouchableOpacity>
+          </View>
           <TouchableOpacity
-            style={styles.outlineBtn}
-            activeOpacity={0.9}
-            onPress={continueShopping}
-          >
-            <Text style={styles.outlineBtnText}>Continue Shopping</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.requestBtn, !canRequest && styles.requestBtnOff]}
+            style={[styles.cConfirm, !canRequest && styles.requestBtnOff]}
             activeOpacity={0.9}
             onPress={submit}
             disabled={!canRequest}
@@ -820,10 +1187,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             {submitting ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
-              <>
-                <Icon name="home-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.requestBtnText}>Book {label}</Text>
-              </>
+              <Text style={styles.cConfirmText}>Confirm booking</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -841,25 +1205,21 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         <View
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
         >
+          <View style={styles.sheetGrabber} />
           <View style={styles.slotHead}>
-            <Text style={styles.sheetTitle}>Choose a delivery slot</Text>
-            <View style={styles.sheetActions}>
-              <TouchableOpacity
-                onPress={loadSlots}
-                hitSlop={8}
-                style={styles.slotRefresh}
-              >
-                <Icon name="refresh" size={14} color={TRY_COLORS.main} />
-                <Text style={styles.changeText}>Refresh</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setSlotsOpen(false)}
-                hitSlop={8}
-                accessibilityLabel="Close"
-              >
-                <Icon name="close" size={22} color="#1A1A1A" />
-              </TouchableOpacity>
+            <View style={styles.flex1}>
+              <Text style={styles.sheetTitle}>Choose a delivery slot</Text>
+              <Text style={styles.sheetSub} numberOfLines={2}>
+                {slotSubtitle(groups[0]?.vendorName, slotData, label)}
+              </Text>
             </View>
+            <TouchableOpacity
+              onPress={() => setSlotsOpen(false)}
+              hitSlop={8}
+              accessibilityLabel="Close"
+            >
+              <Icon name="close" size={24} color="#1A1A1A" />
+            </TouchableOpacity>
           </View>
           <ScrollView
             style={styles.sheetScroll}
@@ -878,7 +1238,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               </TouchableOpacity>
             ) : slotData === null ? (
               <ActivityIndicator
-                color={TRY_COLORS.main}
+                color={SLOT_GREEN}
                 style={styles.addrLoading}
               />
             ) : !slotData.days.length ? (
@@ -895,42 +1255,42 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                   {slotData.days.map(d => {
                     const on = d.date === slotDate;
                     const open = d.slots.some(s => s.state === 'available');
-                    const dayOff = d.slots.every(s => s.state === 'full')
-                      ? 'Full'
-                      : 'Closed';
+                    const [top, bottom] = dayCardText(d, slotData.today, open);
                     return (
                       <TouchableOpacity
                         key={d.date}
                         style={[
-                          styles.dayChip,
-                          on && styles.dayChipOn,
-                          !open && styles.dayChipOff,
+                          styles.dayCard,
+                          on && styles.dayCardOn,
+                          !open && !on && styles.dayCardOff,
                         ]}
                         activeOpacity={0.85}
                         onPress={() => setSlotDate(d.date)}
+                        accessibilityState={{ selected: on }}
                       >
                         <Text
                           style={[
-                            styles.dayChipText,
-                            on && styles.dayChipTextOn,
+                            styles.dayCardTop,
+                            !open && styles.dayCardTextOff,
+                            on && styles.dayCardTextOn,
                           ]}
                         >
-                          {dayLabel(d.date, slotData.today)}
+                          {top}
                         </Text>
-                        {!open ? (
-                          <Text
-                            style={[
-                              styles.dayChipSub,
-                              on && styles.dayChipTextOn,
-                            ]}
-                          >
-                            {dayOff}
-                          </Text>
-                        ) : null}
+                        <Text
+                          style={[
+                            styles.dayCardBottom,
+                            !open && styles.dayCardTextOff,
+                            on && styles.dayCardTextOn,
+                          ]}
+                        >
+                          {bottom}
+                        </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </ScrollView>
+                <Text style={styles.slotsLabel}>Available slots</Text>
                 <View style={styles.windowList}>
                   {(
                     slotData.days.find(d => d.date === slotDate)?.slots || []
@@ -939,6 +1299,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                       slotPick?.slot_id === s.slot_id &&
                       slotPick?.date === slotDate;
                     const ok = s.state === 'available';
+                    const low = ok && s.remaining <= 2;
                     return (
                       <TouchableOpacity
                         key={s.slot_id}
@@ -960,10 +1321,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                       >
                         <Icon
                           name={on ? 'radio-button-on' : 'radio-button-off'}
-                          size={18}
-                          color={
-                            on ? TRY_COLORS.main : ok ? '#9A9A9A' : '#CFCFCF'
-                          }
+                          size={20}
+                          color={on ? SLOT_GREEN : ok ? '#B5B5B5' : '#D5D5D5'}
                         />
                         <Text
                           style={[
@@ -977,13 +1336,17 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                         <Text
                           style={[
                             styles.slotLeft,
-                            ok && s.remaining <= 2 && styles.slotLeftLow,
+                            low && styles.slotLeftLow,
                             !ok && styles.slotLeftOff,
                           ]}
                         >
                           {ok
-                            ? `${s.remaining} left`
-                            : SLOT_STATE_TEXT[s.state] || 'Unavailable'}
+                            ? low
+                              ? `Only ${s.remaining} left`
+                              : `${s.remaining} left`
+                            : SLOT_OFF_TEXT[s.state] ||
+                              SLOT_STATE_TEXT[s.state] ||
+                              'Unavailable'}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -993,16 +1356,12 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             )}
           </ScrollView>
           <TouchableOpacity
-            style={[
-              styles.requestBtn,
-              styles.sheetDone,
-              !slotPick && styles.requestBtnOff,
-            ]}
+            style={[styles.slotConfirm, !slotPick && styles.requestBtnOff]}
             activeOpacity={0.9}
             disabled={!slotPick}
             onPress={() => setSlotsOpen(false)}
           >
-            <Text style={styles.requestBtnText}>
+            <Text style={styles.slotConfirmText}>
               {slotPick ? 'Confirm slot' : 'Pick a slot'}
             </Text>
           </TouchableOpacity>
@@ -1199,62 +1558,90 @@ const styles = StyleSheet.create({
   addressName: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
   addressLine: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
   changeText: { fontSize: 12.5, fontWeight: '700', color: TRY_COLORS.main },
-  windowList: { gap: 8 },
+  // Slot picker sheet (restyled 2026-11-17 to the client's mock).
+  windowList: { gap: 10 },
   windowRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     borderWidth: 1,
-    borderColor: '#E6E6E6',
+    borderColor: '#E3E3E3',
     borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
   },
   windowRowOn: {
-    borderColor: TRY_COLORS.main,
-    backgroundColor: TRY_COLORS.soft,
+    borderColor: SLOT_GREEN,
+    borderWidth: 1.5,
+    backgroundColor: '#EEF8F1',
   },
-  windowText: { fontSize: 13, color: '#1A1A1A', fontWeight: '600' },
-  windowRowOff: { backgroundColor: '#F7F7F7', borderColor: '#EEEEEE' },
-  windowTextOff: { color: '#A0A0A0' },
+  windowText: { fontSize: 14, color: '#1A1A1A', fontWeight: '600' },
+  windowRowOff: { backgroundColor: '#F4F4F4', borderColor: '#EDEDED' },
+  windowTextOff: { color: '#A8A8A8' },
   slotHead: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 12,
   },
   slotHeadLabel: { marginBottom: 0 },
-  slotRefresh: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slotBoxOn: { borderColor: TRY_COLORS.main, backgroundColor: TRY_COLORS.soft },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    maxHeight: '80%',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    maxHeight: '85%',
   },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
-  sheetActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  sheetScroll: { flexGrow: 0, marginTop: 4 },
-  sheetDone: { flex: 0, marginTop: 14 },
-  slotLeft: { fontSize: 12, fontWeight: '700', color: '#067647' },
-  slotLeftLow: { color: '#B54708' },
-  slotLeftOff: { color: '#9A9A9A' },
+  sheetGrabber: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#D9D9D9',
+    marginBottom: 12,
+  },
+  sheetTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
+  sheetSub: { fontSize: 12, color: '#7A7A7A', marginTop: 3 },
+  sheetScroll: { flexGrow: 0, marginTop: 6 },
+  slotLeft: { fontSize: 12, fontWeight: '600', color: SLOT_GREEN },
+  slotLeftLow: { color: '#D97706' },
+  slotLeftOff: { color: '#A8A8A8', fontWeight: '500' },
+  slotsLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1A1A1A',
+    marginTop: 6,
+    marginBottom: 10,
+  },
   dayRow: { gap: 8, paddingVertical: 10 },
-  dayChip: {
+  dayCard: {
+    minWidth: 58,
     borderWidth: 1,
     borderColor: '#E0E0E0',
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  dayCardOn: { borderColor: SLOT_GREEN, backgroundColor: SLOT_GREEN },
+  dayCardOff: { backgroundColor: '#F4F4F4', borderColor: '#EDEDED' },
+  dayCardTop: { fontSize: 12, color: '#6B6B6B' },
+  dayCardBottom: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A', marginTop: 2 },
+  dayCardTextOn: { color: '#FFFFFF' },
+  dayCardTextOff: { color: '#A8A8A8', fontWeight: '500' },
+  slotConfirm: {
+    marginTop: 16,
+    backgroundColor: SLOT_GREEN,
+    borderRadius: 12,
+    paddingVertical: 15,
     alignItems: 'center',
   },
-  dayChipOn: { borderColor: TRY_COLORS.main, backgroundColor: TRY_COLORS.main },
-  dayChipOff: { opacity: 0.6 },
-  dayChipText: { fontSize: 12.5, fontWeight: '700', color: '#1A1A1A' },
-  dayChipTextOn: { color: '#FFFFFF' },
-  dayChipSub: { fontSize: 10, color: '#8A8A8A' },
+  slotConfirmText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   oneSellerBox: {
     backgroundColor: '#FFFAEB',
     borderWidth: 1,
@@ -1361,4 +1748,152 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+
+  // Try & Buy cart layout (client mock, 2026-11-17).
+  cScroll: { paddingBottom: 140, backgroundColor: '#F2F3F5' },
+  cBannerGap: { marginHorizontal: 12, marginTop: 10, marginBottom: 0 },
+  cSection: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 14, marginTop: 8 },
+  cSellerHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10 },
+  cSellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  cSellerFee: { fontSize: 12, color: '#6B6B6B' },
+  cItem: { paddingVertical: 12 },
+  cItemDivider: { borderTopWidth: 1, borderTopColor: '#EFEFEF' },
+  cItemRow: { flexDirection: 'row', gap: 12 },
+  cItemImage: { width: 76, height: 96, borderRadius: 6, backgroundColor: '#EEEEEE' },
+  cItemBody: { flex: 1 },
+  cItemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  cBrand: { flex: 1, fontSize: 14, fontWeight: '800', color: '#1A1A1A' },
+  cName: { fontSize: 12.5, color: '#4A4A4A', marginTop: 2 },
+  cSoldBy: { fontSize: 11.5, color: '#8A8A8A', marginTop: 2 },
+  cPills: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  cPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#F2F3F5',
+    borderRadius: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  cPillText: { fontSize: 12, fontWeight: '600', color: '#1A1A1A' },
+  cPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 8 },
+  cPrice: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  cMrp: { fontSize: 12, color: '#9A9A9A', textDecorationLine: 'line-through' },
+  cOff: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
+  cTrialRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  cTrialText: { fontSize: 11.5, fontWeight: '600', color: CART_GREEN },
+
+  cShareBanners: { marginHorizontal: 12, marginTop: 10, gap: 8 },
+  cShareBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#A8D5B5',
+    backgroundColor: '#EEF8F1',
+  },
+  cShareBannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
+  cShareBannerSub: { fontSize: 12, color: '#5A5A5A', marginTop: 1 },
+  cShareCard: {
+    flexDirection: 'row',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#A8D5B5',
+    backgroundColor: '#EEF8F1',
+    borderRadius: 12,
+    padding: 12,
+  },
+  cShareIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cShareTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  cShareSub: { fontSize: 12, color: '#5A5A5A', marginTop: 2, lineHeight: 16 },
+  cShareFeeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
+  cShareFee: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
+  cShareBtn: {
+    marginTop: 12,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: CART_GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cShareBtnText: { fontSize: 15.5, fontWeight: '700', color: '#FFFFFF' },
+  cSectionTitle: { fontSize: 14.5, fontWeight: '700', color: '#1A1A1A', marginBottom: 10 },
+  cTitleGap: { marginTop: 18 },
+  cBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#E3E3E3',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  cSlotBox: { borderColor: '#A8D5B5', backgroundColor: '#F1F9F3' },
+  cBoxTitle: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
+  cBoxSub: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  cBoxAction: { fontSize: 13, fontWeight: '700', color: CART_GREEN },
+  cNote: {
+    minHeight: 64,
+    borderWidth: 1,
+    borderColor: '#E3E3E3',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: '#1A1A1A',
+    textAlignVertical: 'top',
+  },
+
+  cDetailsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  cDetailsTitle: { fontSize: 12, fontWeight: '700', color: '#6B6B6B', letterSpacing: 0.5 },
+  cRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+  cRowLabel: { flex: 1, fontSize: 13, color: '#3A3A3A' },
+  cRowValue: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
+  cGreen: { color: CART_GREEN },
+  cPayRow: { borderTopWidth: 1, borderTopColor: '#EFEFEF', marginTop: 6, paddingTop: 12 },
+  cPayLabel: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  cPayValue: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  cInfo: {
+    flexDirection: 'row',
+    gap: 6,
+    backgroundColor: '#F4F5F7',
+    borderRadius: 8,
+    padding: 10,
+    marginTop: 10,
+  },
+  cInfoText: { flex: 1, fontSize: 12, color: '#5A5A5A', lineHeight: 17 },
+
+  cFooter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#EAEAEA',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+  },
+  cFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  cFooterAmount: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
+  cFooterLink: { fontSize: 12.5, fontWeight: '700', color: CART_GREEN, marginTop: 1 },
+  cConfirm: {
+    flex: 1,
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: CART_GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cConfirmText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF' },
 });
