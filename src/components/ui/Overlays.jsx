@@ -77,7 +77,10 @@ export default function OverlayHost() {
     setDialog(null);
     const r = resolver.current;
     resolver.current = null;
-    r?.(value);
+    // Resolve only after the scrim's FadeOut exit animation has finished. Resolving at once
+    // let callers navigate (e.g. Try & Buy "View orders") while Reanimated was still detaching
+    // the exiting view, which crashed Android with "SafeAreaProvider contains null child".
+    setTimeout(() => r?.(value), motion.fast + 50);
   };
 
   return (
