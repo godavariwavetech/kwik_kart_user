@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/Feather';
@@ -22,6 +23,7 @@ import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { downloadInvoice } from '../../invoice';
 import { ECOM } from '../../palette';
 import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
+import { shareTryBuyOrder } from './sharedTryBuyUi';
 
 import { resolveImage } from '../../imageUrl';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
@@ -183,6 +185,8 @@ function ParentOrderView({ navigation, route }) {
   const parentId = route?.params?.parentId;
   const [order, setOrder] = useState(null);
   const [downloadingInvoiceId, setDownloadingInvoiceId] = useState(null);
+  const [sharingId, setSharingId] = useState(null);
+  const me = useSelector((s) => s.auth.user);
 
   useFocusEffect(
     useCallback(() => {
@@ -195,6 +199,22 @@ function ParentOrderView({ navigation, route }) {
 
   if (!order) return <View style={styles.container} />;
   const vendorOrders = order.vendor_orders || [];
+  // Try & Buy Share (2026-11-18): one per seller booking in this order (a Try & Buy checkout has one).
+  const tryOrders = isTryBuyOrder(order)
+    ? vendorOrders.filter((vo) => vo.try_buy_request_id || isTryBuyOrder(vo))
+    : [];
+
+  const onShareTryBuy = async (vendorOrder) => {
+    if (sharingId != null) return;
+    setSharingId(vendorOrder.id);
+    try {
+      await shareTryBuyOrder({ vendorOrder, ownerName: me?.name || null });
+    } catch (e) {
+      showToast(e.message || 'Could not share');
+    } finally {
+      setSharingId(null);
+    }
+  };
 
   const onDownloadInvoice = async (vendorOrder) => {
     if (downloadingInvoiceId != null) return;
@@ -230,6 +250,24 @@ function ParentOrderView({ navigation, route }) {
           {isTryBuyOrder(order) ? (
             <Text style={styles.tryOrderText}>{TRY_LABEL} order · pay for what you keep after the trial</Text>
           ) : null}
+          {tryOrders.map((vo) => (
+            <TouchableOpacity
+              key={`try-share-${vo.id}`}
+              style={[styles.tryShareBtn, sharingId != null && styles.invoiceBtnDisabled]}
+              activeOpacity={0.8}
+              onPress={() => onShareTryBuy(vo)}
+              disabled={sharingId != null}
+            >
+              {sharingId === vo.id ? (
+                <ActivityIndicator size="small" color={TRY_COLORS.main} />
+              ) : (
+                <Icon name="share-social-outline" size={16} color={TRY_COLORS.main} />
+              )}
+              <Text style={styles.tryShareText}>
+                {tryOrders.length > 1 ? `${TRY_LABEL} Share · ${vo.vendor_name}` : `${TRY_LABEL} Share`}
+              </Text>
+            </TouchableOpacity>
+          ))}
           <View style={styles.dividerFull} />
           <Text style={styles.itemsCountText}>
             {vendorOrders.length > 1 ? `Delivered by ${vendorOrders.length} stores` : 'Order Items'}
@@ -448,6 +486,8 @@ function SingleOrderView({ navigation, route }) {
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const me = useSelector((s) => s.auth.user);
 
   // Returns the request so pull-to-refresh can stop its spinner when it lands -- the delivery
   // partner (2026-10-30) and the status steps change while the customer is on this screen.
@@ -492,6 +532,19 @@ function SingleOrderView({ navigation, route }) {
 
   if (!order) return <View style={styles.container} />;
 
+  const isTry = !!order.try_buy_request_id || isTryBuyOrder(order);
+  const onShareTryBuy = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      await shareTryBuyOrder({ vendorOrder: order, ownerName: me?.name || null });
+    } catch (e) {
+      showToast(e.message || 'Could not share');
+    } finally {
+      setSharing(false);
+    }
+  };
+
   const timelineSteps = TIMELINE_DEFS.filter((step) => order[step.key]).map((step) => ({
     ...step,
     time: order[step.key] ? new Date(order[step.key]).toLocaleString() : '',
@@ -524,6 +577,24 @@ function SingleOrderView({ navigation, route }) {
       >
         <View style={styles.topInfoContainer}>
           <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
+          {isTry ? (
+            <>
+              <Text style={styles.tryOrderText}>{TRY_LABEL} order · pay for what you keep after the trial</Text>
+              <TouchableOpacity
+                style={[styles.tryShareBtn, sharing && styles.invoiceBtnDisabled]}
+                activeOpacity={0.8}
+                onPress={onShareTryBuy}
+                disabled={sharing}
+              >
+                {sharing ? (
+                  <ActivityIndicator size="small" color={TRY_COLORS.main} />
+                ) : (
+                  <Icon name="share-social-outline" size={16} color={TRY_COLORS.main} />
+                )}
+                <Text style={styles.tryShareText}>{TRY_LABEL} Share</Text>
+              </TouchableOpacity>
+            </>
+          ) : null}
           <View style={styles.dividerFull} />
           <Text style={styles.itemsCountText}>Order Items {order.items.length}</Text>
         </View>
@@ -804,6 +875,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tryOrderText: { fontSize: 12, fontWeight: '700', color: TRY_COLORS.main, marginTop: 4 },
+  tryShareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: TRY_COLORS.border,
+    backgroundColor: TRY_COLORS.soft,
+  },
+  tryShareText: { fontSize: 13, fontWeight: '700', color: TRY_COLORS.main },
   orderIdText: {
     fontSize: 12,
     color: COLORS.textGray,

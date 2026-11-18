@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Share } from 'react-native';
 import { tryBuyShareUrl } from '../../../../lib/share';
+import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import { TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 
 // Shared Try & Buy (2026-11-17) -- bits used by the store page, the shared cart and the normal
 // Try & Buy cart's "Share Try & Buy".
@@ -66,6 +68,49 @@ export async function shareTryBuyInvite({ code, ownerName, storeName, slotText, 
     `Or open Kwik Kart → Switch organization → Join shared Try & Buy → code *${code}*`,
   ].filter((l) => l !== null);
   return Share.share({ message: lines.join('\n') });
+}
+
+// The share payload for a placed Try & Buy order's lines: { product_id, variant_id, color, qty },
+// one line per product + variant + colour (the server rejects duplicates), qty within its bound.
+export function orderShareItems(lines) {
+  const byKey = new Map();
+  (lines || []).forEach((l) => {
+    if (!l?.product_id) return;
+    const variantId = l.variant_id ?? null;
+    const color = l.color || null;
+    const key = `${l.product_id}|${variantId || ''}|${color || ''}`;
+    const prev = byKey.get(key);
+    const qty = (prev ? prev.qty : 0) + Math.max(1, Math.round(Number(l.qty) || 1));
+    byKey.set(key, { product_id: l.product_id, variant_id: variantId, color, qty });
+  });
+  return [...byKey.values()].map((it) => ({ ...it, qty: Math.min(it.qty, TRY_AT_HOME_MAX_QTY) }));
+}
+
+// "Try & Buy Share" on a placed Try & Buy order (2026-11-18): invites friends to try the same
+// products, through the same shared Try & Buy as the cart's "Share Try & Buy" -- a shared booking
+// for that seller starting with this order's items (createShare) and the usual invite. A shared
+// cart the customer already has open for that seller is shared as it is, so a cart in progress is
+// never overwritten. The items come from the booking (they carry the colour); the order's own lines
+// are the fallback.
+export async function shareTryBuyOrder({ vendorOrder, ownerName }) {
+  const shares = await tryBuyApi
+    .myShares()
+    .then((r) => r.data.shares || [])
+    .catch(() => []);
+  const own = shares.find((s) => s.is_owner && String(s.vendor_id) === String(vendorOrder.vendor_id));
+  let code = own?.code;
+  if (!code) {
+    const requests = await tryBuyApi
+      .listRequests()
+      .then((r) => r.data.requests || [])
+      .catch(() => []);
+    const req = requests.find((r) => r.order_number === vendorOrder.order_number);
+    const items = orderShareItems(req?.items?.length ? req.items : vendorOrder.items);
+    if (!items.length) throw new Error('Nothing to share in this order');
+    const r = await tryBuyApi.createShare({ items });
+    code = r.data.code;
+  }
+  return shareTryBuyInvite({ code, ownerName, storeName: vendorOrder.vendor_name || 'the store' });
 }
 
 const styles = StyleSheet.create({

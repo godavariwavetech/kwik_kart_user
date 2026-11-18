@@ -17,6 +17,7 @@ import * as vendorsApi from '../../../../api/endpoints/vendors';
 import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 import { resolveImage } from '../../imageUrl';
+import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
 
 // Same card/list shape as the member-facing YourOrdersScreen (user, 2026-09-24: "copy those
 // use in admin") — org-scoped instead of user-scoped (GET /orgs/:id/ecommerce/orders, every
@@ -49,6 +50,8 @@ export default function EcommerceAdminOrdersScreen() {
   const [allOrders, setOrders] = useState(null);
   const orders = allOrders && statusFilter ? allOrders.filter((o) => o.status === statusFilter) : allOrders;
   const ordersTotal = (orders || []).reduce((sum, o) => sum + (Number(o.grand_total) || 0), 0);
+  // Try & Buy bookings (2026-11-18) are ordinary orders here, badged so they stand out.
+  const tryCount = (orders || []).filter(isTryBuyOrder).length;
 
   useFocusEffect(
     useCallback(() => {
@@ -71,7 +74,15 @@ export default function EcommerceAdminOrdersScreen() {
         </View>
 
         <View style={styles.orderInfo}>
-          <Text style={styles.label}>Order ID:</Text>
+          <View style={styles.labelRow}>
+            <Text style={styles.label}>Order ID:</Text>
+            {isTryBuyOrder(item) ? (
+              <View style={styles.tryBadge}>
+                <Icon name="shirt-outline" size={11} color={TRY_COLORS.main} />
+                <Text style={styles.tryBadgeText}>{TRY_LABEL}</Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={styles.orderIdText}>#{item.order_number}</Text>
           <Text style={styles.vendorText} numberOfLines={1}>{item.vendor_name}</Text>
           {/* This row is one vendor's part of a multi-vendor checkout: name the buyer's order. */}
@@ -125,7 +136,7 @@ export default function EcommerceAdminOrdersScreen() {
           <Text style={styles.headerSubtitle}>
             {statusFilter === 5
               ? `${orders ? orders.length : 0} delivered orders · ₹${ordersTotal.toLocaleString('en-IN')}`
-              : `${orders ? orders.length : 0} orders`}
+              : `${orders ? orders.length : 0} orders${tryCount ? ` · ${tryCount} ${TRY_LABEL}` : ''}`}
           </Text>
         </View>
       </View>
@@ -215,6 +226,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: TRY_COLORS.soft,
+    borderColor: TRY_COLORS.border,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  tryBadgeText: { fontSize: 11, fontWeight: '700', color: TRY_COLORS.main },
   label: {
     fontSize: 11,
     color: COLORS.textGray,

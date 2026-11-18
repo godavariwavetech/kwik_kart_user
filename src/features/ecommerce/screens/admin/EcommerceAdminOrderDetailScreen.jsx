@@ -17,6 +17,17 @@ import { showToast } from '../../toast';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import { ECOM } from '../../palette';
 import { resolveImage } from '../../imageUrl';
+import { TRY_COLORS, TRY_LABEL, isTryBuyOrder, formatCharge } from '../../components/TryAtHomeCard';
+import { dayLabel } from '../../tryBuySlots';
+
+// Try & Buy booking (2026-11-18): the request's own state, set by the seller (accept / decline)
+// or the customer (cancel). Same wording as the customer's TryBuyRequestsScreen.
+const TRY_STATUS = {
+  requested: { label: 'Waiting for seller', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
+  accepted: { label: 'Accepted by seller', fg: '#067647', bg: '#ECFDF3' },
+  rejected: { label: 'Declined by seller', fg: '#B42318', bg: '#FEF3F2' },
+  cancelled: { label: 'Cancelled by customer', fg: '#6B6B6B', bg: '#F1F1F1' },
+};
 
 // Same layout as the member-facing OrderDetailsScreen (user, 2026-09-24: "copy those use in
 // admin") — org-scoped instead of user-scoped (GET /orgs/:id/ecommerce/orders/:orderId), with
@@ -64,6 +75,18 @@ export default function EcommerceAdminOrderDetailScreen() {
 
   if (!order) return <View style={styles.container} />;
 
+  // A Try & Buy order bills only the delivery charge: its items are on trial at unit_price 0 with
+  // their price kept in mrp, so they're shown at that price and nothing reads "₹0".
+  const isTry = isTryBuyOrder(order);
+  const tb = order.try_buy || null;
+  const tbStatus = tb ? TRY_STATUS[tb.status] || { label: tb.status, fg: '#444', bg: '#EEE' } : null;
+  const trialValue = tb
+    ? Number(tb.items_value) || 0
+    : order.items.reduce((sum, it) => sum + (Number(it.mrp) || 0) * (Number(it.qty) || 0), 0);
+  const slotText = tb
+    ? [tb.slot_date ? dayLabel(tb.slot_date) : null, tb.slot_label].filter(Boolean).join(', ')
+    : '';
+
   const timelineSteps = TIMELINE_DEFS.filter((step) => order[step.key]).map((step) => ({
     ...step,
     time: order[step.key] ? new Date(order[step.key]).toLocaleString() : '',
@@ -90,6 +113,9 @@ export default function EcommerceAdminOrderDetailScreen() {
       >
         <View style={styles.topInfoContainer}>
           <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
+          {isTry ? (
+            <Text style={styles.tryOrderText}>{TRY_LABEL} order · customer pays for what they keep after the trial</Text>
+          ) : null}
           {/* One vendor's share of a multi-vendor checkout: the buyer's order and its size. */}
           {order.parent_order_number && Number(order.parent_vendor_count) > 1 ? (
             <Text style={styles.orderIdText}>
@@ -136,6 +162,53 @@ export default function EcommerceAdminOrderDetailScreen() {
           </View>
         ) : null}
 
+        {tb ? (
+          <View style={styles.card}>
+            <View style={styles.tryHead}>
+              <Text style={[styles.cardTitle, styles.tryHeadTitle]}>{TRY_LABEL} booking</Text>
+              <View style={[styles.tryStatusPill, { backgroundColor: tbStatus.bg }]}>
+                <Text style={[styles.tryStatusText, { color: tbStatus.fg }]}>{tbStatus.label}</Text>
+              </View>
+            </View>
+            {slotText ? (
+              <View style={styles.infoRow}>
+                <Feather name="clock" size={16} color={TRY_COLORS.main} style={styles.infoIcon} />
+                <View style={styles.infoTextContainer}>
+                  <Text style={styles.infoLabel}>DELIVERY SLOT</Text>
+                  <Text style={styles.infoValue}>{slotText}</Text>
+                </View>
+              </View>
+            ) : null}
+            {tb.share_id ? (
+              <View style={styles.infoRow}>
+                <Feather name="users" size={16} color={TRY_COLORS.main} style={styles.infoIcon} />
+                <View style={styles.infoTextContainer}>
+                  <Text style={styles.infoLabel}>BOOKING</Text>
+                  <Text style={styles.infoValue}>Shared {TRY_LABEL} · includes friends' items</Text>
+                </View>
+              </View>
+            ) : null}
+            {tb.note ? (
+              <View style={styles.infoRow}>
+                <Feather name="message-square" size={16} color={TRY_COLORS.main} style={styles.infoIcon} />
+                <View style={styles.infoTextContainer}>
+                  <Text style={styles.infoLabel}>NOTE</Text>
+                  <Text style={styles.infoValue}>{tb.note}</Text>
+                </View>
+              </View>
+            ) : null}
+            {tb.status === 'rejected' && tb.rejected_reason ? (
+              <View style={styles.infoRow}>
+                <Feather name="x-circle" size={16} color="#B42318" style={styles.infoIcon} />
+                <View style={styles.infoTextContainer}>
+                  <Text style={styles.infoLabel}>SELLER'S REASON</Text>
+                  <Text style={styles.infoValue}>{tb.rejected_reason}</Text>
+                </View>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         <View style={styles.card}>
           {order.items.map((item, index) => (
             <View key={item.id}>
@@ -143,10 +216,19 @@ export default function EcommerceAdminOrderDetailScreen() {
                 <View style={styles.productDetails}>
                   <Text style={styles.productTitle}>{item.product_name}</Text>
                   <View style={styles.priceRow}>
-                    <Text style={styles.priceText}>₹{item.unit_price}</Text>
-                    {item.mrp && Number(item.mrp) > Number(item.unit_price) ? (
-                      <Text style={styles.mrpText}>₹{item.mrp}</Text>
-                    ) : null}
+                    {isTry ? (
+                      <>
+                        <Text style={styles.priceText}>₹{item.mrp}</Text>
+                        <Text style={styles.tryItemTag}>on trial</Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={styles.priceText}>₹{item.unit_price}</Text>
+                        {item.mrp && Number(item.mrp) > Number(item.unit_price) ? (
+                          <Text style={styles.mrpText}>₹{item.mrp}</Text>
+                        ) : null}
+                      </>
+                    )}
                     {/* Quantity, same "× n" as VendorOrderTrackingScreen. */}
                     <Text style={styles.qtyText}>× {item.qty}</Text>
                   </View>
@@ -242,13 +324,32 @@ export default function EcommerceAdminOrderDetailScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Bill details</Text>
 
-          <View style={styles.billRow}>
-            <View style={styles.billRowLeft}>
-              <MaterialCommunityIcons name="basket-outline" size={14} color={COLORS.textLight} />
-              <Text style={styles.billRowLabel}>Items total</Text>
+          {isTry ? (
+            <>
+              <View style={styles.billRow}>
+                <View style={styles.billRowLeft}>
+                  <MaterialCommunityIcons name="hanger" size={14} color={COLORS.textLight} />
+                  <Text style={styles.billRowLabel}>Items on trial (not charged)</Text>
+                </View>
+                <Text style={styles.billRowValue}>₹{trialValue.toFixed(2)}</Text>
+              </View>
+              <View style={styles.billRow}>
+                <View style={styles.billRowLeft}>
+                  <MaterialCommunityIcons name="bike" size={14} color={COLORS.textLight} />
+                  <Text style={styles.billRowLabel}>{TRY_LABEL} delivery</Text>
+                </View>
+                <Text style={styles.billRowValue}>{formatCharge(order.delivery_charge)}</Text>
+              </View>
+            </>
+          ) : (
+            <View style={styles.billRow}>
+              <View style={styles.billRowLeft}>
+                <MaterialCommunityIcons name="basket-outline" size={14} color={COLORS.textLight} />
+                <Text style={styles.billRowLabel}>Items total</Text>
+              </View>
+              <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
             </View>
-            <Text style={styles.billRowValue}>₹{Number(order.items_total).toFixed(2)}</Text>
-          </View>
+          )}
 
           {Number(order.discount_amount) > 0 ? (
             <View style={styles.billRow}>
@@ -262,7 +363,9 @@ export default function EcommerceAdminOrderDetailScreen() {
 
           <View style={styles.divider} />
           <View style={styles.billRow}>
-            <Text style={[styles.billRowLabel, { fontWeight: '700', color: COLORS.textDark }]}>Grand total</Text>
+            <Text style={[styles.billRowLabel, { fontWeight: '700', color: COLORS.textDark }]}>
+              {isTry ? 'Collect on delivery' : 'Grand total'}
+            </Text>
             <Text style={[styles.billRowValue, { fontWeight: '700' }]}>
               ₹{Number(order.grand_total).toFixed(2)}
             </Text>
@@ -278,6 +381,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  tryOrderText: { fontSize: 12, fontWeight: '700', color: TRY_COLORS.main, marginTop: -6, marginBottom: 12 },
+  tryHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  tryHeadTitle: { flexShrink: 1 },
+  tryStatusPill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3, marginBottom: 12 },
+  tryStatusText: { fontSize: 11, fontWeight: '700' },
+  tryItemTag: { fontSize: 11, fontWeight: '700', color: TRY_COLORS.main, marginLeft: 6 },
 
   header: {
     flexDirection: 'row',
