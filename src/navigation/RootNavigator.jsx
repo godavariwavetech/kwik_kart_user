@@ -104,6 +104,7 @@ import ManageBannersScreen from "../features/ecommerce/screens/admin/ManageBanne
 import ProductDetailsAdminScreen from "../features/ecommerce/screens/admin/ProductDetailsAdmin";
 import ProductFormAdminScreen from "../features/ecommerce/screens/admin/ProductFormAdmin";
 import AiProductTestScreen from "../features/ecommerce/screens/admin/AiProductTestScreen";
+import PhotoroomTestScreen from "../features/ecommerce/screens/admin/PhotoroomTestScreen";
 import QuickAddProductsScreen from "../features/ecommerce/screens/admin/QuickAddProductsScreen";
 import SubscriptionPlansScreen from "../features/ecommerce/screens/admin/Subscriptions_List";
 import SubscriptionPlanDetailsScreen from "../features/ecommerce/screens/admin/PlanDetails";
@@ -136,6 +137,7 @@ const GUARDED = {
   ProductFormAdmin: withStoreAccess(ProductFormAdminScreen, editOrAdd('products', 'product')),
   QuickAddProducts: withStoreAccess(QuickAddProductsScreen, (a) => a.can('products', 'add')),
   AiProductTest: withStoreAccess(AiProductTestScreen, (a) => a.can('products', 'add')),
+  PhotoroomTest: withStoreAccess(PhotoroomTestScreen, (a) => a.can('products', 'add')),
   EcommerceAdminOrders: withStoreAccess(EcommerceAdminOrdersScreen, (a) => a.canView('orders')),
   EcommerceAdminOrderDetails: withStoreAccess(EcommerceAdminOrderDetailScreen, (a) => a.canView('orders')),
   EcommerceAdminCustomers: withStoreAccess(EcommerceAdminCustomersScreen, (a) => a.canView('customers')),
@@ -572,6 +574,7 @@ export default function RootNavigator() {
             <Stack.Screen name="ProductFormAdmin" component={GUARDED.ProductFormAdmin} />
             <Stack.Screen name="QuickAddProducts" component={GUARDED.QuickAddProducts} />
             <Stack.Screen name="AiProductTest" component={GUARDED.AiProductTest} />
+            <Stack.Screen name="PhotoroomTest" component={GUARDED.PhotoroomTest} />
             <Stack.Screen name="EcommerceCategories" component={GUARDED.EcommerceCategories} />
             <Stack.Screen name="EcommerceCategoryForm" component={GUARDED.EcommerceCategoryForm} />
             <Stack.Screen name="EcommerceBanners" component={GUARDED.EcommerceBanners} />

@@ -251,6 +251,15 @@ export default function ManageProductsScreen() {
             >
               <Icon name="sparkles" size={16} color={COLORS.primaryGreen} />
             </TouchableOpacity>
+            {/* Photoroom Test (2026-11-20): separate screen, kept apart from the OpenAI ones. */}
+            <TouchableOpacity
+              style={styles.quickBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('PhotoroomTest', { orgId })}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Icon name="images-outline" size={16} color={COLORS.primaryGreen} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.createBtn}
               activeOpacity={0.85}

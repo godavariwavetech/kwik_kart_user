@@ -47,6 +47,9 @@ export const dressLook = (image, mime = "image/jpeg") =>
 // description, brand, primary_color, attributes{key: value}.
 export const productAutofill = (body) =>
   api.post("/ecommerce/ai/product-autofill", body, { timeout: 60000 });
+// Photoroom Test screen: { image, mime } -> { department_id, category_id, subcategory_id, path, confidence }.
+export const detectCategory = (body) =>
+  api.post("/ecommerce/ai/detect-category", body, { timeout: 60000 });
 // Product photo -> { image: base64 jpeg of a model wearing it } (~30 s).
 export const modelPhoto = (body) =>
   api.post("/ecommerce/ai/model-photo", body, { timeout: 150000 });
@@ -54,6 +57,12 @@ export const modelPhoto = (body) =>
 // color } -> { image: base64 jpeg of the shopper wearing the product } (~30-60 s).
 export const virtualTryOn = (body) =>
   api.post("/ecommerce/ai/try-on", body, { timeout: 180000 });
+// Photoroom (test): { image, mime, mode: 'white'|'scene', prompt? } -> { image: base64 jpeg 1000x1000 }.
+export const photoroomProductPhoto = (body) =>
+  api.post("/ecommerce/ai/photoroom", body, { timeout: 120000 });
+// Photoroom Virtual Try-On (test): same body as virtualTryOn -> { image: base64 jpeg }.
+export const photoroomTryOn = (body) =>
+  api.post("/ecommerce/ai/photoroom-try-on", body, { timeout: 180000 });
 export const searchProducts = (params) =>
   api.get("/ecommerce/products", { params }).then((response) => {
     console.log("[Ecommerce] Product list data:", response.data?.products);
