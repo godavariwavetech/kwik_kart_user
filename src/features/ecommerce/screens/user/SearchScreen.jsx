@@ -13,6 +13,7 @@ import {
   PermissionsAndroid,
   Platform,
   ScrollView,
+  Image,
 } from "react-native";
 import Sound from "react-native-nitro-sound";
 import { launchCamera, launchImageLibrary } from "react-native-image-picker";
@@ -24,11 +25,11 @@ import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 // by restoring this import, the documentToText/translateText calls in runScan and the scan button.
 // import { documentToText, translateText } from "../../../../api/sarvam";
 import { parseVoiceProducts } from "../../voiceProducts";
-import { productsFromDoc } from "../../docProducts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import Icon from "react-native-vector-icons/Ionicons";
 import { ECOM } from "../../palette";
+import AiImageActions from "../../components/AiImageActions";
 import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
 import {
   getRecentSearches,
@@ -145,42 +146,41 @@ export default function SearchScreen({ navigation, route }) {
     Sound.stopRecorder().catch(() => {});
   }, []);
 
-  // Handwriting / document scan (Sarvam Document AI test): photo -> text -> product rows.
+  // Shopping-list scan (OpenAI vision test, 2026-11-19): photo -> our backend -> OpenAI ->
+  // product rows. English, Telugu and mixed lists are all read in one call; no language prompt.
   const [docBusy, setDocBusy] = useState(null); // progress text while a scan runs
-  const [docResult, setDocResult] = useState(null); // { text, markdown, status, jobId }
+  const [docResult, setDocResult] = useState(null); // backend /ecommerce/ai/scan-list data
 
-  // lang: the image's language for Sarvam Doc AI -- "en-IN", or "te-IN" for Telugu handwriting,
-  // which is then translated to English (Sarvam Translate) so the product table reads in English.
-  const runScan = async (fromCamera, lang = "en-IN") => {
-    const opts = { mediaType: "photo", maxWidth: 2000, maxHeight: 2000, quality: 0.85 };
+  // mode: "list" (shopping-list scan) | "look" (dress photo -> description + model wearing it)
+  const [lookResult, setLookResult] = useState(null);
+
+  const runScan = async (fromCamera, mode = "list") => {
+    // ~1600px JPEG keeps handwriting legible while the upload stays around 300 KB.
+    const opts = { mediaType: "photo", maxWidth: 1600, maxHeight: 1600, quality: 0.8, includeBase64: true };
     if (fromCamera && Platform.OS === "android") {
       const ok = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
       if (ok !== PermissionsAndroid.RESULTS.GRANTED) return;
     }
     const r = fromCamera ? await launchCamera(opts) : await launchImageLibrary(opts);
     const asset = r?.assets?.[0];
-    if (r?.didCancel || !asset?.uri) {
+    if (r?.didCancel || !asset?.base64) {
       if (r?.errorMessage) Alert.alert("Scan", r.errorMessage);
       return;
     }
     setDocResult(null);
-    setDocBusy("Uploading image…");
+    setLookResult(null);
+    setDocBusy(mode === "look" ? "Creating the model look… this takes about 30 seconds" : "Reading your list…");
     try {
-      // Sarvam off (2026-11-07) -- see the import note at the top.
-      // const res = await documentToText(asset.uri, {
-      //   language: lang,
-      //   mime: asset.type || "image/jpeg",
-      //   onStatus: setDocBusy,
-      // });
-      // let english = null;
-      // if (lang !== "en-IN" && res.text.trim()) {
-      //   setDocBusy("Translating to English…");
-      //   english = await translateText(res.text, { source: lang, target: "en-IN" });
-      // }
-      // setDocResult({ ...res, lang, english });
-      throw new Error("Scan is not available yet.");
+      const mime = asset.type || "image/jpeg";
+      if (mode === "look") {
+        const res = await ecommerceApi.dressLook(asset.base64, mime);
+        setLookResult(res.data);
+      } else {
+        const res = await ecommerceApi.scanShoppingList(asset.base64, mime);
+        setDocResult(res.data);
+      }
     } catch (e) {
-      Alert.alert("Scan failed", e.message);
+      Alert.alert("Photo failed", e.response?.data?.message || e.message);
     }
     setDocBusy(null);
   };
@@ -188,17 +188,23 @@ export default function SearchScreen({ navigation, route }) {
   const startScan = () => {
     if (docBusy) return;
     Keyboard.dismiss();
-    // Language first (Android alerts take at most three buttons), then camera or gallery.
-    const pickSource = (lang) =>
-      Alert.alert("Scan handwriting", "Take a photo or pick one from the gallery.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Gallery", onPress: () => runScan(false, lang) },
-        { text: "Camera", onPress: () => runScan(true, lang) },
-      ]);
-    Alert.alert("Language of the writing", "Telugu is read in Telugu and then translated to English.", [
+    // Mode first (Android alerts take at most three buttons), then camera or gallery.
+    const pickSource = (mode) =>
+      Alert.alert(
+        mode === "look" ? "Dress look" : "Scan shopping list",
+        mode === "look"
+          ? "Photo of a dress, saree or dress material."
+          : "Take a photo of your list or pick one from the gallery.",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Gallery", onPress: () => runScan(false, mode) },
+          { text: "Camera", onPress: () => runScan(true, mode) },
+        ],
+      );
+    Alert.alert("Search with a photo", "What is in your photo?", [
       { text: "Cancel", style: "cancel" },
-      { text: "English", onPress: () => pickSource("en-IN") },
-      { text: "Telugu", onPress: () => pickSource("te-IN") },
+      { text: "Shopping list", onPress: () => pickSource("list") },
+      { text: "Dress look", onPress: () => pickSource("look") },
     ]);
   };
 
@@ -207,9 +213,6 @@ export default function SearchScreen({ navigation, route }) {
 
   // Test of voice product entry (to move to admin Add Product once it reads well).
   const voiceProducts = voiceResult ? parseVoiceProducts(voiceResult.transcript) : [];
-  // Each handwritten line is parsed on its own so a line break also separates items.
-  // A Telugu scan is parsed from its English translation. -> { columns, rows } | null
-  const docTable = docResult ? productsFromDoc(docResult.english ?? docResult.text) : null;
 
   const showingSuggestions = term.length > 0;
   const rows = showingSuggestions ? suggestions : recent;
@@ -261,15 +264,14 @@ export default function SearchScreen({ navigation, route }) {
               <Icon name="close-circle" size={18} color="#999" />
             </TouchableOpacity>
           ) : null}
-          {/* Sarvam image scan button hidden for the release (2026-11-07), see the import note.
+          {/* Shopping-list scan via OpenAI (2026-11-19 test). */}
           <TouchableOpacity onPress={startScan} hitSlop={8} style={styles.mic}>
             {docBusy ? (
               <ActivityIndicator size="small" color={ECOM.accent} />
             ) : (
-              <Icon name="document-text-outline" size={22} color={ECOM.accent} />
+              <Icon name="camera-outline" size={22} color={ECOM.accent} />
             )}
           </TouchableOpacity>
-          */}
           {/* Sarvam mic button still hidden (2026-10-29), see the import note above.
           <TouchableOpacity onPress={toggleVoice} hitSlop={8} style={styles.mic}>
             {voice === "busy" ? (
@@ -308,62 +310,111 @@ export default function SearchScreen({ navigation, route }) {
         </View>
       ) : null}
 
+      {lookResult ? (
+        <ScrollView style={styles.lookBox} contentContainerStyle={styles.lookContent}>
+          <View style={styles.vpHeaderRow}>
+            <Text style={styles.lookTitle}>{lookResult.title}</Text>
+            <TouchableOpacity onPress={() => setLookResult(null)} hitSlop={8}>
+              <Icon name="close" size={20} color="#555" />
+            </TouchableOpacity>
+          </View>
+          {lookResult.image ? (
+            <Image
+              source={{ uri: `data:image/jpeg;base64,${lookResult.image}` }}
+              style={styles.lookImage}
+              resizeMode="cover"
+            />
+          ) : lookResult.is_clothing ? (
+            <Text style={styles.vpEmpty}>{lookResult.image_error || "No model photo this time."}</Text>
+          ) : (
+            <Text style={styles.vpEmpty}>That doesn't look like clothing. Try a photo of a dress.</Text>
+          )}
+          {lookResult.image ? <Text style={styles.lookAiNote}>AI-generated preview</Text> : null}
+          {lookResult.image ? (
+            <AiImageActions base64={lookResult.image} prefix="kwikkart-look" color={ECOM.accent} />
+          ) : null}
+          <View style={styles.lookChips}>
+            {[lookResult.primary_color, ...(lookResult.other_colors || [])].filter(Boolean).map((c) => (
+              <View key={c} style={styles.lookChip}>
+                <Text style={styles.lookChipText}>{c}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={styles.lookBody}>{lookResult.description}</Text>
+          {[
+            ["Type", lookResult.garment_type],
+            ["Wear as", lookResult.worn_as],
+            ["Fabric", lookResult.fabric],
+            ["Work", lookResult.work],
+            ["Occasion", lookResult.occasion],
+          ]
+            .filter(([, v]) => v)
+            .map(([k, v]) => (
+              <Text key={k} style={styles.lookRow}>
+                <Text style={styles.lookRowKey}>{k}: </Text>
+                {v}
+              </Text>
+            ))}
+          {lookResult.search_query ? (
+            <TouchableOpacity style={styles.lookBtn} onPress={() => submit(lookResult.search_query)}>
+              <Icon name="search" size={16} color="#FFFFFF" />
+              <Text style={styles.lookBtnText}>Find similar: {lookResult.search_query}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </ScrollView>
+      ) : null}
+
       {docResult ? (
         <ScrollView style={styles.docBox} nestedScrollEnabled>
           <View style={styles.vpHeaderRow}>
             <Text style={styles.voiceResultTitle}>
-              Products found ({docTable ? docTable.rows.length : 0})
-              {docResult.lang === "te-IN" ? " · translated from Telugu" : ""}
+              Products found ({docResult.items.length})
+              {docResult.language ? ` · ${docResult.language}` : ""}
             </Text>
             <TouchableOpacity onPress={() => setDocResult(null)} hitSlop={8}>
               <Icon name="close" size={18} color="#555" />
             </TouchableOpacity>
           </View>
-          {docTable ? (
-            // Columns come from what Sarvam found (Product / Quantity / Price / Variants ...).
+          {docResult.items.length ? (
+            // Tap a row to search the store for that product.
             <View style={styles.vpTable}>
               <View style={[styles.vpRow, styles.vpHead]}>
-                {docTable.columns.map((c, ci) => (
-                  <Text key={`h-${ci}`} style={[styles.vpCell, ci === 0 && styles.vpName, styles.vpHeadText]}>
-                    {c}
-                  </Text>
-                ))}
+                <Text style={[styles.vpCell, styles.vpName, styles.vpHeadText]}>Product</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Qty</Text>
+                <Text style={[styles.vpCell, styles.vpHeadText]}>Written</Text>
               </View>
-              {docTable.rows.map((r, ri) => (
-                <View key={`r-${ri}`} style={styles.vpRow}>
-                  {docTable.columns.map((c, ci) => (
-                    <Text key={`c-${ri}-${ci}`} style={[styles.vpCell, ci === 0 && styles.vpName]} selectable>
-                      {r[ci] || "—"}
-                    </Text>
-                  ))}
-                </View>
+              {docResult.items.map((it, i) => (
+                <TouchableOpacity
+                  key={`${it.name}-${i}`}
+                  style={styles.vpRow}
+                  activeOpacity={0.7}
+                  onPress={() => submit(it.name)}
+                >
+                  <Text style={[styles.vpCell, styles.vpName, styles.vpLink]}>
+                    {it.name}
+                    {it.note ? ` (${it.note})` : ""}
+                  </Text>
+                  <Text style={styles.vpCell}>
+                    {it.qty != null ? `${it.qty} ${it.unit || ""}`.trim() : "—"}
+                  </Text>
+                  <Text style={styles.vpCell}>{it.original || "—"}</Text>
+                </TouchableOpacity>
               ))}
             </View>
           ) : (
             <Text style={styles.vpEmpty}>
-              No products recognised. A numbered list with "Quantity : / Price :" lines, a table, or
-              "Potato 1kg 100" per line all work.
+              {docResult.is_shopping_list
+                ? "No products recognised. Try a clearer, closer photo."
+                : "That doesn't look like a shopping list."}
             </Text>
           )}
-          {docResult.english != null ? (
-            <>
-              <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>English (Sarvam Translate)</Text>
-              <Text style={styles.voiceResultBody} selectable>
-                {docResult.english || "(no translation)"}
-              </Text>
-            </>
-          ) : null}
-          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>
-            Text Sarvam read{docResult.lang === "te-IN" ? " (Telugu)" : ""}
-          </Text>
+          <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>Text read</Text>
           <Text style={styles.voiceResultBody} selectable>
-            {docResult.text || "(no text)"}
+            {docResult.raw_text || "(no text)"}
           </Text>
           <Text style={[styles.voiceResultTitle, styles.vpRawTitle]}>
-            Markdown output · job {docResult.jobId} · {docResult.status}
-          </Text>
-          <Text style={styles.voiceResultBody} selectable>
-            {docResult.markdown}
+            {docResult.model} · {(docResult.ms / 1000).toFixed(1)}s · {docResult.tokens.input}+
+            {docResult.tokens.output} tokens
           </Text>
         </ScrollView>
       ) : null}
@@ -403,6 +454,8 @@ export default function SearchScreen({ navigation, route }) {
       ) : null}
 
       <FlatList
+        // The dress look fills the screen; recent searches come back when it's closed.
+        style={lookResult ? styles.hidden : null}
         data={rows}
         keyExtractor={(item) => item}
         renderItem={renderRow}
@@ -475,6 +528,41 @@ const styles = StyleSheet.create({
   vpHeadText: { fontWeight: "700", fontSize: 12, color: "#555" },
   vpCell: { flex: 1, fontSize: 14, color: "#1A1A1A" },
   vpName: { flex: 2 },
+  vpLink: { color: ECOM.accent, fontWeight: "600" },
+  hidden: { display: "none" },
+  lookBox: { flex: 1 },
+  lookContent: { padding: 16, paddingBottom: 32 },
+  lookTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#1A1A1A", marginRight: 12 },
+  lookImage: {
+    width: "100%",
+    aspectRatio: 2 / 3,
+    borderRadius: 12,
+    marginTop: 12,
+    backgroundColor: "#F2F2F2",
+  },
+  lookAiNote: { fontSize: 11, color: "#8A8A8A", marginTop: 4, textAlign: "right" },
+  lookChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  lookChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: "#F2F6FF",
+  },
+  lookChipText: { fontSize: 12, fontWeight: "600", color: "#1A1A1A" },
+  lookBody: { fontSize: 14, lineHeight: 20, color: "#1A1A1A", marginTop: 12 },
+  lookRow: { fontSize: 13, lineHeight: 19, color: "#333", marginTop: 6 },
+  lookRowKey: { fontWeight: "700" },
+  lookBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: ECOM.accent,
+  },
+  lookBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   vpEmpty: { fontSize: 13, color: "#8A8A8A", marginBottom: 4 },
   vpRawTitle: { marginTop: 12 },
   docBox: {

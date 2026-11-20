@@ -34,6 +34,22 @@ export const listSubcategories = (categoryId, orgId, storeTypeId) =>
       ...(storeTypeId ? { store_type_id: storeTypeId } : {}),
     },
   });
+// AI shopping-list scan (OpenAI vision via our backend; the key never ships in the app).
+// image: base64 without the data: prefix. -> { is_shopping_list, language, raw_text, items[] }
+export const scanShoppingList = (image, mime = "image/jpeg") =>
+  api.post("/ecommerce/ai/scan-list", { image, mime }, { timeout: 60000 });
+// AI dress look: dress photo -> { title, primary_color, other_colors, fabric, work, occasion,
+// description, search_query, image (base64 jpeg of a model wearing it) | null, image_error }.
+// Generating the model photo takes ~20-40 s, hence the long timeout.
+export const dressLook = (image, mime = "image/jpeg") =>
+  api.post("/ecommerce/ai/dress-look", { image, mime }, { timeout: 150000 });
+// AI Product Test screen (separate from Add Product): photo + category fields -> name,
+// description, brand, primary_color, attributes{key: value}.
+export const productAutofill = (body) =>
+  api.post("/ecommerce/ai/product-autofill", body, { timeout: 60000 });
+// Product photo -> { image: base64 jpeg of a model wearing it } (~30 s).
+export const modelPhoto = (body) =>
+  api.post("/ecommerce/ai/model-photo", body, { timeout: 150000 });
 export const searchProducts = (params) =>
   api.get("/ecommerce/products", { params }).then((response) => {
     console.log("[Ecommerce] Product list data:", response.data?.products);

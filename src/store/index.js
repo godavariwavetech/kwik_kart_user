@@ -1,5 +1,5 @@
 import { configureStore, combineReducers } from "@reduxjs/toolkit";
-import { persistStore, persistReducer, createMigrate } from "redux-persist";
+import { persistStore, persistReducer, createMigrate, createTransform } from "redux-persist";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import authReducer from "./slices/authSlice";
 import ecommerceReducer from "./slices/ecommerceSlice";
@@ -15,9 +15,19 @@ const rootReducer = combineReducers({
   access: accessReducer,
 });
 
+// auth.status is saved along with the rest of auth. An app reload/kill while a request was in
+// flight (status "loading") used to bring that back on every launch with no request behind it,
+// leaving Login's button stuck on "Verifying..." forever. A restored "loading" is always stale.
+const resetStaleAuthStatus = createTransform(
+  null,
+  (saved) => (saved && saved.status === "loading" ? { ...saved, status: "idle" } : saved),
+  { whitelist: ["auth"] },
+);
+
 const persistConfig = {
   key: "root",
   storage: AsyncStorage,
+  transforms: [resetStaleAuthStatus],
   // ecommerce is whitelisted so the chosen vendor survives a relaunch (mirrors
   // auth.activeEventId's persisted-selection pattern) — the cart half of that slice
   // persists along with it, but fetchCart() overwrites it with the server's copy on

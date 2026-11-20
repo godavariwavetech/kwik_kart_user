@@ -242,6 +242,15 @@ export default function ManageProductsScreen() {
             >
               <Icon name="mic" size={16} color={COLORS.primaryGreen} />
             </TouchableOpacity>
+            {/* AI Product Test (2026-11-19): separate screen, the Add Product form is unchanged. */}
+            <TouchableOpacity
+              style={styles.quickBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('AiProductTest', { orgId })}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Icon name="sparkles" size={16} color={COLORS.primaryGreen} />
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.createBtn}
               activeOpacity={0.85}
