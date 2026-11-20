@@ -24,6 +24,7 @@ import BulkOrdersScreen from "../features/ecommerce/screens/user/BulkOrdersScree
 import SearchScreen from "../features/ecommerce/screens/user/SearchScreen";
 import CategoryProductsScreen from "../features/ecommerce/screens/user/CategoryProductsScreen";
 import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetailScreen";
+import VirtualTryOnScreen from "../features/ecommerce/screens/user/VirtualTryOnScreen";
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
 import TryAtHomeCartScreen from "../features/ecommerce/screens/user/TryAtHomeCartScreen";
 import TryBuyRequestsScreen from "../features/ecommerce/screens/user/TryBuyRequestsScreen";
@@ -447,6 +448,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceSearch" component={SearchScreen} />
             <Stack.Screen name="EcommerceCategory" component={CategoryProductsScreen} />
             <Stack.Screen name="EcommerceProductDetail" component={ProductDetailScreen} />
+            <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Store notifications the customer received (2026-11-06). */}
             <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
             <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />

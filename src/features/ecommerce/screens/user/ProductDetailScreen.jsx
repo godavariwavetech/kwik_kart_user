@@ -441,6 +441,24 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {/* Virtual try-on (2026-11-20, test): opens its own screen, Try & Buy products only. */}
+          {tryBuy && product.images?.length ? (
+            <TouchableOpacity
+              style={styles.heroTryOnBtn}
+              activeOpacity={0.85}
+              onPress={() =>
+                navigation.navigate('VirtualTryOn', {
+                  productName: product.name,
+                  colour: currentColour || null,
+                  images: product.images.map((img) => img.image_url),
+                })
+              }
+            >
+              <Icon name="sparkles" size={14} color="#FFFFFF" />
+              <Text style={styles.heroTryOnText}>Try it on you</Text>
+            </TouchableOpacity>
+          ) : null}
+
           {images.length > 1 ? (
             <View style={styles.dotsRow}>
               {images.map((img, i) => (
@@ -1043,6 +1061,20 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   heroTryRibbonText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  heroTryOnBtn: {
+    position: 'absolute',
+    right: 12,
+    bottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#7B2FF7',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    elevation: 3,
+  },
+  heroTryOnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {

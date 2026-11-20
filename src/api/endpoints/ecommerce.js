@@ -50,6 +50,10 @@ export const productAutofill = (body) =>
 // Product photo -> { image: base64 jpeg of a model wearing it } (~30 s).
 export const modelPhoto = (body) =>
   api.post("/ecommerce/ai/model-photo", body, { timeout: 150000 });
+// Virtual try-on (test): { person_image, person_mime, product_image, product_mime, product_name,
+// color } -> { image: base64 jpeg of the shopper wearing the product } (~30-60 s).
+export const virtualTryOn = (body) =>
+  api.post("/ecommerce/ai/try-on", body, { timeout: 180000 });
 export const searchProducts = (params) =>
   api.get("/ecommerce/products", { params }).then((response) => {
     console.log("[Ecommerce] Product list data:", response.data?.products);
