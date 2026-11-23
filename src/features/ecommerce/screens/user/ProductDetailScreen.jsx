@@ -389,6 +389,15 @@ export default function ProductDetailScreen({ navigation, route }) {
   // unless there are 2+; a colour without a name/image still gets a tile.
   const colourOptions = Array.isArray(product.colour_options) ? product.colour_options : [];
   const currentColour = colourOptions.find((o) => o.product_id === product.id)?.colour;
+  // Product Details rows. The "Try & Buy: Yes" attribute row is hidden (client, 2026-11-23) -- the
+  // Try & Buy button/ribbon already say it. Remove the filter to show it again.
+  const detailRows = [
+    ...(product.brand ? [{ key: 'brand', label: 'Brand', value: product.brand }] : []),
+    ...(product.manufacturer ? [{ key: 'manufacturer', label: 'Manufacturer', value: product.manufacturer }] : []),
+    ...(product.attribute_list || []).filter(
+      (row) => row.key !== 'try_at_home' && !/try\s*(&|and)?\s*(at\s*home|buy)/i.test(row.label || ''),
+    ),
+  ];
 
   return (
     <View style={styles.container}>
@@ -609,14 +618,10 @@ export default function ProductDetailScreen({ navigation, route }) {
           {/* Category-specific details (product structure by store type, 2026-11-04): composition /
               prescription for medicines, fabric / colours for clothing, voltage for tools, etc.
               Already label/value pairs from the server (attribute_list). */}
-          {product.brand || product.manufacturer || product.attribute_list?.length ? (
+          {detailRows.length ? (
             <View style={styles.detailsSection}>
               <Text style={styles.manufacturerTitle}>Product Details</Text>
-              {[
-                ...(product.brand ? [{ key: 'brand', label: 'Brand', value: product.brand }] : []),
-                ...(product.manufacturer ? [{ key: 'manufacturer', label: 'Manufacturer', value: product.manufacturer }] : []),
-                ...(product.attribute_list || []),
-              ].map((row) => (
+              {detailRows.map((row) => (
                 <View key={row.key} style={styles.detailRow}>
                   <Text style={styles.detailLabel}>{row.label}</Text>
                   <Text style={styles.detailValue}>{row.value}</Text>

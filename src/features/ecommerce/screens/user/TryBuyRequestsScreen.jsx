@@ -110,7 +110,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
           <MaterialCommunityIcons name="storefront-outline" size={18} color={ECOM.ink} />
           <View style={styles.flex1}>
             <Text style={styles.vendor} numberOfLines={1}>{req.vendor_name}</Text>
-            <Text style={styles.meta}>Booking #{req.id} · {fmtDate(req.created_at)}</Text>
+            <Text style={styles.meta}>{req.order_number ? `Order #${req.order_number}` : `Booking #${req.id}`} ·{fmtDate(req.created_at)}</Text>
           </View>
           <View style={[styles.status, { backgroundColor: st.bg }]}>
             <Text style={[styles.statusText, { color: st.fg }]}>{st.label}</Text>

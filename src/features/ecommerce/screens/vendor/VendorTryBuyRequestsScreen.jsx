@@ -139,7 +139,7 @@ export default function VendorTryBuyRequestsScreen({ navigation, route }) {
     return (
       <View style={styles.card}>
         <View style={styles.rowBetween}>
-          <Text style={styles.reqNo}>Booking #{r.id}</Text>
+          <Text style={styles.reqNo}>{r.order_number ? `Order #${r.order_number}` : `Booking #${r.id}`}</Text>
           <View style={[styles.pill, { backgroundColor: st.bg }]}>
             <Text style={[styles.pillText, { color: st.fg }]}>{st.label}</Text>
           </View>

@@ -4,7 +4,7 @@
 // ghost mannequin, or virtual try-on with a photo of a person. The Photoroom key is only on the
 // backend (PHOTOROOM_API_KEY); a sandbox key is free but watermarks every image. Nothing is saved
 // to the store.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import { showToast } from '../../toast';
 import AiImageActions, { saveAiImage } from '../../components/AiImageActions';
+// Only Photoroom endpoints are used on this screen (no OpenAI calls).
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 
@@ -117,78 +118,8 @@ export default function PhotoroomTestScreen() {
   const catalogBusy = Object.values(catalog).some((t) => t.status === 'busy');
   const catalogDone = CATALOG_VIEWS.filter((v) => catalog[v.key]?.status === 'done');
   const [savingAll, setSavingAll] = useState(false);
-  // Auto-fill from the product photo (OpenAI, not Photoroom -- Photoroom only edits images):
-  // 1) pick Department > Category > Subcategory from our own list, 2) fill that department's
-  // Catalog Details plus a name and description.
-  const [filling, setFilling] = useState(null); // 'category' | 'details' | null
-  const [info, setInfo] = useState(null); // { path, confidence, name, brand, description }
-  const fillRun = useRef(0);
-
-  const autoFill = async (photo) => {
-    if (!photo) return;
-    const run = ++fillRun.current;
-    const stale = () => run !== fillRun.current;
-    setInfo(null);
-    setFilling('category');
-    try {
-      const det = (await ecommerceApi.detectCategory({ image: photo.base64, mime: photo.mime })).data;
-      if (stale()) return;
-      if (!det.department_id) {
-        setInfo({ path: null, confidence: det.confidence });
-        showToast(det.is_product ? 'No matching category, pick one yourself' : "This doesn't look like a product photo");
-        return;
-      }
-      structure.setDepartmentId(det.department_id);
-      structure.setCategoryId(det.category_id);
-      if (det.subcategory_id) structure.setSubcategoryId(det.subcategory_id);
-      setInfo({ path: det.path, confidence: det.confidence });
-
-      setFilling('details');
-      const defs = (await ecommerceApi.listDepartmentAttributes(det.department_id)).data.attributes || [];
-      const parts = det.path.split(' > ');
-      const fill = (
-        await ecommerceApi.productAutofill({
-          image: photo.base64,
-          mime: photo.mime,
-          department: parts[0] || null,
-          category: parts[1] || null,
-          subcategory: parts[2] || null,
-          fields: defs.map((d) => {
-            const options = Array.isArray(d.options) ? d.options.map(String) : [];
-            const type =
-              (d.data_type === 'select' || d.data_type === 'multiselect') && !options.length ? 'text' : d.data_type;
-            return { key: d.attr_key, label: d.label, type, options };
-          }),
-        })
-      ).data;
-      if (stale()) return;
-      let filled = 0;
-      defs.forEach((d) => {
-        const v = fill.attributes?.[d.attr_key];
-        if (v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)) return;
-        structure.setAttribute(d.attr_key, d.data_type === 'number' ? String(v) : v);
-        filled += 1;
-      });
-      setInfo({
-        path: det.path,
-        confidence: det.confidence,
-        name: fill.name,
-        brand: fill.brand,
-        description: fill.description,
-        filled,
-        total: defs.length,
-      });
-    } catch (e) {
-      if (!stale()) Alert.alert('Auto-fill failed', e.response?.data?.message || e.message);
-    } finally {
-      if (!stale()) setFilling(null);
-    }
-  };
-
   useEffect(() => {
     setCatalog({}); // a new product photo starts a fresh set
-    autoFill(product);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
 
   // Catalog set: the same 6 shots as the OpenAI AI Product Test, one Photoroom call (1 credit) each,
@@ -335,35 +266,8 @@ export default function PhotoroomTestScreen() {
             </>
           )}
         </TouchableOpacity>
-        <Text style={styles.hint}>The category and details below fill in automatically from the photo.</Text>
 
-        <Text style={styles.step}>2. Category & details</Text>
-        {filling ? (
-          <View style={[styles.note, styles.gap]}>
-            <ActivityIndicator color={COLORS.brand} />
-            <Text style={styles.noteText}>
-              {filling === 'category' ? 'Finding the category…' : 'Filling the details…'}
-            </Text>
-          </View>
-        ) : info ? (
-          <View style={[styles.infoCard, styles.gap]}>
-            <Text style={styles.infoPath}>
-              {info.path ? `Detected: ${info.path}` : 'No matching category found, pick one below.'}
-              {info.path && info.confidence !== 'high' ? `  (${info.confidence} confidence, please check)` : ''}
-            </Text>
-            {info.name ? <Text style={styles.infoName}>{info.name}</Text> : null}
-            {info.brand ? <Text style={styles.hint}>Brand: {info.brand}</Text> : null}
-            {info.description ? <Text style={styles.infoDesc}>{info.description}</Text> : null}
-            {info.total ? (
-              <Text style={styles.hint}>
-                Filled {info.filled} of {info.total} Catalog Details. Check and correct them below.
-              </Text>
-            ) : null}
-            <TouchableOpacity onPress={() => autoFill(product)} hitSlop={8} style={styles.gap}>
-              <Text style={styles.link}>Fill again from photo</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+        <Text style={styles.step}>2. Category & details (optional)</Text>
         <ProductStructureFields
           structure={structure}
           showErrors={false}

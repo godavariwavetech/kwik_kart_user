@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -63,6 +63,18 @@ export default function AiProductTestScreen() {
   const [catalog, setCatalog] = useState({}); // view key -> { status: 'busy'|'done'|'error', image?, error? }
   const catalogBusy = Object.values(catalog).some((t) => t.status === 'busy');
   const [savingAll, setSavingAll] = useState(false);
+  const [sizes, setSizes] = useState(['S', 'M', 'L', 'XL', 'XXL']); // shown on the detailing image
+  const [detailImage, setDetailImage] = useState(null);
+  const [detailSeconds, setDetailSeconds] = useState(null);
+  const [costs, setCosts] = useState(null); // { days, currency, total, items[], raw }
+  const [costBusy, setCostBusy] = useState(false);
+  const [costDays, setCostDays] = useState(7);
+  const [detected, setDetected] = useState(null); // { path, confidence } from the AI category detection
+  const fillRun = useRef(0);
+  const autofillRef = useRef(() => {}); // always the latest autofill, for onAsset
+  const [person, setPerson] = useState(null); // virtual try-on: { base64, mime, uri }
+  const [tryOnImage, setTryOnImage] = useState(null);
+  const [tryOnSeconds, setTryOnSeconds] = useState(null);
   const catalogDone = CATALOG_VIEWS.filter((v) => catalog[v.key]?.status === 'done');
 
   // Download all (2026-11-19): every finished catalog shot into Gallery › Kwikkart in one tap.
@@ -90,10 +102,14 @@ export default function AiProductTestScreen() {
     const a = r?.assets?.[0];
     if (!a?.base64) return;
     const mime = a.type || 'image/jpeg';
-    setPhoto({ base64: a.base64, mime, uri: `data:${mime};base64,${a.base64}` });
+    const p = { base64: a.base64, mime, uri: `data:${mime};base64,${a.base64}` };
+    setPhoto(p);
     setResult(null);
     setModelImage(null);
     setCatalog({});
+    setTryOnImage(null);
+    setDetailImage(null);
+    autofillRef.current(p); // detect department / category / details straight away
   };
 
   const opts = { mediaType: 'photo', includeBase64: true, maxWidth: 1600, maxHeight: 1600, quality: 0.8 };
@@ -115,40 +131,171 @@ export default function AiProductTestScreen() {
 
   const nameOf = (list, id) => list.find((x) => x.id === id)?.name || null;
 
-  const autofill = async () => {
+  // Virtual try-on (OpenAI): the shopper-style photo of a person wearing the product photo above.
+  const onPersonAsset = (r) => {
+    if (r?.didCancel) return;
+    if (r?.errorCode) return showToast(r.errorMessage || 'Could not get the photo');
+    const a = r?.assets?.[0];
+    if (!a?.base64) return;
+    const mime = a.type || 'image/jpeg';
+    setPerson({ base64: a.base64, mime, uri: `data:${mime};base64,${a.base64}` });
+    setTryOnImage(null);
+  };
+  const pickPerson = () =>
+    Alert.alert('Person photo', 'Front-facing, standing, good light, face large and clear.', [
+      {
+        text: 'Take Photo',
+        onPress: async () => {
+          if (Platform.OS === 'android') {
+            const ok = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+            if (ok !== PermissionsAndroid.RESULTS.GRANTED) return showToast('Camera permission is needed');
+          }
+          onPersonAsset(await launchCamera({ ...opts, saveToPhotos: false, cameraType: 'front' }));
+        },
+      },
+      { text: 'Choose from Gallery', onPress: async () => onPersonAsset(await launchImageLibrary(opts)) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  const makeTryOn = async () => {
     if (!photo) return showToast('Add a product photo first');
-    if (busy) return;
-    setBusy('fill');
+    if (!person) return showToast('Add a person photo first');
+    if (busy || catalogBusy) return;
+    setBusy('tryon');
+    setTryOnImage(null);
+    const started = Date.now();
     try {
-      const fields = structure.shownDefs.map((d) => {
+      const res = await ecommerceApi.virtualTryOn({
+        person_image: person.base64,
+        person_mime: person.mime,
+        product_image: photo.base64,
+        product_mime: photo.mime,
+        product_name: nameOf(structure.subcategories, structure.subcategoryId) || name || undefined,
+        color: result?.primary_color || undefined,
+      });
+      const img = res?.data?.image;
+      if (!img) throw new Error('No image came back');
+      setTryOnImage(img);
+      setTryOnSeconds(Math.round((Date.now() - started) / 1000));
+    } catch (e) {
+      Alert.alert('Try-on failed', e.response?.data?.message || e.message);
+    }
+    setBusy(null);
+  };
+
+  // Runs automatically when a product photo is added (and from the "Detect again" button):
+  // 1) OpenAI picks Department > Category > Subcategory from our own list, 2) OpenAI fills that
+  // department's Catalog Details plus name, brand and description. Model photo, catalog set and
+  // virtual try-on below stay optional buttons.
+  const autofill = async (p = photo) => {
+    if (!p) return showToast('Add a product photo first');
+    const run = ++fillRun.current;
+    const stale = () => run !== fillRun.current;
+    setBusy('fill');
+    setDetected(null);
+    try {
+      const det = (await ecommerceApi.detectCategory({ image: p.base64, mime: p.mime })).data;
+      if (stale()) return;
+      let dept = nameOf(structure.departments, structure.departmentId);
+      let cat = nameOf(structure.categories, structure.categoryId);
+      let sub = nameOf(structure.subcategories, structure.subcategoryId);
+      let defs = structure.shownDefs;
+      if (det.department_id) {
+        structure.setDepartmentId(det.department_id);
+        structure.setCategoryId(det.category_id);
+        if (det.subcategory_id) structure.setSubcategoryId(det.subcategory_id);
+        const parts = (det.path || '').split(' > ');
+        dept = parts[0] || null;
+        cat = parts[1] || null;
+        sub = parts[2] || null;
+        defs = (await ecommerceApi.listDepartmentAttributes(det.department_id)).data.attributes || [];
+        setDetected({ path: det.path, confidence: det.confidence });
+      } else {
+        showToast(det.is_product ? 'No matching category, pick one yourself' : "This doesn't look like a product photo");
+        setDetected({ path: null, confidence: det.confidence });
+      }
+      if (stale()) return;
+      const fields = defs.map((d) => {
         const options = Array.isArray(d.options) ? d.options.map(String) : [];
         const type =
           (d.data_type === 'select' || d.data_type === 'multiselect') && !options.length ? 'text' : d.data_type;
         return { key: d.attr_key, label: d.label, type, options };
       });
       const res = await ecommerceApi.productAutofill({
-        image: photo.base64,
-        mime: photo.mime,
-        department: nameOf(structure.departments, structure.departmentId),
-        category: nameOf(structure.categories, structure.categoryId),
-        subcategory: nameOf(structure.subcategories, structure.subcategoryId),
+        image: p.base64,
+        mime: p.mime,
+        department: dept,
+        category: cat,
+        subcategory: sub,
         fields,
       });
+      if (stale()) return;
       const d = res.data;
-      if (!d.is_product) showToast("This doesn't look like a product photo");
       setResult(d);
       setName(d.name || '');
       setBrand(d.brand || '');
       setDescription(d.description || '');
-      structure.shownDefs.forEach((def) => {
+      defs.forEach((def) => {
         const v = d.attributes?.[def.attr_key];
         if (isEmpty(v)) return;
         structure.setAttribute(def.attr_key, def.data_type === 'number' ? String(v) : v);
       });
     } catch (e) {
-      Alert.alert('Auto-fill failed', e.response?.data?.message || e.message);
+      if (!stale()) Alert.alert('Auto-fill failed', e.response?.data?.message || e.message);
+    } finally {
+      if (!stale()) setBusy(null);
+    }
+  };
+
+  autofillRef.current = autofill;
+
+  // Product detailing infographic: title, benefit badges, zoomed detail circles, sizes.
+  const toggleSize = (s) => setSizes((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
+  const makeDetailing = async () => {
+    if (!photo) return showToast('Add a product photo first');
+    if (busy || catalogBusy) return;
+    setBusy('detailing');
+    setDetailImage(null);
+    const started = Date.now();
+    try {
+      const detailText = structure.shownDefs
+        .map((d) => {
+          const v = structure.attributes?.[d.attr_key];
+          const text = Array.isArray(v) ? v.join(' / ') : String(v ?? '').trim();
+          return text ? `${d.label}: ${text}` : null;
+        })
+        .filter(Boolean)
+        .join(', ');
+      const res = await ecommerceApi.productDetailing({
+        image: photo.base64,
+        mime: photo.mime,
+        name: name || undefined,
+        worn_as: nameOf(structure.subcategories, structure.subcategoryId) || undefined,
+        color: result?.primary_color || undefined,
+        details: detailText || description || undefined,
+        sizes,
+      });
+      const img = res?.data?.image;
+      if (!img) throw new Error('No image came back');
+      setDetailImage(img);
+      setDetailSeconds(Math.round((Date.now() - started) / 1000));
+    } catch (e) {
+      Alert.alert('Detailing image failed', e.response?.data?.message || e.message);
     }
     setBusy(null);
+  };
+
+  // OpenAI spend: the backend proxies https://api.openai.com/v1/organization/costs.
+  const loadCosts = async () => {
+    if (costBusy) return;
+    setCostBusy(true);
+    setCosts(null);
+    try {
+      const res = await ecommerceApi.openaiCosts(costDays);
+      setCosts(res.data);
+    } catch (e) {
+      Alert.alert('Could not load OpenAI cost', e.response?.data?.message || e.message);
+    }
+    setCostBusy(false);
   };
 
   const makeModelPhoto = async () => {
@@ -215,7 +362,20 @@ export default function AiProductTestScreen() {
           <Text style={styles.noteText}>Test screen: nothing here is saved to your store.</Text>
         </View>
 
-        <Text style={styles.step}>1. Choose the category</Text>
+        <Text style={styles.step}>1. Add one product photo</Text>
+        <TouchableOpacity style={styles.photoBox} onPress={pickPhoto} activeOpacity={0.85}>
+          {photo ? (
+            <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="contain" />
+          ) : (
+            <>
+              <Icon name="camera-outline" size={32} color={COLORS.green} />
+              <Text style={styles.photoText}>Tap to take or choose a photo</Text>
+            </>
+          )}
+        </TouchableOpacity>
+        <Text style={styles.hint}>Everything below is made from this photo, so you can compare it with what AI gives back.</Text>
+
+        <Text style={styles.step}>2. Choose the category</Text>
         <ProductStructureFields
           structure={structure}
           showErrors={false}
@@ -227,30 +387,31 @@ export default function AiProductTestScreen() {
           }}
         />
 
-        <Text style={styles.step}>2. Add one product photo</Text>
-        <TouchableOpacity style={styles.photoBox} onPress={pickPhoto} activeOpacity={0.85}>
-          {photo ? (
-            <Image source={{ uri: photo.uri }} style={styles.photo} resizeMode="contain" />
-          ) : (
-            <>
-              <Icon name="camera-outline" size={32} color={COLORS.green} />
-              <Text style={styles.photoText}>Tap to take or choose a photo</Text>
-            </>
-          )}
-        </TouchableOpacity>
-
-        <Text style={styles.step}>3. Let AI fill the details</Text>
+        <Text style={styles.step}>3. AI details</Text>
+        <Text style={styles.hint}>
+          Added automatically from the photo: department, category, catalog details, name and description. Check and correct them.
+        </Text>
+        {detected ? (
+          <Text style={[styles.resultMeta, styles.gap]}>
+            {detected.path ? `Detected: ${detected.path}` : 'No matching category found, pick one in step 2.'}
+            {detected.path && detected.confidence !== 'high' ? `  (${detected.confidence} confidence, please check)` : ''}
+          </Text>
+        ) : null}
         <TouchableOpacity
-          style={[styles.aiBtn, (!photo || busy) && styles.btnOff]}
-          onPress={autofill}
+          style={[styles.aiBtn, styles.gap, (!photo || busy) && styles.btnOff]}
+          onPress={() => autofill()}
+          disabled={!!busy}
           activeOpacity={0.85}
         >
           {busy === 'fill' ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <>
+              <ActivityIndicator color="#FFFFFF" />
+              <Text style={styles.aiBtnText}>AI is reading the photo…</Text>
+            </>
           ) : (
             <>
               <Icon name="sparkles" size={18} color="#FFFFFF" />
-              <Text style={styles.aiBtnText}>Auto-fill with AI</Text>
+              <Text style={styles.aiBtnText}>{result ? 'Detect again from photo' : 'Detect with AI'}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -290,7 +451,53 @@ export default function AiProductTestScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.step}>4. Optional: model photo (fashion)</Text>
+        <Text style={styles.step}>4. Product detailing image</Text>
+        <Text style={styles.hint}>
+          A poster made from the photo: title, benefit badges, zoomed close-ups of the real details (collar, embroidery,
+          sleeve, hem…) and sizes. Run step 3 first so the name and details are used.
+        </Text>
+        <Text style={[styles.label, styles.gap]}>Sizes to show</Text>
+        <View style={styles.chipRow}>
+          {['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'].map((s) => (
+            <TouchableOpacity
+              key={s}
+              style={[styles.chip, sizes.includes(s) && styles.chipOn]}
+              onPress={() => toggleSize(s)}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.chipText, sizes.includes(s) && styles.chipTextOn]}>{s}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TouchableOpacity
+          style={[styles.aiBtn, styles.gap, (!photo || busy || catalogBusy) && styles.btnOff]}
+          onPress={makeDetailing}
+          disabled={!!busy || catalogBusy}
+          activeOpacity={0.85}
+        >
+          {busy === 'detailing' ? (
+            <>
+              <ActivityIndicator color="#FFFFFF" />
+              <Text style={styles.aiBtnText}>Creating… 40-60 seconds</Text>
+            </>
+          ) : (
+            <>
+              <Icon name="albums-outline" size={18} color="#FFFFFF" />
+              <Text style={styles.aiBtnText}>Generate detailing image</Text>
+            </>
+          )}
+        </TouchableOpacity>
+        {detailImage ? (
+          <View style={styles.modelWrap}>
+            <Image source={{ uri: `data:image/jpeg;base64,${detailImage}` }} style={styles.modelImage} resizeMode="contain" />
+            <AiImageActions base64={detailImage} prefix="kwikkart-detailing" color={COLORS.green} />
+            <Text style={styles.hint}>
+              AI poster{detailSeconds ? ` (${detailSeconds} s)` : ''}. Check the text and that each close-up matches the real product.
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.step}>5. Optional: model photo (fashion), only if you want it</Text>
         <TouchableOpacity
           style={[styles.outlineBtn, (!photo || busy) && styles.btnOff]}
           onPress={makeModelPhoto}
@@ -316,7 +523,7 @@ export default function AiProductTestScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.step}>5. Catalog set (6 AI shots)</Text>
+        <Text style={styles.step}>6. Catalog set (6 AI shots)</Text>
         <Text style={styles.hint}>Run step 3 first for better colour matching. About 1–2 minutes, ~Rs 20–25.</Text>
         <TouchableOpacity
           style={[styles.aiBtn, styles.gap, (!photo || busy || catalogBusy) && styles.btnOff]}
@@ -405,6 +612,97 @@ export default function AiProductTestScreen() {
               </View>
             ) : null}
             <Text style={styles.hint}>AI previews, not real photos of the product. Check each shot matches before using.</Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.step}>7. Virtual try-on</Text>
+        <Text style={styles.hint}>Uses the product photo from step 1. Add a full-length photo of a person.</Text>
+        <TouchableOpacity style={[styles.photoBox, styles.gap]} onPress={pickPerson} activeOpacity={0.85}>
+          {person ? (
+            <Image source={{ uri: person.uri }} style={styles.photo} resizeMode="contain" />
+          ) : (
+            <>
+              <Icon name="person-circle-outline" size={36} color={COLORS.green} />
+              <Text style={styles.photoText}>Tap to add a photo of a person</Text>
+            </>
+          )}
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.aiBtn, styles.gap, (!photo || !person || busy || catalogBusy) && styles.btnOff]}
+          onPress={makeTryOn}
+          disabled={!!busy || catalogBusy}
+          activeOpacity={0.85}
+        >
+          {busy === 'tryon' ? (
+            <>
+              <ActivityIndicator color="#FFFFFF" />
+              <Text style={styles.aiBtnText}>Creating… 30-60 seconds</Text>
+            </>
+          ) : (
+            <>
+              <Icon name="sparkles" size={18} color="#FFFFFF" />
+              <Text style={styles.aiBtnText}>Try it on</Text>
+            </>
+          )}
+        </TouchableOpacity>
+        {tryOnImage ? (
+          <View style={styles.modelWrap}>
+            <Image source={{ uri: `data:image/jpeg;base64,${tryOnImage}` }} style={styles.modelImage} resizeMode="contain" />
+            <AiImageActions base64={tryOnImage} prefix="kwikkart-tryon" color={COLORS.green} />
+            <Text style={styles.hint}>
+              AI preview{tryOnSeconds ? ` (${tryOnSeconds} s)` : ''}, not a real photo. The face may change slightly.
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.step}>8. OpenAI cost</Text>
+        <Text style={styles.hint}>What OpenAI has charged, by item (organization costs API).</Text>
+        <View style={[styles.chipRow, styles.gap]}>
+          {[1, 7, 30].map((d) => (
+            <TouchableOpacity
+              key={d}
+              style={[styles.chip, costDays === d && styles.chipOn]}
+              onPress={() => setCostDays(d)}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.chipText, costDays === d && styles.chipTextOn]}>
+                {d === 1 ? 'Today' : `Last ${d} days`}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <TouchableOpacity
+          style={[styles.outlineBtn, styles.gap, costBusy && styles.btnOff]}
+          onPress={loadCosts}
+          disabled={costBusy}
+          activeOpacity={0.85}
+        >
+          {costBusy ? (
+            <ActivityIndicator color={COLORS.green} />
+          ) : (
+            <>
+              <Icon name="cash-outline" size={18} color={COLORS.green} />
+              <Text style={styles.outlineBtnText}>Check OpenAI cost</Text>
+            </>
+          )}
+        </TouchableOpacity>
+        {costs ? (
+          <View style={styles.catalog}>
+            <Text style={styles.catalogTitle}>
+              Total: {String(costs.currency || 'usd').toUpperCase()} {Number(costs.total).toFixed(4)}
+            </Text>
+            {costs.items?.length ? (
+              costs.items.map((it) => (
+                <View key={it.line_item} style={styles.costRow}>
+                  <Text style={styles.costName}>{it.line_item}</Text>
+                  <Text style={styles.costAmt}>{Number(it.amount).toFixed(4)}</Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.hint}>No charges in this period.</Text>
+            )}
+            <Text style={[styles.label, styles.gap]}>Raw response</Text>
+            <Text selectable style={styles.rawJson}>{JSON.stringify(costs.raw, null, 2)}</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -529,6 +827,15 @@ const styles = StyleSheet.create({
   tileErr: { alignItems: 'center', padding: 6 },
   tileErrText: { color: '#B00020', fontSize: 10, textAlign: 'center', marginTop: 4 },
   tileLabel: { fontSize: 11, fontWeight: '700', color: COLORS.dark, textAlign: 'center', marginTop: 4 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1.5, borderColor: COLORS.border, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 6 },
+  chipOn: { borderColor: COLORS.green, backgroundColor: COLORS.greenSoft },
+  chipText: { fontSize: 13, color: COLORS.dark },
+  chipTextOn: { color: COLORS.green, fontWeight: '700' },
+  costRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#EEEEEE' },
+  costName: { fontSize: 13, color: COLORS.dark, flex: 1, paddingRight: 8 },
+  costAmt: { fontSize: 13, fontWeight: '700', color: COLORS.dark },
+  rawJson: { fontSize: 10, color: COLORS.light, fontFamily: Platform.OS === 'android' ? 'monospace' : 'Menlo' },
   detailRow: { flexDirection: 'row', marginTop: 4, marginBottom: 6 },
   detailImg: { width: 90, height: 90, borderRadius: 8, backgroundColor: '#F4F4F4' },
   detailText: { flex: 1, marginLeft: 10, alignItems: 'flex-start' },

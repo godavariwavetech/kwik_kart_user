@@ -17,8 +17,8 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as eventsApi from '../../../../api/endpoints/events';
 import { ORG_TYPES } from '../../../orgs/components/OrgCard';
-import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage } from '../../../../store/slices/authSlice';
-import { showToast } from '../../toast';
+import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage, clearActiveOrg } from '../../../../store/slices/authSlice';
+import { showToast, confirm } from '../../toast';
 import { MART_ORG_TYPE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
 import { resolveOrgLanding, landingFor } from '../../orgLanding';
@@ -200,6 +200,32 @@ export default function MyOrganizationsScreen({ navigation }) {
     }
   };
 
+  // Exit an organization: only the membership is switched off server-side (POST /orgs/:id/leave
+  // sets org_members_t.status = 4 -- nothing is deleted), so it drops out of this list and
+  // rejoining restores everything. If it was the active org, the active org is cleared so the app
+  // doesn't keep pointing at a store the user is no longer in.
+  const handleExitOrg = async (org) => {
+    const ok = await confirm({
+      title: 'Exit organization?',
+      message: `You will no longer see ${org.name} in your organizations. Your data is kept, and it will all be back if you join again.`,
+      confirmText: 'Yes, Exit',
+      cancelText: 'Cancel',
+      destructive: true,
+    });
+    if (!ok) return;
+    setSwitchingId(org.id);
+    try {
+      await orgsApi.leaveOrg(org.id);
+      setOrgs((prev) => (prev || []).filter((o) => o.id !== org.id));
+      if (org.orgType === MART_ORG_TYPE && activeOrgId === org.id) dispatch(clearActiveOrg());
+      showToast(`You've exited ${org.name}`);
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setSwitchingId(null);
+    }
+  };
+
   const canClose = navigation.canGoBack();
 
   return (
@@ -319,6 +345,13 @@ export default function MyOrganizationsScreen({ navigation }) {
                       </Text>
                     </TouchableOpacity>
                   )}
+                  <TouchableOpacity
+                    disabled={switchingId === org.id}
+                    onPress={() => handleExitOrg(org)}
+                    hitSlop={{ top: 6, bottom: 6, left: 10, right: 10 }}
+                  >
+                    <Text style={styles.exitText}>Exit</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             );
@@ -330,7 +363,7 @@ export default function MyOrganizationsScreen({ navigation }) {
         )}
 
         {/* Discovery Action Tiles */}
-        {/* Join with a Code tile hidden (client, 2026-11-02).
+        {/* Join with a Code -- shown again; opens JoinMart (enter or scan the store's join code). */}
         <TouchableOpacity
           style={styles.actionTile}
           activeOpacity={0.8}
@@ -345,7 +378,6 @@ export default function MyOrganizationsScreen({ navigation }) {
           </View>
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>
-        */}
 
         {/* Join Another Organization tile hidden (client, 2026-09-30).
         <TouchableOpacity
@@ -625,6 +657,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.switchBorder,
     backgroundColor: '#FFFFFF',
+  },
+  exitText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#C62828',
   },
   switchButtonText: {
     fontSize: 11,

@@ -57,6 +57,12 @@ export const modelPhoto = (body) =>
 // color } -> { image: base64 jpeg of the shopper wearing the product } (~30-60 s).
 export const virtualTryOn = (body) =>
   api.post("/ecommerce/ai/try-on", body, { timeout: 180000 });
+// Product detailing infographic (test): { image, mime, name, worn_as, color, details, sizes[] } -> { image: base64 jpeg } (~40-60 s).
+export const productDetailing = (body) =>
+  api.post("/ecommerce/ai/product-detailing", body, { timeout: 180000 });
+// OpenAI spend (test): -> { days, currency, total, items: [{ line_item, amount }], raw } (needs an Admin key on the server).
+export const openaiCosts = (days = 7) =>
+  api.get("/ecommerce/ai/openai-costs", { params: { days }, timeout: 40000 });
 // Photoroom (test): { image, mime, mode: 'white'|'scene', prompt? } -> { image: base64 jpeg 1000x1000 }.
 export const photoroomProductPhoto = (body) =>
   api.post("/ecommerce/ai/photoroom", body, { timeout: 120000 });

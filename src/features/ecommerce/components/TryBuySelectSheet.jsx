@@ -98,7 +98,8 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
   const [details, setDetails] = useState(() => ({ [product.id]: product }));
   const [activeId, setActiveId] = useState(product.id);
   const [sizeId, setSizeId] = useState(undefined); // undefined = nothing picked (null is the DEFAULT row)
-  const [qty, setQty] = useState(1);
+  // Quantity is kept per colour + size, so raising one size's quantity never shows up on another.
+  const [qtyByKey, setQtyByKey] = useState({});
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -150,9 +151,9 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
   const charge = offered ? active.try_buy.delivery_charge : null;
   const maxQty = size?.stock != null ? Math.max(1, Math.min(TRY_AT_HOME_MAX_QTY, size.stock)) : TRY_AT_HOME_MAX_QTY;
 
-  useEffect(() => {
-    setQty((q) => Math.min(q, maxQty));
-  }, [maxQty]);
+  const qtyKey = `${activeId}:${size ? size.id ?? 'default' : 'none'}`;
+  const qty = Math.min(qtyByKey[qtyKey] ?? 1, maxQty);
+  const setQty = (fn) => setQtyByKey((m) => ({ ...m, [qtyKey]: fn(Math.min(m[qtyKey] ?? 1, maxQty)) }));
 
   const check = () => {
     if (!activeLoaded) return 'Loading this colour…';

@@ -129,7 +129,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 22,
     fontWeight: "800",
-    fontStyle: "italic",
     color: ECOM.ink,
     marginBottom: spacing.m,
   },
