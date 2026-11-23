@@ -249,6 +249,15 @@ export default function ProductDetailScreen({ navigation, route }) {
     };
   }, [tryBuy, product?.vendor_id, product?.org_id, paramShareId]);
 
+  // Which Try & Buy list an add will go to, shown to the customer (banner on this page + the
+  // selection sheet): the share owner's shared list when opened from a share, else their own.
+  const tryDest = (() => {
+    if (!paramShareId) return { shared: false, text: `Adding to My ${tryLabel}`, cta: `My ${tryLabel}` };
+    if (!tryShare) return { shared: true, text: `Loading shared ${tryLabel}…`, cta: `shared ${tryLabel}` };
+    const whose = tryShare.is_owner ? 'your' : `${(tryShare.owner_name || 'your friend').split(' ')[0]}'s`;
+    return { shared: true, text: `Adding to ${whose} shared ${tryLabel}`, cta: `${whose} shared ${tryLabel}` };
+  })();
+
   const addToShare = async (selections) => {
     setTrySheetOpen(false);
     if (shareAddClosed(tryShare)) return showToast(SHARE_CUTOFF_MESSAGE);
@@ -279,6 +288,12 @@ export default function ProductDetailScreen({ navigation, route }) {
 
   const addTrySelections = async (selections) => {
     if (tryShare) return addToShare(selections);
+    // Opened from a share (shareId in the route) but the share isn't resolved yet / couldn't be
+    // loaded: never fall through to the personal Try & Buy list -- those items belong to the share.
+    if (paramShareId) {
+      setTrySheetOpen(false);
+      return showToast("Couldn't load the shared Try & Buy. Please go back and try again.");
+    }
     const vendorId = selections[0].product.vendor_id;
     if (store.getState().tryAtHome.items.some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
     setTrySheetOpen(false);
@@ -456,7 +471,7 @@ export default function ProductDetailScreen({ navigation, route }) {
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
               onPress={() =>
-                navigation.navigate('VirtualTryOn', {
+                navigation.navigate('VirtualTryOnPreview', {
                   productName: product.name,
                   colour: currentColour || null,
                   images: product.images.map((img) => img.image_url),
@@ -558,6 +573,19 @@ export default function ProductDetailScreen({ navigation, route }) {
               <Text style={styles.deliveryLabel}>Delivery Status: </Text>
               <Text style={[styles.deliveryValue, { color: COLORS.primaryGreen }]}>
                 {serviceabilityText(product.serviceability)}
+              </Text>
+            </View>
+          ) : null}
+
+          {tryBuy ? (
+            <View style={[styles.destBanner, tryDest.shared && styles.destBannerShared]}>
+              <Icon
+                name={tryDest.shared ? 'people' : 'person'}
+                size={14}
+                color={tryDest.shared ? '#0F8A3C' : TRY_COLORS.main}
+              />
+              <Text style={[styles.destText, { color: tryDest.shared ? '#0F8A3C' : TRY_COLORS.main }]}>
+                {tryDest.text}
               </Text>
             </View>
           ) : null}
@@ -765,6 +793,7 @@ export default function ProductDetailScreen({ navigation, route }) {
           product={product}
           locParams={locParams}
           otherSeller={tryShare ? null : tryOtherSeller}
+          destination={tryDest}
           onClose={() => setTrySheetOpen(false)}
           onConfirm={addTrySelections}
           onAddToBag={addTryPickToBag}
@@ -1045,6 +1074,19 @@ const styles = StyleSheet.create({
   // Try & Buy next to Add to cart (2026-11-12): outlined purple vs solid green, so which list a
   // tap goes to is clear at a glance.
   addToCartBtnCompact: { paddingHorizontal: 16, marginLeft: 8 },
+  destBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: TRY_COLORS.soft,
+  },
+  destBannerShared: { backgroundColor: '#EEF8F1' },
+  destText: { fontSize: 12, fontWeight: '700' },
   tryBtn: {
     borderWidth: 1.5,
     borderColor: TRY_COLORS.main,

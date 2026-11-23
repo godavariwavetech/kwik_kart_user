@@ -83,7 +83,7 @@ const serverColourOf = (detail) => (detail?.try_buy?.colors || [])[0] ?? null;
 // `onConfirm(selections)` gets [{ product, size, colour, colourName, qty }] -- product = that
 // colour's own getProduct() record. `onAddToBag({ product, size, qty })`: the regular-purchase link.
 // Messages are shown inside the sheet: the app's toast/confirm overlay renders under an RN Modal.
-export default function TryBuySelectSheet({ product, locParams, otherSeller, onClose, onConfirm, onAddToBag }) {
+export default function TryBuySelectSheet({ product, locParams, otherSeller, destination, onClose, onConfirm, onAddToBag }) {
   const insets = useSafeAreaInsets();
   const label = product?.try_buy?.label || TRY_LABEL;
 
@@ -223,6 +223,20 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
           </TouchableOpacity>
         </View>
         <View style={styles.divider} />
+
+        {/* Which list this add goes to: the share owner's shared list, or the customer's own. */}
+        {destination ? (
+          <View style={[styles.destBanner, destination.shared && styles.destBannerShared]}>
+            <Icon
+              name={destination.shared ? 'people' : 'person'}
+              size={14}
+              color={destination.shared ? GREEN : PINK}
+            />
+            <Text style={[styles.destText, { color: destination.shared ? GREEN : PINK }]} numberOfLines={2}>
+              {destination.text}
+            </Text>
+          </View>
+        ) : null}
 
         <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} showsVerticalScrollIndicator={false}>
           {/* Colours */}
@@ -377,7 +391,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, onC
           >
             <Icon name="home" size={18} color="#FFFFFF" />
             <Text style={styles.ctaText}>
-              {otherSeller ? 'Replace & add' : 'Add'} to {label}
+              {otherSeller ? 'Replace & add' : 'Add'} to {destination?.cta || label}
             </Text>
           </LinearGradient>
         </TouchableOpacity>
@@ -436,6 +450,20 @@ const styles = StyleSheet.create({
   off: { fontSize: 12, fontWeight: '700', color: GREEN },
   close: { marginLeft: 8 },
   divider: { height: 1, backgroundColor: '#EFEFEF', marginHorizontal: 18, marginTop: 14 },
+
+  destBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: 18,
+    marginTop: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: '#FDE7EF',
+  },
+  destBannerShared: { backgroundColor: '#EEF8F1' },
+  destText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
 
   body: { flexGrow: 0 },
   bodyContent: { paddingHorizontal: 18, paddingBottom: 12 },
