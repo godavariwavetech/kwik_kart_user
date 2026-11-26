@@ -522,7 +522,7 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
               </View>
               {pay.wallet_amount > 0 ? (
                 <View style={styles.billRow}>
-                  <Text style={styles.billLabel}>Paid with coins (Super Mart pays you)</Text>
+                  <Text style={styles.billLabel}>Paid with coins (the store pays you)</Text>
                   <Text style={styles.billValue}>{fmtMoney(pay.wallet_amount)}</Text>
                 </View>
               ) : null}

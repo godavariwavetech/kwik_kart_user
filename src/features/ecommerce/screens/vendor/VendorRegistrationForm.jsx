@@ -226,9 +226,9 @@ export default function VendorRegistrationForm({ navigation, route }) {
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.codeStep} keyboardShouldPersistTaps="handled">
             <Icon name="storefront-outline" size={44} color={COLORS.green} />
-            <Text style={styles.codeTitle}>Join a Super Mart as a Seller</Text>
+            <Text style={styles.codeTitle}>Join a Store as a Seller</Text>
             <Text style={styles.codeText}>
-              Enter the seller code shared by your Super Mart admin. You'll be registered as a
+              Enter the seller code shared by your store admin. You'll be registered as a
               seller of their store.
             </Text>
             <TextInput
@@ -296,7 +296,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
             )}
             {!useCode ? (
               <TouchableOpacity style={styles.useCodeRow} onPress={() => setUseCode(true)} hitSlop={8}>
-                <Text style={styles.link}>Joining another Super Mart? Use a seller code</Text>
+                <Text style={styles.link}>Joining another store? Use a seller code</Text>
               </TouchableOpacity>
             ) : null}
 

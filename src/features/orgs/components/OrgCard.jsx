@@ -5,7 +5,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import Press from "../../../components/ui/Press";
 import { colors, spacing, type, radius, elevation, motion } from "../../../theme";
 
-export const ORG_TYPES = { 1: "Temple", 2: "Society", 3: "Trust", 4: "Association", 5: "Club", 6: "Community", 7: "Super Mart" };
+export const ORG_TYPES = { 1: "Temple", 2: "Society", 3: "Trust", 4: "Association", 5: "Club", 6: "Community", 7: "Store" };
 const MEMBERSHIP = { 1: "Pending", 2: "Member" };
 
 // Compact row rather than the old 110pt banner + giant initial, which dominated the

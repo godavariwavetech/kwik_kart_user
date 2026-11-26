@@ -357,7 +357,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             );
           })}
           {orgs.length === 0 ? (
-            <Text style={styles.tagsText}>You haven't joined any Super Mart yet.</Text>
+            <Text style={styles.tagsText}>You haven't joined any store yet.</Text>
           ) : null}
         </View>
         )}
@@ -442,7 +442,7 @@ export default function MyOrganizationsScreen({ navigation }) {
           </View>
           <View style={styles.tileTextCol}>
             <Text style={styles.tileTitle}>Create Your Own Store</Text>
-            <Text style={styles.tileSubtitle}>Register your business as a new Super Mart.</Text>
+            <Text style={styles.tileSubtitle}>Register your business as a new store.</Text>
           </View>
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>

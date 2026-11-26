@@ -75,7 +75,7 @@ export default function QrReminderPopup({ visible, onClose, onDownload, onShare 
           <View style={styles.iconRing}>
             <MaterialCommunityIcons name="qrcode-scan" size={34} color={C.green} />
           </View>
-          <Text style={styles.title}>Invite your customers to your Super Mart! ❤️</Text>
+          <Text style={styles.title}>Invite your customers to your Store! ❤️</Text>
           <Text style={styles.text}>
             Share your Shop QR Code on WhatsApp or display it at your store. Let customers scan,
             explore your products, and order directly from you.

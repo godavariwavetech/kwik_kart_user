@@ -106,7 +106,7 @@ export default function VendorAccountsScreen({ navigation }) {
           {/* Customers paid part of these orders with wallet coins (2026-10-22) -- Super Mart
               owes that part and pays it with the regular payout. */}
           <SimpleRow
-            label="Coins redeemed – payable by Super Mart"
+            label="Coins redeemed – payable by the store"
             value={settlement ? `₹${Number(settlement.coin_settlement_pending || 0).toFixed(2)}` : '—'}
           />
           <Divider />

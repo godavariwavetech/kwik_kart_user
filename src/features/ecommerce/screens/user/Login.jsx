@@ -171,7 +171,7 @@ export default function LoginScreen({ navigation }) {
                       color={COLORS.primaryGreen}
                     />
                   </View>
-                  <Text style={styles.moduleLabel}>Super Mart</Text>
+                  <Text style={styles.moduleLabel}>Store</Text>
                 </View>
               </View> */}
 

@@ -215,7 +215,7 @@ export default function StaffRoleFormScreen() {
             <Text style={formStyles.section}>Join code</Text>
             <View style={formStyles.card}>
               <Text style={[formStyles.help, styles.codeHelp]}>
-                Share it with people who should be {role.role_name}. They enter it in Kwik Kart → Join Super Mart and get
+                Share it with people who should be {role.role_name}. They enter it in Kwik Kart → Join Store and get
                 only this role's modules.
               </Text>
               {role.is_active ? (

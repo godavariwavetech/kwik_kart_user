@@ -116,7 +116,7 @@ export default function JoinMartScreen({ navigation, route }) {
             <JoinPeopleIcon width={32} height={32} />
           </View>
           <View style={styles.textGroup}>
-            <Text style={styles.title}>Join a Super Mart</Text>
+            <Text style={styles.title}>Join a Store</Text>
             <Text style={styles.subtitle}>Enter the code your mart shared with you</Text>
           </View>
         </View>

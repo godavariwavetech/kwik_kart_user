@@ -170,7 +170,7 @@ export default function SubscriptionPlansScreen({ navigation, route }) {
         <View style={styles.bannerContainer}>
           <View style={styles.bannerTextWrapper}>
             <Text style={styles.bannerTitle}>
-              Grow your business{'\n'}with Super Mart
+              Grow your business{'\n'}with Kwik Kart
             </Text>
             <Text style={styles.bannerSubtitle}>
               Choose a plan that fits your store and start selling to more customers.
@@ -182,7 +182,7 @@ export default function SubscriptionPlansScreen({ navigation, route }) {
               <MaterialCommunityIcons name="lightning-bolt" size={20} color="#FBBF24" style={styles.zapIcon} />
               <MaterialCommunityIcons name="storefront-outline" size={44} color="#15803D" />
               <View style={styles.storeMiniBadge}>
-                <Text style={styles.storeMiniBadgeText}>Super Mart</Text>
+                <Text style={styles.storeMiniBadgeText}>Store</Text>
               </View>
             </View>
           </View>

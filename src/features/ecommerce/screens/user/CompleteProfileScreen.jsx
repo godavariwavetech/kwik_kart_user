@@ -91,7 +91,7 @@ export default function CompleteProfileScreen() {
           <View style={styles.logoBadge}>
             <MaterialCommunityIcons name="cart" size={40} color={COLORS.primaryGreen} />
           </View>
-          <Text style={styles.title}>Welcome to Super Mart</Text>
+          <Text style={styles.title}>Welcome to Kwik Kart</Text>
           <Text style={styles.subtitle}>Enter your details to complete your profile.</Text>
         </Animated.View>
 

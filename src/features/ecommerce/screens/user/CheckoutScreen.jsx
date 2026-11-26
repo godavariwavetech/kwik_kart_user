@@ -763,8 +763,8 @@ export default function CheckoutScreen({ navigation, route }) {
         </View>
         <View style={[styles.centerFill, { padding: 24, gap: 8 }]}>
           <MaterialCommunityIcons name="storefront-outline" size={48} color="#C9C9C9" />
-          <Text style={styles.blockedTitle}>Supermart Unavailable</Text>
-          <Text style={styles.blockedSub}>Supermart is currently unavailable for this organisation.</Text>
+          <Text style={styles.blockedTitle}>Store Unavailable</Text>
+          <Text style={styles.blockedSub}>Ordering is currently unavailable for this organisation.</Text>
         </View>
       </View>
     );

@@ -49,7 +49,7 @@ export async function ensureChannels() {
     await notifee.createChannel({
       id: ORDERS_CHANNEL_ID,
       name: "New orders",
-      description: "New Super Mart orders for your store",
+      description: "New orders for your store",
       importance: AndroidImportance.HIGH,
       sound: ORDER_SOUND,
       vibration: true,
@@ -171,7 +171,7 @@ export function useSupermartNotificationPrompt() {
         reason: "supermart",
         explain: {
           title: "Allow notifications?",
-          message: "Get notified about your Super Mart orders, including an alert the moment a new order arrives for your store.",
+          message: "Get notified about your orders, including an alert the moment a new order arrives for your store.",
         },
       });
     }, 1200);

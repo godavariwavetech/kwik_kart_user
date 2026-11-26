@@ -1580,7 +1580,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
             {/* Store Top Headline & Graphic */}
             <View style={styles.headlineRow}>
               <View style={styles.headTextCol}>
-                <Text style={styles.superMartLabel}>SUPER MART</Text>
+                <Text style={styles.superMartLabel}>STORE</Text>
                 <Text style={styles.mainHeadline}>Create Your Store</Text>
                 <Text style={styles.subHeadline}>Set up your store and start selling</Text>
               </View>

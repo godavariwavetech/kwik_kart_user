@@ -67,7 +67,7 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
   // true when they joined with a store staff role's code (2026-11-02) -- lands on the store
   // dashboard, which shows only their role's modules.
   const staff = !!route?.params?.staff;
-  const orgName = org.org_name || 'your Super Mart';
+  const orgName = org.org_name || 'your store';
 
   // The org is made active HERE, not by the join/create screen before navigating: activeOrgId
   // is part of RootNavigator's NavigationContainer key, so setting it while this screen was
@@ -108,7 +108,7 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
               <Text style={styles.mainTitle}>{created ? 'Store Created!' : 'Successfully Joined!'}</Text>
               <Text style={styles.subTitle}>
                 {created
-                  ? 'Your Super Mart is ready'
+                  ? 'Your store is ready'
                   : staff
                     ? `You are now ${route?.params?.roleName || 'staff'} at`
                     : 'You are now a part of'}
@@ -190,7 +190,7 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
               activeOpacity={0.88}
               onPress={continueToMart}
             >
-              <Text style={styles.continueButtonText}>Continue to Super Mart</Text>
+              <Text style={styles.continueButtonText}>Continue to your store</Text>
               <Feather name="arrow-right" size={20} color={COLORS.white} style={styles.btnArrow} />
             </TouchableOpacity>
 

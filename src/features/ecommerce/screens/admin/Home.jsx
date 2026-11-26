@@ -115,7 +115,7 @@ const INVITES = [
     roleKey: 'member',
     label: 'User',
     title: 'User Invitation',
-    sub: 'Customers enter this code to join your Super Mart and shop from all your sellers.',
+    sub: 'Customers enter this code to join your store and shop from all your sellers.',
     icon: 'account-plus-outline',
     shareMessage: (name, code) =>
       // The join link (lib/share.js martInviteUrl, 2026-10-30) opens Kwik Kart on Join Super
@@ -123,7 +123,7 @@ const INVITES = [
       // stays for iPhones and for anyone the link doesn't reach.
       `Join *${name}* on Kwik Kart and shop from all our stores.\n\n` +
       `Tap to join:\n${martInviteUrl(code)}\n\n` +
-      `Already have Kwik Kart? Open it → Join Super Mart → enter join code *${code}*`,
+      `Already have Kwik Kart? Open it → Join Store → enter join code *${code}*`,
   },
   // {
   //   roleKey: 'vendor',
@@ -332,7 +332,7 @@ export default function AdminStatsActionsScreen() {
   // header share icon offers each as its own clearly labelled option.
   const shareCode = async (invite, code) => {
     try {
-      await Share.share({ message: invite.shareMessage(org?.org_name || 'our Super Mart', code) });
+      await Share.share({ message: invite.shareMessage(org?.org_name || 'our store', code) });
     } catch {
       // user dismissed the sheet — not an error
     }
@@ -341,7 +341,7 @@ export default function AdminStatsActionsScreen() {
   // The poster's contents: THIS screen's store (org, loaded by GET /orgs/:orgId) and its own
   // Member code -- shared by Share QR PDF (header sheet + reminder) and Download QR PDF.
   const invitePdfArgs = (invite, code) => ({
-    storeName: org?.org_name || 'Super Mart',
+    storeName: org?.org_name || 'Store',
     category: org?.about,
     logoUrl: org?.logo ? resolveImage(org.logo) : null,
     joinUrl: martInviteUrl(code),
@@ -350,7 +350,7 @@ export default function AdminStatsActionsScreen() {
     phone: '+91- 9010 60 5251',
     email: 'hello@kwikkart.in',
     website: 'kwikkart.in',
-    message: invite.shareMessage(org?.org_name || 'our Super Mart', code),
+    message: invite.shareMessage(org?.org_name || 'our store', code),
   });
 
   const shareQrPdf = async (invite, code) => {
@@ -770,7 +770,7 @@ export default function AdminStatsActionsScreen() {
             are kept, only unused by shareCustomerInvite's own generate-then-share path for now --
             uncomment this block (and the INVITES entry) to bring the cards back.
         {INVITES.some((inv) => codes[inv.roleKey] || inviteRoles[inv.roleKey]) ? (
-          <Text style={[styles.sectionHeading, styles.invitesHeading]}>Super Mart Invitations</Text>
+          <Text style={[styles.sectionHeading, styles.invitesHeading]}>Store Invitations</Text>
         ) : null}
         {INVITES.map((invite) => {
           const code = codes[invite.roleKey];

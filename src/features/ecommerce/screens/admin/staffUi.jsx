@@ -95,7 +95,7 @@ export function RoleCodeBox({ roleName, code, busy, onGet, onReset }) {
       await Share.share({
         message:
           `Join our store team on Kwik Kart as ${roleName}.\n\n` +
-          `Open Kwik Kart → Join Super Mart → enter code *${code}*`,
+          `Open Kwik Kart → Join Store → enter code *${code}*`,
       });
     } catch {
       // dismissed

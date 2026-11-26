@@ -104,8 +104,8 @@ export function planBenefits(plan) {
   const free = freeMonths(plan);
   return [
     free
-      ? `Full Super Mart access for ${months + free} months (${months} + ${free} free) on your first purchase`
-      : `Full Super Mart access for ${months} month${months > 1 ? "s" : ""}`,
+      ? `Full store access for ${months + free} months (${months} + ${free} free) on your first purchase`
+      : `Full store access for ${months} month${months > 1 ? "s" : ""}`,
     "Accept every customer order",
     "Unlimited sellers, products and orders",
   ].map((text, i) => ({ key: `d${i}`, text, highlight: false }));

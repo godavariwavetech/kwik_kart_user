@@ -55,7 +55,7 @@ const CREATE_POINTS = [
 // Anything else (network, 5xx) keeps the axios message.
 const JOIN_ERRORS = {
   400: 'Enter the join code',
-  403: "You can't join this Super Mart. Please contact the store admin.",
+  403: "You can't join this store. Please contact the store admin.",
   404: 'Invalid join code. Please check the code and try again.',
   410: 'This join code has reached its limit. Ask the store admin for a new one.',
 };
@@ -221,8 +221,8 @@ export default function JoinSupermartScreen({ navigation, route }) {
 
             <View style={styles.hero}>
               <View style={styles.heroText}>
-                <Text style={styles.kicker}>SUPER MART</Text>
-                <Text style={styles.heroTitle}>Join Super Mart</Text>
+                <Text style={styles.kicker}>STORE</Text>
+                <Text style={styles.heroTitle}>Join Store</Text>
                 <Text style={styles.heroSub}>Be a part of an existing organization</Text>
               </View>
               <Image
@@ -242,7 +242,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
                   <MaterialCommunityIcons name="storefront-outline" size={24} color={THEME.orange} />
                 </View>
                 <View style={styles.flex}>
-                  <Text style={styles.cardTitle}>Create Your Super Mart</Text>
+                  <Text style={styles.cardTitle}>Create Your Store</Text>
                   <Text style={styles.cardSub}>
                     Start your own store and grow your business online.
                   </Text>
@@ -279,7 +279,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
                 // One store per number is checked on the form's owner-details step (2026-11-03).
                 onPress={() => navigation.navigate('CreateYourStore')}
               >
-                <Text style={styles.btnText}>Create Super Mart</Text>
+                <Text style={styles.btnText}>Create Store</Text>
                 <Icon name="arrow-forward" size={18} color="#FFFFFF" style={styles.btnArrow} />
               </TouchableOpacity>
             </View>
@@ -297,9 +297,9 @@ export default function JoinSupermartScreen({ navigation, route }) {
                   <MaterialCommunityIcons name="office-building" size={24} color={THEME.greenText} />
                 </View>
                 <View style={styles.flex}>
-                  <Text style={styles.cardTitle}>Join a Super Mart</Text>
+                  <Text style={styles.cardTitle}>Join a Store</Text>
                   <Text style={styles.cardSub}>
-                    Enter the join code shared by your Super Mart admin.
+                    Enter the join code shared by your store admin.
                   </Text>
                 </View>
               </View>
@@ -331,7 +331,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
               {fromInvite && !error ? (
                 <Text style={styles.inviteHint}>
-                  Code filled in from your invite link. Check it and tap Join Super Mart.
+                  Code filled in from your invite link. Check it and tap Join Store.
                 </Text>
               ) : null}
 
@@ -345,7 +345,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
                   <>
-                    <Text style={styles.btnText}>Join Super Mart</Text>
+                    <Text style={styles.btnText}>Join Store</Text>
                     <Icon name="arrow-forward" size={18} color="#FFFFFF" style={styles.btnArrow} />
                   </>
                 )}
@@ -355,12 +355,12 @@ export default function JoinSupermartScreen({ navigation, route }) {
               <View style={styles.helpRow}>
                 <View style={styles.flex}>
                   <Text style={styles.helpTitle}>Need a join code?</Text>
-                  <Text style={styles.helpSub}>Ask your Super Mart admin for the code.</Text>
+                  <Text style={styles.helpSub}>Ask your store admin for the code.</Text>
                 </View>
                 <TouchableOpacity
                   style={styles.contactBtn}
                   activeOpacity={0.7}
-                  onPress={() => showToast('Ask your Super Mart admin to share the join code')}
+                  onPress={() => showToast('Ask your store admin to share the join code')}
                 >
                   <MaterialCommunityIcons name="email-outline" size={16} color={THEME.greenText} />
                   <Text style={styles.contactText}>Contact Admin</Text>
@@ -375,7 +375,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
                 onPress={() => navigation.navigate('OrgSearch', { orgType: MART_ORG_TYPE })}
               >
                 <MaterialCommunityIcons name="store-search-outline" size={18} color={THEME.greenText} />
-                <Text style={styles.browseText}>No code? Browse Super Marts near you</Text>
+                <Text style={styles.browseText}>No code? Browse stores near you</Text>
                 <Icon name="chevron-forward" size={16} color={THEME.greenText} />
               </TouchableOpacity>
               */}

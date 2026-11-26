@@ -1,3 +1,4 @@
+import "./src/theme/inter";
 import { AppRegistry } from "react-native";
 import messaging from "@react-native-firebase/messaging";
 import notifee from "@notifee/react-native";
