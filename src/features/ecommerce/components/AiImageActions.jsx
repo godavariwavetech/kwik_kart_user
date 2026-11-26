@@ -35,6 +35,54 @@ export async function shareAiImage(b64, prefix = 'kwikkart-ai') {
   await Share.open({ url: `file://${path}`, type: 'image/jpeg', failOnCancel: false });
 }
 
+// base64 of an image given as a data: URI or an https / file URL.
+async function uriToBase64(uri) {
+  const m = /^data:[^;]+;base64,(.*)$/s.exec(uri || '');
+  if (m) return m[1];
+  if ((uri || '').startsWith('file://')) return ReactNativeBlobUtil.fs.readFile(uri.replace('file://', ''), 'base64');
+  const res = await ReactNativeBlobUtil.fetch('GET', uri);
+  const status = res.info().status;
+  if (status < 200 || status >= 300) throw new Error(`download failed (${status})`);
+  return res.base64();
+}
+
+// One picture to Gallery > Kwikkart (Android) / the share sheet's Save Image (iOS), with a toast.
+export async function downloadImage(uri, prefix = 'kwikkart-ai') {
+  try {
+    const inGallery = await saveAiImage(await uriToBase64(uri), prefix);
+    if (inGallery) showToast('Saved to Gallery › Kwikkart');
+    return true;
+  } catch (e) {
+    showToast('Could not save the image');
+    return false;
+  }
+}
+
+export async function shareImage(uri, prefix = 'kwikkart-ai') {
+  try {
+    await shareAiImage(await uriToBase64(uri), prefix);
+  } catch (e) {
+    showToast('Could not share the image');
+  }
+}
+
+// Several pictures, one after another (a parallel burst of MediaStore writes is flaky on some phones).
+export async function downloadAll(uris, prefix = 'kwikkart-ai') {
+  let saved = 0;
+  for (let i = 0; i < uris.length; i += 1) {
+    try {
+      await saveAiImage(await uriToBase64(uris[i]), `${prefix}-${i + 1}`);
+      saved += 1;
+    } catch (e) {
+      // keep going; the toast below says how many made it
+    }
+  }
+  if (Platform.OS === 'android') {
+    showToast(saved === uris.length ? `${saved} images saved to Gallery › Kwikkart` : `${saved} of ${uris.length} images saved`);
+  }
+  return saved;
+}
+
 export default function AiImageActions({ base64, prefix, compact, color = '#1B8A3A' }) {
   const [busy, setBusy] = useState(null);
   if (!base64) return null;

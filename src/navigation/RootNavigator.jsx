@@ -26,6 +26,7 @@ import CategoryProductsScreen from "../features/ecommerce/screens/user/CategoryP
 import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetailScreen";
 import VirtualTryOnScreen from "../features/ecommerce/screens/user/VirtualTryOnScreen";
 import VirtualTryOnPreviewScreen from "../features/ecommerce/screens/user/VirtualTryOnPreviewScreen";
+import VirtualTryOnPlansScreen from "../features/ecommerce/screens/user/VirtualTryOnPlansScreen";
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
 import TryAtHomeCartScreen from "../features/ecommerce/screens/user/TryAtHomeCartScreen";
 import TryBuyRequestsScreen from "../features/ecommerce/screens/user/TryBuyRequestsScreen";
@@ -75,6 +76,8 @@ import VendorDeliverySlotsScreen from "../features/ecommerce/screens/vendor/Vend
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
+import VendorAiCreditsScreen from "../features/ecommerce/screens/vendor/VendorAiCreditsScreen";
+import VendorAiProductScreen from "../features/ecommerce/screens/vendor/VendorAiProductScreen";
 import VendorCouponsScreen from "../features/ecommerce/screens/vendor/VendorCouponsScreen";
 import VendorCouponFormScreen from "../features/ecommerce/screens/vendor/VendorCouponFormScreen";
 import StoreCatalogSetupScreen from "../features/ecommerce/screens/vendor/StoreCatalogSetupScreen";
@@ -454,6 +457,8 @@ export default function RootNavigator() {
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Customer-facing Virtual Try-On, static UI for now (opened from the product page). */}
             <Stack.Screen name="VirtualTryOnPreview" component={VirtualTryOnPreviewScreen} />
+            {/* Try-on plans + Razorpay purchase, opened from the try-on screen. */}
+            <Stack.Screen name="VirtualTryOnPlans" component={VirtualTryOnPlansScreen} />
             {/* Store notifications the customer received (2026-11-06). */}
             <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
             <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />
@@ -536,6 +541,10 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
+            {/* Seller AI credit packs + Razorpay purchase, opened from the product form's AI Photo Studio. */}
+            <Stack.Screen name="VendorAiCredits" component={VendorAiCreditsScreen} />
+            {/* Seller "Add Product with AI" (clothing stores): separate from the normal Add Product form. */}
+            <Stack.Screen name="VendorAiProduct" component={VendorAiProductScreen} />
             <Stack.Screen name="VendorCoupons" component={VendorCouponsScreen} />
             <Stack.Screen name="VendorCouponForm" component={VendorCouponFormScreen} />
             {/* A seller's own Quick Add (mode 'seller') -- not behind store-staff access: the

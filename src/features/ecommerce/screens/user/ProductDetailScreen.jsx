@@ -19,6 +19,7 @@ import { showToast, confirm } from '../../toast';
 import { shareAddClosed, SHARE_CUTOFF_MESSAGE } from './sharedTryBuyUi';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
+import * as aiCustomerApi from '../../../../api/endpoints/aiCustomer';
 import {
   fetchCart,
   updateCartItemThunk,
@@ -34,6 +35,7 @@ import { otherPriceLabel } from '../../otherPrice';
 import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
+import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -194,6 +196,25 @@ export default function ProductDetailScreen({ navigation, route }) {
   const tryBuy = product?.try_buy?.available ? product.try_buy : null;
   const tryLabel = tryBuy?.label || TRY_LABEL;
   const [trySheetOpen, setTrySheetOpen] = useState(false);
+  // Virtual Try-On credits for the card (free tries left / total), refreshed whenever this screen
+  // regains focus (e.g. back from buying a plan). Silent on failure -- the card just omits the chip.
+  const [vtInfo, setVtInfo] = useState(null);
+  const [vtPaywall, setVtPaywall] = useState(false); // "you've used your free try-ons" sheet
+  const vtProductId = product?.id;
+  const vtEnabled = !!tryBuy && !!product?.images?.length;
+  useFocusEffect(
+    useCallback(() => {
+      if (!vtEnabled || !vtProductId) return undefined;
+      let live = true;
+      aiCustomerApi
+        .getPlans(vtProductId)
+        .then((r) => live && setVtInfo(r.data))
+        .catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, [vtEnabled, vtProductId]),
+  );
   const locParams = useMemo(
     () => (locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined),
     [locLat, locLng],
@@ -400,6 +421,19 @@ export default function ProductDetailScreen({ navigation, route }) {
     is_available: product.is_available,
   };
   const chips = [defaultChip, ...product.variants];
+  // Free try-ons used up and no credits left -> offer the credit packs before the try-on screen.
+  const openVirtualTryOn = () => {
+    if (vtInfo?.free?.configured && !(vtInfo.balance?.total > 0)) return setVtPaywall(true);
+    return navigation.navigate('VirtualTryOnPreview', {
+      productId: product.id,
+      productName: product.name,
+      colour: currentColour || null,
+      brand: product.brand || null,
+      size: selectedVariant?.name || null,
+      price: displayPrice,
+      images: (product.images || []).map((img) => img.image_url),
+    });
+  };
   // Other colours of this design (server: product.colour_options from style_group_id). Hidden
   // unless there are 2+; a colour without a name/image still gets a tile.
   const colourOptions = Array.isArray(product.colour_options) ? product.colour_options : [];
@@ -470,13 +504,7 @@ export default function ProductDetailScreen({ navigation, route }) {
             <TouchableOpacity
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('VirtualTryOnPreview', {
-                  productName: product.name,
-                  colour: currentColour || null,
-                  images: product.images.map((img) => img.image_url),
-                })
-              }
+              onPress={openVirtualTryOn}
             >
               <Icon name="sparkles" size={14} color="#FFFFFF" />
               <Text style={styles.heroTryOnText}>Try it on you</Text>
@@ -577,6 +605,7 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {/* "Adding to My Try & Buy" banner hidden (client, 2026-11-25) -- remove the comment to show it again.
           {tryBuy ? (
             <View style={[styles.destBanner, tryDest.shared && styles.destBannerShared]}>
               <Icon
@@ -588,7 +617,7 @@ export default function ProductDetailScreen({ navigation, route }) {
                 {tryDest.text}
               </Text>
             </View>
-          ) : null}
+          ) : null} */}
 
           <Text style={styles.quantityHeading}>
             Selected Quantity: <Text style={styles.quantityValue}>{quantityLabel}</Text>
@@ -622,6 +651,53 @@ export default function ProductDetailScreen({ navigation, route }) {
               );
             })}
           </View>
+
+          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, Try & Buy products only.
+              Opens the same VirtualTryOnPreview screen as the hero "Try it on you" button. */}
+          {tryBuy && product.images?.length ? (
+            <View style={styles.vtCard}>
+              <View style={styles.vtTop}>
+                <View style={styles.vtIconCircle}>
+                  <Icon name="sparkles" size={22} color="#7B2FF7" />
+                </View>
+                <View style={styles.vtTextCol}>
+                  <View style={styles.vtTitleRow}>
+                    <Text style={styles.vtTitle}>Virtual Try-On</Text>
+                    <View style={styles.vtOptional}>
+                      <Text style={styles.vtOptionalText}>Optional</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.vtDesc}>
+                    See how this looks on you with AI. Upload a photo and get a preview in seconds.
+                  </Text>
+                </View>
+              </View>
+              {vtInfo ? (
+                <View style={[styles.vtChip, vtInfo.balance.free > 0 ? styles.vtChipFree : styles.vtChipPlain]}>
+                  <Icon
+                    name={vtInfo.balance.free > 0 ? 'gift-outline' : 'sparkles-outline'}
+                    size={14}
+                    color={vtInfo.balance.free > 0 ? '#0F8A3C' : '#666666'}
+                  />
+                  <Text style={[styles.vtChipText, { color: vtInfo.balance.free > 0 ? '#0F8A3C' : '#444444' }]}>
+                    {vtInfo.balance.free > 0
+                      ? `FREE · ${vtInfo.balance.free}${
+                          vtInfo.free.configured && vtInfo.free.per_cycle ? ` of ${vtInfo.free.per_cycle}` : ''
+                        } ${vtInfo.balance.free === 1 ? 'try' : 'tries'} left`
+                      : vtInfo.balance.total > 0
+                        ? `${vtInfo.balance.total} try-on${vtInfo.balance.total === 1 ? '' : 's'} left`
+                        : 'No try-ons left · see plans'}
+                  </Text>
+                </View>
+              ) : null}
+              <TouchableOpacity style={styles.vtBtn} activeOpacity={0.9} onPress={openVirtualTryOn}>
+                <Icon name="sparkles" size={16} color="#FFFFFF" />
+                <Text style={styles.vtBtnText}>
+                  {vtInfo?.balance.free > 0 ? 'Try it on me · Free' : 'Try it on me'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
           {/* Try & Buy card hidden (client, 2026-11-23: "no need to show that") -- size and colour
               come from the pickers above; the footer's "Add to Try & Buy" button stays.
@@ -788,6 +864,15 @@ export default function ProductDetailScreen({ navigation, route }) {
         </TouchableOpacity>
       </View>
 
+      <VirtualTryOnPaywallSheet
+        visible={vtPaywall}
+        info={vtInfo}
+        onClose={() => setVtPaywall(false)}
+        onSeePacks={(planId) => {
+          setVtPaywall(false);
+          navigation.navigate('VirtualTryOnPlans', { productId: product.id, productName: product.name, planId });
+        }}
+      />
       {trySheetOpen && tryBuy ? (
         <TryBuySelectSheet
           product={product}
@@ -1122,6 +1207,56 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   heroTryOnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+
+  // Virtual Try-On card (design VT01)
+  vtCard: {
+    marginTop: 16,
+    marginBottom: 16,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#DCCFFA',
+    backgroundColor: '#FAF7FF',
+  },
+  vtTop: { flexDirection: 'row', gap: 12 },
+  vtIconCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#EFE7FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vtTextCol: { flex: 1 },
+  vtTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  vtTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
+  vtOptional: { backgroundColor: '#ECECEC', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
+  vtOptionalText: { fontSize: 11, fontWeight: '600', color: '#666666' },
+  vtDesc: { fontSize: 13, color: '#666666', marginTop: 4, lineHeight: 18 },
+  vtChip: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  vtChipFree: { backgroundColor: '#E8F6EC' },
+  vtChipPlain: { backgroundColor: '#EEEEEE' },
+  vtChipText: { fontSize: 12.5, fontWeight: '700' },
+  vtBtn: {
+    marginTop: 14,
+    backgroundColor: '#7B2FF7',
+    borderRadius: 12,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  vtBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {

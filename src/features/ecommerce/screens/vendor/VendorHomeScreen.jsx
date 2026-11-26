@@ -11,6 +11,7 @@ import { dayLabel } from '../../tryBuySlots';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { supportedDepartments } from '../../tryBuyConfig';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
+import * as aiSellerApi from '../../../../api/endpoints/aiSeller';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
@@ -195,6 +196,8 @@ export default function VendorHomeScreen({ navigation, route }) {
   const [loaded, setLoaded] = useState(false);
   const [stats, setStats] = useState(null);
   const [productCount, setProductCount] = useState(null);
+  // "Add Product with AI" is offered only when the server says this store (clothing) may use AI.
+  const [aiEnabled, setAiEnabled] = useState(false);
   const [orders, setOrders] = useState([]);
   // Recent Orders skeleton until the first /my/vendor/orders reply (not "No orders yet" flashing).
   const [ordersLoaded, setOrdersLoaded] = useState(false);
@@ -249,6 +252,10 @@ export default function VendorHomeScreen({ navigation, route }) {
           .myProducts()
           .then((r) => setProductCount((r.data.products || []).length))
           .catch(() => setProductCount(0));
+        aiSellerApi
+          .getStudio()
+          .then((r) => setAiEnabled(!!r.data.enabled))
+          .catch(() => setAiEnabled(false));
         vendorPortalApi
           .myOrders()
           .then((r) => setOrders((r.data.orders || []).map(mapOrder)))
@@ -475,6 +482,22 @@ export default function VendorHomeScreen({ navigation, route }) {
             <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
           ))}
         </View>
+        {aiEnabled ? (
+          <TouchableOpacity
+            style={styles.aiBanner}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate('VendorAiProduct')}
+          >
+            <View style={styles.aiBannerIcon}>
+              <Icon name="sparkles" size={20} color="#6D3AE8" />
+            </View>
+            <View style={styles.aiBannerText}>
+              <Text style={styles.aiBannerTitle}>Add Product in 2 Minutes</Text>
+              <Text style={styles.aiBannerSub}>Upload photos and AI does the rest</Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color="#6D3AE8" />
+          </TouchableOpacity>
+        ) : null}
 
         <View style={styles.sectionRow}>
           <Text style={styles.sectionTitle}>Recent Orders</Text>
@@ -664,7 +687,22 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 16, fontWeight: '800', color: COLORS.textDark },
   statLabel: { fontSize: 10, color: COLORS.textGray, marginTop: 2 },
 
-  qaRow: { flexDirection: 'row', gap: 8, marginBottom: 24 },
+  qaRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  aiBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    marginBottom: 24,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#DCCFFA',
+    backgroundColor: '#FAF7FF',
+  },
+  aiBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EBFF', alignItems: 'center', justifyContent: 'center' },
+  aiBannerText: { flex: 1 },
+  aiBannerTitle: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  aiBannerSub: { fontSize: 12.5, color: '#666666', marginTop: 2 },
   qaCard: {
     flex: 1,
     borderWidth: 1,
