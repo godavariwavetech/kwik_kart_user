@@ -30,6 +30,7 @@ import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import CartTypeSwitch from '../../components/CartTypeSwitch';
+import TryBuyVideoConferenceModal from '../../components/TryBuyVideoConferenceModal';
 import {
   OptionChips,
   TRY_COLORS,
@@ -132,6 +133,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
   const [note, setNote] = useState('');
   const [editingLine, setEditingLine] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [modeOpen, setModeOpen] = useState(false); // "Try at Home / Video Conference" popup
+  const [vcOpen, setVcOpen] = useState(false); // video conference confirm / link modal
   const quoteSeq = useRef(0);
 
   const label = quote?.label || TRY_LABEL;
@@ -584,6 +587,16 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // Confirm booking -> pick how: Try at Home (the existing booking, unchanged) or a video call.
+  const startTryAtHome = () => {
+    setModeOpen(false);
+    submit();
+  };
+  const startVideoConference = () => {
+    setModeOpen(false);
+    setVcOpen(true);
   };
 
   const header = (
@@ -1182,7 +1195,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           <TouchableOpacity
             style={[styles.cConfirm, !canRequest && styles.requestBtnOff]}
             activeOpacity={0.9}
-            onPress={submit}
+            onPress={() => setModeOpen(true)}
             disabled={!canRequest}
           >
             {submitting ? (
@@ -1193,6 +1206,79 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
       </View>
+      <TryBuyVideoConferenceModal
+        visible={vcOpen}
+        onClose={() => setVcOpen(false)}
+        vendorId={sellerId}
+        sellerName={groups[0]?.vendorName || 'the seller'}
+        slot={slotPick}
+        today={slotData?.today}
+        productNames={[...new Set(items.map(it => it.name).filter(Boolean))]}
+        email={me?.email}
+        bottomInset={insets.bottom}
+      />
+      <Modal
+        visible={modeOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setModeOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setModeOpen(false)} />
+        <View
+          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        >
+          <View style={styles.sheetGrabber} />
+          <View style={styles.slotHead}>
+            <View style={styles.flex1}>
+              <Text style={styles.sheetTitle}>How would you like to try?</Text>
+              <Text style={styles.sheetSub}>
+                {slotPick
+                  ? `${dayLabel(slotPick.date, slotData?.today)}, ${slotPick.label}`
+                  : 'Choose one to continue'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => setModeOpen(false)}
+              hitSlop={8}
+              accessibilityLabel="Close"
+            >
+              <Icon name="close" size={24} color="#1A1A1A" />
+            </TouchableOpacity>
+          </View>
+          <TouchableOpacity
+            style={styles.modeCard}
+            activeOpacity={0.85}
+            onPress={startTryAtHome}
+          >
+            <View style={styles.modeIcon}>
+              <Icon name="home-outline" size={22} color={TRY_COLORS.main} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.modeTitle}>Try at Home</Text>
+              <Text style={styles.modeSub}>
+                The seller brings the items to your address in this slot.
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color="#9A9A9A" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.modeCard}
+            activeOpacity={0.85}
+            onPress={startVideoConference}
+          >
+            <View style={styles.modeIcon}>
+              <Icon name="videocam-outline" size={22} color={TRY_COLORS.main} />
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.modeTitle}>Video Conference</Text>
+              <Text style={styles.modeSub}>
+                See the items live with the seller on a video call.
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={18} color="#9A9A9A" />
+          </TouchableOpacity>
+        </View>
+      </Modal>
       <Modal
         visible={slotsOpen}
         transparent
@@ -1316,6 +1402,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                             slot_id: s.slot_id,
                             date: slotDate,
                             label: s.label,
+                            start_time: s.start_time,
+                            end_time: s.end_time,
                           })
                         }
                         accessibilityState={{ selected: on, disabled: !ok }}
@@ -1606,6 +1694,27 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sheetTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
+  modeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    marginTop: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: TRY_COLORS.border,
+    backgroundColor: '#FFFFFF',
+  },
+  modeIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: TRY_COLORS.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modeTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
+  modeSub: { fontSize: 12, color: '#7A7A7A', marginTop: 2, lineHeight: 16 },
   sheetSub: { fontSize: 12, color: '#7A7A7A', marginTop: 3 },
   sheetScroll: { flexGrow: 0, marginTop: 6 },
   slotLeft: { fontSize: 12, fontWeight: '600', color: SLOT_GREEN },

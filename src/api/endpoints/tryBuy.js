@@ -79,3 +79,13 @@ export const leaveShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/leav
 export const bookShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/book`);
 // Owner stops sharing -> { items (the owner's own lines), vendor_id, vendor_name, org_id }
 export const cancelShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/cancel`);
+
+// Video Conference (Google Meet) -- uapi public_app/controllers/meetingsCtrl.js, the same API the
+// Dashboard's "Generate Meet link" form uses.
+// createMeeting body: { title, description?, attendees?: [email], start_time (ISO), duration_minutes }
+// -> { data: { id, eventId, hangoutLink, htmlLink, start, end } }
+// NOTE: the server currently lets only the seller (or their org staff) create these (loadManagedVendor);
+// a buyer gets 403 until the backend allows it for Try & Buy bookings.
+export const createMeeting = (vendorId, body) => api.post(`/vendors/${vendorId}/meetings`, body);
+// -> { data: [{ id, title, description, hangout_link, html_link, attendees, start_time, end_time, status }] }
+export const listMeetings = (vendorId) => api.get(`/vendors/${vendorId}/meetings`);

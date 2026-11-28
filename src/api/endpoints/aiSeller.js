@@ -71,8 +71,20 @@ const usageFields = ({ regenerate, part, draftRef, batchId }) => ({
 export const runProductFill = ({ photoUri, requestKey, ...usage }) =>
   upload("/my/vendor/ai/product-fill", photoUri, { request_key: requestKey, ...usageFields(usage) }, 120000);
 
-export const runPhotoStudio = ({ photoUri, action, requestKey, ...usage }) =>
-  upload("/my/vendor/ai/photo-studio", photoUri, { action, request_key: requestKey, ...usageFields(usage) }, 240000);
+// context (detailing image only): what the AI already read about the product, so the poster's
+// title / badges match it -- { name, worn_as, color, details }, all optional.
+export const runPhotoStudio = ({ photoUri, action, requestKey, context, ...usage }) =>
+  upload(
+    "/my/vendor/ai/photo-studio",
+    photoUri,
+    {
+      action,
+      request_key: requestKey,
+      ...Object.fromEntries(Object.entries(context || {}).filter(([, v]) => v)),
+      ...usageFields(usage),
+    },
+    240000,
+  );
 
 // After the product is saved: tags every AI operation of this draft with the new product.
 export const linkAiUsage = (ref, productId) => api.post("/my/vendor/ai/usage/link", { ref, product_id: productId });

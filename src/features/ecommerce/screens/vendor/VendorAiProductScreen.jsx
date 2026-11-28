@@ -4,7 +4,7 @@
 // Flow: the seller uploads a FRONT and a BACK photo and taps ONE button, "Generate Product Catalogue with AI".
 // After a single confirmation ("uses X credits") the screen makes everything together:
 //   - product details  (name, brand, description, department > category > subcategory, catalog fields)
-//   - model image      (ONE model shot)
+//   - product detailing image (poster: product on a model + close-up details)
 //   - catalog images   (front clean + back clean on white; each downloadable / shareable,
 //                        plus Download all; tapping any image opens it full screen)
 // Each part is shown in its own section with its own edit / regenerate (always asks first, always
@@ -228,15 +228,17 @@ export default function VendorAiProductScreen({ navigation }) {
   );
   const balance = studio?.balance?.total ?? 0;
   const freeLeft = studio?.balance?.free ?? 0;
-  const actions = studio?.actions || [];
-  const actionCost = (key) => actions.find((a) => a.key === key)?.credits ?? null;
-  const fillCost = studio?.fill_cost ?? null;
-  const modelCost = actionCost('model_shot');
+  // One complete generation (details + model + clean images) = ONE credit, whatever the provider
+  // calls cost us (server: generation_cost, charged once per batch). Every click on this screen --
+  // Generate, or a single-part Regenerate -- is its own complete action at that same price.
+  const genCost = studio?.generation_cost ?? null;
+  const fillCost = genCost;
+  const modelCost = genCost;
   const parts = CATALOG_PARTS.filter((p) => p.src === 'front' || back); // no back photo -> no back pieces
-  const catalogCostOf = (list) => list.reduce((sum, p) => sum + (actionCost(p.action) ?? 0), 0);
+  const catalogCostOf = (list) => (list.length ? genCost ?? 0 : 0);
   const catalogCost = catalogCostOf(parts);
-  const costKnown = fillCost != null && modelCost != null && parts.every((p) => actionCost(p.action) != null);
-  const totalCost = costKnown ? fillCost + modelCost + catalogCost : 0;
+  const costKnown = genCost != null;
+  const totalCost = costKnown ? genCost : 0;
   const minPlanPrice = studio?.plans?.some((p) => !p.is_trial)
     ? Math.min(...studio.plans.filter((p) => !p.is_trial).map((p) => p.price))
     : null;
@@ -288,19 +290,29 @@ export default function VendorAiProductScreen({ navigation }) {
       const out = await aiSellerApi.runProductFill({ photoUri: front, requestKey: newAiRequestKey(), ...usageCtx(regenerate) });
       applyFill(out.fields);
       setPart('details', 'done');
+      return out.fields;
     } catch (e) {
       setPart('details', 'failed', failText(e));
+      return null;
     }
   };
-  const doModels = async (regenerate = false) => {
+  // The detailing poster is titled and badged from the product facts, so it uses what the AI just
+  // read (fields) or, when regenerated later, what is in the form now (which the seller may have edited).
+  const doModels = async (regenerate = false, fields = null) => {
     setPart('model', 'working');
     try {
+      const context = {
+        name: fields?.name || name,
+        worn_as: (fields?.path || categoryPath || '').split('>').pop().trim(),
+        color: fields?.primary_color || colours[0]?.name || '',
+        details: fields?.description || description,
+      };
       const out = await aiSellerApi.runPhotoStudio({
-        photoUri: front, action: 'model_shot', requestKey: newAiRequestKey(), ...usageCtx(regenerate),
+        photoUri: front, action: 'detailing', context, requestKey: newAiRequestKey(), ...usageCtx(regenerate),
       });
       setModels(out.urls || []);
       setManualModels(false);
-      if (out.partial) setPart('model', 'partial', `${(out.urls || []).length} of ${out.expected_images || 4} images were created. You can regenerate for more.`);
+      if (out.partial) setPart('model', 'partial', 'The detailing image could not be fully created. You can regenerate it.');
       else setPart('model', 'done');
     } catch (e) {
       setPart('model', 'failed', failText(e));
@@ -356,10 +368,13 @@ export default function VendorAiProductScreen({ navigation }) {
   const runConfirmed = async () => {
     const kind = confirm;
     setConfirm(null);
-    batchRef.current = newAiRequestKey(); // one click = one batch in the usage records
+    // One click = one complete action = one batch (charged once by the server). Retrying the parts
+    // that failed stays in the batch it belongs to, so the retry is not charged again.
+    if (kind !== 'catalogRetry' || !batchRef.current) batchRef.current = newAiRequestKey();
     if (kind === 'all') {
       setManual(false);
-      await Promise.allSettled([doDetails(), doModels(), doCatalog(parts, true)]);
+      // Details first for the poster (it needs the name / category the AI reads); catalog images don't wait.
+      await Promise.allSettled([doDetails().then((fields) => doModels(false, fields)), doCatalog(parts, true)]);
     } else if (kind === 'model') await doModels(models.length > 0);
     else if (kind === 'catalog') await doCatalog(parts, true, catalogImgs.length > 0);
     else if (kind === 'catalogRetry') await doCatalog(missingParts, false);
@@ -490,7 +505,7 @@ export default function VendorAiProductScreen({ navigation }) {
   };
   const removeModel = (i) => setModels((cur) => cur.filter((_, idx) => idx !== i));
 
-  const modelViewerList = () => models.map((uri) => ({ uri, label: 'Model image' }));
+  const modelViewerList = () => models.map((uri) => ({ uri, label: 'Product detailing image' }));
   const catalogViewerList = () => catalogImgs.map((c) => ({ uri: c.url, label: c.label }));
 
   // ---- save: the same calls as the normal Add Product form ----
@@ -625,7 +640,7 @@ export default function VendorAiProductScreen({ navigation }) {
 
   const confirmTitle = {
     all: 'Generate Product Catalogue with AI?',
-    model: 'Regenerate model image?',
+    model: 'Regenerate product detailing image?',
     catalog: 'Regenerate catalog images?',
     catalogRetry: 'Retry the missing catalog images?',
     details: 'Generate product details again?',
@@ -639,14 +654,14 @@ export default function VendorAiProductScreen({ navigation }) {
   }[confirm] || 0;
   const confirmSub = {
     all: 'This is a paid AI feature. One confirmation covers the complete generation.',
-    model: 'This makes a new model image from your front photo. The current one is replaced.',
+    model: 'This makes a new product detailing image from your front photo and the details above. The current one is replaced.',
     catalog: 'This makes new front, back and side catalog images from your photos. The current ones are replaced.',
     catalogRetry: 'Only the images that failed are made again.',
     details: 'AI reads your front photo again. It overwrites the name, category and description with the new result.',
   }[confirm];
   const confirmItems =
     confirm === 'all'
-      ? ['Product details', 'Model image (1)', `Catalog images (${parts.length}: ${parts.map((p) => p.label.replace(' clean', '').toLowerCase()).join(', ')})`]
+      ? ['Product details', 'Product detailing image (1)', `Catalog images (${parts.length}: ${parts.map((p) => p.label.replace(' clean', '').toLowerCase()).join(', ')})`]
       : null;
 
   return (
@@ -672,7 +687,7 @@ export default function VendorAiProductScreen({ navigation }) {
           </View>
           <View style={styles.flex1}>
             <Text style={styles.heroTitle}>List a product in minutes</Text>
-            <Text style={styles.heroSub}>Add your photos. AI writes the details and creates a model photo and clean catalog images.</Text>
+            <Text style={styles.heroSub}>Add your photos. AI writes the details and creates a product detailing image and clean catalog images.</Text>
           </View>
         </LinearGradient>
 
@@ -731,12 +746,12 @@ export default function VendorAiProductScreen({ navigation }) {
           <View style={styles.progressCard}>
             <Text style={styles.progressTitle}>{generating ? 'Creating your product — this can take a couple of minutes' : 'Some parts need another try'}</Text>
             <StatusRow label="Product details" status={gen.details} />
-            <StatusRow label="Model images" status={gen.model} />
+            <StatusRow label="Detailing image" status={gen.model} />
             <StatusRow label="Catalog image set" status={gen.catalog} />
             {['details', 'model', 'catalog'].map((k) =>
               genErr[k] ? (
                 <Text key={k} style={styles.errText}>
-                  {k === 'details' ? 'Details' : k === 'model' ? 'Model images' : 'Catalog'}: {genErr[k]}
+                  {k === 'details' ? 'Details' : k === 'model' ? 'Detailing image' : 'Catalog'}: {genErr[k]}
                 </Text>
               ) : null,
             )}
@@ -913,7 +928,7 @@ export default function VendorAiProductScreen({ navigation }) {
             {/* 4 -- model images */}
             <View style={styles.card}>
             <SectionHead
-              title="3. Model images"
+              title="3. Product detailing image"
               right={
                 <TouchableOpacity
                   style={[styles.smallBtn, styles.smallBtnPurple, generating && styles.btnOff]}
@@ -929,7 +944,7 @@ export default function VendorAiProductScreen({ navigation }) {
             {gen.model === 'working' ? (
               <View style={styles.workingBox}>
                 <ActivityIndicator color={AI_PURPLE} />
-                <Text style={styles.workingText}>Creating model images…</Text>
+                <Text style={styles.workingText}>Creating the detailing image…</Text>
               </View>
             ) : models.length ? (
               <View style={styles.grid}>
@@ -961,7 +976,7 @@ export default function VendorAiProductScreen({ navigation }) {
               <View style={styles.emptyBox}>
                 <Icon name="body-outline" size={30} color="#C9B6F5" />
                 <Text style={styles.emptyText}>
-                  {gen.model === 'failed' ? genErr.model : 'Model images will appear here after you generate.'}
+                  {gen.model === 'failed' ? genErr.model : 'The product detailing image will appear here after you generate.'}
                 </Text>
                 {manualModels ? (
                   <TouchableOpacity style={styles.retryBtn} onPress={addManualModel} activeOpacity={0.85}>
@@ -1070,7 +1085,7 @@ export default function VendorAiProductScreen({ navigation }) {
         onSecondary={() => {
           setConfirm(null);
           setManualModels(true);
-          showToast('Add or remove model photos yourself — no credits used');
+          showToast('Add or remove the detailing image yourself — no credits used');
         }}
         onClose={() => setConfirm(null)}
       />

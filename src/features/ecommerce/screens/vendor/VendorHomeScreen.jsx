@@ -345,7 +345,7 @@ export default function VendorHomeScreen({ navigation, route }) {
         ) : null}
         <View style={styles.gateStoreCard}>
           <Text style={styles.gateStoreName} numberOfLines={1}>{vendor.business_name}</Text>
-          {vendor.category ? <Text style={styles.gateStoreMeta}>{vendor.category}</Text> : null}
+          {vendor.store_type_name || vendor.category ? <Text style={styles.gateStoreMeta}>{vendor.store_type_name || vendor.category}</Text> : null}
         </View>
         <TouchableOpacity style={styles.gateRefresh} onPress={load} activeOpacity={0.8}>
           <Text style={styles.gateRefreshText}>Check status</Text>

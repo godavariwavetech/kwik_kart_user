@@ -275,12 +275,29 @@ export default function RootNavigator() {
           // (org_platform_modules_t) still include 'super_mart'. Additive to the org_type
           // check, not a replacement — an org can be org_type Super Mart yet have had the
           // module itself revoked.
-          const mine = (res.data.orgs || []).find(
+          const candidates = (res.data.orgs || []).filter(
             (o) =>
               o.org_type === MART_ORG_TYPE &&
               o.membership_status === 2 &&
               o.module_keys?.includes("super_mart"),
           );
+          // A login can hold several stores with different roles. Land on the most senior one:
+          // admin, then seller, then plain member, then everything else (staff, Try & Buy guest)
+          // -- not simply whichever store the server lists first. Roles are resolved with a
+          // no-op dispatch so ranking doesn't write every store's permissions into the access
+          // slice; the chosen store is resolved again below with the real dispatch.
+          const rank = { admin: 0, vendor: 1, null: 2, staff: 3, trybuy: 4 };
+          let mine = candidates[0];
+          if (candidates.length > 1) {
+            const scored = await Promise.all(
+              candidates.slice(0, 8).map(async (o) => {
+                const r = await resolveOrgLanding(o.id, o.role_key, () => {}).catch(() => null);
+                return { o, score: rank[String(r)] ?? 5 };
+              }),
+            );
+            scored.sort((a, b) => a.score - b.score); // stable: ties keep the server's order
+            mine = scored[0].o;
+          }
           if (mine) {
             orgId = mine.id;
             dispatch(setActiveOrg(orgId));

@@ -91,7 +91,7 @@ export default function VendorApprovalStatus({ navigation, route }) {
             <Text style={styles.cardName} numberOfLines={1}>
               {vendor.business_name}
             </Text>
-            {vendor.category ? <Text style={styles.cardMeta}>{vendor.category}</Text> : null}
+            {vendor.store_type_name || vendor.category ? <Text style={styles.cardMeta}>{vendor.store_type_name || vendor.category}</Text> : null}
           </View>
         ) : null}
       </View>

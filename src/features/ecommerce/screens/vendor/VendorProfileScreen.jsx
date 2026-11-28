@@ -122,7 +122,7 @@ export default function VendorProfileScreen({ navigation, route }) {
             )}
           </View>
           <Text style={styles.name}>{vendor.business_name}</Text>
-          {!!vendor.category && <Text style={styles.category}>{vendor.category}</Text>}
+          {!!(vendor.store_type_name || vendor.category) && <Text style={styles.category}>{vendor.store_type_name || vendor.category}</Text>}
         </View>
 
         <View style={styles.sectionCard}>
@@ -137,7 +137,7 @@ export default function VendorProfileScreen({ navigation, route }) {
           <Text style={styles.sectionTitle}>Business Information</Text>
           <View style={styles.cardDivider} />
           <InfoRow label="Business / Shop Name:" value={vendor.business_name} />
-          <InfoRow label="Business Category:" value={vendor.category || '—'} />
+          <InfoRow label="Business Category:" value={vendor.store_type_name || vendor.category || '—'} />
           <InfoRow label="What Do You Sell?:" value={vendor.products_offered || '—'} />
           <InfoRow
             label="Free Home Delivery:"

@@ -3,8 +3,8 @@
 // out. Credits are added by the SERVER only after it verifies the payment (POST /payments/confirm,
 // see aiPlanFlow.js) -- the app never grants them itself. goBack() returns to the AI screen, which
 // refreshes its balance on focus.
-import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Modal, StatusBar } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Modal, StatusBar, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -70,10 +70,46 @@ export default function VendorAiCreditsScreen({ navigation }) {
     setBusy(null);
   };
 
+  // Paying by UPI can send the user to another app; when that app is used the Razorpay sheet's
+  // result sometimes never reaches this one (Android drops the activity result), leaving the
+  // screen on "Starting payment…" even though the money was taken. So when the app comes back to
+  // the foreground mid-payment, ask the server to check with Razorpay itself (the same
+  // /payments/reconcile sweep aiPlanFlow uses) and show the success screen if it was paid.
+  const payRef = useRef(null); // { plan, before, finished } for the payment in flight
+  useEffect(() => {
+    if (busy !== 'pay' && busy !== 'verify') return undefined;
+    let checking = false;
+    const sub = AppState.addEventListener('change', async (state) => {
+      const cur = payRef.current;
+      if (state !== 'active' || !cur || cur.finished || checking) return;
+      checking = true;
+      for (const ms of [1500, 3000, 4000, 6000, 8000]) {
+        await new Promise((r) => setTimeout(r, ms));
+        if (cur.finished) break;
+        try {
+          const r = await paymentsApi.reconcilePayments();
+          if (r?.data?.recovered) {
+            cur.finished = true;
+            const fresh = await load();
+            setSummary(false);
+            setDone({ plan: cur.plan, before: cur.before, after: fresh ? fresh.balance.total : null, pending: false });
+            setBusy(null);
+            break;
+          }
+        } catch (e) {
+          // offline for a moment -- try again
+        }
+      }
+      checking = false;
+    });
+    return () => sub.remove();
+  }, [busy, load]);
+
   const pay = async () => {
     if (busy || !plan) return;
     setBusy('pay');
     const before = total;
+    payRef.current = { plan, before, finished: false };
     try {
       const r = await purchaseAiPlan({
         plan,
@@ -86,10 +122,14 @@ export default function VendorAiCreditsScreen({ navigation }) {
         // 'pay' while Razorpay's sheet is open; once it returns we're verifying with the server.
         checkout: (options) => RazorpayCheckout.open(options).finally(() => setBusy('verify')),
       });
+      if (payRef.current?.finished) return; // the foreground check already showed the result
+      payRef.current.finished = true;
       setSummary(false);
       const fresh = await load();
       setDone({ plan, before, after: fresh ? fresh.balance.total : null, pending: !!r.pending });
     } catch (e) {
+      if (payRef.current?.finished) return;
+      payRef.current.finished = true;
       setSummary(false);
       if (e.cancelled) showToast('Payment cancelled');
       else showToast(e.message || 'Payment failed');
