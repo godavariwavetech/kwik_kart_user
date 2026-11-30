@@ -31,7 +31,9 @@ react {
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
-    // nodeExecutableAndArgs = ["node"]
+    // Metro's workers crashed (exit -2147483645) on Node 24 with the default heap / worker count.
+    nodeExecutableAndArgs = ["node", "--max-old-space-size=6144"]
+    extraPackagerArgs = ["--max-workers", "2"]
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
@@ -88,8 +90,13 @@ android {
         applicationId "com.kwikkart.user"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.1.0"
+        versionCode 11
+        versionName "1.1.1"
+    }
+    packagingOptions {
+        // react-native-reanimated and react-native-worklets both ship libworklets.so; the all-ABI release
+        // bundle (bundleRelease) fails with "2 files found with path lib/x86_64/libworklets.so" without this.
+        pickFirsts += ['**/libworklets.so']
     }
     signingConfigs {
         debug {

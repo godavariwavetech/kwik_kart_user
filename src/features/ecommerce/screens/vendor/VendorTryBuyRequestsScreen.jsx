@@ -24,6 +24,7 @@ import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 import { dayLabel } from '../../tryBuySlots';
+import { splitMeetNote } from '../../meetLink';
 
 // The seller's Try & Buy requests (2026-11-22), grouped by booked slot. A request starts
 // 'requested'; the seller accepts or rejects it (forward only -- the server refuses anything
@@ -197,7 +198,24 @@ export default function VendorTryBuyRequestsScreen({ navigation, route }) {
           ))}
         </View>
 
-        {r.note ? <Text style={styles.meta}>Customer note: {r.note}</Text> : null}
+        {(() => {
+          const { link, text } = splitMeetNote(r.note);
+          return (
+            <>
+              {link && r.status !== 'rejected' && r.status !== 'cancelled' ? (
+                <TouchableOpacity
+                  style={styles.joinBtn}
+                  activeOpacity={0.85}
+                  onPress={() => Linking.openURL(link).catch(() => showToast('Could not open the link'))}
+                >
+                  <Icon name="videocam" size={16} color="#FFFFFF" />
+                  <Text style={styles.joinText}>Join video call</Text>
+                </TouchableOpacity>
+              ) : null}
+              {text ? <Text style={styles.meta}>Customer note: {text}</Text> : null}
+            </>
+          );
+        })()}
         {r.status === 'rejected' && r.rejected_reason ? <Text style={styles.meta}>Your reason: {r.rejected_reason}</Text> : null}
         <View style={styles.rowBetween}>
           <Text style={styles.meta}>Items value ₹{money(r.items_value)} (not charged)</Text>
@@ -366,6 +384,17 @@ const styles = StyleSheet.create({
   callBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   callText: { fontSize: 12, fontWeight: '700', color: C.green },
   meta: { flexShrink: 1, fontSize: 12, color: C.gray, lineHeight: 17 },
+  joinBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: VENDOR_GREEN,
+    marginTop: 8,
+  },
+  joinText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   items: { borderTopWidth: 1, borderTopColor: '#F2F2F2', paddingTop: 8, gap: 8 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   itemImg: { width: 44, height: 52, borderRadius: 6, backgroundColor: '#EEEEEE' },

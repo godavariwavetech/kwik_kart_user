@@ -19,6 +19,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import Feather from 'react-native-vector-icons/Feather';
 import { showToast } from '../../toast';
+import { splitMeetNote } from '../../meetLink';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { downloadInvoice } from '../../invoice';
 import { ECOM } from '../../palette';
@@ -533,6 +534,7 @@ function SingleOrderView({ navigation, route }) {
   if (!order) return <View style={styles.container} />;
 
   const isTry = !!order.try_buy_request_id || isTryBuyOrder(order);
+  const meet = splitMeetNote(order.try_buy_note);
   const onShareTryBuy = async () => {
     if (sharing) return;
     setSharing(true);
@@ -577,7 +579,19 @@ function SingleOrderView({ navigation, route }) {
       >
         <View style={styles.topInfoContainer}>
           <Text style={styles.orderIdText}>Order ID - {order.order_number}</Text>
-          {isTry ? (
+          {meet.link ? (
+            <>
+              <Text style={styles.tryOrderText}>Video conference · no delivery charge</Text>
+              <TouchableOpacity
+                style={styles.meetBtn}
+                activeOpacity={0.85}
+                onPress={() => Linking.openURL(meet.link).catch(() => showToast('Could not open the link'))}
+              >
+                <Icon name="videocam" size={16} color="#FFFFFF" />
+                <Text style={styles.meetBtnText}>Join video call</Text>
+              </TouchableOpacity>
+            </>
+          ) : isTry ? (
             <>
               <Text style={styles.tryOrderText}>{TRY_LABEL} order · pay for what you keep after the trial</Text>
               <TouchableOpacity
@@ -888,6 +902,17 @@ const styles = StyleSheet.create({
     backgroundColor: TRY_COLORS.soft,
   },
   tryShareText: { fontSize: 13, fontWeight: '700', color: TRY_COLORS.main },
+  meetBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: TRY_COLORS.main,
+    marginTop: 10,
+  },
+  meetBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   orderIdText: {
     fontSize: 12,
     color: COLORS.textGray,

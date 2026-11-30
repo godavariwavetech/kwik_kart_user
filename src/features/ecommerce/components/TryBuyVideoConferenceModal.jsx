@@ -7,11 +7,8 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  Linking,
-  Share,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import Clipboard from '@react-native-clipboard/clipboard';
 import * as tryBuyApi from '../../../api/endpoints/tryBuy';
 import { TRY_COLORS } from './TryAtHomeCard';
 import { showToast } from '../toast';
@@ -25,10 +22,12 @@ const toMin = t => {
 
 // Video Conference booking from the Try & Buy cart. The customer fills nothing in: the title,
 // slot (start time + length), invitee and notes are all taken from the cart and shown here to
-// confirm. "Yes, book" creates the Google Meet link (POST /vendors/:id/meetings) and shows it.
+// confirm. "Yes, book" creates the Google Meet link (POST /vendors/:id/meetings), places the Try & Buy
+// booking through onBook(link) and then shows the link (Join / Share / Copy).
 export default function TryBuyVideoConferenceModal({
   visible,
   onClose,
+  onBook,
   vendorId,
   sellerName,
   slot,
@@ -81,6 +80,8 @@ export default function TryBuyVideoConferenceModal({
       });
       const link = r?.data?.hangoutLink;
       if (!link) throw new Error('The meeting was created but no link came back');
+      // Place the Try & Buy booking with the link; if that fails the parent shows why and no link sheet opens.
+      if (onBook && !(await onBook(link))) return;
       setResult({ link });
     } catch (e) {
       showToast(e.message || 'Could not book the video conference');
@@ -88,15 +89,6 @@ export default function TryBuyVideoConferenceModal({
       setBusy(false);
     }
   };
-
-  const copy = () => {
-    Clipboard.setString(result.link);
-    showToast('Link copied');
-  };
-  const open = () =>
-    Linking.openURL(result.link).catch(() => showToast('Could not open the link'));
-  const share = () =>
-    Share.share({ message: `Join our video call: ${result.link}` }).catch(() => {});
 
   const close = () => (busy ? null : onClose(!!result));
 
@@ -107,25 +99,17 @@ export default function TryBuyVideoConferenceModal({
         <View style={styles.grabber} />
         {result ? (
           <>
-            <View style={styles.linkBox}>
-              <Text style={styles.linkLabel}>Your video conference link</Text>
-              <Text style={styles.link} selectable>
-                {result.link}
+            <View style={styles.successWrap}>
+              <View style={styles.successIcon}>
+                <Icon name="checkmark" size={34} color="#FFFFFF" />
+              </View>
+              <Text style={styles.title}>Video conference booked successfully</Text>
+              <Text style={styles.successSub}>
+                {details.when ? `${details.when}. ` : ''}You can join the call from Your orders / My bookings when it's time.
               </Text>
             </View>
-            <View style={styles.row}>
-              <TouchableOpacity style={styles.outlineBtn} onPress={copy} activeOpacity={0.85}>
-                <Icon name="copy-outline" size={17} color={TRY_COLORS.main} />
-                <Text style={styles.outlineText}>Copy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.outlineBtn} onPress={share} activeOpacity={0.85}>
-                <Icon name="share-social-outline" size={17} color={TRY_COLORS.main} />
-                <Text style={styles.outlineText}>Share</Text>
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity style={styles.primaryBtn} onPress={open} activeOpacity={0.9}>
-              <Icon name="videocam" size={18} color="#FFFFFF" />
-              <Text style={styles.primaryText}>Join video call</Text>
+            <TouchableOpacity style={styles.primaryBtn} onPress={close} activeOpacity={0.9}>
+              <Text style={styles.primaryText}>View my bookings</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -254,15 +238,15 @@ const styles = StyleSheet.create({
   flexBtn: { flex: 1.4, marginTop: 0 },
   primaryText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   off: { opacity: 0.6 },
-  linkBox: {
-    marginTop: 4,
+  successWrap: { alignItems: 'center', paddingVertical: 10 },
+  successIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#2E9E4F',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 14,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: TRY_COLORS.soft,
-    borderWidth: 1,
-    borderColor: TRY_COLORS.border,
   },
-  linkLabel: { fontSize: 11.5, color: '#6B6B6B' },
-  link: { fontSize: 14, fontWeight: '600', color: TRY_COLORS.main, marginTop: 3 },
+  successSub: { fontSize: 13, color: '#6B6B6B', textAlign: 'center', marginTop: 6, lineHeight: 18 },
 });

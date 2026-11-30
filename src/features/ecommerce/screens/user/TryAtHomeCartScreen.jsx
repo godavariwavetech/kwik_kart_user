@@ -30,6 +30,7 @@ import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import CartTypeSwitch from '../../components/CartTypeSwitch';
+import { meetNote } from '../../meetLink';
 import TryBuyVideoConferenceModal from '../../components/TryBuyVideoConferenceModal';
 import {
   OptionChips,
@@ -130,6 +131,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
   const [slotPick, setSlotPick] = useState(null); // { slot_id, date, label }
   const [slotsOpen, setSlotsOpen] = useState(false); // slot picker modal
   const slotSeq = useRef(0);
+  const vcLinesRef = useRef([]); // cart lines already booked by the Video Conference flow
   const [note, setNote] = useState('');
   const [editingLine, setEditingLine] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -510,10 +512,13 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       targetRoute: 'EcommerceTryAtHomeCart',
     });
 
-  const submit = async () => {
-    if (!selectedAddress) return showToast('Choose a delivery address');
-    if (unavailable) return showToast('Remove the unavailable items first');
-    if (!slotPick) return showToast('Choose a delivery slot');
+  // meetLink: set by the Video Conference flow -- the booking is then placed with the call link in its note,
+  // the cart is cleared later (finishVideoBooking) so the link sheet stays on screen, and no dialog is shown.
+  // Returns true when the booking was placed.
+  const submit = async (meetLink = null) => {
+    if (!selectedAddress) { showToast('Choose a delivery address'); return false; }
+    if (unavailable) { showToast('Remove the unavailable items first'); return false; }
+    if (!slotPick) { showToast('Choose a delivery slot'); return false; }
     setSubmitting(true);
     const sentLines = items.map(it => it.lineId);
     const pick = slotPick;
@@ -525,8 +530,9 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         showToast(
           'That slot is no longer available. Please choose another slot.',
         );
-        return;
+        return false;
       }
+      const bookingNote = meetLink ? meetNote(meetLink, note.trim()) : note.trim();
       if (ownShareId) {
         // Shared: this cart's items, slot, address and note go into the share and the share is
         // booked -- one booking with the friends' items listed above, never a second one.
@@ -540,8 +546,12 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           address_id: addressId,
           slot_id: pick.slot_id,
           slot_date: pick.date,
-          ...(note.trim() ? { note: note.trim() } : {}),
+          ...(bookingNote ? { note: bookingNote } : {}),
         });
+      }
+      if (meetLink) {
+        vcLinesRef.current = sentLines;
+        return true;
       }
       dispatch(removeTryAtHomeLines(sentLines));
       setNote('');
@@ -587,6 +597,20 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     } finally {
       setSubmitting(false);
     }
+    return false;
+  };
+
+  // Video Conference: the modal made the Meet link -> place the booking with it. Cart is cleared when the
+  // link sheet is closed (it would otherwise unmount with the emptied cart).
+  const bookWithVideoLink = link => submit(link);
+  const finishVideoBooking = booked => {
+    setVcOpen(false);
+    if (!booked) return;
+    dispatch(removeTryAtHomeLines(vcLinesRef.current));
+    vcLinesRef.current = [];
+    setNote('');
+    setSlotPick(null);
+    navigation.navigate('EcommerceTryBuyRequests'); // My bookings: shows the Join video call button
   };
 
   // Confirm booking -> pick how: Try at Home (the existing booking, unchanged) or a video call.
@@ -1208,7 +1232,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       </View>
       <TryBuyVideoConferenceModal
         visible={vcOpen}
-        onClose={() => setVcOpen(false)}
+        onClose={finishVideoBooking}
+        onBook={bookWithVideoLink}
         vendorId={sellerId}
         sellerName={groups[0]?.vendorName || 'the seller'}
         slot={slotPick}

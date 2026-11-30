@@ -14,6 +14,7 @@ import { STATUS_META, VENDOR_GREEN, fmtVendorDate, toUiStatus } from './vendorMo
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
 import { resolveImage } from '../../imageUrl';
 import { dayLabel } from '../../tryBuySlots';
+import { splitMeetNote } from '../../meetLink';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
 
 // Single-order tracking + Accept/Reject, pushed from VendorOrdersScreen (order arrives
@@ -329,10 +330,27 @@ export default function VendorOrderTrackingScreen({ navigation, route }) {
                   {(detail?.try_buy || order.try_buy).slot_label}
                 </Text>
               ) : null}
-              <Text style={styles.tryBoxText}>
-                The customer tries the items at home. Collect only the Try & Buy delivery charge
-                (₹{grandTotal.toFixed(2)}). Items are not billed.
-              </Text>
+              {splitMeetNote((detail?.try_buy || order.try_buy)?.note).link ? (
+                <>
+                  <Text style={styles.tryBoxText}>
+                    Video conference: the customer joins a video call to see the items. No delivery and no charge.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.meetBtn}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      Linking.openURL(splitMeetNote((detail?.try_buy || order.try_buy)?.note).link).catch(() => {})
+                    }
+                  >
+                    <Text style={styles.meetBtnText}>Join video call</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <Text style={styles.tryBoxText}>
+                  The customer tries the items at home. Collect only the Try & Buy delivery charge
+                  (₹{grandTotal.toFixed(2)}). Items are not billed.
+                </Text>
+              )}
             </View>
           ) : null}
 
@@ -755,6 +773,15 @@ const styles = StyleSheet.create({
   tryBox: { backgroundColor: '#F4F3FF', borderRadius: 10, padding: 10, marginTop: 10, gap: 3 },
   tryBoxTitle: { fontSize: 12.5, fontWeight: '800', color: '#5925DC' },
   tryBoxText: { fontSize: 12, color: '#3E1C96', lineHeight: 17 },
+  meetBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: VENDOR_GREEN,
+    marginTop: 8,
+  },
+  meetBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   slotBox: {
     flexDirection: 'row',
     alignItems: 'center',

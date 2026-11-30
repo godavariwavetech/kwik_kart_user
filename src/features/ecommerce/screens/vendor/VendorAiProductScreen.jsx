@@ -69,16 +69,18 @@ const PICK_OPTIONS = { mediaType: 'photo', includeBase64: true, maxWidth: 1200, 
 const GAP = 10;
 // screen padding 16+16 and card padding 14+14 + the gap between two tiles
 const GRID_W = (Dimensions.get('window').width - 32 - 28 - GAP) / 2;
+const UPLOAD_W = (Dimensions.get('window').width - 32 - 28 - GAP * 2) / 3; // front / back / side photo tiles
 const SCREEN_W = Dimensions.get('window').width;
 const cr = (n) => `${n} credit${n === 1 ? '' : 's'}`;
 const isEmpty = (v) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 const uniq = (arr) => Array.from(new Set(arr));
 
-// The catalog image set = the front and back photos on a clean white background (remove_bg). Each piece is one
-// photo-studio action, so its cost is whatever the server reports for that action. No back photo -> no back image.
+// The catalog image set = three images of the product WORN by a model: front, back and side view. Each is made
+// from the matching uploaded photo; with no back / side photo that piece is skipped.
 const CATALOG_PARTS = [
-  { key: 'front_clean', action: 'remove_bg', src: 'front', label: 'Front clean' },
-  { key: 'back_clean', action: 'remove_bg', src: 'back', label: 'Back clean' },
+  { key: 'front_model', action: 'model_view', view: 'front', src: 'front', label: 'Front view' },
+  { key: 'back_model', action: 'model_view', view: 'back', src: 'back', label: 'Back view' },
+  { key: 'side_model', action: 'model_view', view: 'side', src: 'side', label: 'Side view' },
 ];
 
 export default function VendorAiProductScreen({ navigation }) {
@@ -133,6 +135,7 @@ export default function VendorAiProductScreen({ navigation }) {
   // ---- the AI flow's own state ----
   const [front, setFront] = useState(null); // data: URI
   const [back, setBack] = useState(null); // data: URI
+  const [side, setSide] = useState(null); // data: URI
   const [models, setModels] = useState([]); // model image URLs (AI) or data: URIs (added by hand)
   const [catalogImgs, setCatalogImgs] = useState([]); // [{ key, label, url }]
   // idle | working | done | failed | partial, per part
@@ -179,11 +182,11 @@ export default function VendorAiProductScreen({ navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colourMode]);
   useEffect(() => {
-    const imgs = uniq([front, back, ...models].filter(Boolean)).slice(0, MAX_IMAGES);
+    const imgs = uniq([front, back, side, ...models].filter(Boolean)).slice(0, MAX_IMAGES);
     if (!imgs.length) return;
     setGallery(() => imgs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [front, back, models, colourMode]);
+  }, [front, back, side, models, colourMode]);
 
   const addAsset = (r, onUri) => {
     if (r?.didCancel) return;
@@ -234,7 +237,8 @@ export default function VendorAiProductScreen({ navigation }) {
   const genCost = studio?.generation_cost ?? null;
   const fillCost = genCost;
   const modelCost = genCost;
-  const parts = CATALOG_PARTS.filter((p) => p.src === 'front' || back); // no back photo -> no back pieces
+  const srcPhoto = { front, back, side };
+  const parts = CATALOG_PARTS.filter((p) => srcPhoto[p.src]); // no back / side photo -> no back / side pieces
   const catalogCostOf = (list) => (list.length ? genCost ?? 0 : 0);
   const catalogCost = catalogCostOf(parts);
   const costKnown = genCost != null;
@@ -324,8 +328,9 @@ export default function VendorAiProductScreen({ navigation }) {
     const results = await Promise.allSettled(
       list.map((p) =>
         aiSellerApi.runPhotoStudio({
-          photoUri: p.src === 'back' ? back : front,
+          photoUri: srcPhoto[p.src] || front,
           action: p.action,
+          context: p.view ? { view: p.view } : undefined,
           requestKey: newAiRequestKey(),
           ...usageCtx(regenerate, p.key),
         }),
@@ -349,7 +354,7 @@ export default function VendorAiProductScreen({ navigation }) {
   };
 
   const generating = gen.details === 'working' || gen.model === 'working' || gen.catalog === 'working';
-  const missingParts = CATALOG_PARTS.filter((p) => (p.src === 'front' || back) && !catalogImgs.some((c) => c.key === p.key));
+  const missingParts = CATALOG_PARTS.filter((p) => srcPhoto[p.src] && !catalogImgs.some((c) => c.key === p.key));
 
   // Asks first: not enough credits -> the buy-a-plan popup, otherwise the cost sheet.
   const ask = (kind, cost) => {
@@ -391,6 +396,7 @@ export default function VendorAiProductScreen({ navigation }) {
         if (d.draftRef) draftRef.current = d.draftRef; // later AI calls stay part of the same draft
         setFront(d.front || null);
         setBack(d.back || null);
+        setSide(d.side || null);
         setModels(d.models || []);
         setCatalogImgs(d.catalog || []);
         const f = d.form || {};
@@ -437,12 +443,13 @@ export default function VendorAiProductScreen({ navigation }) {
 
   useEffect(() => {
     if (!restored || finished.current) return undefined;
-    const has = front || back || models.length || catalogImgs.length || name.trim() || manual;
+    const has = front || back || side || models.length || catalogImgs.length || name.trim() || manual;
     if (!has) return undefined;
     const payload = {
       draftRef: draftRef.current,
       front,
       back,
+      side,
       models,
       catalog: catalogImgs,
       manual,
@@ -464,7 +471,7 @@ export default function VendorAiProductScreen({ navigation }) {
     }, 800);
     return () => clearTimeout(t);
   }, [
-    restored, front, back, models, catalogImgs, manual, gen, name, brand, manufacturer, description, weightLabel, price, mrp,
+    restored, front, back, side, models, catalogImgs, manual, gen, name, brand, manufacturer, description, weightLabel, price, mrp,
     stockQty, otherMin, otherMax, active, colours, structure.departmentId, structure.categoryId, structure.subcategoryId,
     structure.attributes,
   ]);
@@ -661,7 +668,7 @@ export default function VendorAiProductScreen({ navigation }) {
   }[confirm];
   const confirmItems =
     confirm === 'all'
-      ? ['Product details', 'Product detailing image (1)', `Catalog images (${parts.length}: ${parts.map((p) => p.label.replace(' clean', '').toLowerCase()).join(', ')})`]
+      ? ['Product details', 'Product detailing image (1)', `Catalog images (${parts.length}: ${parts.map((p) => p.label.toLowerCase()).join(', ')})`]
       : null;
 
   return (
@@ -710,6 +717,14 @@ export default function VendorAiProductScreen({ navigation }) {
               uri={back}
               onPick={() => askForImage('Back view photo', setBack)}
               onRemove={() => setBack(null)}
+            />
+            <Tile
+              label="Side view"
+              hint="Tap to add"
+              badge="Optional"
+              uri={side}
+              onPick={() => askForImage('Side view photo', setSide)}
+              onRemove={() => setSide(null)}
             />
           </View>
           <View style={styles.tipRow}>
@@ -1251,9 +1266,9 @@ const styles = StyleSheet.create({
   bannerLink: { fontSize: 12, fontWeight: '800', color: AI_PURPLE },
 
   uploadRow: { flexDirection: 'row', gap: GAP },
-  uploadCol: { width: GRID_W },
+  uploadCol: { width: UPLOAD_W },
   uploadBox: {
-    height: 150,
+    height: 140,
     borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',

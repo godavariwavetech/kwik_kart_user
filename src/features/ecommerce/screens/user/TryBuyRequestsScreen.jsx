@@ -9,7 +9,9 @@ import {
   StatusBar,
   ActivityIndicator,
   RefreshControl,
+  Linking,
 } from 'react-native';
+import { splitMeetNote } from '../../meetLink';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -149,7 +151,24 @@ export default function TryBuyRequestsScreen({ navigation }) {
         {req.status === 'rejected' && req.rejected_reason ? (
           <Text style={styles.meta}>Seller's reason: {req.rejected_reason}</Text>
         ) : null}
-        {req.note ? <Text style={styles.meta}>Note: {req.note}</Text> : null}
+        {(() => {
+          const { link, text } = splitMeetNote(req.note);
+          return (
+            <>
+              {link && req.status !== 'rejected' && req.status !== 'cancelled' ? (
+                <TouchableOpacity
+                  style={styles.joinBtn}
+                  activeOpacity={0.85}
+                  onPress={() => Linking.openURL(link).catch(() => showToast('Could not open the link'))}
+                >
+                  <Icon name="videocam" size={16} color="#FFFFFF" />
+                  <Text style={styles.joinText}>Join video call</Text>
+                </TouchableOpacity>
+              ) : null}
+              {text ? <Text style={styles.meta}>Note: {text}</Text> : null}
+            </>
+          );
+        })()}
         {/* Shared Try & Buy (2026-11-17): a friend's booking you're part of -- only its owner
             can cancel it. is_mine is absent on older servers, so treat that as "mine". */}
         {req.share_id && req.is_mine === 0 ? (
@@ -240,6 +259,17 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   vendor: { fontSize: 14, fontWeight: '700', color: ECOM.ink },
   meta: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  joinBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: TRY_COLORS.main,
+    marginTop: 8,
+  },
+  joinText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   status: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 11.5, fontWeight: '800' },
   itemRow: {
