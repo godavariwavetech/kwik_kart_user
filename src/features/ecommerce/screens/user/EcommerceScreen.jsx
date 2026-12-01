@@ -9,6 +9,7 @@ import Press from "../../../../components/ui/Press";
 import { HomeSkeleton } from "../../components/StoreSkeletons";
 import CategoryGrid from "../../components/CategoryGrid";
 import BannerCarousel from "../../components/BannerCarousel";
+import FashionContestCard from "../../components/FashionContestCard";
 import { colors, spacing, radius, elevation } from "../../../../theme";
 import { ECOM } from "../../palette";
 import { showToast } from "../../toast";
@@ -389,6 +390,9 @@ export default function EcommerceScreen({ navigation, route }) {
             <Text style={styles.searchInput}>Search for products</Text>
           </TouchableOpacity>
         </View>
+
+        {/* ---- Fashion Contest: Clothing stores only (the card hides itself otherwise) ---- */}
+        <FashionContestCard orgId={orgId} orgName={orgName} />
 
         {/* ---- Categories, grouped as sections of tiles ---- */}
         <View style={styles.section}>

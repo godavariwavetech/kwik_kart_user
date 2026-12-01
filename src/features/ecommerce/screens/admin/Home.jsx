@@ -30,6 +30,7 @@ import * as rolesApi from '../../../../api/endpoints/roles';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as staffApi from '../../../../api/endpoints/staff';
 import useStoreAccess from '../../../../hooks/useStoreAccess';
+import { useClothingStore } from '../../fashionContest';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import QrReminderPopup from '../../components/QrReminderPopup';
 import SellerWebPopup from '../../components/SellerWebPopup';
@@ -98,6 +99,8 @@ const QUICK_ACTIONS = [
   { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1', module: 'admin' },
   // Store notifications to customers (2026-11-06) -- StoreNotificationsScreen.
   { id: '10', title: 'Notifications', icon: 'bell-ring-outline', iconColor: '#F57C00', module: 'notifications' },
+  // Fashion Contest (Clothing stores only, store owner) -- FashionContestsScreen.
+  { id: '11', title: 'Fashion Contest', icon: 'trophy-outline', iconColor: '#C2185B', module: 'admin', clothingOnly: true },
   // Hidden for now (client, 2026-10-02) -- no screen behind it yet, was always a comingSoon stub.
   // { id: '2', title: 'Offers & Promotions', icon: 'tag-outline', iconColor: '#D32F2F' },
   // { id: '6', title: 'Reports & Analytics', icon: 'chart-box-outline', iconColor: '#F57C00' },
@@ -229,6 +232,8 @@ export default function AdminStatsActionsScreen() {
   const access = useStoreAccess(orgId);
   const { isAdmin, can, canView, roleName, refresh: refreshAccess } = access;
   const canShareInvite = can('invites', 'share_customer_code');
+  // Fashion Contest tile: Clothing store verticals only.
+  const { enabled: isClothingStore } = useClothingStore(orgId);
 
   // useFocusEffect, not mount-only — coming back here after approving/adding a vendor elsewhere
   // (Vendors tab, VendorForm) should refresh the counters, same reasoning as the Vendors tab's
@@ -524,6 +529,7 @@ export default function AdminStatsActionsScreen() {
     'Delivery Boys': () => navigation.navigate('DeliveryBoys', { orgId }),
     'Staff & Access': () => navigation.navigate('StaffAccess', { orgId }),
     Notifications: () => navigation.navigate('StoreNotifications', { orgId }),
+    'Fashion Contest': () => navigation.navigate('FashionContests', { orgId }),
   };
   const pressFor = (title) => ACTIONS[title] || comingSoon;
   // Each counter opens the list behind its own number (see vendorsModel.orgSummary for how each
@@ -743,7 +749,7 @@ export default function AdminStatsActionsScreen() {
 
         {/* Action Buttons -- one flexWrap grid, 2 per row (see QUICK_ACTIONS' own comment). */}
         <View style={styles.actionsGrid}>
-          {QUICK_ACTIONS.filter((a) => (a.module === 'admin' ? isAdmin : canView(a.module))).map((action) => (
+          {QUICK_ACTIONS.filter((a) => (!a.clothingOnly || isClothingStore) && (a.module === 'admin' ? isAdmin : canView(a.module))).map((action) => (
             <TouchableOpacity
               key={action.id}
               style={styles.actionPillButton}

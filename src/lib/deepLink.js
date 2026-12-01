@@ -24,13 +24,14 @@ const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
 
 // First path segment -> link kind.
 // trybuy (2026-11-17): a shared Try & Buy (lib/share.js tryBuyShareUrl).
-const KINDS = { join: "join", mart: "mart", trybuy: "trybuy" };
+// contest (2026-12): a shared Fashion Contest entry -> its voting screen (lib/share.js contestShareUrl).
+const KINDS = { join: "join", mart: "mart", trybuy: "trybuy", contest: "contest" };
 
 // A Play Store install referrer -> { kind, code }: "mart_code=<CODE>" (Super Mart invite) or
 // "trybuy_code=<CODE>" (shared Try & Buy, 2026-11-17).
 function referrerLink(referrer) {
   const r = String(referrer || "");
-  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"]]) {
+  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"], ["contest_code", "contest"]]) {
     const m = r.match(new RegExp("(?:^|&)" + param + "=([^&]+)"));
     const code = m ? normalizeCode(decodeURIComponent(m[1])) : null;
     if (code) return { kind, code };
@@ -116,7 +117,7 @@ const STORED_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // A shared Try & Buy link (2026-11-17) is held the same way, so it survives install + sign-in.
 async function storeInvite(link) {
-  if (link.kind !== "mart" && link.kind !== "trybuy") return;
+  if (link.kind !== "mart" && link.kind !== "trybuy" && link.kind !== "contest") return;
   try {
     await AsyncStorage.setItem(STORED_INVITE_KEY, JSON.stringify({ kind: link.kind, code: link.code, at: Date.now() }));
   } catch (e) {}
@@ -128,7 +129,7 @@ async function storedInvite() {
     if (!raw) return null;
     const { kind, code, at } = JSON.parse(raw);
     const c = normalizeCode(code);
-    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: kind === "trybuy" ? "trybuy" : "mart", code: c };
+    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: kind === "trybuy" || kind === "contest" ? kind : "mart", code: c };
     await AsyncStorage.removeItem(STORED_INVITE_KEY);
   } catch (e) {}
   return null;

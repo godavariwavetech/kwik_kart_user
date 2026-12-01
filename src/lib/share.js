@@ -20,6 +20,11 @@ export const martInviteUrl = (code) =>
 export const tryBuyShareUrl = (code) =>
   `https://api.kwikkart.in/invite/trybuy/${encodeURIComponent(code)}`;
 
+// Shared Fashion Contest entry (2026-12): inviteCtrl.contestPage -- the app via utsav://contest/<CODE>,
+// else Play with referrer "contest_code=<CODE>"; the app joins the entry's store and opens its voting screen.
+export const contestShareUrl = (code) =>
+  `https://api.kwikkart.in/invite/contest/${encodeURIComponent(code)}`;
+
 // Build the date from its YYYY-MM-DD parts rather than `new Date(iso)`: the API sends
 // midnight UTC, which east of UTC parses to the previous evening and formats as the
 // wrong day.

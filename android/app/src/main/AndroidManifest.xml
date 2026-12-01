@@ -82,6 +82,14 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="utsav" android:host="trybuy" />
         </intent-filter>
+        <!-- Shared Fashion Contest entry (2026-12): /invite/contest/<CODE> opens utsav://contest/<CODE> through intent:// (lib/deepLink.js, kind "contest"). -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="utsav" android:host="contest" />
+        </intent-filter>
+
       </activity>
     </application>
 </manifest>
