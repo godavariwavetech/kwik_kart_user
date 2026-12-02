@@ -12,7 +12,7 @@ import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 import { GreenHeader } from './deliveryBoyUi';
 import {
-  StatusPill, ApprovalPill, RejectionNotice, EntryPill, Field, handleContestError, fmtRange, styles as ui,
+  StatusPill, ApprovalPill, RejectionNotice, EntryPill, Field, handleContestError, fmtRange, fmtDate, styles as ui,
 } from './fashionContestUi';
 
 // Fashion Contest details: overview + status management, prizes (add / edit / delete), per-store
@@ -20,6 +20,7 @@ import {
 const ENTRY_FILTERS = [{ key: null, label: 'All' }].concat(
   Object.keys(ENTRY_STATUS).map((k) => ({ key: k, label: ENTRY_STATUS[k].label })),
 );
+const METHOD_LABEL = { virtual_tryon: 'Virtual Try-On', shop_visit: 'Shop Visit', try_and_buy: 'Try & Buy' };
 const emptyPrize = { id: null, rank: '', title: '', description: '', value: '' };
 
 export default function FashionContestDetailScreen() {
@@ -29,7 +30,7 @@ export default function FashionContestDetailScreen() {
   const [contest, setContest] = useState(null);
   const [summary, setSummary] = useState([]);
   const [entries, setEntries] = useState([]);
-  const [entryFilter, setEntryFilter] = useState('pending');
+  const [entryFilter, setEntryFilter] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [prize, setPrize] = useState(null); // prize being added/edited
@@ -39,7 +40,7 @@ export default function FashionContestDetailScreen() {
   const loadEntries = useCallback(
     (filter) =>
       contestApi
-        .listEntries(orgId, { contest_id: id, ...(filter ? { status: filter } : {}) })
+        .listEntries(orgId, { contest_id: id })
         .then((r) => setEntries(r.data || []))
         .catch(fail),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,10 +121,10 @@ export default function FashionContestDetailScreen() {
       },
     ]);
 
-  const pickEntryFilter = (key) => {
-    setEntryFilter(key);
-    loadEntries(key);
-  };
+  const pickEntryFilter = (key) => setEntryFilter(key);
+  const participants = new Set(entries.map((e) => e.user_id)).size;
+  const countOf = (st) => entries.filter((e) => e.status === st).length;
+  const shownEntries = entries.filter((e) => !entryFilter || e.status === entryFilter);
 
   const approved = contest?.approval_status === 'approved';
 
@@ -214,7 +215,13 @@ export default function FashionContestDetailScreen() {
           ))}
         </View>
 
-        <Text style={styles.section}>Entries</Text>
+        <Text style={styles.section}>Participants</Text>
+        <View style={[styles.card, styles.statsRow]}>
+          <View style={styles.stat}><Text style={styles.statNum}>{participants}</Text><Text style={styles.muted}>Participants</Text></View>
+          <View style={styles.stat}><Text style={styles.statNum}>{entries.length}</Text><Text style={styles.muted}>Entries</Text></View>
+          <View style={styles.stat}><Text style={[styles.statNum, { color: '#D9730D' }]}>{countOf('pending')}</Text><Text style={styles.muted}>To review</Text></View>
+          <View style={styles.stat}><Text style={[styles.statNum, { color: '#2E7D32' }]}>{countOf('approved')}</Text><Text style={styles.muted}>Approved</Text></View>
+        </View>
         <View style={styles.wrapRow}>
           {ENTRY_FILTERS.map((f) => (
             <TouchableOpacity key={String(f.key)} style={[styles.chip, entryFilter === f.key && styles.chipOn]} activeOpacity={0.8} onPress={() => pickEntryFilter(f.key)}>
@@ -222,8 +229,8 @@ export default function FashionContestDetailScreen() {
             </TouchableOpacity>
           ))}
         </View>
-        {entries.length === 0 ? <View style={styles.card}><Text style={styles.muted}>No entries here.</Text></View> : null}
-        {entries.map((e) => (
+        {shownEntries.length === 0 ? <View style={styles.card}><Text style={styles.muted}>{entries.length ? 'No entries with this status.' : 'Nobody has entered this contest yet.'}</Text></View> : null}
+        {shownEntries.map((e) => (
           <View key={e.id} style={[styles.card, styles.entry]}>
             {e.photo_url ? <Image source={{ uri: e.photo_url }} style={styles.photo} /> : <View style={[styles.photo, styles.photoEmpty]}><Icon name="image-outline" size={22} color="#B5B5B5" /></View>}
             <View style={{ flex: 1 }}>
@@ -232,7 +239,10 @@ export default function FashionContestDetailScreen() {
                 <EntryPill status={e.status} />
               </View>
               <Text style={styles.muted} numberOfLines={1}>{e.vendor_name}{e.product_name ? ` · ${e.product_name}` : ''}</Text>
-              <Text style={styles.muted}>{e.entry_code} · {e.votes_count || 0} votes</Text>
+              <Text style={styles.muted}>
+                {METHOD_LABEL[e.source_module] || e.source_module}{e.user_mobile ? ` · ${e.user_mobile}` : ''}
+              </Text>
+              <Text style={styles.muted}>{e.entry_code} · {e.votes_count || 0} votes · {fmtDate(e.submitted_at || e.i_ts)}</Text>
               {e.caption ? <Text style={styles.text} numberOfLines={2}>{e.caption}</Text> : null}
               <View style={styles.actions}>
                 {e.status !== 'approved' ? (
@@ -293,6 +303,9 @@ export default function FashionContestDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  stat: { alignItems: 'center', flex: 1 },
+  statNum: { fontSize: 20, fontWeight: '800', color: ECOM.ink },
   container: { flex: 1, backgroundColor: '#F7F8FA' },
   scroll: { padding: 16 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#EEF0F3', marginBottom: 10 },

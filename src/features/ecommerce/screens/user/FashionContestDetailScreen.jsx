@@ -29,11 +29,12 @@ export default function FashionContestDetailScreen() {
   const insets = useSafeAreaInsets();
   const [c, setC] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [mine, setMine] = useState([]); // the customer's own entries in this contest
 
-  const load = useCallback(
-    () => contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message)),
-    [id, orgId],
-  );
+  const load = useCallback(() => {
+    contestApi.getLeaderboard(id, orgId).then((r) => setMine(r.data.mine || [])).catch(() => {});
+    return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
+  }, [id, orgId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const onRefresh = async () => {
@@ -52,7 +53,7 @@ export default function FashionContestDetailScreen() {
         <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (c.status === 'active' ? 96 : 32) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (c.status === 'active' ? 160 : 90) }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         >
           {banner ? (
@@ -60,6 +61,24 @@ export default function FashionContestDetailScreen() {
           ) : (
             <View style={[styles.hero, styles.centered]}><Icon name="trophy" size={48} color={PURPLE} /></View>
           )}
+
+          {mine.length ? (
+            <TouchableOpacity
+              style={styles.joinedBar}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
+            >
+              <Icon name="checkmark-circle" size={20} color="#2E7D32" />
+              <View style={styles.flex}>
+                <Text style={styles.joinedTitle}>You're participating in this contest</Text>
+                <Text style={styles.joinedSub}>
+                  {mine.length} {mine.length === 1 ? 'entry' : 'entries'} · {mine.filter((m) => m.status === 'approved').length} approved,{' '}
+                  {mine.filter((m) => m.status === 'pending').length} awaiting store approval
+                </Text>
+              </View>
+              <Icon name="chevron-forward" size={18} color="#2E7D32" />
+            </TouchableOpacity>
+          ) : null}
 
           <View style={styles.card}>
             <View style={styles.row}>
@@ -146,15 +165,25 @@ export default function FashionContestDetailScreen() {
           ) : null}
         </ScrollView>
       )}
-      {c?.status === 'active' ? (
+      {c ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          {c.status === 'active' ? (
+            <TouchableOpacity
+              style={styles.cta}
+              activeOpacity={0.9}
+              onPress={() => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title })}
+            >
+              <Icon name="sparkles" size={18} color="#FFFFFF" />
+              <Text style={styles.ctaText}>Participate in Contest</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
-            style={styles.cta}
+            style={[styles.outline, c.status === 'active' && styles.outlineGap]}
             activeOpacity={0.9}
-            onPress={() => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title })}
+            onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
           >
-            <Icon name="sparkles" size={18} color="#FFFFFF" />
-            <Text style={styles.ctaText}>Participate in Contest</Text>
+            <Icon name="podium-outline" size={18} color={PURPLE} />
+            <Text style={styles.outlineText}>View scoreboard &amp; my entries</Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -188,5 +217,11 @@ const styles = StyleSheet.create({
   thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: PURPLE_SOFT },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15 },
+  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF8EE', borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 12 },
+  joinedTitle: { fontSize: 13.5, fontWeight: '800', color: '#1B5E20' },
+  joinedSub: { fontSize: 12, color: '#2E7D32', marginTop: 2 },
+  outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 13 },
+  outlineGap: { marginTop: 10 },
+  outlineText: { color: PURPLE, fontSize: 14.5, fontWeight: '800' },
   ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
 });

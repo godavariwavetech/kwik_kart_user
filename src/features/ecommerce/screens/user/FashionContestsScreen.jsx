@@ -15,7 +15,9 @@ const TABS = [
   { key: 'active', label: 'Ongoing', statuses: ['active'] },
   { key: 'upcoming', label: 'Upcoming', statuses: ['upcoming'] },
   { key: 'completed', label: 'Completed', statuses: ['voting_closed', 'completed'] },
+  { key: 'mine', label: 'Joined', statuses: null }, // contests the customer has entered
 ];
+const entriesText = (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
 
 export default function FashionContestsScreen() {
   const navigation = useNavigation();
@@ -26,6 +28,7 @@ export default function FashionContestsScreen() {
   const [tab, setTab] = useState('active');
   const [items, setItems] = useState(null);
   const [enabled, setEnabled] = useState(true);
+  const [mine, setMine] = useState({}); // contest id -> the customer's own entries in it
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
@@ -34,7 +37,14 @@ export default function FashionContestsScreen() {
         .listContests(orgId)
         .then((res) => {
           setEnabled(!!res.data.enabled);
-          setItems(res.data.contests || []);
+          const list = res.data.contests || [];
+          setItems(list);
+          // Which contests the customer has entered: their entries come with each scoreboard.
+          Promise.all(
+            list.map((c) =>
+              contestApi.getLeaderboard(c.id, orgId).then((r) => [c.id, r.data.mine || []]).catch(() => [c.id, []]),
+            ),
+          ).then((pairs) => setMine(Object.fromEntries(pairs)));
         })
         .catch((e) => {
           showToast(e.message);
@@ -51,7 +61,7 @@ export default function FashionContestsScreen() {
   };
 
   const statuses = TABS.find((t) => t.key === tab).statuses;
-  const shown = (items || []).filter((c) => statuses.includes(c.status));
+  const shown = (items || []).filter((c) => (statuses ? statuses.includes(c.status) : (mine[c.id] || []).length > 0));
 
   const renderItem = ({ item }) => {
     const img = item.banner_image ? resolveImage(item.banner_image) : null;
@@ -75,6 +85,12 @@ export default function FashionContestsScreen() {
             <StatusChip status={item.status} />
           </View>
           <Text style={styles.meta}>{fmtRange(item)}{item.hashtag ? ` · ${item.hashtag}` : ''}</Text>
+          {(mine[item.id] || []).length ? (
+            <View style={styles.joined}>
+              <Icon name="checkmark-circle" size={14} color="#2E7D32" />
+              <Text style={styles.joinedText}>You're participating · {entriesText(mine[item.id].length)}</Text>
+            </View>
+          ) : null}
           {item.top_prize ? (
             <View style={styles.prizeRow}>
               <Icon name="gift-outline" size={14} color={PURPLE} />
@@ -107,7 +123,7 @@ export default function FashionContestsScreen() {
           items === null ? null : (
             <View style={styles.empty}>
               <Icon name="trophy-outline" size={40} color="#B5B5B5" />
-              <Text style={styles.emptyTitle}>{enabled ? 'No contests here' : 'Not available'}</Text>
+              <Text style={styles.emptyTitle}>{enabled ? (tab === 'mine' ? "You haven't joined a contest yet" : 'No contests here') : 'Not available'}</Text>
               <Text style={styles.emptyText}>
                 {enabled ? 'Check the other tabs, or come back soon for new contests.' : 'Fashion Contest is available for clothing stores.'}
               </Text>
@@ -134,6 +150,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flex: 1, fontSize: 15.5, fontWeight: '800', color: '#1F2937' },
   meta: { fontSize: 12, color: '#6B7280', marginTop: 6 },
+  joined: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EAF8EE', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  joinedText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
   prizeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
   prize: { flex: 1, fontSize: 12.5, fontWeight: '600', color: PURPLE },
   when: { fontSize: 12, fontWeight: '700', color: '#2E7D32', marginTop: 6 },
