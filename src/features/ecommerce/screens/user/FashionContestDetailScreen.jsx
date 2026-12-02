@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
-import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtDate, timeLine } from './fashionContestUserUi';
+import { useTryBuyBookings, isDelivered } from './useTryBuyBookings';
+import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtDate, timeLine, EntryProgress, entryHint } from './fashionContestUserUi';
 
 // One Fashion Contest: banner, status, dates, prizes, rules, and (once entries are approved) the
 // top looks at this store and its winners. Everything comes from GET /my/fashion-contests/:id.
@@ -30,6 +31,7 @@ export default function FashionContestDetailScreen() {
   const [c, setC] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [mine, setMine] = useState([]); // the customer's own entries in this contest
+  const { pending, requests } = useTryBuyBookings(id, mine, orgId, c?.title);
 
   const load = useCallback(() => {
     contestApi.getLeaderboard(id, orgId).then((r) => setMine(r.data.mine || [])).catch(() => {});
@@ -41,6 +43,31 @@ export default function FashionContestDetailScreen() {
     setRefreshing(true);
     await load();
     setRefreshing(false);
+  };
+
+  // Participate: a Try & Buy booking that has been delivered goes straight to the details + photo
+  // page (the choice of method was already made); one still on its way is explained; otherwise the
+  // usual method choice.
+  const participate = () => {
+    const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title });
+    // Already booked Try & Buy for this contest: never show the method choice again, go straight
+    // to the details + photo page (a delivered booking first).
+    const ready = pending.find((b) => isDelivered(requests[b.source_ref_id])) || pending[0];
+    if (ready) {
+      navigation.navigate('UserContestSubmit', {
+        orgId, id, title: c.title, method: 'try_and_buy', requestId: ready.source_ref_id,
+        productId: ready.product_id, productName: ready.product_name, vendorId: ready.vendorId,
+      });
+      return;
+    }
+    // Try & Buy entry already submitted: show its confirmation (awaiting store approval / live)
+    // instead of the method choice again.
+    const submitted = mine.find((m) => m.source_module === 'try_and_buy');
+    if (submitted) {
+      navigation.navigate('UserContestSuccess', { orgId, id, title: c.title, entry: submitted });
+      return;
+    }
+    toOptions();
   };
 
   const banner = c?.banner_image ? resolveImage(c.banner_image) : null;
@@ -74,10 +101,38 @@ export default function FashionContestDetailScreen() {
                 <Text style={styles.joinedSub}>
                   {mine.length} {mine.length === 1 ? 'entry' : 'entries'} · {mine.filter((m) => m.status === 'approved').length} approved,{' '}
                   {mine.filter((m) => m.status === 'pending').length} awaiting store approval
+                  {mine.some((m) => m.status === 'awaiting_photo') ? `, ${mine.filter((m) => m.status === 'awaiting_photo').length} need your photo` : ''}
                 </Text>
               </View>
               <Icon name="chevron-forward" size={18} color="#2E7D32" />
             </TouchableOpacity>
+          ) : null}
+          {mine.length || pending.length ? (
+            <View style={styles.progressCard}>
+              <Text style={styles.progressHead}>My entry progress</Text>
+              {[...mine, ...pending].map((m) => (
+                <View key={m.entry_id} style={styles.progressItem}>
+                  <Text style={styles.progressTitle} numberOfLines={1}>{m.product_name || 'Your entry'}</Text>
+                  <EntryProgress entry={m} request={requests[m.source_ref_id]} />
+                  {entryHint(m, requests[m.source_ref_id]) ? <Text style={styles.progressHint}>{entryHint(m, requests[m.source_ref_id])}</Text> : null}
+                  {m.booking && isDelivered(requests[m.source_ref_id]) ? (
+                    <TouchableOpacity
+                      style={styles.uploadBtn}
+                      activeOpacity={0.85}
+                      onPress={() =>
+                        navigation.navigate('UserContestSubmit', {
+                          orgId, id, title: c.title, method: 'try_and_buy', requestId: m.source_ref_id,
+                          productId: m.product_id, productName: m.product_name, vendorId: m.vendorId,
+                        })
+                      }
+                    >
+                      <Icon name="camera-outline" size={16} color="#FFFFFF" />
+                      <Text style={styles.uploadText}>Upload photo & join contest</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              ))}
+            </View>
           ) : null}
 
           <View style={styles.card}>
@@ -171,7 +226,7 @@ export default function FashionContestDetailScreen() {
             <TouchableOpacity
               style={styles.cta}
               activeOpacity={0.9}
-              onPress={() => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title })}
+              onPress={participate}
             >
               <Icon name="sparkles" size={18} color="#FFFFFF" />
               <Text style={styles.ctaText}>Participate in Contest</Text>
@@ -217,6 +272,13 @@ const styles = StyleSheet.create({
   thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: PURPLE_SOFT },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15 },
+  progressCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#ECE6FA' },
+  progressHead: { fontSize: 13.5, fontWeight: '800', color: '#1F2937' },
+  uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 10, marginTop: 10 },
+  uploadText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  progressItem: { marginTop: 10 },
+  progressTitle: { fontSize: 12.5, fontWeight: '700', color: '#4B5563' },
+  progressHint: { fontSize: 12, color: '#6B7280', marginTop: 8, textAlign: 'center', lineHeight: 17 },
   joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF8EE', borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 12 },
   joinedTitle: { fontSize: 13.5, fontWeight: '800', color: '#1B5E20' },
   joinedSub: { fontSize: 12, color: '#2E7D32', marginTop: 2 },

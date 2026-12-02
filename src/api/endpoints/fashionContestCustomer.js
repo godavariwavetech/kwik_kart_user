@@ -27,7 +27,7 @@ export const voteEntry = (code) => api.post(`/my/fashion-contest/entries/${encod
 //   try_and_buy:   { sourceRefId, photo }    -- the caller's Try & Buy request at this store + a photo
 //   shop_visit:    { photo }                 -- a look photographed in the shop
 // photo: { uri, name, type } from react-native-image-picker.
-export async function submitEntry({ contestId, orgId, method, productId, caption, photo, sourceRefId, resultImageUrl }) {
+export async function submitEntry({ contestId, orgId, method, productId, caption, participantName, photo, sourceRefId, resultImageUrl }) {
   const token = store.getState()?.auth?.token;
   const fields = [
     { name: "org_id", data: String(orgId) },
@@ -35,6 +35,7 @@ export async function submitEntry({ contestId, orgId, method, productId, caption
     { name: "product_id", data: String(productId) },
   ];
   if (caption) fields.push({ name: "caption", data: String(caption) });
+  if (participantName) fields.push({ name: "participant_name", data: String(participantName) });
   if (sourceRefId) fields.push({ name: "source_ref_id", data: String(sourceRefId) });
   if (resultImageUrl) fields.push({ name: "result_image_url", data: String(resultImageUrl) });
   if (photo?.uri) {

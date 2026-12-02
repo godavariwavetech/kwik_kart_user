@@ -48,6 +48,7 @@ import {
 } from '../../../../store/slices/tryAtHomeSlice';
 import { dayLabel, SLOT_STATE_TEXT, SLOT_ERROR_CODES } from '../../tryBuySlots';
 import { shareTryBuyInvite } from './sharedTryBuyUi';
+import { addBookings } from '../../contestBookings';
 
 // Slot picker sheet (2026-11-17, client mock): green accents, two-line day cards.
 const SLOT_GREEN = '#0F8A3C';
@@ -574,22 +575,25 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         go ? navigation.navigate('EcommerceYourOrders') : null,
       );
       if (contestLines.length && placed?.data?.request_ids?.length) {
+        // No contest entry yet: it is saved later, with the customer's name and photo, once the
+        // product is delivered. Remember which booking is for which contest product, then show the
+        // contest, where its progress is.
         const c = contestLines[0].contest;
-        const queue = [];
+        const bookings = [];
         contestLines.forEach(l => {
-          if (!queue.some(q => q.productId === l.productId))
-            queue.push({ productId: l.productId, productName: l.name, vendorId: l.vendorId });
+          if (!bookings.some(b => b.productId === l.productId))
+            bookings.push({
+              requestId: placed.data.request_ids[0],
+              contestId: c.id,
+              orgId: c.orgId,
+              title: c.title,
+              productId: l.productId,
+              productName: l.name,
+              vendorId: l.vendorId,
+            });
         });
-        const first = queue.shift();
-        navigation.navigate('UserContestSubmit', {
-          orgId: c.orgId,
-          id: c.id,
-          title: c.title,
-          method: 'try_and_buy',
-          requestId: placed.data.request_ids[0],
-          remaining: queue,
-          ...first,
-        });
+        await addBookings(bookings);
+        navigation.navigate('UserFashionContestDetail', { orgId: c.orgId, id: c.id });
       }
     } catch (e) {
       if (SLOT_ERROR_CODES.includes(e.payload?.code)) {

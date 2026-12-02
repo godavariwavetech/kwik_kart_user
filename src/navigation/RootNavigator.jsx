@@ -387,6 +387,8 @@ export default function RootNavigator() {
     () =>
       setNotificationTapHandler((data) => {
         if (data?.type === "ORG_NOTIFICATION" && data.recipient_id) setPendingNotification(data);
+        // Someone voted for the user's Fashion Contest entry (backend fashionContestEntriesCtrl.vote).
+        if (data?.type === "FASHION_CONTEST_VOTE" && data.contest_id && data.org_id) setPendingNotification(data);
       }),
     [],
   );
@@ -394,6 +396,11 @@ export default function RootNavigator() {
     if (!authed || !pendingNotification || !navRef.isReady()) return;
     const d = pendingNotification;
     setPendingNotification(null);
+    if (d.type === "FASHION_CONTEST_VOTE") {
+      // The scoreboard shows the user's entry with its updated votes and rank.
+      navRef.navigate("UserContestLeaderboard", { orgId: Number(d.org_id), id: Number(d.contest_id), title: d.contest_title || undefined });
+      return;
+    }
     navRef.navigate("MyNotificationDetail", { id: Number(d.recipient_id) });
   }, [authed, pendingNotification, navReady]);
 

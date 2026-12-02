@@ -1,12 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, TextInput, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { resolveImage } from '../../imageUrl';
+import { removeBooking } from '../../contestBookings';
 import { showToast } from '../../toast';
 import { PurpleHeader, PURPLE, PURPLE_SOFT, fmtDate } from './fashionContestUserUi';
 
@@ -32,6 +34,9 @@ export default function ContestSubmitScreen() {
   const isResume = !!resumeEntryId;
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(null);
+  const user = useSelector((s) => s.auth.user);
+  // The name to announce if this entry wins -- prefilled from the account, editable.
+  const [fullName, setFullName] = useState(user?.name || '');
   const [caption, setCaption] = useState('');
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,7 +45,7 @@ export default function ContestSubmitScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (isResume || method !== 'try_and_buy') return;
+      if (isResume || method !== 'try_and_buy' || p.requestId) return;
       tryBuyApi
         .listRequests()
         .then((r) => {
@@ -54,7 +59,7 @@ export default function ContestSubmitScreen() {
           setRequests([]);
           showToast(e.message || 'Could not load your Try & Buy requests');
         });
-    }, [isResume, method, orgId, vendorId]),
+    }, [isResume, method, orgId, vendorId, p.requestId]),
   );
 
   const onAsset = (res) => {
@@ -74,10 +79,12 @@ export default function ContestSubmitScreen() {
   const needsRequest = !isResume && method === 'try_and_buy';
   // try_and_buy's photo can be added later -- virtual_tryon already has one (shown is always
   // true for it) and shop_visit is photographed on the spot, so only try_and_buy is deferrable.
-  const photoRequired = isResume || method !== 'try_and_buy';
+  // The entry is only saved with its photo, for every method (a Try & Buy customer reaches this
+  // screen after the product is delivered, with the booking already chosen).
+  const photoRequired = true;
   const ready = isResume
     ? (!!photo?.uri && !busy)
-    : (!photoRequired || !!shown) && terms && (!needsRequest || !!requestId) && !busy;
+    : (!photoRequired || !!shown) && fullName.trim().length >= 2 && terms && (!needsRequest || !!requestId) && !busy;
 
   // A duplicate 409 for a draft the customer already started (submit's own dup check) -- offer to
   // jump straight into finishing it instead of a dead-end "already entered" message.
@@ -107,6 +114,7 @@ export default function ContestSubmitScreen() {
     if (isResume) return submitPhotoOnly();
     if (photoRequired && !shown) return showToast(method === 'virtual_tryon' ? 'Make your try-on first' : 'Add a photo of your look');
     if (needsRequest && !requestId) return showToast('Pick your Try & Buy request');
+    if (fullName.trim().length < 2) return showToast('Enter your name');
     if (!terms) return showToast('Please agree to the terms to enter');
     setBusy(true);
     try {
@@ -116,10 +124,12 @@ export default function ContestSubmitScreen() {
         method,
         productId,
         caption: caption.trim(),
+        participantName: fullName.trim(),
         photo: method === 'virtual_tryon' ? null : photo,
         sourceRefId: needsRequest ? requestId : null,
         resultImageUrl: method === 'virtual_tryon' ? photoUri : null,
       });
+      if (method === 'try_and_buy') removeBooking(requestId, productId);
       if (remaining?.length) {
         // Try & Buy contest booking with several products: enter the next one with the same booking.
         const [next, ...rest] = remaining;
@@ -152,7 +162,7 @@ export default function ContestSubmitScreen() {
           </Text>
         ) : null}
 
-        {needsRequest ? (
+        {needsRequest && !p.requestId ? (
           <>
             <Text style={styles.section}>Your Try & Buy booking</Text>
             {requests === null ? (
@@ -199,6 +209,18 @@ export default function ContestSubmitScreen() {
 
         {!isResume ? (
           <>
+            <Text style={styles.section}>Your name</Text>
+            <TextInput
+              style={styles.nameInput}
+              value={fullName}
+              onChangeText={setFullName}
+              placeholder="Full name"
+              placeholderTextColor="#9CA3AF"
+              maxLength={100}
+              autoCapitalize="words"
+            />
+            <Text style={styles.muted}>This name is used to announce the winners, if you win.</Text>
+
             <Text style={styles.section}>Caption (optional)</Text>
             <TextInput
               style={styles.input}
@@ -238,6 +260,11 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   badge: { alignSelf: 'flex-start', backgroundColor: PURPLE_SOFT, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   badgeText: { color: PURPLE, fontWeight: '800', fontSize: 12.5 },
+  flex1: { flex: 1 },
+  nameInput: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECE6FA', padding: 12, color: '#1F2937', fontSize: 14, marginBottom: 6 },
+  explain: { flexDirection: 'row', gap: 12, backgroundColor: PURPLE_SOFT, borderRadius: 14, padding: 14, marginTop: 16 },
+  explainTitle: { fontSize: 14.5, fontWeight: '800', color: '#1F2937' },
+  explainText: { fontSize: 13, color: '#4B5563', lineHeight: 20, marginTop: 6 },
   section: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 16, marginBottom: 8 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#ECE6FA' },
   muted: { fontSize: 13, color: '#6B7280', lineHeight: 19 },

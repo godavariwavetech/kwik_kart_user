@@ -20,7 +20,11 @@ export default function ContestResultScreen() {
         <View style={styles.doneIcon}><Icon name="checkmark" size={44} color="#FFFFFF" /></View>
         <Text style={styles.doneTitle}>You're in!</Text>
         <Text style={styles.doneText}>
-          Your look is in the contest. The store reviews it first, then members of the store can vote. Share your link so friends can vote once it's approved.
+          {entry?.status === 'awaiting_photo'
+            ? 'Your Try & Buy booking is placed and your entry is saved. After the product is delivered, wear it and upload your photo from the Scoreboard (My entries). You become a participant once the photo is uploaded.'
+            : entry?.status === 'approved'
+            ? 'Your look is live! Members of the store can vote for it now. Share your link so friends can vote.'
+            : "Your look is in the contest. The store reviews it first, then members of the store can vote. Share your link so friends can vote once it's approved."}
         </Text>
         {entry?.photo_url ? <Image source={{ uri: resolveImage(entry.photo_url) }} style={styles.photo} /> : null}
         {entry?.entry_code ? <Text style={styles.code}>Entry code {entry.entry_code}</Text> : null}

@@ -9,6 +9,7 @@ import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import { resolveImage } from '../../imageUrl';
+import { activeBookings } from '../../contestBookings';
 import { showToast } from '../../toast';
 import { PurpleHeader, PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
@@ -66,10 +67,10 @@ export default function ContestParticipateScreen() {
     });
   };
 
-  const loadAndQueue = async () => {
+  const loadAndQueue = async (list = picked) => {
     setPreparing(true);
     try {
-      const details = await Promise.all(picked.map((p) => ecommerceApi.getProduct(p.id).then((r) => r.data)));
+      const details = await Promise.all(list.map((p) => ecommerceApi.getProduct(p.id).then((r) => r.data.product)));
       const ok = details.filter((d) => d?.try_buy?.available && trySizesOf(d).length);
       if (ok.length < details.length) showToast('Some products are not available for Try & Buy and were skipped');
       if (!ok.length) { setPreparing(false); return; }
@@ -80,8 +81,25 @@ export default function ContestParticipateScreen() {
     setPreparing(false);
   };
 
-  const startTry = () => {
+  const startTry = async () => {
     if (!picked.length) return showToast('Choose at least one product');
+    // A product already booked for this contest is not booked again: its progress (and the photo
+    // upload, once it is delivered) is on the contest page.
+    setPreparing(true);
+    let fresh = picked;
+    try {
+      const { bookings } = await activeBookings(id);
+      fresh = picked.filter((p) => !bookings.some((b) => Number(b.productId) === Number(p.id)));
+    } catch (e) {
+      fresh = picked;
+    }
+    setPreparing(false);
+    if (!fresh.length) {
+      showToast('You have already booked Try & Buy for this. Upload your photo after delivery.');
+      navigation.navigate('UserFashionContestDetail', { orgId, id });
+      return;
+    }
+    if (fresh.length < picked.length) showToast('Some products are already booked and were left out');
     // A contest only allows its own scoped product(s) in this booking -- any other Try & Buy
     // cart (the customer's own unrelated shopping, or a different contest's picks) can't share
     // it, so it's cleared first. Confirmed rather than silent, since those items may have been
@@ -93,12 +111,12 @@ export default function ContestParticipateScreen() {
         "This contest only allows its own product(s) in a Try & Buy booking. Your current Try & Buy cart will be cleared to add them.",
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Clear & continue', onPress: () => { dispatch(clearTryAtHome()); loadAndQueue(); } },
+          { text: 'Clear & continue', onPress: () => { dispatch(clearTryAtHome()); loadAndQueue(fresh); } },
         ],
       );
       return;
     }
-    loadAndQueue();
+    loadAndQueue(fresh);
   };
 
   const onTrySelected = (selections) => {
