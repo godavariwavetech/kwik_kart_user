@@ -9,6 +9,13 @@ const B = "/my/fashion-contest-admin";
 export const STATUSES = ["draft", "upcoming", "active", "voting_closed", "completed", "cancelled"];
 
 export const listContests = (orgId) => api.get(`${B}/contests`, { params: { org_id: orgId } });
+
+// Applies To (scope_type) picker for the Add/Edit Contest form -- same fashion-vertical-wide
+// departments/categories kkdashboard's Add/Edit Contest modal uses, and products scoped to this
+// store's own vendors (the server ignores any vendor_ids from the client here on purpose).
+export const listDepartments = (orgId) => api.get(`${B}/departments`, { params: { org_id: orgId } });
+export const listCategories = (orgId, departmentId) => api.get(`${B}/categories`, { params: { org_id: orgId, department_id: departmentId || undefined } });
+export const listProducts = (orgId) => api.get(`${B}/products`, { params: { org_id: orgId } });
 export const getContest = (orgId, id) => api.get(`${B}/contests/${id}`, { params: { org_id: orgId } });
 export const addContest = (orgId, data) => api.post(`${B}/contests`, { ...data, org_id: orgId });
 export const updateContest = (orgId, data) => api.post(`${B}/contests/update`, { ...data, org_id: orgId });

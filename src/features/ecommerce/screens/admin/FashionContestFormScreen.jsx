@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Switch, Platform, StyleSheet, ActivityIndicator, Image } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,6 +46,61 @@ export default function FashionContestFormScreen() {
   const setPrizeField = (i, k, v) => setPrizes((list) => list.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   const removePrizeRow = (i) => setPrizes((list) => list.filter((_, j) => j !== i));
 
+  // Applies To (scope_type) -- same three-way scope kkdashboard's Add/Edit Contest modal offers
+  // Super Admin: every product at this store (default), a department/category restriction, or an
+  // explicit product pick list. Unlike kkdashboard there's no Stores picker here -- the server
+  // always fixes vendor_ids to this org's own vendors (fashionContestAdminCtrl.addContest), so
+  // departments/categories/products are all scoped to this store from the start, no "pick a
+  // store first" step needed.
+  const [scopeType, setScopeType] = useState(contest?.scope_type || 'all');
+  const [departments, setDepartments] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [deptIds, setDeptIds] = useState(Array.from(new Set((contest?.scope || []).map((s) => s.department_id))));
+  const [catIds, setCatIds] = useState((contest?.scope || []).filter((s) => s.category_id).map((s) => s.category_id));
+  const [productIds, setProductIds] = useState((contest?.scope_products || []).map((p) => p.product_id));
+
+  useEffect(() => {
+    contestApi.listDepartments(orgId).then((r) => setDepartments(r.data || [])).catch(() => {});
+    contestApi.listCategories(orgId).then((r) => setAllCategories(r.data || [])).catch(() => {});
+    contestApi.listProducts(orgId).then((r) => setProducts(r.data || [])).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId]);
+
+  const categoriesForDepts = allCategories.filter((c) => deptIds.indexOf(c.department_id) !== -1);
+
+  const toggleDept = (id) => setDeptIds((cur) => {
+    const next = cur.indexOf(id) !== -1 ? cur.filter((x) => x !== id) : [...cur, id];
+    // Drop any picked category that no longer belongs to a selected department.
+    setCatIds((cats) => cats.filter((cid) => {
+      const cat = allCategories.find((c) => c.id === cid);
+      return cat && next.indexOf(cat.department_id) !== -1;
+    }));
+    return next;
+  });
+  const toggleCat = (id) => setCatIds((cur) => (cur.indexOf(id) !== -1 ? cur.filter((x) => x !== id) : [...cur, id]));
+  const toggleProduct = (id) => setProductIds((cur) => (cur.indexOf(id) !== -1 ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  // fashion_contest_scope_t rows: a department with no categories picked under it means "the
+  // whole department" (category_id null), one with some picked narrows to just those -- same
+  // shape kkdashboard's buildScopePayload builds.
+  const buildScopePayload = () => {
+    const catsByDept = {};
+    allCategories.forEach((c) => {
+      if (catIds.indexOf(c.id) !== -1) {
+        catsByDept[c.department_id] = catsByDept[c.department_id] || [];
+        catsByDept[c.department_id].push(c.id);
+      }
+    });
+    const rows = [];
+    deptIds.forEach((d) => {
+      const cats = catsByDept[d];
+      if (cats && cats.length) cats.forEach((catId) => rows.push({ department_id: d, category_id: catId }));
+      else rows.push({ department_id: d, category_id: null });
+    });
+    return rows;
+  };
+
   // Banner: picked from the gallery and sent as a base64 data URI in `banner_image`; the server's
   // media middleware stores it and saves the URL (same as the store banners). An existing contest's
   // banner stays a plain URL until a new image is picked.
@@ -76,6 +131,8 @@ export default function FashionContestFormScreen() {
   const save = async () => {
     if (!title.trim()) return showToast('Enter a contest title');
     if (end < start) return showToast('End date must be after the start date');
+    if (scopeType === 'dept_category' && !deptIds.length) return showToast('Select at least one department or category, or switch Applies To back to All');
+    if (scopeType === 'products' && !productIds.length) return showToast('Select at least one product, or switch Applies To back to All');
     const body = {
       title: title.trim(),
       description: description.trim(),
@@ -85,6 +142,9 @@ export default function FashionContestFormScreen() {
       start_date: toSql(start),
       end_date: toSql(end),
       is_active: isActive,
+      scope_type: scopeType,
+      scope: scopeType === 'dept_category' ? buildScopePayload() : [],
+      scope_product_ids: scopeType === 'products' ? productIds : [],
     };
     let prizeBody = [];
     if (!editing) {
@@ -147,6 +207,70 @@ export default function FashionContestFormScreen() {
           <Field label="Rules">
             <TextInput style={[ui.input, styles.multi]} value={rules} onChangeText={setRules} multiline placeholder="Eligibility, voting and judging rules" placeholderTextColor="#9AA0A6" />
           </Field>
+
+          <Field label="Applies to">
+            <View style={styles.chipsWrap}>
+              {[
+                { key: 'all', label: 'All products' },
+                { key: 'dept_category', label: 'Departments / categories' },
+                { key: 'products', label: 'Specific products' },
+              ].map((o) => (
+                <TouchableOpacity key={o.key} style={[styles.chip, scopeType === o.key && styles.chipOn]} activeOpacity={0.8} onPress={() => setScopeType(o.key)}>
+                  <Text style={[styles.chipText, scopeType === o.key && styles.chipTextOn]}>{o.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Field>
+
+          {scopeType === 'dept_category' ? (
+            <>
+              <Field label="Departments">
+                {departments.length === 0 ? (
+                  <Text style={styles.scopeHint}>No fashion departments found.</Text>
+                ) : (
+                  <View style={styles.chipsWrap}>
+                    {departments.map((d) => (
+                      <TouchableOpacity key={d.id} style={[styles.chip, deptIds.indexOf(d.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleDept(d.id)}>
+                        <Text style={[styles.chipText, deptIds.indexOf(d.id) !== -1 && styles.chipTextOn]}>{d.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+              </Field>
+              <Field label="Categories">
+                {!deptIds.length ? (
+                  <Text style={styles.scopeHint}>Pick a department first (optional -- narrows it).</Text>
+                ) : categoriesForDepts.length === 0 ? (
+                  <Text style={styles.scopeHint}>No categories under the picked department(s) -- the whole department applies.</Text>
+                ) : (
+                  <View style={styles.chipsWrap}>
+                    {categoriesForDepts.map((c) => (
+                      <TouchableOpacity key={c.id} style={[styles.chip, catIds.indexOf(c.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleCat(c.id)}>
+                        <Text style={[styles.chipText, catIds.indexOf(c.id) !== -1 && styles.chipTextOn]}>{c.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+              </Field>
+            </>
+          ) : null}
+
+          {scopeType === 'products' ? (
+            <Field label="Products">
+              {products.length === 0 ? (
+                <Text style={styles.scopeHint}>No available products found for this store.</Text>
+              ) : (
+                <View style={styles.chipsWrap}>
+                  {products.map((p) => (
+                    <TouchableOpacity key={p.id} style={[styles.chip, productIds.indexOf(p.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleProduct(p.id)}>
+                      <Text style={[styles.chipText, productIds.indexOf(p.id) !== -1 && styles.chipTextOn]}>{p.name}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </Field>
+          ) : null}
+
           <Field label="Banner image">
             <TouchableOpacity style={styles.bannerBox} activeOpacity={0.85} onPress={pickBanner}>
               {banner ? (
@@ -238,10 +362,12 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dateText: { fontSize: 14, color: ECOM.ink },
   chips: { flexDirection: 'row', gap: 8 },
+  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: '#DADDE2', paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#FFFFFF' },
   chipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
   chipText: { fontSize: 12.5, color: '#4B5563', fontWeight: '600' },
   chipTextOn: { color: '#FFFFFF' },
+  scopeHint: { fontSize: 12, color: '#6B7280', fontStyle: 'italic' },
   bannerBox: { height: 150, borderRadius: 12, borderWidth: 1, borderColor: '#DADDE2', borderStyle: 'dashed', backgroundColor: '#FFFFFF', overflow: 'hidden' },
   bannerImg: { width: '100%', height: '100%' },
   bannerEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6 },
