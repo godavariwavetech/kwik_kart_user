@@ -12,7 +12,7 @@ import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 import { GreenHeader } from './deliveryBoyUi';
 import {
-  StatusPill, EntryPill, Field, handleContestError, fmtRange, styles as ui,
+  StatusPill, ApprovalPill, RejectionNotice, EntryPill, Field, handleContestError, fmtRange, styles as ui,
 } from './fashionContestUi';
 
 // Fashion Contest details: overview + status management, prizes (add / edit / delete), per-store
@@ -125,6 +125,8 @@ export default function FashionContestDetailScreen() {
     loadEntries(key);
   };
 
+  const approved = contest?.approval_status === 'approved';
+
   let body;
   if (!contest) body = <OrderCardsSkeleton />;
   else {
@@ -137,26 +139,32 @@ export default function FashionContestDetailScreen() {
           {contest.banner_image ? <Image source={{ uri: contest.banner_image }} style={styles.banner} /> : null}
           <View style={styles.row}>
             <Text style={styles.title}>{contest.title}</Text>
-            <StatusPill status={contest.status} />
+            <ApprovalPill status={contest.approval_status || 'pending'} />
           </View>
+          {approved ? <View style={{ flexDirection: 'row', marginTop: 6 }}><StatusPill status={contest.status} /></View> : null}
+          {contest.approval_status !== 'rejected' && !approved ? (
+            <Text style={styles.disabled}>Waiting for Super Admin approval. Customers can't see this contest yet.</Text>
+          ) : null}
+          <RejectionNotice contest={contest} />
           <Text style={styles.meta}>{fmtRange(contest)}{contest.hashtag ? ` · ${contest.hashtag}` : ''}</Text>
           {!contest.is_active ? <Text style={styles.disabled}>Contest is switched off</Text> : null}
           {contest.description ? <Text style={styles.text}>{contest.description}</Text> : null}
           {contest.rules ? (<><Text style={styles.sub}>Rules</Text><Text style={styles.text}>{contest.rules}</Text></>) : null}
           <TouchableOpacity style={styles.outlineBtn} activeOpacity={0.8} onPress={() => navigation.navigate('FashionContestForm', { orgId, contest })}>
             <Icon name="create-outline" size={16} color={ECOM.primary} />
-            <Text style={styles.outlineText}>Edit details</Text>
+            <Text style={styles.outlineText}>{contest.approval_status === 'rejected' ? 'Edit & resubmit' : 'Edit details'}</Text>
           </TouchableOpacity>
         </View>
 
         <Text style={styles.section}>Status</Text>
+        {!approved ? <Text style={styles.muted}>Status can be changed once Super Admin approves the contest.</Text> : null}
         <View style={[styles.card, styles.wrap]}>
           {Object.keys(CONTEST_STATUS).map((s) => (
             <TouchableOpacity
               key={s}
               style={[styles.chip, contest.status === s && styles.chipOn]}
               activeOpacity={0.8}
-              disabled={busy}
+              disabled={busy || !approved}
               onPress={() => changeStatus(s)}
             >
               <Text style={[styles.chipText, contest.status === s && styles.chipTextOn]}>{CONTEST_STATUS[s].label}</Text>

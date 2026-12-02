@@ -521,6 +521,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     if (!slotPick) { showToast('Choose a delivery slot'); return false; }
     setSubmitting(true);
     const sentLines = items.map(it => it.lineId);
+    // Lines added through a Fashion Contest's Try & Buy participation: one entry per product.
+    const contestLines = items.filter(it => it.contest);
     const pick = slotPick;
     const sellerName = groups[0]?.vendorName || 'the seller';
     try {
@@ -532,6 +534,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         );
         return false;
       }
+      let placed = null;
       const bookingNote = meetLink ? meetNote(meetLink, note.trim()) : note.trim();
       if (ownShareId) {
         // Shared: this cart's items, slot, address and note go into the share and the share is
@@ -541,7 +544,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         setShareView(null);
         loadShares();
       } else {
-        await tryBuyApi.createRequest({
+        placed = await tryBuyApi.createRequest({
           items: toQuoteItems(items),
           address_id: addressId,
           slot_id: pick.slot_id,
@@ -570,6 +573,24 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       }).then(go =>
         go ? navigation.navigate('EcommerceYourOrders') : null,
       );
+      if (contestLines.length && placed?.data?.request_ids?.length) {
+        const c = contestLines[0].contest;
+        const queue = [];
+        contestLines.forEach(l => {
+          if (!queue.some(q => q.productId === l.productId))
+            queue.push({ productId: l.productId, productName: l.name, vendorId: l.vendorId });
+        });
+        const first = queue.shift();
+        navigation.navigate('UserContestSubmit', {
+          orgId: c.orgId,
+          id: c.id,
+          title: c.title,
+          method: 'try_and_buy',
+          requestId: placed.data.request_ids[0],
+          remaining: queue,
+          ...first,
+        });
+      }
     } catch (e) {
       if (SLOT_ERROR_CODES.includes(e.payload?.code)) {
         // Filled up / closed between the check and the booking: show the fresh slots.

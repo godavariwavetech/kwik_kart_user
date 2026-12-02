@@ -29,6 +29,8 @@ const tryAtHomeSlice = createSlice({
     // payload: { productId, variantId, variantName, color, vendorId, vendorName, orgId, name,
     //   brand, image, price, mrp, sizeOptions: [{ id, name }], colors: [string] }
     // price/mrp are display hints until the cart's quote loads.
+    // contest (optional): { id, orgId, title } -- set only when the line was added from a Fashion
+    // Contest's Try & Buy participation; the cart then continues into the contest entry after booking.
     addTryAtHomeItem(state, action) {
       const p = action.payload;
       const variantId = p.variantId ?? null;
@@ -38,6 +40,7 @@ const tryAtHomeSlice = createSlice({
       const addQty = Math.max(1, Math.round(Number(p.qty) || 1));
       const existing = state.items.find((it) => it.lineId === lineId);
       if (existing) {
+        if (p.contest) existing.contest = p.contest;
         if (existing.quantity >= TRY_AT_HOME_MAX_QTY) {
           state.lastAddResult = "max";
           return;
@@ -64,6 +67,7 @@ const tryAtHomeSlice = createSlice({
         colors: p.colors || [],
         quantity: Math.min(addQty, TRY_AT_HOME_MAX_QTY),
         fulfillmentType: TRY_AT_HOME,
+        ...(p.contest ? { contest: p.contest } : {}),
         addedAt: Date.now(),
       });
       state.lastAddResult = "added";

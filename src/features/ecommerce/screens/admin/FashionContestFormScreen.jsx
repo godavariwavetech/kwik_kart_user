@@ -110,7 +110,7 @@ export default function FashionContestFormScreen() {
     try {
       if (editing) await contestApi.updateContest(orgId, { ...body, id: contest.id });
       else await contestApi.addContest(orgId, { ...body, status, prizes: prizeBody });
-      showToast(editing ? 'Contest updated' : 'Contest created');
+      showToast(editing ? 'Saved and submitted for review' : 'Submitted for review');
       navigation.goBack();
     } catch (e) {
       handleContestError(e);
@@ -214,7 +214,7 @@ export default function FashionContestFormScreen() {
           </View>
 
           <TouchableOpacity style={[ui.primaryBtn, saving && { opacity: 0.6 }]} activeOpacity={0.85} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={ui.primaryText}>{editing ? 'Save changes' : 'Create contest'}</Text>}
+            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={ui.primaryText}>{editing ? 'Save & resubmit for review' : 'Submit for review'}</Text>}
           </TouchableOpacity>
         </FormScreen>
       )}

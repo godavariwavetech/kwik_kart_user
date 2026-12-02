@@ -4,17 +4,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContest';
-import { CONTEST_STATUS, useClothingStore } from '../../fashionContest';
+import { CONTEST_STATUS, APPROVAL_STATUS, useClothingStore } from '../../fashionContest';
 import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 import { GreenHeader } from './deliveryBoyUi';
-import { StatusPill, handleContestError, fmtRange } from './fashionContestUi';
+import { StatusPill, ApprovalPill, handleContestError, fmtRange } from './fashionContestUi';
 
 // Admin "Fashion Contest" (Clothing stores only): every contest from the backend's
 // /dashboard_api/fashion-contest/contests, filtered by status. Create / open from here.
-const FILTERS = [{ key: null, label: 'All' }].concat(
-  Object.keys(CONTEST_STATUS).map((k) => ({ key: k, label: CONTEST_STATUS[k].label })),
-);
+// Approval filters (Pending Review / Approved / Rejected) and schedule filters (Upcoming / Ongoing /
+// Completed ...): a contest's approval_status and status are separate backend fields.
+const FILTERS = [{ key: null, label: 'All' }]
+  .concat(Object.keys(APPROVAL_STATUS).map((k) => ({ key: 'a:' + k, label: APPROVAL_STATUS[k].label })))
+  .concat(Object.keys(CONTEST_STATUS).filter((k) => k !== 'draft').map((k) => ({ key: 's:' + k, label: CONTEST_STATUS[k].label })));
+const matches = (c, key) => {
+  if (!key) return true;
+  const [kind, v] = key.split(':');
+  return kind === 'a' ? (c.approval_status || 'pending') === v : c.status === v;
+};
 
 export default function FashionContestsScreen() {
   const navigation = useNavigation();
@@ -43,7 +50,7 @@ export default function FashionContestsScreen() {
     setRefreshing(false);
   };
 
-  const shown = (items || []).filter((c) => !filter || c.status === filter);
+  const shown = (items || []).filter((c) => matches(c, filter));
 
   const renderItem = ({ item }) => (
     <TouchableOpacity
@@ -53,8 +60,14 @@ export default function FashionContestsScreen() {
     >
       <View style={styles.titleRow}>
         <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
-        <StatusPill status={item.status} />
+        <ApprovalPill status={item.approval_status || 'pending'} />
       </View>
+      {item.approval_status === 'approved' ? (
+        <View style={styles.pills}><StatusPill status={item.status} /></View>
+      ) : null}
+      {item.approval_status === 'rejected' ? (
+        <Text style={styles.reason} numberOfLines={2}>Reason: {item.rejection_reason || 'Not provided'}</Text>
+      ) : null}
       <Text style={styles.meta}>{fmtRange(item)}{item.hashtag ? ` · ${item.hashtag}` : ''}</Text>
       <Text style={styles.stats}>
         {item.stores_count || 0} stores · {item.entries_count || 0} entries · {item.total_votes || 0} votes
@@ -114,7 +127,7 @@ export default function FashionContestsScreen() {
     <View style={styles.container}>
       <GreenHeader
         title="Fashion Contest"
-        subtitle="Create and manage contests"
+        subtitle="Create, submit for review and manage contests"
         right={
           clothing.enabled ? (
             <TouchableOpacity
@@ -146,6 +159,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: '#EEF0F3' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { flex: 1, fontSize: 14.5, fontWeight: '700', color: ECOM.ink },
+  pills: { flexDirection: 'row', marginTop: 6 },
+  reason: { fontSize: 12, color: '#C62828', marginTop: 6 },
   meta: { fontSize: 12, color: '#6B7280', marginTop: 6 },
   stats: { fontSize: 11.5, color: ECOM.accentDark, fontWeight: '600', marginTop: 4 },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },

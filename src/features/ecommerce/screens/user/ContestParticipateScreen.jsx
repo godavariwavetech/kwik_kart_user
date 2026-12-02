@@ -3,7 +3,11 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { useDispatch, useSelector } from 'react-redux';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
+import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
+import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { PurpleHeader, PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
@@ -22,7 +26,15 @@ export default function ContestParticipateScreen() {
   const { orgId, id, title } = useRoute().params || {};
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
+  const dispatch = useDispatch();
+  const tryItems = useSelector((s) => s.tryAtHome?.items || []);
   const [product, setProduct] = useState(null);
+  // Try & Buy: several contest products can be picked; each opens the Try & Buy size/colour sheet
+  // in turn and goes into the existing Try & Buy cart tagged with this contest.
+  const [picked, setPicked] = useState([]);
+  const [sheetQueue, setSheetQueue] = useState([]); // product details still to choose size/colour for
+  const [preparing, setPreparing] = useState(false);
+  const isTry = method === 'try_and_buy';
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
@@ -36,8 +48,76 @@ export default function ContestParticipateScreen() {
   }, [id, orgId]);
   useEffect(load, [load]);
 
+  const pickMethod = (key) => {
+    setMethod(key);
+    setProduct(null);
+    setPicked([]);
+  };
+
+  const toggleTry = (p) => {
+    setPicked((cur) => {
+      if (cur.some((x) => x.id === p.id)) return cur.filter((x) => x.id !== p.id);
+      // Try & Buy takes one seller per booking.
+      if (cur.length && cur[0].vendor_id !== p.vendor_id) {
+        showToast('Choose products from one seller for a Try & Buy booking');
+        return cur;
+      }
+      return [...cur, p];
+    });
+  };
+
+  const startTry = async () => {
+    if (!picked.length) return showToast('Choose at least one product');
+    setPreparing(true);
+    try {
+      const details = await Promise.all(picked.map((p) => ecommerceApi.getProduct(p.id).then((r) => r.data)));
+      const ok = details.filter((d) => d?.try_buy?.available && trySizesOf(d).length);
+      if (ok.length < details.length) showToast('Some products are not available for Try & Buy and were skipped');
+      if (!ok.length) { setPreparing(false); return; }
+      // The Try & Buy list holds one seller: a list from another seller is replaced, as on the product page.
+      if (tryItems.some((it) => it.vendorId !== ok[0].vendor_id)) dispatch(clearTryAtHome());
+      setSheetQueue(ok);
+    } catch (e) {
+      showToast(e.message || 'Could not load the products');
+    }
+    setPreparing(false);
+  };
+
+  const onTrySelected = (selections) => {
+    selections.forEach(({ product: p, size, colour, qty }) => {
+      dispatch(
+        addTryAtHomeItem({
+          qty,
+          productId: p.id,
+          variantId: size.id,
+          variantName: size.name || null,
+          color: colour,
+          vendorId: p.vendor_id,
+          vendorName: p.vendor_name,
+          orgId: p.org_id,
+          name: p.name,
+          brand: p.brand,
+          image: p.images?.[0]?.image_url || p.image_url || null,
+          price: size.price,
+          mrp: size.mrp,
+          sizeOptions: trySizesOf(p).map((s) => ({ id: s.id, name: s.name || p.name })),
+          colors: p.try_buy?.colors || [],
+          contest: { id, orgId, title },
+        }),
+      );
+    });
+    if (sheetQueue.length > 1) {
+      setSheetQueue((q) => q.slice(1));
+    } else {
+      setSheetQueue([]);
+      setPreparing(false);
+      navigation.navigate('EcommerceTryAtHomeCart');
+    }
+  };
+
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
+    if (isTry) return startTry();
     if (!product) return showToast('Choose a product');
     const base = { orgId, id, title, productId: product.id, productName: product.name, vendorId: product.vendor_id };
     if (method === 'virtual_tryon') {
@@ -59,7 +139,7 @@ export default function ContestParticipateScreen() {
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 100 }]}>
         <Text style={styles.section}>1. How do you want to participate?</Text>
         {METHODS.map((m) => (
-          <TouchableOpacity key={m.key} style={[styles.method, method === m.key && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>
+          <TouchableOpacity key={m.key} style={[styles.method, method === m.key && styles.methodOn]} activeOpacity={0.85} onPress={() => pickMethod(m.key)}>
             <View style={styles.methodIcon}><Icon name={m.icon} size={22} color={PURPLE} /></View>
             <View style={styles.flex}>
               <Text style={styles.methodTitle}>{m.title}</Text>
@@ -69,7 +149,7 @@ export default function ContestParticipateScreen() {
           </TouchableOpacity>
         ))}
 
-        <Text style={styles.section}>2. Choose a product</Text>
+        <Text style={styles.section}>{isTry ? '2. Choose your products' : '2. Choose a product'}</Text>
         {error ? (
           <View style={styles.centerBox}>
             <Text style={styles.muted}>{error}</Text>
@@ -82,11 +162,11 @@ export default function ContestParticipateScreen() {
         ) : (
           <View style={styles.grid}>
             {data.products.map((p) => (
-              <TouchableOpacity key={p.id} style={[styles.product, product?.id === p.id && styles.productOn]} activeOpacity={0.85} onPress={() => setProduct(p)}>
+              <TouchableOpacity key={p.id} style={[styles.product, (isTry ? picked.some((x) => x.id === p.id) : product?.id === p.id) && styles.productOn]} activeOpacity={0.85} onPress={() => (isTry ? toggleTry(p) : setProduct(p))}>
                 <Image source={{ uri: resolveImage(p.image_url) }} style={styles.productImg} />
                 <Text style={styles.productName} numberOfLines={2}>{p.name}</Text>
                 {p.price != null ? <Text style={styles.productPrice}>₹{Number(p.price).toLocaleString('en-IN')}</Text> : null}
-                {product?.id === p.id ? <View style={styles.tick}><Icon name="checkmark" size={12} color="#FFFFFF" /></View> : null}
+                {(isTry ? picked.some((x) => x.id === p.id) : product?.id === p.id) ? <View style={styles.tick}><Icon name="checkmark" size={12} color="#FFFFFF" /></View> : null}
               </TouchableOpacity>
             ))}
           </View>
@@ -94,11 +174,24 @@ export default function ContestParticipateScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity style={[styles.cta, (!method || !product) && styles.ctaOff]} activeOpacity={0.9} onPress={next}>
-          <Text style={styles.ctaText}>Continue</Text>
-          <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+        <TouchableOpacity style={[styles.cta, (!method || (isTry ? !picked.length : !product) || preparing) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={preparing}>
+          {preparing ? <ActivityIndicator color="#FFFFFF" /> : (
+            <>
+              <Text style={styles.ctaText}>{isTry ? `Add to Try & Buy cart${picked.length ? ` (${picked.length})` : ''}` : 'Continue'}</Text>
+              <Icon name="arrow-forward" size={18} color="#FFFFFF" />
+            </>
+          )}
         </TouchableOpacity>
       </View>
+      {sheetQueue.length ? (
+        <TryBuySelectSheet
+          key={sheetQueue[0].id}
+          product={sheetQueue[0]}
+          destination={{ shared: false, text: `Adding to My Try & Buy · ${title || 'Fashion Contest'}`, cta: 'My Try & Buy' }}
+          onClose={() => { setSheetQueue([]); setPreparing(false); }}
+          onConfirm={onTrySelected}
+        />
+      ) : null}
     </View>
   );
 }

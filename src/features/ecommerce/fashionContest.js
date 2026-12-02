@@ -46,6 +46,14 @@ export const CONTEST_STATUS = {
   cancelled: { label: "Cancelled", color: "#C62828", bg: "#FDECEC" },
 };
 
+// Super Admin review of a contest (fashion_contests_t.approval_status). Only "approved" contests reach
+// customers; an edit by the store admin sends the contest back to "pending".
+export const APPROVAL_STATUS = {
+  pending: { label: "Pending Review", color: "#D9730D", bg: "#FFF3E0" },
+  approved: { label: "Approved", color: "#2E7D32", bg: "#EAF8EE" },
+  rejected: { label: "Rejected", color: "#C62828", bg: "#FDECEC" },
+};
+
 export const ENTRY_STATUS = {
   pending: { label: "Pending", color: "#D9730D", bg: "#FFF3E0" },
   approved: { label: "Approved", color: "#2E7D32", bg: "#EAF8EE" },

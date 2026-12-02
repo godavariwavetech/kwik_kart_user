@@ -21,14 +21,14 @@ const LABEL = { virtual_tryon: 'Virtual Try-On', shop_visit: 'Shop Visit', try_a
 export default function ContestSubmitScreen() {
   const navigation = useNavigation();
   const p = useRoute().params || {};
-  const { orgId, id, title, method, productId, productName, vendorId, photoUri } = p;
+  const { orgId, id, title, method, productId, productName, vendorId, photoUri, remaining } = p;
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(null);
   const [caption, setCaption] = useState('');
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [requests, setRequests] = useState(null); // Try & Buy requests at this store (try_and_buy only)
-  const [requestId, setRequestId] = useState(null);
+  const [requestId, setRequestId] = useState(p.requestId || null);
 
   useFocusEffect(
     useCallback(() => {
@@ -82,6 +82,12 @@ export default function ContestSubmitScreen() {
         sourceRefId: needsRequest ? requestId : null,
         resultImageUrl: method === 'virtual_tryon' ? photoUri : null,
       });
+      if (remaining?.length) {
+        // Try & Buy contest booking with several products: enter the next one with the same booking.
+        const [next, ...rest] = remaining;
+        navigation.replace('UserContestSubmit', { orgId, id, title, method, requestId, remaining: rest, ...next });
+        return;
+      }
       navigation.replace('UserContestSuccess', { orgId, id, title, entry });
     } catch (e) {
       if (e.status === 409) {

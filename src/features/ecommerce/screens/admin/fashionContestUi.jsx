@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { format } from 'date-fns';
-import { CONTEST_STATUS, ENTRY_STATUS } from '../../fashionContest';
+import { CONTEST_STATUS, ENTRY_STATUS, APPROVAL_STATUS } from '../../fashionContest';
 import { showToast } from '../../toast';
 import { ECOM } from '../../palette';
 
@@ -12,6 +12,19 @@ export function StatusPill({ status, map = CONTEST_STATUS }) {
   return (
     <View style={[styles.pill, { backgroundColor: s.bg }]}>
       <Text style={[styles.pillText, { color: s.color }]}>{s.label}</Text>
+    </View>
+  );
+}
+export const ApprovalPill = (p) => <StatusPill {...p} map={APPROVAL_STATUS} />;
+
+// Super Admin's reason, shown on a rejected contest.
+export function RejectionNotice({ contest }) {
+  if (contest?.approval_status !== 'rejected') return null;
+  return (
+    <View style={styles.rejectBox}>
+      <Text style={styles.rejectTitle}>Rejected by Super Admin</Text>
+      <Text style={styles.rejectText}>{contest.rejection_reason || 'No reason was given.'}</Text>
+      <Text style={styles.rejectHint}>Edit the contest and save it to resubmit it for review.</Text>
     </View>
   );
 }
@@ -41,6 +54,10 @@ export function Field({ label, required, children }) {
 }
 
 export const styles = StyleSheet.create({
+  rejectBox: { backgroundColor: '#FDECEC', borderRadius: 10, padding: 12, marginTop: 10 },
+  rejectTitle: { color: '#C62828', fontWeight: '700', fontSize: 12.5 },
+  rejectText: { color: '#7F1D1D', fontSize: 13, marginTop: 4, lineHeight: 18 },
+  rejectHint: { color: '#6B7280', fontSize: 11.5, marginTop: 6 },
   pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
   loginCard: {
