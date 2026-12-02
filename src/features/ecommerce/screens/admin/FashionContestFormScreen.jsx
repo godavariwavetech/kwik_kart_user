@@ -37,6 +37,7 @@ export default function FashionContestFormScreen() {
   const [end, setEnd] = useState(parse(contest?.end_date, new Date(Date.now() + 7 * 86400000)));
   const [status, setStatus] = useState('draft');
   const [isActive, setIsActive] = useState(contest ? !!contest.is_active : true);
+  const [entryApprovalMode, setEntryApprovalMode] = useState(contest?.entry_approval_mode || 'manual');
   const [picker, setPicker] = useState(null); // 'start' | 'end' | null
   const [saving, setSaving] = useState(false);
   // Prizes entered with a NEW contest (saved in the same call). An existing contest's prizes are
@@ -142,6 +143,7 @@ export default function FashionContestFormScreen() {
       start_date: toSql(start),
       end_date: toSql(end),
       is_active: isActive,
+      entry_approval_mode: entryApprovalMode,
       scope_type: scopeType,
       scope: scopeType === 'dept_category' ? buildScopePayload() : [],
       scope_product_ids: scopeType === 'products' ? productIds : [],
@@ -328,6 +330,19 @@ export default function FashionContestFormScreen() {
               ))}
             </View>
           ) : null}
+
+          <Field label="Entry approval">
+            <View style={styles.chipsWrap}>
+              {[
+                { key: 'manual', label: 'Manual -- review before votable' },
+                { key: 'auto', label: 'Auto-approve -- votable immediately' },
+              ].map((o) => (
+                <TouchableOpacity key={o.key} style={[styles.chip, entryApprovalMode === o.key && styles.chipOn]} activeOpacity={0.8} onPress={() => setEntryApprovalMode(o.key)}>
+                  <Text style={[styles.chipText, entryApprovalMode === o.key && styles.chipTextOn]}>{o.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </Field>
 
           <View style={styles.switchRow}>
             <View style={{ flex: 1 }}>

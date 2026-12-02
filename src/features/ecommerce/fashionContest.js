@@ -55,6 +55,9 @@ export const APPROVAL_STATUS = {
 };
 
 export const ENTRY_STATUS = {
+  // Try & Buy entry saved before the product arrived -- no photo yet, not in front of the store
+  // for moderation (fashionContestEntriesCtrl.submit/addPhoto).
+  awaiting_photo: { label: "Awaiting your photo", color: "#6A3FB5", bg: "#F1EAFB" },
   pending: { label: "Pending", color: "#D9730D", bg: "#FFF3E0" },
   approved: { label: "Approved", color: "#2E7D32", bg: "#EAF8EE" },
   rejected: { label: "Rejected", color: "#C62828", bg: "#FDECEC" },

@@ -59,7 +59,43 @@ export async function submitEntry({ contestId, orgId, method, productId, caption
   }
   const status = res.info().status;
   if (status < 200 || status >= 300) {
-    throw Object.assign(new Error(body?.message || `Could not submit your entry (${status})`), { status });
+    // payload carries through extra fields like { entry_id, awaiting_photo } on a 409 for a
+    // draft already started -- same .payload convention api/endpoints/ecommerce.js's shared
+    // axios instance already attaches, so callers can check e.payload the same way.
+    throw Object.assign(new Error(body?.message || `Could not submit your entry (${status})`), { status, payload: body });
+  }
+  return body?.data;
+}
+
+// Finishes an 'awaiting_photo' try_and_buy entry once the product has actually been received and
+// tried on -- the product, booking, caption and terms agreement were already locked in by
+// submitEntry above; this only adds the photo and moves the entry to pending/approved.
+export async function addEntryPhoto(entryId, photo) {
+  const token = store.getState()?.auth?.token;
+  if (!photo?.uri) throw new Error("Add a photo of your look.");
+  const fields = [
+    {
+      name: "photo",
+      filename: photo.name || "photo.jpg",
+      type: photo.type || "image/jpeg",
+      data: ReactNativeBlobUtil.wrap(String(photo.uri).replace(/^file:\/\//, "")),
+    },
+  ];
+  const res = await ReactNativeBlobUtil.config({ timeout: 120000 }).fetch(
+    "POST",
+    `${baseURL}/my/fashion-contest/entries/${entryId}/photo`,
+    { Authorization: token ? `Bearer ${token}` : "", "Content-Type": "multipart/form-data" },
+    fields,
+  );
+  let body = null;
+  try {
+    body = res.json();
+  } catch {
+    body = null;
+  }
+  const status = res.info().status;
+  if (status < 200 || status >= 300) {
+    throw Object.assign(new Error(body?.message || `Could not save your photo (${status})`), { status, payload: body });
   }
   return body?.data;
 }

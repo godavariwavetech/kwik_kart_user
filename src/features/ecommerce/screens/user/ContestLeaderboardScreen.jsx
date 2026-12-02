@@ -9,8 +9,11 @@ import { PurpleHeader, PURPLE, PURPLE_SOFT, shareEntry } from './fashionContestU
 
 // Scoreboard for one contest at this store: ranked approved entries with their votes, plus the
 // caller's own entries (with status, rank and a Share button). GET /my/fashion-contests/:id/leaderboard.
-const STATUS_TEXT = { pending: 'Waiting for store approval', approved: 'Approved', rejected: 'Not approved' };
-const STATUS_COLOR = { pending: '#D9730D', approved: '#2E7D32', rejected: '#C62828' };
+const STATUS_TEXT = {
+  awaiting_photo: 'Add your photo to finish this entry',
+  pending: 'Waiting for store approval', approved: 'Approved', rejected: 'Not approved',
+};
+const STATUS_COLOR = { awaiting_photo: '#6A3FB5', pending: '#D9730D', approved: '#2E7D32', rejected: '#C62828' };
 
 export default function ContestLeaderboardScreen() {
   const navigation = useNavigation();
@@ -44,16 +47,34 @@ export default function ContestLeaderboardScreen() {
           <Text style={styles.section}>My entries</Text>
           {data.mine.map((m) => (
             <View key={m.entry_id} style={styles.card}>
-              <Image source={{ uri: resolveImage(m.photo_url) }} style={styles.thumb} />
+              {m.photo_url ? (
+                <Image source={{ uri: resolveImage(m.photo_url) }} style={styles.thumb} />
+              ) : (
+                <View style={[styles.thumb, styles.thumbEmpty]}><Icon name="camera-outline" size={20} color={PURPLE} /></View>
+              )}
               <View style={styles.flex}>
                 <Text style={[styles.status, { color: STATUS_COLOR[m.status] }]}>{STATUS_TEXT[m.status] || m.status}</Text>
-                <Text style={styles.muted}>
-                  {m.status === 'approved' ? `${m.votes_count} votes${m.rank ? ` · Rank #${m.rank}` : ''}` : 'Votes open after approval'}
+                <Text style={styles.muted} numberOfLines={1}>
+                  {m.status === 'awaiting_photo'
+                    ? (m.product_name || 'Your Try & Buy booking')
+                    : m.status === 'approved'
+                    ? `${m.votes_count} votes${m.rank ? ` · Rank #${m.rank}` : ''}`
+                    : 'Votes open after approval'}
                 </Text>
               </View>
-              <TouchableOpacity style={styles.shareBtn} activeOpacity={0.85} onPress={() => shareEntry(m.entry_code, title)}>
-                <Icon name="share-social-outline" size={18} color={PURPLE} />
-              </TouchableOpacity>
+              {m.status === 'awaiting_photo' ? (
+                <TouchableOpacity
+                  style={styles.addPhotoBtn}
+                  activeOpacity={0.85}
+                  onPress={() => navigation.navigate('UserContestSubmit', { orgId, id, title, resumeEntryId: m.entry_id, productName: m.product_name })}
+                >
+                  <Text style={styles.addPhotoText}>Add photo</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity style={styles.shareBtn} activeOpacity={0.85} onPress={() => shareEntry(m.entry_code, title)}>
+                  <Icon name="share-social-outline" size={18} color={PURPLE} />
+                </TouchableOpacity>
+              )}
             </View>
           ))}
         </>
@@ -116,6 +137,9 @@ const styles = StyleSheet.create({
   cardMine: { borderColor: PURPLE },
   pos: { width: 24, textAlign: 'center', fontWeight: '800', color: '#6B7280', fontSize: 15 },
   thumb: { width: 54, height: 66, borderRadius: 10, backgroundColor: PURPLE_SOFT },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  addPhotoBtn: { backgroundColor: PURPLE, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  addPhotoText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   name: { fontSize: 14, fontWeight: '800', color: '#1F2937' },
   status: { fontSize: 13.5, fontWeight: '800' },
   muted: { fontSize: 12.5, color: '#6B7280', marginTop: 2 },

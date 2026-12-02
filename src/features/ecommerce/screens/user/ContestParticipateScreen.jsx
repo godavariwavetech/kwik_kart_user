@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -66,21 +66,39 @@ export default function ContestParticipateScreen() {
     });
   };
 
-  const startTry = async () => {
-    if (!picked.length) return showToast('Choose at least one product');
+  const loadAndQueue = async () => {
     setPreparing(true);
     try {
       const details = await Promise.all(picked.map((p) => ecommerceApi.getProduct(p.id).then((r) => r.data)));
       const ok = details.filter((d) => d?.try_buy?.available && trySizesOf(d).length);
       if (ok.length < details.length) showToast('Some products are not available for Try & Buy and were skipped');
       if (!ok.length) { setPreparing(false); return; }
-      // The Try & Buy list holds one seller: a list from another seller is replaced, as on the product page.
-      if (tryItems.some((it) => it.vendorId !== ok[0].vendor_id)) dispatch(clearTryAtHome());
       setSheetQueue(ok);
     } catch (e) {
       showToast(e.message || 'Could not load the products');
     }
     setPreparing(false);
+  };
+
+  const startTry = () => {
+    if (!picked.length) return showToast('Choose at least one product');
+    // A contest only allows its own scoped product(s) in this booking -- any other Try & Buy
+    // cart (the customer's own unrelated shopping, or a different contest's picks) can't share
+    // it, so it's cleared first. Confirmed rather than silent, since those items may have been
+    // picked deliberately and the customer should know why they're gone.
+    const foreign = tryItems.some((it) => !(it.contest && it.contest.id === id));
+    if (tryItems.length && foreign) {
+      Alert.alert(
+        'Clear your Try & Buy cart?',
+        "This contest only allows its own product(s) in a Try & Buy booking. Your current Try & Buy cart will be cleared to add them.",
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Clear & continue', onPress: () => { dispatch(clearTryAtHome()); loadAndQueue(); } },
+        ],
+      );
+      return;
+    }
+    loadAndQueue();
   };
 
   const onTrySelected = (selections) => {

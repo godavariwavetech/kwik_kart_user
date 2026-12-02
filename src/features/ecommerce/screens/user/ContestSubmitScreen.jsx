@@ -12,16 +12,24 @@ import { PurpleHeader, PURPLE, PURPLE_SOFT, fmtDate } from './fashionContestUser
 
 // Participate, last step -- Submit to Contest. What goes in depends on the method chosen:
 //   virtual_tryon  the try-on picture just made (params.photoUri, a server URL; nothing to pick)
-//   shop_visit     a photo of the look taken in the shop
-//   try_and_buy    one of the customer's Try & Buy requests at this store + a photo of the look
-// The store reviews the entry before others can vote on it.
+//   shop_visit     a photo of the look taken in the shop, required now
+//   try_and_buy    one of the customer's Try & Buy requests at this store + a photo of the look --
+//                  the photo is OPTIONAL here: the product takes time to be delivered and tried
+//                  on, so everything else (product, booking, caption, terms) can be saved now and
+//                  the photo added later (resumeEntryId mode below), once it's actually arrived.
+// The store reviews the entry before others can vote on it (unless the contest auto-approves).
+//
+// resumeEntryId (params): finishing an 'awaiting_photo' try_and_buy entry from a previous visit --
+// product/booking/caption/terms are already locked in server-side, this screen then only needs
+// the photo (contestApi.addEntryPhoto), reached from "Add photo" on My entries (Scoreboard screen).
 const PICK = { mediaType: 'photo', maxWidth: 1600, maxHeight: 1600, quality: 0.8 };
 const LABEL = { virtual_tryon: 'Virtual Try-On', shop_visit: 'Shop Visit', try_and_buy: 'Try & Buy' };
 
 export default function ContestSubmitScreen() {
   const navigation = useNavigation();
   const p = useRoute().params || {};
-  const { orgId, id, title, method, productId, productName, vendorId, photoUri, remaining } = p;
+  const { orgId, id, title, method, productId, productName, vendorId, photoUri, remaining, resumeEntryId } = p;
+  const isResume = !!resumeEntryId;
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(null);
   const [caption, setCaption] = useState('');
@@ -32,7 +40,7 @@ export default function ContestSubmitScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (method !== 'try_and_buy') return;
+      if (isResume || method !== 'try_and_buy') return;
       tryBuyApi
         .listRequests()
         .then((r) => {
@@ -46,7 +54,7 @@ export default function ContestSubmitScreen() {
           setRequests([]);
           showToast(e.message || 'Could not load your Try & Buy requests');
         });
-    }, [method, orgId, vendorId]),
+    }, [isResume, method, orgId, vendorId]),
   );
 
   const onAsset = (res) => {
@@ -63,11 +71,41 @@ export default function ContestSubmitScreen() {
     ]);
 
   const shown = method === 'virtual_tryon' ? resolveImage(photoUri) : photo?.uri;
-  const needsRequest = method === 'try_and_buy';
-  const ready = !!shown && terms && (!needsRequest || !!requestId) && !busy;
+  const needsRequest = !isResume && method === 'try_and_buy';
+  // try_and_buy's photo can be added later -- virtual_tryon already has one (shown is always
+  // true for it) and shop_visit is photographed on the spot, so only try_and_buy is deferrable.
+  const photoRequired = isResume || method !== 'try_and_buy';
+  const ready = isResume
+    ? (!!photo?.uri && !busy)
+    : (!photoRequired || !!shown) && terms && (!needsRequest || !!requestId) && !busy;
+
+  // A duplicate 409 for a draft the customer already started (submit's own dup check) -- offer to
+  // jump straight into finishing it instead of a dead-end "already entered" message.
+  const goToDraftResume = (entryId) =>
+    Alert.alert(
+      'Already started',
+      "You already started this entry. Add your photo now, or come back later once you've tried the product.",
+      [
+        { text: 'Add photo now', onPress: () => navigation.replace('UserContestSubmit', { orgId, id, title, resumeEntryId: entryId, productName }) },
+        { text: 'Later', style: 'cancel', onPress: () => navigation.replace('UserContestLeaderboard', { orgId, id, title }) },
+      ],
+    );
+
+  const submitPhotoOnly = async () => {
+    if (!photo?.uri) return showToast('Add a photo of your look');
+    setBusy(true);
+    try {
+      const entry = await contestApi.addEntryPhoto(resumeEntryId, photo);
+      navigation.replace('UserContestSuccess', { orgId, id, title, entry });
+    } catch (e) {
+      Alert.alert('Could not save your photo', e.message || 'Please try again.');
+    }
+    setBusy(false);
+  };
 
   const submit = async () => {
-    if (!shown) return showToast(method === 'virtual_tryon' ? 'Make your try-on first' : 'Add a photo of your look');
+    if (isResume) return submitPhotoOnly();
+    if (photoRequired && !shown) return showToast(method === 'virtual_tryon' ? 'Make your try-on first' : 'Add a photo of your look');
     if (needsRequest && !requestId) return showToast('Pick your Try & Buy request');
     if (!terms) return showToast('Please agree to the terms to enter');
     setBusy(true);
@@ -91,8 +129,9 @@ export default function ContestSubmitScreen() {
       navigation.replace('UserContestSuccess', { orgId, id, title, entry });
     } catch (e) {
       if (e.status === 409) {
-        // Already entered: nothing to fix here, take them to the scoreboard where their entry is.
-        Alert.alert('Already entered', e.message, [{ text: 'View scoreboard', onPress: () => navigation.replace('UserContestLeaderboard', { orgId, id, title }) }, { text: 'OK' }]);
+        if (e.payload?.awaiting_photo) goToDraftResume(e.payload.entry_id);
+        // Already approved/pending entry: nothing to fix here, take them to the scoreboard.
+        else Alert.alert('Already entered', e.message, [{ text: 'View scoreboard', onPress: () => navigation.replace('UserContestLeaderboard', { orgId, id, title }) }, { text: 'OK' }]);
       } else {
         Alert.alert('Could not submit', e.message || 'Please try again.');
       }
@@ -102,11 +141,16 @@ export default function ContestSubmitScreen() {
 
   return (
     <View style={styles.container}>
-      <PurpleHeader title="Submit to Contest" subtitle={title || 'Fashion Contest'} />
+      <PurpleHeader title={isResume ? 'Add your photo' : 'Submit to Contest'} subtitle={title || 'Fashion Contest'} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 100 }]} keyboardShouldPersistTaps="handled">
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>{LABEL[method] || 'Entry'} · {productName}</Text>
+          <Text style={styles.badgeText}>{isResume ? (productName || 'Entry') : `${LABEL[method] || 'Entry'} · ${productName}`}</Text>
         </View>
+        {isResume ? (
+          <Text style={[styles.muted, { marginTop: 10 }]}>
+            Your Try & Buy booking for this is already in. Add a photo of you in the outfit to finish the entry.
+          </Text>
+        ) : null}
 
         {needsRequest ? (
           <>
@@ -133,7 +177,7 @@ export default function ContestSubmitScreen() {
           </>
         ) : null}
 
-        <Text style={styles.section}>Your contest photo</Text>
+        <Text style={styles.section}>Your contest photo{!photoRequired ? ' (optional for now)' : ''}</Text>
         <TouchableOpacity style={styles.photo} activeOpacity={method === 'virtual_tryon' ? 1 : 0.85} onPress={method === 'virtual_tryon' ? undefined : pickPhoto}>
           {shown ? (
             <Image source={{ uri: shown }} style={styles.photoImg} resizeMode="cover" />
@@ -147,29 +191,42 @@ export default function ContestSubmitScreen() {
         {method !== 'virtual_tryon' && shown ? (
           <TouchableOpacity onPress={pickPhoto}><Text style={styles.change}>Change photo</Text></TouchableOpacity>
         ) : null}
-
-        <Text style={styles.section}>Caption (optional)</Text>
-        <TextInput
-          style={styles.input}
-          value={caption}
-          onChangeText={setCaption}
-          placeholder="Say something about your look"
-          placeholderTextColor="#9CA3AF"
-          maxLength={300}
-          multiline
-        />
-
-        <TouchableOpacity style={styles.check} activeOpacity={0.8} onPress={() => setTerms((v) => !v)}>
-          <Icon name={terms ? 'checkbox' : 'square-outline'} size={22} color={PURPLE} />
-          <Text style={styles.checkText}>
-            I agree to the contest rules and terms, and that my photo can be shown to the store's members for voting once the store approves it.
+        {!photoRequired && !shown ? (
+          <Text style={styles.muted}>
+            Haven't received the product yet? Skip this for now -- you can add the photo later from My entries on the Scoreboard screen, once you've tried it on.
           </Text>
-        </TouchableOpacity>
+        ) : null}
+
+        {!isResume ? (
+          <>
+            <Text style={styles.section}>Caption (optional)</Text>
+            <TextInput
+              style={styles.input}
+              value={caption}
+              onChangeText={setCaption}
+              placeholder="Say something about your look"
+              placeholderTextColor="#9CA3AF"
+              maxLength={300}
+              multiline
+            />
+
+            <TouchableOpacity style={styles.check} activeOpacity={0.8} onPress={() => setTerms((v) => !v)}>
+              <Icon name={terms ? 'checkbox' : 'square-outline'} size={22} color={PURPLE} />
+              <Text style={styles.checkText}>
+                I agree to the contest rules and terms, and that my photo can be shown to the store's members for voting once the store approves it.
+              </Text>
+            </TouchableOpacity>
+          </>
+        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={[styles.cta, !ready && styles.ctaOff]} activeOpacity={0.9} onPress={submit} disabled={busy}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.ctaText}>Submit entry</Text>}
+          {busy ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.ctaText}>{isResume ? 'Submit photo' : !photoRequired && !shown ? 'Save entry (add photo later)' : 'Submit entry'}</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>

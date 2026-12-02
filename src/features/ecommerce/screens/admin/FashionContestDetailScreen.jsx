@@ -244,18 +244,22 @@ export default function FashionContestDetailScreen() {
               </Text>
               <Text style={styles.muted}>{e.entry_code} · {e.votes_count || 0} votes · {fmtDate(e.submitted_at || e.i_ts)}</Text>
               {e.caption ? <Text style={styles.text} numberOfLines={2}>{e.caption}</Text> : null}
-              <View style={styles.actions}>
-                {e.status !== 'approved' ? (
-                  <TouchableOpacity style={[styles.act, styles.ok]} disabled={busy} onPress={() => moderate(e, 'approved')}>
-                    <Text style={styles.okText}>Approve</Text>
-                  </TouchableOpacity>
-                ) : null}
-                {e.status !== 'rejected' ? (
-                  <TouchableOpacity style={[styles.act, styles.no]} disabled={busy} onPress={() => moderate(e, 'rejected')}>
-                    <Text style={styles.noText}>Reject</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+              {e.status === 'awaiting_photo' ? (
+                <Text style={styles.muted}>Waiting for the customer to add their photo -- nothing to review yet.</Text>
+              ) : (
+                <View style={styles.actions}>
+                  {e.status !== 'approved' ? (
+                    <TouchableOpacity style={[styles.act, styles.ok]} disabled={busy} onPress={() => moderate(e, 'approved')}>
+                      <Text style={styles.okText}>Approve</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                  {e.status !== 'rejected' ? (
+                    <TouchableOpacity style={[styles.act, styles.no]} disabled={busy} onPress={() => moderate(e, 'rejected')}>
+                      <Text style={styles.noText}>Reject</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              )}
             </View>
           </View>
         ))}
