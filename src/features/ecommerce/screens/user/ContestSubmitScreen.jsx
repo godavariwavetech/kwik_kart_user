@@ -10,7 +10,7 @@ import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { resolveImage } from '../../imageUrl';
 import { removeBooking } from '../../contestBookings';
 import { showToast } from '../../toast';
-import { PurpleHeader, PURPLE, PURPLE_SOFT, fmtDate } from './fashionContestUserUi';
+import { PurpleHeader, LightHeader, PURPLE, PURPLE_SOFT, fmtDate } from './fashionContestUserUi';
 
 // Participate, last step -- Submit to Contest. What goes in depends on the method chosen:
 //   virtual_tryon  the try-on picture just made (params.photoUri, a server URL; nothing to pick)
@@ -136,7 +136,7 @@ export default function ContestSubmitScreen() {
         navigation.replace('UserContestSubmit', { orgId, id, title, method, requestId, remaining: rest, ...next });
         return;
       }
-      navigation.replace('UserContestSuccess', { orgId, id, title, entry });
+      navigation.replace('UserContestSuccess', { orgId, id, title, entry, productName, method });
     } catch (e) {
       if (e.status === 409) {
         if (e.payload?.awaiting_photo) goToDraftResume(e.payload.entry_id);
@@ -148,6 +148,74 @@ export default function ContestSubmitScreen() {
     }
     setBusy(false);
   };
+
+  // Virtual Try-On: the "Contest Entry Details" layout (the look is already made).
+  if (method === 'virtual_tryon' && !isResume) {
+    const named = !!user?.name?.trim();
+    return (
+      <View style={styles.vContainer}>
+        <LightHeader title="Contest Entry Details" subtitle={title || 'Fashion Contest'} />
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 100 }]} keyboardShouldPersistTaps="handled">
+          <View style={styles.vSummary}>
+            {shown ? <Image source={{ uri: shown }} style={styles.vImg} resizeMode="cover" /> : <View style={styles.vImg} />}
+            <View style={styles.flex1}>
+              <Text style={styles.vTitle} numberOfLines={2}>{title}</Text>
+              <Text style={styles.vOutfit} numberOfLines={1}>Outfit: {productName}</Text>
+              {p.creditsUsed != null ? (
+                <View style={styles.vPill}>
+                  <Icon name="logo-bitcoin" size={12} color="#B7791F" />
+                  <Text style={styles.vPillText}>{p.creditsUsed} Credit{p.creditsUsed === 1 ? '' : 's'} Used</Text>
+                </View>
+              ) : null}
+              {p.creditsLeft != null ? <Text style={styles.vLeft}>Remaining credits: {p.creditsLeft}</Text> : null}
+            </View>
+          </View>
+
+          <View style={styles.vInfo}>
+            <View style={styles.vRow}>
+              <Text style={styles.vLabel}>Customer name</Text>
+              {named ? (
+                <View style={styles.vLocked}>
+                  <Text style={styles.vVal}>{user.name.trim()}</Text>
+                  <Icon name="lock-closed-outline" size={12} color="#9CA3AF" />
+                </View>
+              ) : (
+                <TextInput style={styles.vNameInput} value={fullName} onChangeText={setFullName} placeholder="Your name" placeholderTextColor="#9CA3AF" maxLength={100} />
+              )}
+            </View>
+            <View style={[styles.vRow, styles.vRowLast]}>
+              <Text style={styles.vLabel}>Contest ID</Text>
+              <Text style={styles.vVal}>FC-{id}</Text>
+            </View>
+          </View>
+
+          <Text style={styles.vSection}>Add a Caption</Text>
+          <View style={styles.vCaption}>
+            <TextInput
+              style={styles.vCaptionInput}
+              value={caption}
+              onChangeText={setCaption}
+              placeholder="Say something about your look"
+              placeholderTextColor="#9CA3AF"
+              maxLength={150}
+              multiline
+            />
+            <Text style={styles.vCount}>{caption.length}/150</Text>
+          </View>
+
+          <TouchableOpacity style={styles.vAgree} activeOpacity={0.8} onPress={() => setTerms((v) => !v)}>
+            <Icon name={terms ? 'checkbox' : 'square-outline'} size={22} color={PURPLE} />
+            <Text style={styles.checkText}>I agree to the contest rules and allow my photo to be displayed to contest members for voting.</Text>
+          </TouchableOpacity>
+        </ScrollView>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <TouchableOpacity style={[styles.cta, !ready && styles.ctaOff]} activeOpacity={0.9} onPress={submit} disabled={busy}>
+            {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.ctaText}>Submit Entry</Text>}
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -257,6 +325,26 @@ export default function ContestSubmitScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F5FC' },
+  vContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  vSummary: { flexDirection: 'row', gap: 12, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  vImg: { width: 78, height: 100, borderRadius: 10, backgroundColor: PURPLE_SOFT },
+  vTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
+  vOutfit: { fontSize: 12.5, color: '#6B7280', marginTop: 4 },
+  vPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#FFF1BF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: 8 },
+  vPillText: { fontSize: 11.5, fontWeight: '800', color: '#7A4B00' },
+  vLeft: { fontSize: 12, color: '#6B7280', marginTop: 6 },
+  vInfo: { marginTop: 14, borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', backgroundColor: '#FFFFFF', paddingHorizontal: 14 },
+  vRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F0ECFA' },
+  vRowLast: { borderBottomWidth: 0 },
+  vLabel: { fontSize: 13, color: '#6B7280' },
+  vVal: { fontSize: 14, fontWeight: '800', color: '#111827' },
+  vLocked: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  vNameInput: { minWidth: 140, textAlign: 'right', fontSize: 14, fontWeight: '800', color: '#111827', padding: 0 },
+  vSection: { fontSize: 15, fontWeight: '800', color: '#111827', marginTop: 18, marginBottom: 8 },
+  vCaption: { borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, padding: 12, minHeight: 96 },
+  vCaptionInput: { fontSize: 14, color: '#111827', minHeight: 56, textAlignVertical: 'top', padding: 0 },
+  vCount: { textAlign: 'right', fontSize: 11.5, color: '#6B7280', marginTop: 4 },
+  vAgree: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#F1EBFF', borderRadius: 12, padding: 12, marginTop: 14 },
   body: { padding: 16 },
   badge: { alignSelf: 'flex-start', backgroundColor: PURPLE_SOFT, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   badgeText: { color: PURPLE, fontWeight: '800', fontSize: 12.5 },

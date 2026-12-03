@@ -11,11 +11,25 @@ import * as contestApi from "../../api/endpoints/fashionContestCustomer";
 //   { requestId, contestId, orgId, title, productId, productName, vendorId, at }
 const keyOf = () => `contestTryBuyBookings:${store.getState()?.auth?.user?.id || "anon"}`;
 
+// One Try & Buy booking (request + product) belongs to ONE contest. Older builds "discovered" the
+// same booking under every contest whose products overlap, so it showed progress in all of them:
+// keep a single copy -- one made from the cart over a discovered one, then the earliest.
+function dedupe(list) {
+  const rank = (b) => (b.tagged ? -1 : b.discovered ? 1 : 0); // server-confirmed contest wins
+  const best = new Map();
+  list.forEach((b) => {
+    const k = `${b.requestId}:${b.productId}`;
+    const cur = best.get(k);
+    if (!cur || rank(b) < rank(cur) || (rank(b) === rank(cur) && (b.at || 0) < (cur.at || 0))) best.set(k, b);
+  });
+  return list.filter((b) => best.get(`${b.requestId}:${b.productId}`) === b);
+}
+
 async function readAll() {
   try {
     const raw = await AsyncStorage.getItem(keyOf());
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
+    return dedupe(Array.isArray(list) ? list : []);
   } catch (e) {
     return [];
   }
@@ -28,7 +42,7 @@ export async function listBookings(contestId) {
 
 export async function addBookings(items) {
   const all = await readAll();
-  const next = all.filter((b) => !items.some((i) => Number(i.requestId) === Number(b.requestId) && Number(i.productId) === Number(b.productId)));
+  const next = all.filter((b) => !items.some((i) => Number(i.requestId) === Number(b.requestId) && Number(i.productId) === Number(b.productId) && Number(i.contestId) === Number(b.contestId)));
   await writeAll(next.concat(items.map((i) => ({ ...i, at: Date.now() }))));
 }
 
@@ -62,16 +76,21 @@ export async function discoverBookings(contestId, orgId, title) {
   try {
     const [pr, rq] = await Promise.all([contestApi.listProducts(contestId, orgId), tryBuyApi.listRequests()]);
     const products = pr.data.products || [];
-    const known = await listBookings(contestId);
+    // Skip a booking already remembered for ANY contest (it was made for that one).
+    const known = await readAll();
     const found = [];
     (rq.data.requests || []).forEach((r) => {
       if (r.status === 'cancelled' || r.status === 'rejected') return;
       if (orgId && r.org_id != null && Number(r.org_id) !== Number(orgId)) return;
+      // The server remembers which contest a booking was made for: trust it. Only older bookings
+      // (no contest_id) fall back to matching by product.
+      if (r.contest_id != null && Number(r.contest_id) !== Number(contestId)) return;
       (r.items || []).forEach((it) => {
         const p = products.find((x) => (it.product_id != null ? Number(x.id) === Number(it.product_id) : x.name === it.product_name));
-        if (!p || known.some((k) => Number(k.requestId) === Number(r.id) && Number(k.productId) === Number(p.id))) return;
+        const tagged = r.contest_id != null;
+        if (!p || known.some((k) => Number(k.requestId) === Number(r.id) && Number(k.productId) === Number(p.id) && (!tagged || (k.tagged && Number(k.contestId) === Number(contestId))))) return;
         if (found.some((f) => f.requestId === r.id && f.productId === p.id)) return;
-        found.push({ requestId: r.id, contestId, orgId, title, productId: p.id, productName: p.name, vendorId: p.vendor_id });
+        found.push({ requestId: r.id, contestId, orgId, title, productId: p.id, productName: p.name, vendorId: p.vendor_id, discovered: true, tagged });
       });
     });
     if (found.length) await addBookings(found);

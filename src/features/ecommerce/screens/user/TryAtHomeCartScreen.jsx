@@ -550,6 +550,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           address_id: addressId,
           slot_id: pick.slot_id,
           slot_date: pick.date,
+          ...(contestLines.length ? { contest_id: contestLines[0].contest.id } : {}),
           ...(bookingNote ? { note: bookingNote } : {}),
         });
       }

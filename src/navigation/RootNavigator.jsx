@@ -28,6 +28,8 @@ import VirtualTryOnScreen from "../features/ecommerce/screens/user/VirtualTryOnS
 import UserFashionContestsScreen from "../features/ecommerce/screens/user/FashionContestsScreen";
 import UserFashionContestDetailScreen from "../features/ecommerce/screens/user/FashionContestDetailScreen";
 import ContestParticipateScreen from "../features/ecommerce/screens/user/ContestParticipateScreen";
+import ContestProductsScreen from "../features/ecommerce/screens/user/ContestProductsScreen";
+import ContestTryOnScreen from "../features/ecommerce/screens/user/ContestTryOnScreen";
 import ContestLeaderboardScreen from "../features/ecommerce/screens/user/ContestLeaderboardScreen";
 import ContestVoteScreen from "../features/ecommerce/screens/user/ContestVoteScreen";
 import ContestResultScreen from "../features/ecommerce/screens/user/ContestResultScreen";
@@ -531,6 +533,8 @@ export default function RootNavigator() {
             <Stack.Screen name="UserFashionContestDetail" component={UserFashionContestDetailScreen} />
             {/* Participate: method + product -> (Virtual Try-On | photo) -> Submit -> Success -> Scoreboard. */}
             <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
+            <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
+            <Stack.Screen name="UserContestTryOn" component={ContestTryOnScreen} />
             <Stack.Screen name="UserContestSuccess" component={ContestResultScreen} />
             <Stack.Screen name="UserContestLeaderboard" component={ContestLeaderboardScreen} />
             {/* Voting for a shared entry; also where a Fashion Contest link lands (after sign-in). */}

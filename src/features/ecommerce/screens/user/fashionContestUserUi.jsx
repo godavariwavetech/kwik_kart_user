@@ -95,6 +95,24 @@ export function PurpleHeader({ title, subtitle }) {
   );
 }
 
+// White header with a round back button -- the look of the redesigned participate screens.
+export function LightHeader({ title, subtitle, onBack }) {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.lhead, { paddingTop: insets.top + 12 }]}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <TouchableOpacity style={styles.lback} activeOpacity={0.8} onPress={onBack || (() => navigation.goBack())}>
+        <Icon name="chevron-back" size={22} color="#1F2937" />
+      </TouchableOpacity>
+      <View style={styles.titleCol}>
+        <Text style={styles.lTitle}>{title}</Text>
+        {subtitle ? <Text style={styles.lSub} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
 export function StatusChip({ status }) {
   const s = CONTEST_STATUS[status] || { label: status, color: '#6B6B6B', bg: '#F0F0F0' };
   return (
@@ -139,6 +157,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16, backgroundColor: PURPLE },
   back: { marginRight: 12 },
   titleCol: { flex: 1 },
+  lhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
+  lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  lTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  lSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
   headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   headerSub: { color: '#E4DAFF', fontSize: 12, marginTop: 2 },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
