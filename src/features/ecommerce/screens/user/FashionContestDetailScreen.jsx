@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -31,10 +31,11 @@ export default function FashionContestDetailScreen() {
   const [c, setC] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [mine, setMine] = useState([]); // the customer's own entries in this contest
+  const [total, setTotal] = useState(null); // entries in this contest at the store
   const { pending, requests } = useTryBuyBookings(id, mine, orgId, c?.title);
 
   const load = useCallback(() => {
-    contestApi.getLeaderboard(id, orgId).then((r) => setMine(r.data.mine || [])).catch(() => {});
+    contestApi.getLeaderboard(id, orgId).then((r) => { setMine(r.data.mine || []); setTotal(r.data.entries_count ?? null); }).catch(() => {});
     return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
   }, [id, orgId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -49,7 +50,7 @@ export default function FashionContestDetailScreen() {
   // page (the choice of method was already made); one still on its way is explained; otherwise the
   // usual method choice.
   const participate = () => {
-    const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title });
+    const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title, prize: topPrize, when, entries: total });
     // Already booked Try & Buy for this contest: never show the method choice again, go straight
     // to the details + photo page (a delivered booking first).
     const ready = pending.find((b) => isDelivered(requests[b.source_ref_id])) || pending[0];
@@ -72,10 +73,22 @@ export default function FashionContestDetailScreen() {
 
   const banner = c?.banner_image ? resolveImage(c.banner_image) : null;
   const when = c ? timeLine(c) : null;
+  const first = c?.prizes?.[0];
+  const topPrize = first?.value ? `₹${Number(first.value).toLocaleString('en-IN')}` : first?.title || null;
+  const rules = c?.rules ? String(c.rules).split(/\r?\n|•/).map((r) => r.replace(/^[\s\-*\d.)]+/, '').trim()).filter(Boolean) : [];
 
   return (
     <View style={styles.container}>
-      <PurpleHeader title="Contest details" subtitle="Fashion Contest" />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+          <Icon name="chevron-back" size={22} color="#1F2937" />
+        </TouchableOpacity>
+        <View style={styles.flex}>
+          <Text style={styles.headerTitle}>Contest Summary</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>{c?.title || 'Fashion Contest'}</Text>
+        </View>
+      </View>
       {!c ? (
         <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
       ) : (
@@ -135,25 +148,65 @@ export default function FashionContestDetailScreen() {
             </View>
           ) : null}
 
-          <View style={styles.card}>
+          <View style={styles.titleBlock}>
             <View style={styles.row}>
               <Text style={styles.title}>{c.title}</Text>
               <StatusChip status={c.status} />
             </View>
-            {c.hashtag ? <Text style={styles.tag}>{c.hashtag}</Text> : null}
-            <View style={styles.dates}>
-              <View style={styles.dateBox}>
-                <Text style={styles.dateLabel}>Starts</Text>
-                <Text style={styles.dateVal}>{fmtDate(c.start_date)}</Text>
+            <Text style={styles.tag}>Contest ID FC-{c.id}{c.hashtag ? ` · ${c.hashtag}` : ''}</Text>
+          </View>
+
+          <View style={styles.summary}>
+            <View style={styles.sumRow}>
+              <View style={styles.flex}>
+                <Text style={styles.dateLabel}>Start date</Text>
+                <Text style={styles.sumVal}>{fmtDate(c.start_date)}</Text>
               </View>
-              <View style={styles.dateBox}>
-                <Text style={styles.dateLabel}>Ends</Text>
-                <Text style={styles.dateVal}>{fmtDate(c.end_date)}</Text>
+              <View style={styles.flex}>
+                <Text style={styles.dateLabel}>End date</Text>
+                <Text style={styles.sumVal}>{fmtDate(c.end_date)}</Text>
+              </View>
+            </View>
+            <View style={styles.sumRow}>
+              <View style={styles.flex}>
+                <Text style={styles.dateLabel}>Prize amount</Text>
+                <Text style={styles.sumVal}>{topPrize ? topPrize : '-'}</Text>
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.dateLabel}>Total entries</Text>
+                <Text style={styles.sumVal}>{total ?? '-'}</Text>
+              </View>
+            </View>
+            <View style={styles.typeBox}>
+              <View style={styles.typeIcon}><Icon name="sparkles-outline" size={16} color={PURPLE} /></View>
+              <View style={styles.flex}>
+                <Text style={styles.dateLabel}>Participation type</Text>
+                <Text style={styles.typeVal}>Virtual Try-On · Shop Visit · Try &amp; Buy</Text>
               </View>
             </View>
             {when ? <Text style={styles.when}>{when}</Text> : null}
-            {c.description ? <Text style={styles.text}>{c.description}</Text> : null}
           </View>
+
+          {c.description ? (
+            <>
+              <Text style={styles.h2}>About the Contest</Text>
+              <Text style={styles.about}>{c.description}</Text>
+            </>
+          ) : null}
+
+          {rules.length ? (
+            <>
+              <Text style={styles.h2}>Contest Rules</Text>
+              <View style={styles.rules}>
+                {rules.map((r, i) => (
+                  <View key={i} style={styles.ruleRow}>
+                    <Icon name="checkmark" size={16} color="#2E7D32" />
+                    <Text style={styles.ruleText}>{r}</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
 
           {c.prizes?.length ? (
             <>
@@ -212,12 +265,6 @@ export default function FashionContestDetailScreen() {
             </>
           ) : null}
 
-          {c.rules ? (
-            <>
-              <Text style={styles.section}>Rules</Text>
-              <View style={styles.card}><Text style={styles.text}>{c.rules}</Text></View>
-            </>
-          ) : null}
         </ScrollView>
       )}
       {c ? (
@@ -229,7 +276,7 @@ export default function FashionContestDetailScreen() {
               onPress={participate}
             >
               <Icon name="sparkles" size={18} color="#FFFFFF" />
-              <Text style={styles.ctaText}>Participate in Contest</Text>
+              <Text style={styles.ctaText}>Continue to Participate</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
@@ -250,6 +297,22 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F5FC' },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  titleBlock: { paddingHorizontal: 16, marginTop: 16 },
+  summary: { backgroundColor: '#F1EBFF', borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#E2D8FA' },
+  sumRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
+  sumVal: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 3 },
+  typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2D8FA' },
+  typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  typeVal: { fontSize: 14, fontWeight: '800', color: '#111827', marginTop: 2 },
+  h2: { fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 22, marginHorizontal: 16 },
+  about: { fontSize: 14, color: '#4B5563', lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
+  rules: { marginTop: 10, marginHorizontal: 16, gap: 10 },
+  ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  ruleText: { flex: 1, fontSize: 14, color: '#374151', lineHeight: 20 },
   hero: { width: '100%', height: 190, backgroundColor: PURPLE_SOFT },
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#ECE6FA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
