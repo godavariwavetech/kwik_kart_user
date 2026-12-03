@@ -68,11 +68,16 @@ export default function ContestTryOnScreen() {
     if (!key.current) key.current = newKey();
     try {
       const out = await aiApi.tryOn({ photo: person, productId, requestKey: key.current });
+      console.log('[contest-tryon] response', JSON.stringify(out));
+      if (!out?.result_image_url) throw new Error(`The server replied without an image (${JSON.stringify(out)})`);
       key.current = null;
       const after = (await refresh())?.balance?.total;
       const used = out.cached === true || before == null || after == null ? 0 : Math.max(before - after, 0);
       setResult({ url: out.result_image_url, used: used || (out.cached === true ? 0 : perTry), left: after ?? (before != null ? before - perTry : null) });
     } catch (e) {
+      console.log('[contest-tryon] failed', e?.status, e?.message, JSON.stringify(e?.payload || null));
+      // The same key is kept, so tapping Generate again returns the picture the server already made
+      // (no second charge).
       if (e.status === 402) {
         showToast('You are out of credits. Pick a plan to continue.');
         navigation.navigate('VirtualTryOnPlans', { productId, productName });
@@ -97,7 +102,14 @@ export default function ContestTryOnScreen() {
         <LightHeader title="Your AI Try-On" subtitle={title} />
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 110 }]}>
           <View style={styles.resultBox}>
-            <Image source={{ uri: result.url }} style={styles.resultImg} resizeMode="contain" />
+            <Image
+              source={{ uri: result.url }}
+              style={styles.resultImg}
+              resizeMode="cover"
+              fadeDuration={0}
+              onLoad={(ev) => console.log('[contest-tryon] image loaded', JSON.stringify(ev.nativeEvent?.source))}
+              onError={(ev) => console.log('[contest-tryon] image error', JSON.stringify(ev.nativeEvent))}
+            />
             <View style={styles.aiBadge}>
               <Icon name="sparkles" size={12} color="#FFFFFF" />
               <Text style={styles.aiBadgeText}>AI Generated</Text>
@@ -231,8 +243,8 @@ const styles = StyleSheet.create({
   guidesTitle: { fontSize: 14.5, fontWeight: '800', color: '#111827', marginBottom: 8 },
   guideRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   guideText: { flex: 1, fontSize: 13, color: '#374151' },
-  resultBox: { backgroundColor: '#EFE7FF', borderRadius: 18, overflow: 'hidden' },
-  resultImg: { width: '100%', aspectRatio: 3 / 4 },
+  resultBox: { backgroundColor: '#EFE7FF', borderRadius: 18 },
+  resultImg: { width: '100%', height: 380, borderRadius: 18, backgroundColor: '#EFE7FF' },
   aiBadge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PURPLE, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
   aiBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   original: { position: 'absolute', right: 10, bottom: 10, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 4, alignItems: 'center', borderWidth: 1, borderColor: '#E2D8FA' },
