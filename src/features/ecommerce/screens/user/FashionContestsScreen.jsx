@@ -131,9 +131,11 @@ export default function FashionContestsScreen() {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={22} color="#1F2937" />
-        </TouchableOpacity>
+        {params.tab ? null : (
+          <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+            <Icon name="chevron-back" size={22} color="#1F2937" />
+          </TouchableOpacity>
+        )}
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Fashion Contests</Text>
           <Text style={styles.headerSub} numberOfLines={1}>{params.orgName || 'Show your style, win prizes'}</Text>

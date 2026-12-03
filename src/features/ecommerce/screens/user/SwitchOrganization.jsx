@@ -23,6 +23,7 @@ import { MART_ORG_TYPE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
 import { resolveOrgLanding, landingFor } from '../../orgLanding';
 import { reopenLabel } from '../../storeStatus';
+import { primeFashionFlag } from '../../fashionStore';
 
 const { width } = Dimensions.get('window');
 
@@ -169,6 +170,7 @@ export default function MyOrganizationsScreen({ navigation }) {
       setSwitchingId(org.id);
       try {
         const role = await resolveOrgLanding(org.id, org.roleKey, dispatch);
+        await primeFashionFlag(org.id); // so the new store's tabs are right on arrival
         dispatch(setActiveOrg(org.id));
         navigation.reset({ index: 0, routes: [landingFor(role, org.id)] });
       } catch (e) {

@@ -19,6 +19,7 @@ import CompleteProfileScreen from "../features/ecommerce/screens/user/CompletePr
 
 // Store (shopper)
 import StoreUserTabNavigator from "./StoreUserTabNavigator";
+import { primeFashionFlag } from "../features/ecommerce/fashionStore";
 import SidebarScreen from "./SidebarScreen";
 import BulkOrdersScreen from "../features/ecommerce/screens/user/BulkOrdersScreen";
 import SearchScreen from "../features/ecommerce/screens/user/SearchScreen";
@@ -352,6 +353,9 @@ export default function RootNavigator() {
           );
           role = await resolveOrgLanding(orgId, mine?.role_key || null, dispatch);
         }
+        // Learn whether this is a Fashion store while the splash is still up (capped at 2.5s), so the
+        // store's bottom tabs are right from their first frame.
+        if (orgId) await Promise.race([primeFashionFlag(orgId), new Promise((r) => setTimeout(r, 2500))]);
         if (role) setActiveOrgRole(role);
       } catch (e) {
         // myOrgs failed and no active org — MartHome (join/create) is the fallback.

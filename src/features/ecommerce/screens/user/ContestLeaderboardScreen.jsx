@@ -1,119 +1,69 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { useTryBuyBookings, isDelivered } from './useTryBuyBookings';
-import { PurpleHeader, PURPLE, PURPLE_SOFT, shareEntry, EntryProgress, entryHint } from './fashionContestUserUi';
+import { LightHeader, PURPLE, PURPLE_SOFT, shareEntry, fmtDate, EntryProgress, entryHint } from './fashionContestUserUi';
 
-// Scoreboard for one contest at this store: ranked approved entries with their votes, plus the
-// caller's own entries (with status, rank and a Share button). GET /my/fashion-contests/:id/leaderboard.
-const STATUS_TEXT = {
-  awaiting_photo: 'Add your photo to finish this entry',
-  pending: 'Waiting for store approval', approved: 'Approved', rejected: 'Not approved',
+// "My Contest Entry": the customer's own entry in this contest (photo, status, votes, rank), the
+// voting status and the leaderboard, with a Share Voting Link button. Data: GET
+// /my/fashion-contests/:id/leaderboard (+ the contest itself for its closing date).
+const STATUS = {
+  approved: { label: 'Approved · Live', color: '#2E7D32', bg: '#E3F5E8' },
+  pending: { label: 'Pending Review', color: '#8A5A00', bg: '#FFF1BF' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#2F6FDB', bg: '#EAF1FC' },
+  rejected: { label: 'Not Approved', color: '#C62828', bg: '#FDECEC' },
 };
-const STATUS_COLOR = { awaiting_photo: '#6A3FB5', pending: '#D9730D', approved: '#2E7D32', rejected: '#C62828' };
 
 export default function ContestLeaderboardScreen() {
   const navigation = useNavigation();
   const { orgId, id, title } = useRoute().params || {};
   const insets = useSafeAreaInsets();
+  const user = useSelector((s) => s.auth.user);
   const [data, setData] = useState(null);
+  const [contest, setContest] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [idx, setIdx] = useState(0); // which of my entries is shown (when I have several)
+  const [all, setAll] = useState(false); // leaderboard: top 3 or everyone
 
-  const load = useCallback(
-    () =>
-      contestApi
-        .getLeaderboard(id, orgId)
-        .then((r) => {
-          setData(r.data);
-          setError(null);
-        })
-        .catch((e) => setError(e.message || 'Could not load the scoreboard')),
-    [id, orgId],
-  );
+  const load = useCallback(() => {
+    contestApi.getContest(id, orgId).then((r) => setContest(r.data)).catch(() => {});
+    return contestApi
+      .getLeaderboard(id, orgId)
+      .then((r) => {
+        setData(r.data);
+        setError(null);
+      })
+      .catch((e) => setError(e.message || 'Could not load your entry'));
+  }, [id, orgId]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const { pending, requests } = useTryBuyBookings(id, data?.mine);
+  const { pending, requests } = useTryBuyBookings(id, data?.mine, orgId, title);
 
-  const header = data ? (
-    <View>
-      <View style={styles.stats}>
-        <View style={styles.stat}><Text style={styles.statNum}>{data.entries_count}</Text><Text style={styles.statLabel}>Entries</Text></View>
-        <View style={styles.stat}><Text style={styles.statNum}>{data.votes_total}</Text><Text style={styles.statLabel}>Votes</Text></View>
-      </View>
-      {data.mine.length || pending.length ? (
-        <>
-          <Text style={styles.section}>My entries</Text>
-          {pending.map((b) => (
-            <View key={b.entry_id} style={styles.mineCard}>
-              <Text style={styles.status}>{b.product_name || 'Your Try & Buy booking'}</Text>
-              <EntryProgress entry={b} request={requests[b.source_ref_id]} />
-              <Text style={styles.hint}>{entryHint(b, requests[b.source_ref_id])}</Text>
-              {isDelivered(requests[b.source_ref_id]) ? (
-                <TouchableOpacity
-                  style={styles.addPhotoBtnWide}
-                  activeOpacity={0.85}
-                  onPress={() =>
-                    navigation.navigate('UserContestSubmit', {
-                      orgId, id, title, method: 'try_and_buy', requestId: b.source_ref_id,
-                      productId: b.product_id, productName: b.product_name, vendorId: b.vendorId,
-                    })
-                  }
-                >
-                  <Text style={styles.addPhotoText}>Upload photo & join contest</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-          ))}
-          {data.mine.map((m) => (
-            <View key={m.entry_id} style={styles.mineCard}>
-            <View style={styles.mineRow}>
-              {m.photo_url ? (
-                <Image source={{ uri: resolveImage(m.photo_url) }} style={styles.thumb} />
-              ) : (
-                <View style={[styles.thumb, styles.thumbEmpty]}><Icon name="camera-outline" size={20} color={PURPLE} /></View>
-              )}
-              <View style={styles.flex}>
-                <Text style={[styles.status, { color: STATUS_COLOR[m.status] }]}>{STATUS_TEXT[m.status] || m.status}</Text>
-                <Text style={styles.muted} numberOfLines={1}>
-                  {m.status === 'awaiting_photo'
-                    ? (m.product_name || 'Your Try & Buy booking')
-                    : m.status === 'approved'
-                    ? `${m.votes_count} votes${m.rank ? ` · Rank #${m.rank}` : ''}`
-                    : 'Votes open after approval'}
-                </Text>
-              </View>
-              {m.status === 'awaiting_photo' ? (
-                <TouchableOpacity
-                  style={styles.addPhotoBtn}
-                  activeOpacity={0.85}
-                  onPress={() => navigation.navigate('UserContestSubmit', { orgId, id, title, resumeEntryId: m.entry_id, productName: m.product_name })}
-                >
-                  <Text style={styles.addPhotoText}>Add photo</Text>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity style={styles.shareBtn} activeOpacity={0.85} onPress={() => shareEntry(m.entry_code, title)}>
-                  <Icon name="share-social-outline" size={18} color={PURPLE} />
-                </TouchableOpacity>
-              )}
-            </View>
-            <EntryProgress entry={m} request={requests[m.source_ref_id]} />
-            {entryHint(m, requests[m.source_ref_id]) ? <Text style={styles.hint}>{entryHint(m, requests[m.source_ref_id])}</Text> : null}
-            </View>
-          ))}
-        </>
-      ) : null}
-      <Text style={styles.section}>Leaderboard</Text>
-    </View>
-  ) : null;
+  const mine = data?.mine || [];
+  const live = mine.filter((m) => m.status !== 'awaiting_photo');
+  const cur = live[Math.min(idx, Math.max(live.length - 1, 0))] || null;
+  const board = data?.leaderboard || [];
+  const shown = all ? board : board.slice(0, 3);
+  const myRow = cur && cur.rank && !shown.some((b) => b.entry_id === cur.entry_id) ? cur : null;
+  const votingLive = (contest?.status || data?.contest?.status) === 'active';
+  const myName = (cur?.participant_name || user?.name || 'You').trim();
+  const st = cur ? STATUS[cur.status] || STATUS.pending : null;
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
 
   return (
     <View style={styles.container}>
-      <PurpleHeader title="Scoreboard" subtitle={data?.contest?.title || title || 'Fashion Contest'} />
+      <LightHeader title="My Contest Entry" subtitle={data?.contest?.title || title || 'Fashion Contest'} />
       {!data && !error ? (
         <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
       ) : error && !data ? (
@@ -122,62 +72,215 @@ export default function ContestLeaderboardScreen() {
           <TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>
         </View>
       ) : (
-        <FlatList
-          data={data.leaderboard}
-          keyExtractor={(e) => String(e.entry_id)}
-          ListHeaderComponent={header}
-          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} colors={[PURPLE]} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />
-          }
-          ListEmptyComponent={<Text style={[styles.muted, styles.empty]}>No approved entries yet. Check back soon.</Text>}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[styles.card, item.is_mine && styles.cardMine]}
-              activeOpacity={0.85}
-              onPress={() => navigation.navigate('UserContestVote', { code: item.entry_code })}
-            >
-              <Text style={styles.pos}>{item.rank}</Text>
-              <Image source={{ uri: resolveImage(item.photo_url) }} style={styles.thumb} />
-              <View style={styles.flex}>
-                <Text style={styles.name}>{item.user_name || 'Customer'}{item.is_mine ? ' (you)' : ''}</Text>
-                {item.product_name ? <Text style={styles.muted} numberOfLines={1}>{item.product_name}</Text> : null}
+        <>
+          <ScrollView
+            contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + (cur ? 100 : 30) }]}
+            refreshControl={<RefreshControl refreshing={refreshing} colors={[PURPLE]} onRefresh={onRefresh} />}
+          >
+            {/* Try & Buy bookings with no entry yet, and entries still waiting for their photo */}
+            {pending.map((b) => (
+              <View key={b.entry_id} style={styles.pendingCard}>
+                <Text style={styles.pendingTitle}>{b.product_name || 'Your Try & Buy booking'}</Text>
+                <EntryProgress entry={b} request={requests[b.source_ref_id]} />
+                <Text style={styles.hint}>{entryHint(b, requests[b.source_ref_id])}</Text>
+                {isDelivered(requests[b.source_ref_id]) ? (
+                  <TouchableOpacity
+                    style={styles.wideBtn}
+                    activeOpacity={0.85}
+                    onPress={() =>
+                      navigation.navigate('UserContestSubmit', {
+                        orgId, id, title, method: 'try_and_buy', requestId: b.source_ref_id,
+                        productId: b.product_id, productName: b.product_name, vendorId: b.vendorId,
+                      })
+                    }
+                  >
+                    <Text style={styles.wideBtnText}>Upload photo & join contest</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
-              <Text style={styles.votes}>{item.votes_count} <Text style={styles.votesLabel}>votes</Text></Text>
-            </TouchableOpacity>
-          )}
-        />
+            ))}
+            {mine.filter((m) => m.status === 'awaiting_photo').map((m) => (
+              <View key={m.entry_id} style={styles.pendingCard}>
+                <Text style={styles.pendingTitle}>{m.product_name || 'Your Try & Buy booking'}</Text>
+                <EntryProgress entry={m} request={requests[m.source_ref_id]} />
+                {entryHint(m, requests[m.source_ref_id]) ? <Text style={styles.hint}>{entryHint(m, requests[m.source_ref_id])}</Text> : null}
+                <TouchableOpacity
+                  style={styles.wideBtn}
+                  activeOpacity={0.85}
+                  onPress={() => navigation.navigate('UserContestSubmit', { orgId, id, title, resumeEntryId: m.entry_id, productName: m.product_name })}
+                >
+                  <Text style={styles.wideBtnText}>Add photo</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+
+            {cur ? (
+              <>
+                {live.length > 1 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                    {live.map((m, i) => (
+                      <TouchableOpacity key={m.entry_id} style={[styles.chip, i === idx && styles.chipOn]} onPress={() => setIdx(i)}>
+                        <Text style={[styles.chipText, i === idx && styles.chipTextOn]} numberOfLines={1}>{m.product_name || m.entry_code}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                ) : null}
+
+                <View style={styles.entryCard}>
+                  {cur.photo_url ? <Image source={{ uri: resolveImage(cur.photo_url) }} style={styles.entryImg} resizeMode="cover" /> : <View style={styles.entryImg} />}
+                  <View style={styles.flex}>
+                    <Text style={styles.entryTitle} numberOfLines={2}>{data?.contest?.title || title}</Text>
+                    <Text style={styles.entryMeta}>Entry ID {cur.entry_code}</Text>
+                    {cur.product_name ? <Text style={styles.entryMeta} numberOfLines={1}>Outfit: {cur.product_name}</Text> : null}
+                    <View style={[styles.statusPill, { backgroundColor: st.bg }]}>
+                      <Text style={[styles.statusText, { color: st.color }]}>{st.label}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.tiles}>
+                  <View style={[styles.tile, { backgroundColor: '#F1EBFF', borderColor: '#E2D8FA' }]}>
+                    <Icon name="heart-outline" size={18} color={PURPLE} />
+                    <Text style={styles.tileNum}>{cur.votes_count ?? 0}</Text>
+                    <Text style={styles.tileLabel}>Total Votes</Text>
+                  </View>
+                  <View style={[styles.tile, { backgroundColor: '#FFF4D6', borderColor: '#F3DFA4' }]}>
+                    <Icon name="trophy-outline" size={18} color="#B7791F" />
+                    <Text style={styles.tileNum}>{cur.rank ? `#${cur.rank}` : '-'}</Text>
+                    <Text style={styles.tileLabel}>Current Rank</Text>
+                  </View>
+                  <View style={[styles.tile, { backgroundColor: '#F1EBFF', borderColor: '#E2D8FA' }]}>
+                    <Icon name="people-outline" size={18} color={PURPLE} />
+                    <Text style={styles.tileNum}>{data.entries_count ?? 0}</Text>
+                    <Text style={styles.tileLabel}>Total Entries</Text>
+                  </View>
+                </View>
+
+                <View style={styles.voting}>
+                  <View>
+                    <Text style={styles.vLabel}>Voting status</Text>
+                    <View style={[styles.vPill, !votingLive && styles.vPillOff]}>
+                      <Text style={[styles.vPillText, !votingLive && styles.vPillTextOff]}>{votingLive ? 'Live' : 'Closed'}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.vRight}>
+                    <Text style={styles.vLabel}>Contest closes</Text>
+                    <Text style={styles.vDate}>{contest?.end_date ? fmtDate(contest.end_date) : '-'}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.twoBtns}>
+                  <TouchableOpacity style={styles.outBtn} activeOpacity={0.85} onPress={() => navigation.navigate('UserContestVote', { code: cur.entry_code })}>
+                    <Text style={styles.outBtnText}>View My Entry</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.outBtn} activeOpacity={0.85} onPress={() => setAll((v) => !v)}>
+                    <Text style={styles.outBtnText}>{all ? 'Show Top 3' : 'Leaderboard'}</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            ) : !pending.length && !mine.length ? (
+              <View style={styles.noEntry}>
+                <Icon name="trophy-outline" size={38} color="#B5B5B5" />
+                <Text style={styles.noEntryTitle}>You haven't entered this contest yet</Text>
+                <Text style={styles.muted}>Join the contest to see your votes and rank here.</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.boardCard}>
+              <Text style={styles.boardTitle}>Contest Leaderboard</Text>
+              {shown.length === 0 ? <Text style={[styles.muted, { marginTop: 12 }]}>No approved entries yet. Check back soon.</Text> : null}
+              {shown.map((b) => (
+                <TouchableOpacity
+                  key={b.entry_id}
+                  style={[styles.boardRow, b.is_mine && styles.boardMine]}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('UserContestVote', { code: b.entry_code })}
+                >
+                  <View style={[styles.rankDot, b.is_mine && styles.rankDotMine]}>
+                    <Text style={[styles.rankText, b.is_mine && { color: '#FFFFFF' }]}>{b.rank}</Text>
+                  </View>
+                  <Text style={[styles.boardName, b.is_mine && styles.boardNameMine]} numberOfLines={1}>
+                    {b.is_mine ? `You · ${b.user_name || myName}` : b.user_name || 'Customer'}
+                  </Text>
+                  <Icon name="heart-outline" size={14} color={b.is_mine ? PURPLE : '#6B7280'} />
+                  <Text style={[styles.boardVotes, b.is_mine && { color: PURPLE }]}>{b.votes_count}</Text>
+                </TouchableOpacity>
+              ))}
+              {myRow ? (
+                <View style={[styles.boardRow, styles.boardMine]}>
+                  <View style={[styles.rankDot, styles.rankDotMine]}><Text style={[styles.rankText, { color: '#FFFFFF' }]}>{myRow.rank}</Text></View>
+                  <Text style={[styles.boardName, styles.boardNameMine]} numberOfLines={1}>You · {myName}</Text>
+                  <Icon name="heart-outline" size={14} color={PURPLE} />
+                  <Text style={[styles.boardVotes, { color: PURPLE }]}>{myRow.votes_count}</Text>
+                </View>
+              ) : null}
+            </View>
+          </ScrollView>
+
+          {cur ? (
+            <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+              <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={() => shareEntry(cur.entry_code, data?.contest?.title || title)}>
+                <Text style={styles.ctaText}>Share Voting Link</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F5FC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  stats: { flexDirection: 'row', gap: 10 },
-  stat: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: '#ECE6FA' },
-  statNum: { fontSize: 22, fontWeight: '800', color: PURPLE },
-  statLabel: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  section: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 18, marginBottom: 8 },
-  mineCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#ECE6FA' },
-  mineRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  addPhotoBtnWide: { marginTop: 10, alignItems: 'center', backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 10 },
-  hint: { fontSize: 12, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 17 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 10, marginBottom: 8, borderWidth: 1, borderColor: '#ECE6FA' },
-  cardMine: { borderColor: PURPLE },
-  pos: { width: 24, textAlign: 'center', fontWeight: '800', color: '#6B7280', fontSize: 15 },
-  thumb: { width: 54, height: 66, borderRadius: 10, backgroundColor: PURPLE_SOFT },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  addPhotoBtn: { backgroundColor: PURPLE, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
-  addPhotoText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
-  name: { fontSize: 14, fontWeight: '800', color: '#1F2937' },
-  status: { fontSize: 13.5, fontWeight: '800' },
-  muted: { fontSize: 12.5, color: '#6B7280', marginTop: 2 },
-  votes: { fontSize: 16, fontWeight: '800', color: PURPLE },
-  votesLabel: { fontSize: 11, fontWeight: '600', color: '#6B7280' },
-  shareBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  empty: { textAlign: 'center', paddingVertical: 30 },
+  body: { padding: 16 },
+  muted: { fontSize: 12.5, color: '#6B7280', textAlign: 'center' },
   link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
+  pendingCard: { backgroundColor: '#F8F5FF', borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  pendingTitle: { fontSize: 13.5, fontWeight: '800', color: '#1F2937' },
+  hint: { fontSize: 12, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 17 },
+  wideBtn: { marginTop: 10, alignItems: 'center', backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 11 },
+  wideBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  chips: { gap: 8, paddingBottom: 12 },
+  chip: { maxWidth: 160, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: PURPLE_SOFT, borderWidth: 1, borderColor: '#E2D8FA' },
+  chipOn: { backgroundColor: PURPLE, borderColor: PURPLE },
+  chipText: { fontSize: 12.5, fontWeight: '700', color: '#4B3A8C' },
+  chipTextOn: { color: '#FFFFFF' },
+  entryCard: { flexDirection: 'row', gap: 14, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#E2D8FA' },
+  entryImg: { width: 82, height: 104, borderRadius: 10, backgroundColor: PURPLE_SOFT },
+  entryTitle: { fontSize: 18, fontWeight: '800', color: '#111827' },
+  entryMeta: { fontSize: 12.5, color: '#6B7280', marginTop: 4 },
+  statusPill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  statusText: { fontSize: 11.5, fontWeight: '800' },
+  tiles: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  tile: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12 },
+  tileNum: { fontSize: 22, fontWeight: '800', color: '#111827', marginTop: 8 },
+  tileLabel: { fontSize: 11.5, color: '#6B7280', marginTop: 2 },
+  voting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', padding: 14 },
+  vLabel: { fontSize: 12, color: '#6B7280' },
+  vPill: { alignSelf: 'flex-start', backgroundColor: '#E3F5E8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
+  vPillOff: { backgroundColor: '#F0F0F0' },
+  vPillText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
+  vPillTextOff: { color: '#6B6B6B' },
+  vRight: { alignItems: 'flex-end' },
+  vDate: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 6 },
+  twoBtns: { flexDirection: 'row', gap: 12, marginTop: 14 },
+  outBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 13 },
+  outBtnText: { color: PURPLE, fontSize: 14, fontWeight: '800' },
+  noEntry: { alignItems: 'center', paddingVertical: 24, gap: 6 },
+  noEntryTitle: { fontSize: 15, fontWeight: '800', color: '#1F2937', marginTop: 6 },
+  boardCard: { marginTop: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 14 },
+  boardTitle: { fontSize: 17, fontWeight: '800', color: '#111827', marginBottom: 6 },
+  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10 },
+  boardMine: { backgroundColor: '#EDE5FF' },
+  rankDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F1EBFF', alignItems: 'center', justifyContent: 'center' },
+  rankDotMine: { backgroundColor: PURPLE },
+  rankText: { fontSize: 12.5, fontWeight: '800', color: '#4B3A8C' },
+  boardName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1F2937' },
+  boardNameMine: { fontWeight: '800' },
+  boardVotes: { fontSize: 14, fontWeight: '800', color: '#374151', minWidth: 28, textAlign: 'right' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
+  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
+  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
