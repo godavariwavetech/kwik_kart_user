@@ -12,6 +12,9 @@ import { colors, spacing, radius, elevation } from "../../../../theme";
 import { t } from "../../../../i18n";
 import { showToast } from "../../toast";
 import * as vendorsApi from "../../../../api/endpoints/vendors";
+import StoreCloseSheet from "../../components/StoreCloseSheet";
+import useStoreSwitch from "../../useStoreSwitch";
+import { sellerClosedLine } from "../../storeStatus";
 
 const STAT_COLORS = [colors.primary, "#469839", "#E22454", "#765FD0"];
 
@@ -46,7 +49,6 @@ export default function VendorDetailScreen({ navigation, route }) {
   const [bank, setBank] = useState(null);
   const [bankForm, setBankForm] = useState(BANK_EMPTY);
   const [savingBank, setSavingBank] = useState(false);
-  const [togglingStatus, setTogglingStatus] = useState(false);
 
   const vendorId = route.params?.vendor?.id;
 
@@ -82,20 +84,8 @@ export default function VendorDetailScreen({ navigation, route }) {
       : { style: styles.pillBlocked, text: styles.pillBlockedText, label: t("vendors.closed") };
   };
 
-  const toggleStatus = async () => {
-    if (!vendor) return;
-    setTogglingStatus(true);
-    try {
-      const next = vendor.status === 1 ? 2 : 1;
-      await vendorsApi.updateStatus(vendor.id, next);
-      setVendor((cur) => ({ ...cur, status: next }));
-      showToast(t(next === 1 ? "vendors.nowActive" : "vendors.nowInactive"));
-    } catch (e) {
-      showToast(e.message);
-    } finally {
-      setTogglingStatus(false);
-    }
-  };
+  // Closing asks when the store opens again (2026-11-30, StoreCloseSheet); opening is immediate.
+  const store = useStoreSwitch(vendor, setVendor);
 
   const saveBank = async () => {
     const holder = bankForm.account_holder.trim();
@@ -219,17 +209,26 @@ export default function VendorDetailScreen({ navigation, route }) {
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>{t("vendors.activeToggleTitle")}</Text>
               {vendor.approval_status === 2 ? (
-                <Press style={styles.toggleRow} scale={0.98} onPress={toggleStatus} disabled={togglingStatus}>
-                  <Icon
-                    name={vendor.status === 1 ? "toggle" : "toggle-outline"}
-                    size={22}
-                    color={vendor.status === 1 ? "#1E7B34" : "#C23B3B"}
-                  />
-                  <Text style={styles.toggleText}>
-                    {t(vendor.status === 1 ? "vendors.active" : "vendors.closed")}
-                  </Text>
-                  <Text style={styles.toggleHint}>{t("vendors.activeToggleHint")}</Text>
-                </Press>
+                <>
+                  <Press style={styles.toggleRow} scale={0.98} onPress={store.toggle}>
+                    <Icon
+                      name={store.isOpen ? "toggle" : "toggle-outline"}
+                      size={22}
+                      color={store.isOpen ? "#1E7B34" : "#C23B3B"}
+                    />
+                    <Text style={styles.toggleText}>
+                      {t(store.isOpen ? "vendors.active" : "vendors.closed")}
+                    </Text>
+                    <Text style={styles.toggleHint}>{t("vendors.activeToggleHint")}</Text>
+                  </Press>
+                  {!store.isOpen ? (
+                    <Press style={styles.closedRow} scale={0.98} onPress={store.editReopen}>
+                      <Icon name="moon-outline" size={14} color="#C23B3B" />
+                      <Text style={styles.closedText}>{sellerClosedLine(vendor.reopen_at)}</Text>
+                      <Text style={styles.closedChange}>Change</Text>
+                    </Press>
+                  ) : null}
+                </>
               ) : (
                 <NoteCard title={t("vendors.activeToggleLockedTitle")} body={t("vendors.activeToggleLockedBody")} />
               )}
@@ -345,6 +344,7 @@ export default function VendorDetailScreen({ navigation, route }) {
           )
         ) : null}
       </ScrollView>
+      <StoreCloseSheet {...store.sheetProps} color="#1E7B34" />
     </Screen>
   );
 }
@@ -393,6 +393,18 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   toggleText: { fontSize: 14, fontWeight: "700", color: colors.text },
   toggleHint: { fontSize: 11, color: "#7B7B7B", flex: 1, textAlign: "right" },
+  closedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+    backgroundColor: "#FBE7E7",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  closedText: { flex: 1, fontSize: 12, fontWeight: "600", color: "#C23B3B" },
+  closedChange: { fontSize: 12, fontWeight: "700", color: "#1E7B34" },
   bankSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
   bankSummaryLine: { fontSize: 13, color: colors.text, fontWeight: "600" },
   statsRow: { flexDirection: "row", gap: 12 },

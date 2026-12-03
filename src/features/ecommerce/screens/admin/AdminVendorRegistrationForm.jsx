@@ -29,6 +29,7 @@ import TryBuyConfigSection, {
   toTryBuySettings,
 } from '../../components/TryBuyConfigSection';
 import { isValidDeliveryRadius } from '../../location';
+import DeliveryCoverageField, { COVERAGE_RADIUS, deliveryAreaPayload } from '../../components/DeliveryCoverageField';
 
 const COLORS = {
   green: '#44A114',
@@ -108,6 +109,8 @@ export default function AdminVendorRegistrationForm() {
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
   const [radius, setRadius] = useState('5');
+  // Within Delivery Radius (the radius above) or Across India (2026-12-01).
+  const [coverage, setCoverage] = useState(COVERAGE_RADIUS);
   const [charge, setCharge] = useState(''); // blank / 0 = free delivery, as in Create Your Store
   const [openTime, setOpenTime] = useState(null);
   const [closeTime, setCloseTime] = useState(null);
@@ -221,7 +224,7 @@ export default function AdminVendorRegistrationForm() {
     location: !location.trim(),
     // The pickup point for riders and the centre of the delivery radius.
     pin: latitude == null,
-    radius: !isValidDeliveryRadius(radius),
+    radius: coverage === COVERAGE_RADIUS && !isValidDeliveryRadius(radius),
     terms: !agreed,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -254,7 +257,7 @@ export default function AdminVendorRegistrationForm() {
       longitude,
       products_offered: sells.trim(),
       free_delivery: chargeNum <= 0,
-      delivery_radius_km: radius.trim() || undefined,
+      ...deliveryAreaPayload(coverage, radius),
       delivery_charge: chargeNum > 0 ? chargeNum : undefined,
       open_time: toHHMM(openTime) || undefined,
       close_time: toHHMM(closeTime) || undefined,
@@ -502,8 +505,18 @@ export default function AdminVendorRegistrationForm() {
             </Text>
           </View>
 
-          <View style={styles.field}>
-            <Label n={10} required>Delivery Radius</Label>
+          {/* Delivery Coverage (2026-12-01): Within Delivery Radius (the km field, as before)
+              or Across India (no radius). */}
+          <DeliveryCoverageField
+            style={styles.field}
+            value={coverage}
+            onChange={setCoverage}
+            accent={COLORS.green}
+            title={<Label n={10} required>Delivery Coverage</Label>}
+          >
+            <Text style={styles.subLabel}>
+              Delivery Radius (km from store)<Text style={styles.star}> *</Text>
+            </Text>
             <View style={[styles.input, styles.mobileRow, show('radius') && styles.inputError]}>
               <TextInput
                 style={styles.mobileInput}
@@ -515,7 +528,7 @@ export default function AdminVendorRegistrationForm() {
               />
               <Text style={styles.prefix}>km from shop</Text>
             </View>
-          </View>
+          </DeliveryCoverageField>
 
           <View style={styles.field}>
             <Label n={11} optional>Delivery Charge</Label>
@@ -630,6 +643,7 @@ const styles = StyleSheet.create({
   field: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
   star: { color: COLORS.error },
+  subLabel: { fontSize: 13, fontWeight: '600', color: COLORS.dark, marginBottom: 8 },
   optional: { color: COLORS.light, fontWeight: '500' },
   input: {
     borderWidth: 1,

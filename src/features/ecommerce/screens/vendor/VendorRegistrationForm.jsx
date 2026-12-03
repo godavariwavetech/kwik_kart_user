@@ -22,6 +22,7 @@ import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as martInvitesApi from '../../../../api/endpoints/martInvites';
 import { normalizeCode } from '../../../onboarding/screens/JoinUtsavScreen';
 import { isValidDeliveryRadius } from '../../location';
+import DeliveryCoverageField, { COVERAGE_RADIUS, deliveryAreaPayload } from '../../components/DeliveryCoverageField';
 
 const COLORS = {
   green: '#44A114',
@@ -82,6 +83,8 @@ export default function VendorRegistrationForm({ navigation, route }) {
   const [sells, setSells] = useState('');
   const [freeDelivery, setFreeDelivery] = useState(null); // true | false | null
   const [radius, setRadius] = useState('');
+  // Within Delivery Radius (the radius above) or Across India (2026-12-01).
+  const [coverage, setCoverage] = useState(COVERAGE_RADIUS);
   const [charge, setCharge] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -122,7 +125,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
     sells: !sells.trim(),
     // Delivery radius (2026-10-05): km from the store's location (set by the store admin) within
     // which this seller delivers -- it decides Super Mart serviceability, so it's required.
-    radius: !isValidDeliveryRadius(radius),
+    radius: coverage === COVERAGE_RADIUS && !isValidDeliveryRadius(radius),
     terms: !agreed,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -169,7 +172,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
       address: location.trim(),
       products_offered: sells.trim(),
       free_delivery: freeDelivery,
-      delivery_radius_km: radius.trim() || undefined,
+      ...deliveryAreaPayload(coverage, radius),
       delivery_charge: freeDelivery === false ? charge.trim() || undefined : undefined,
       terms_accepted: true,
     };
@@ -386,8 +389,18 @@ export default function VendorRegistrationForm({ navigation, route }) {
 
             {/* Delivery Radius (2026-10-05, shown again and required): how far from the store's
                 location this seller delivers -- what Super Mart serviceability is judged by. */}
-            <View style={styles.field}>
-              <Label n={8} required>Delivery Radius</Label>
+            {/* Delivery Coverage (2026-12-01): Within Delivery Radius (the km field, as before)
+                or Across India (no radius). */}
+            <DeliveryCoverageField
+              style={styles.field}
+              value={coverage}
+              onChange={setCoverage}
+              accent={COLORS.green}
+              title={<Label n={8} required>Delivery Coverage</Label>}
+            >
+              <Text style={styles.subLabel}>
+                Delivery Radius (km from store)<Text style={styles.star}> *</Text>
+              </Text>
               <View style={[styles.input, styles.mobileRow, show('radius') && styles.inputError]}>
                 <TextInput
                   style={styles.mobileInput}
@@ -399,7 +412,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
                 />
                 <Text style={styles.prefix}>km from store</Text>
               </View>
-            </View>
+            </DeliveryCoverageField>
 
             {freeDelivery === false ? (
               <View style={styles.field}>
@@ -474,6 +487,7 @@ const styles = StyleSheet.create({
   field: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
   star: { color: COLORS.error },
+  subLabel: { fontSize: 13, fontWeight: '600', color: COLORS.dark, marginBottom: 8 },
   input: {
     borderWidth: 1,
     borderColor: COLORS.border,

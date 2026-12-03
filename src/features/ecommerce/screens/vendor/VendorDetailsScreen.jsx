@@ -7,8 +7,11 @@ import VendorTabBar from './components/VendorTabBar';
 import { VendorDetailsSkeleton } from './components/VendorSkeletons';
 import { VENDOR_GREEN, fmtTimings } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
-import * as vendorsApi from '../../../../api/endpoints/vendors';
 import { showToast } from '../../toast';
+import StoreCloseSheet from '../../components/StoreCloseSheet';
+import useStoreSwitch from '../../useStoreSwitch';
+import { sellerClosedLine } from '../../storeStatus';
+import { deliveryAreaText } from '../../components/DeliveryCoverageField';
 
 // "Vendor Details" (design ref: iPhone 16 - 86, 2026-09-19) — the design's header/tab
 // label read "Shop Details"; renamed to "Vendor" throughout per instruction, since this
@@ -63,14 +66,8 @@ export default function VendorDetailsScreen({ navigation }) {
   // Open/Closed pill (2026-09-21) — tappable, same PUT /vendors/:id/status the org-admin's
   // own VendorDetailScreen toggle already uses (vendorsCtrl.loadManagedVendor now also
   // passes for the vendor themself, not just an org admin).
-  const toggleStatus = () => {
-    if (!vendor) return;
-    const next = vendor.status === 1 ? 2 : 1;
-    vendorsApi
-      .updateStatus(vendor.id, next)
-      .then(() => setVendor((cur) => ({ ...cur, status: next })))
-      .catch((e) => showToast(e.message));
-  };
+  // Closing asks when the store opens again (2026-11-30, StoreCloseSheet).
+  const store = useStoreSwitch(vendor, setVendor);
 
   // Skeleton while loading (2026-11-06) -- it used to be a blank white screen.
   if (!vendor) {
@@ -123,12 +120,19 @@ export default function VendorDetailsScreen({ navigation }) {
             </View>
             <TouchableOpacity
               activeOpacity={0.8}
-              onPress={toggleStatus}
-              style={[styles.statusPill, vendor.status === 1 ? styles.pillOpen : styles.pillClosed]}
+              onPress={store.toggle}
+              style={[styles.statusPill, store.isOpen ? styles.pillOpen : styles.pillClosed]}
             >
-              <Text style={styles.statusPillText}>{vendor.status === 1 ? 'Open' : 'Closed'}</Text>
+              <Text style={styles.statusPillText}>{store.isOpen ? 'Open' : 'Closed'}</Text>
             </TouchableOpacity>
           </View>
+          {!store.isOpen ? (
+            <TouchableOpacity style={styles.closedRow} activeOpacity={0.7} onPress={store.editReopen}>
+              <Icon name="moon-outline" size={13} color={COLORS.red} style={styles.metaIcon} />
+              <Text style={styles.closedText}>{sellerClosedLine(vendor.reopen_at)}</Text>
+              <Text style={styles.closedChange}>Change</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Everything the vendor submitted on registration (2026-09-21, client) — the
@@ -156,8 +160,8 @@ export default function VendorDetailsScreen({ navigation }) {
           />
           <InfoRow
             icon="navigate-outline"
-            label="Delivery Radius"
-            value={vendor.delivery_radius_km ? `${vendor.delivery_radius_km} km` : null}
+            label="Delivery Coverage"
+            value={deliveryAreaText(vendor)}
           />
           <InfoRow
             icon="cash-outline"
@@ -185,6 +189,7 @@ export default function VendorDetailsScreen({ navigation }) {
       </View>
 
       <VendorTabBar navigation={navigation} active="details" />
+      <StoreCloseSheet {...store.sheetProps} color={COLORS.badgeGreen} />
     </View>
   );
 }
@@ -226,6 +231,17 @@ const styles = StyleSheet.create({
   pillOpen: { backgroundColor: COLORS.badgeGreen },
   pillClosed: { backgroundColor: '#DC2626' },
   statusPillText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  closedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 10,
+    backgroundColor: COLORS.redSoft,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  closedText: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.red },
+  closedChange: { fontSize: 12, fontWeight: '700', color: COLORS.badgeGreen, marginLeft: 8 },
 
   regHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },

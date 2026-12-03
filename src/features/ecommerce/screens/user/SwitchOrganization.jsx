@@ -22,6 +22,7 @@ import { showToast, confirm } from '../../toast';
 import { MART_ORG_TYPE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
 import { resolveOrgLanding, landingFor } from '../../orgLanding';
+import { reopenLabel } from '../../storeStatus';
 
 const { width } = Dimensions.get('window');
 
@@ -81,6 +82,12 @@ const toCardOrg = (o) => ({
   role: ROLE_LABELS[o.role_key] || o.role_name || 'Member',
   // Raw key for resolveOrgLanding (orgLanding.js) -- the label above is display-only.
   roleKey: o.role_key || null,
+  // Every seller switched Inactive (2026-11-30, GET /my/orgs store_status) -> "Unavailable · Opens
+  // again today at 6:00 PM" on the card. null while open (or from an older server).
+  closedLine:
+    o.store_status && o.store_status.open === false
+      ? `Unavailable · ${reopenLabel(o.store_status.reopen_at) || 'Check back later'}`
+      : null,
   // Platform Modules (Super Admin-granted, per org) — which of this org's product lines are
   // actually switchable to right now. See uapi/database/2026-09-28-platform-modules.sql.
   moduleKeys: o.module_keys || [],
@@ -321,6 +328,12 @@ export default function MyOrganizationsScreen({ navigation }) {
                   <Text style={styles.tagsText} numberOfLines={1}>
                     {org.tags}
                   </Text>
+                  {org.closedLine ? (
+                    <View style={styles.closedRow}>
+                      <Icon name="time-outline" size={12} color="#B45309" style={{ marginRight: 3 }} />
+                      <Text style={styles.closedText} numberOfLines={2}>{org.closedLine}</Text>
+                    </View>
+                  ) : null}
                 </View>
 
                 {/* Status / Switch Action */}
@@ -621,6 +634,8 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     color: COLORS.textMuted,
   },
+  closedRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  closedText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#B45309' },
   actionCol: {
     alignItems: 'flex-end',
     justifyContent: 'center',
