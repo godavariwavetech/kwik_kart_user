@@ -53,6 +53,13 @@ export default function FashionContestDetailScreen() {
     const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title, prize: topPrize, when, entries: total });
     // Already booked Try & Buy for this contest: never show the method choice again, go straight
     // to the details + photo page (a delivered booking first).
+    // An entry already submitted for this contest (here or on another phone): show it, never ask
+    // for the photo again.
+    const submitted = mine.find((m) => m.source_module === 'try_and_buy' && m.status !== 'awaiting_photo');
+    if (submitted) { // (a booking still awaiting its photo is listed, with its upload button, there)
+      navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title });
+      return;
+    }
     const ready = pending.find((b) => isDelivered(requests[b.source_ref_id])) || pending[0];
     if (ready) {
       navigation.navigate('UserContestSubmit', {
@@ -63,9 +70,9 @@ export default function FashionContestDetailScreen() {
     }
     // Try & Buy entry already submitted: show its confirmation (awaiting store approval / live)
     // instead of the method choice again.
-    const submitted = mine.find((m) => m.source_module === 'try_and_buy');
-    if (submitted) {
-      navigation.navigate('UserContestSuccess', { orgId, id, title: c.title, entry: submitted });
+    const awaiting = mine.find((m) => m.source_module === 'try_and_buy');
+    if (awaiting) {
+      navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title });
       return;
     }
     toOptions();

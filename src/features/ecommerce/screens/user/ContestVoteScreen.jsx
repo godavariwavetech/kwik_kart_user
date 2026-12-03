@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -60,7 +61,17 @@ export default function ContestVoteScreen() {
   const c = e?.contest;
   return (
     <View style={styles.container}>
-      <PurpleHeader title="Vote" subtitle={e?.org_name || 'Fashion Contest'} />
+      <View style={[styles.vHead, { paddingTop: insets.top + 12 }]}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <TouchableOpacity style={styles.vTrophy} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+          <Icon name="trophy" size={20} color="#FFFFFF" />
+        </TouchableOpacity>
+        <View style={styles.vHeadText}>
+          <Text style={styles.vHeadTitle}>Fashion Contest</Text>
+          <Text style={styles.vHeadSub} numberOfLines={1}>{e?.org_name || ' '}</Text>
+        </View>
+        {c?.title ? <View style={styles.vContestPill}><Text style={styles.vContestText} numberOfLines={1}>{c.title}</Text></View> : null}
+      </View>
       {error ? (
         <View style={styles.centered}>
           <Text style={styles.muted}>{error}</Text>
@@ -83,24 +94,32 @@ export default function ContestVoteScreen() {
                 <Text style={styles.joinedText}>You're now a member of {joinedNow}.</Text>
               </View>
             ) : null}
-            <Image source={{ uri: resolveImage(e.photo_url) }} style={styles.photo} resizeMode="cover" />
-            <View style={styles.card}>
-              <Text style={styles.name}>{e.user_name || 'Customer'}'s look</Text>
-              {e.product_name ? <Text style={styles.muted}>{e.product_name}{e.vendor_name ? ` · ${e.vendor_name}` : ''}</Text> : null}
-              {e.caption ? <Text style={styles.caption}>{e.caption}</Text> : null}
-              <View style={styles.stats}>
-                <View style={styles.stat}><Text style={styles.statNum}>{e.votes_count}</Text><Text style={styles.statLabel}>Votes</Text></View>
-                <View style={styles.stat}><Text style={styles.statNum}>{e.rank ? `#${e.rank}` : '-'}</Text><Text style={styles.statLabel}>Rank</Text></View>
+            <View style={styles.vPhotoWrap}>
+              <Image source={{ uri: resolveImage(e.photo_url) }} style={styles.vPhoto} resizeMode="cover" />
+              <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={styles.vShade} />
+              <View style={styles.vOverlay}>
+                <Text style={styles.vName} numberOfLines={1}>{e.user_name || 'Customer'}</Text>
+                <Text style={styles.vOverMeta} numberOfLines={1}>
+                  Entry ID {e.entry_code}{e.product_name ? ` · ${e.product_name}` : ''}
+                </Text>
               </View>
             </View>
-            <View style={styles.card}>
-              <View style={styles.row}>
-                <Text style={styles.title}>{c.title}</Text>
-                <StatusChip status={c.status} />
+
+            <View style={styles.vVotes}>
+              <View style={styles.vHeart}><Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={24} color="#E5484D" /></View>
+              <View style={styles.flexOne}>
+                <Text style={styles.vCount}>{e.votes_count}</Text>
+                <Text style={styles.vCountLabel}>votes so far</Text>
               </View>
-              <Text style={styles.muted}>{fmtRange(c)}</Text>
-              {c.description ? <Text style={styles.text}>{c.description}</Text> : null}
-              {c.rules ? <Text style={[styles.text, { marginTop: 8 }]}>{c.rules}</Text> : null}
+              <View style={[styles.vLive, c.status !== 'active' && styles.vLiveOff]}>
+                <Text style={[styles.vLiveText, c.status !== 'active' && styles.vLiveTextOff]}>{c.status === 'active' ? 'Voting Live' : 'Voting Closed'}</Text>
+              </View>
+            </View>
+
+            {e.caption ? <Text style={styles.vQuote}>“{e.caption}”</Text> : null}
+            <View style={styles.vShield}>
+              <Icon name="shield-checkmark-outline" size={16} color={PURPLE} />
+              <Text style={styles.vShieldText}>Verified login required to vote. One vote per contest.</Text>
             </View>
           </ScrollView>
 
@@ -114,21 +133,11 @@ export default function ContestVoteScreen() {
                 onPress={vote}
               >
                 {voting ? <ActivityIndicator color="#FFFFFF" /> : (
-                  <>
-                    <Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={18} color="#FFFFFF" />
-                    <Text style={styles.ctaText}>{e.has_voted ? 'Voted' : 'Vote'}</Text>
-                  </>
+                  <Text style={styles.ctaText}>{e.has_voted ? 'Voted' : 'Vote for This Look'}</Text>
                 )}
               </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} activeOpacity={0.85} onPress={() => shareEntry(e.entry_code, c.title)}>
-                <Icon name="share-social-outline" size={20} color={PURPLE} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.iconBtn}
-                activeOpacity={0.85}
-                onPress={() => navigation.navigate('UserContestLeaderboard', { orgId: e.org_id, id: c.id, title: c.title })}
-              >
-                <Icon name="podium-outline" size={20} color={PURPLE} />
+              <TouchableOpacity style={styles.shareBox} activeOpacity={0.85} onPress={() => shareEntry(e.entry_code, c.title)}>
+                <Icon name="share-social-outline" size={22} color={PURPLE} />
               </TouchableOpacity>
             </View>
           </View>
@@ -139,7 +148,33 @@ export default function ContestVoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F5FC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  flexOne: { flex: 1 },
+  vHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
+  vTrophy: { width: 40, height: 40, borderRadius: 12, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
+  vHeadText: { flex: 1 },
+  vHeadTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
+  vHeadSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  vContestPill: { maxWidth: 140, backgroundColor: '#EDE5FF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vContestText: { fontSize: 11.5, fontWeight: '800', color: PURPLE },
+  vPhotoWrap: { marginHorizontal: 16, marginTop: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: PURPLE_SOFT },
+  vPhoto: { width: '100%', aspectRatio: 0.9 },
+  vShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 130 },
+  vOverlay: { position: 'absolute', left: 16, right: 16, bottom: 14 },
+  vName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
+  vOverMeta: { fontSize: 12.5, color: '#E5E7EB', marginTop: 3 },
+  vVotes: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 14, backgroundColor: '#F8F5FF', borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 12 },
+  vHeart: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#FFE3E5', alignItems: 'center', justifyContent: 'center' },
+  vCount: { fontSize: 24, fontWeight: '800', color: '#111827' },
+  vCountLabel: { fontSize: 12, color: '#6B7280' },
+  vLive: { backgroundColor: '#E3F5E8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vLiveOff: { backgroundColor: '#F0F0F0' },
+  vLiveText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
+  vLiveTextOff: { color: '#6B6B6B' },
+  vQuote: { fontSize: 16, fontStyle: 'italic', color: '#374151', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },
+  vShield: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 14 },
+  vShieldText: { flex: 1, fontSize: 12.5, color: '#6B7280' },
+  shareBox: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 28 },
   joined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF8EE', padding: 10, paddingHorizontal: 16 },
   joinedText: { color: '#2E7D32', fontWeight: '700', fontSize: 13 },
