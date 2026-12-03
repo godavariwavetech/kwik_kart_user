@@ -9,7 +9,6 @@ import Press from "../../../../components/ui/Press";
 import { HomeSkeleton } from "../../components/StoreSkeletons";
 import CategoryGrid from "../../components/CategoryGrid";
 import BannerCarousel from "../../components/BannerCarousel";
-import FashionContestCard from "../../components/FashionContestCard";
 import { colors, spacing, radius, elevation } from "../../../../theme";
 import { ECOM } from "../../palette";
 import { showToast } from "../../toast";
@@ -20,6 +19,7 @@ import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import * as notificationsApi from "../../../../api/endpoints/notifications";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
+import { useIsFashionStore } from "../../fashionStore";
 
 // Store-less browsing within one org: the home lists every department this org's vendors stock
 // as a section of tiles (its categories; 2026-11-06). Picking a tile opens the products of that
@@ -78,6 +78,7 @@ export default function EcommerceScreen({ navigation, route }) {
   // INITIAL route. Falling back through Redux state means this screen never depends on being
   // handed params at mount.
   const orgId = paramOrgId ?? activeOrgId ?? eventOrg?.id;
+  const isFashion = useIsFashionStore(orgId);
 
   // Bell badge: unread store notifications for this store, refreshed whenever Home is shown.
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -317,6 +318,19 @@ export default function EcommerceScreen({ navigation, route }) {
             </Text>
           </View>
 
+          {/* Fashion stores: Wishlist and Profile live here (their bottom tabs make room for the
+              Fashion Contest tab). */}
+          {isFashion ? (
+            <>
+              <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('EcommerceWishlist')}>
+                <Icon name="heart-outline" size={20} color={ECOM.ink} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('MartProfile')}>
+                <Icon name="person-outline" size={20} color={ECOM.ink} />
+              </TouchableOpacity>
+            </>
+          ) : null}
+
           {/* Store notifications (2026-11-06): unread count for THIS store; the screen can also
               show every store the customer belongs to. */}
           <TouchableOpacity
@@ -391,8 +405,8 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
-        {/* ---- Fashion Contest: Clothing stores only (the card hides itself otherwise) ---- */}
-        <FashionContestCard orgId={orgId} orgName={orgName} />
+        {/* The Fashion Contest card that used to sit here is gone: fashion stores reach contests
+            from the Fashion Contest bottom tab instead. */}
 
         {/* ---- Categories, grouped as sections of tiles ---- */}
         <View style={styles.section}>

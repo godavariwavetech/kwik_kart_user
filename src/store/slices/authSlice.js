@@ -79,6 +79,9 @@ const initialState = {
   // (RootNavigator's boot resolution, SwitchOrganization's "Switch", CreateYourStore's
   // success) and read by MartHome/EcommerceScreen instead of route params.
   activeOrgId: null,
+  // orgId -> is it a Fashion (Clothing) store (2026-12). Persisted so the bottom tabs are right on
+  // the very first frame of the next launch, with no "checking the store type" flash.
+  fashionOrgs: {},
   // Set together with activeOrgId the one time CreateYourStore's "Continue" creates a brand-new
   // store (SuccessFullyJoined's created=true path) -- RootNavigator's homeRoute reads it once,
   // on the resulting null->set remount, to land the new owner on their store's admin dashboard
@@ -137,6 +140,10 @@ const authSlice = createSlice({
       state.activeOrgId = action.payload;
       state.justCreatedStoreOrgId = action.payload;
     },
+    setFashionOrg(state, action) {
+      const { orgId, value } = action.payload;
+      state.fashionOrgs = { ...(state.fashionOrgs || {}), [orgId]: !!value };
+    },
     clearJustCreatedStore(state) {
       state.justCreatedStoreOrgId = null;
     },
@@ -181,6 +188,7 @@ export const {
   clearActiveEvent,
   setActiveOrg,
   setActiveOrgJustCreated,
+  setFashionOrg,
   clearJustCreatedStore,
   clearActiveOrg,
 } = authSlice.actions;

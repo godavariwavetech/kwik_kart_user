@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert, Platform, PermissionsAndroid } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert, Platform, PermissionsAndroid, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -31,6 +31,7 @@ export default function ContestTryOnScreen() {
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { url, used, left }
+  const [confirmOpen, setConfirmOpen] = useState(false); // "N credits will be used" before every try-on
   const key = useRef(null);
 
   const refresh = useCallback(() => aiApi.getPlans(productId).then((r) => { setInfo(r.data); return r.data; }).catch(() => null), [productId]);
@@ -56,13 +57,21 @@ export default function ContestTryOnScreen() {
   };
   const choosePhoto = async () => onAsset(await launchImageLibrary(PICK));
 
-  const generate = async () => {
+  // Every try-on (first, after Change Photo, after Try Another Outfit) asks first, showing the credits.
+  const askGenerate = () => {
     if (busy) return;
     if (!person) return showToast('Add your photo first');
     if (info && !(balance > 0)) {
       showToast('You are out of credits. Pick a plan to continue.');
       return navigation.navigate('VirtualTryOnPlans', { productId, productName });
     }
+    setConfirmOpen(true);
+  };
+
+  const generate = async () => {
+    setConfirmOpen(false);
+    if (busy) return;
+    if (!person) return showToast('Add your photo first');
     setBusy(true);
     const before = balance;
     if (!key.current) key.current = newKey();
@@ -205,17 +214,47 @@ export default function ContestTryOnScreen() {
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity style={[styles.cta, (!person || busy) && styles.ctaOff]} activeOpacity={0.9} onPress={generate} disabled={busy}>
+        <TouchableOpacity style={[styles.cta, (!person || busy) && styles.ctaOff]} activeOpacity={0.9} onPress={askGenerate} disabled={busy}>
           {busy ? (
             <View style={styles.busyRow}>
               <ActivityIndicator color="#FFFFFF" />
               <Text style={styles.ctaText}>Creating your look… (30-60 sec)</Text>
             </View>
           ) : (
-            <Text style={styles.ctaText}>Generate Try-On ({cr(perTry).replace('Credit', 'Credit')})</Text>
+            <Text style={styles.ctaText}>Generate Try-On ({cr(perTry)})</Text>
           )}
         </TouchableOpacity>
       </View>
+
+      <Modal visible={confirmOpen} transparent animationType="slide" onRequestClose={() => setConfirmOpen(false)}>
+        <View style={styles.backdrop}>
+          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setConfirmOpen(false)} />
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+            <View style={styles.grab} />
+            <View style={styles.sheetIcon}><Icon name="sparkles" size={26} color={PURPLE} /></View>
+            <Text style={styles.sheetTitle}>Use {cr(perTry)} for this try-on?</Text>
+            <Text style={styles.sheetSub}>AI credits are used to generate your look.</Text>
+            <View style={styles.sheetBox}>
+              <View style={styles.sheetRow}><Text style={styles.sheetLabel}>AI Try-On Cost</Text><Text style={styles.sheetVal}>{cr(perTry)}</Text></View>
+              <View style={styles.sheetRow}><Text style={styles.sheetLabel}>Available Credits</Text><Text style={styles.sheetVal}>{balance ?? '-'}</Text></View>
+              <View style={[styles.sheetRow, styles.sheetLast]}>
+                <Text style={styles.sheetLabel}>Credits After Try-On</Text>
+                <Text style={[styles.sheetVal, { color: PURPLE }]}>{balance != null ? Math.max(balance - perTry, 0) : '-'}</Text>
+              </View>
+            </View>
+            <View style={styles.sheetNote}>
+              <Icon name="information-circle-outline" size={16} color="#6B7280" />
+              <Text style={styles.sheetNoteText}>Credits are deducted only after your try-on is generated successfully.</Text>
+            </View>
+            <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={generate}>
+              <Text style={styles.ctaText}>Confirm & Generate</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.sheetCancel} onPress={() => setConfirmOpen(false)}>
+              <Text style={styles.sheetCancelText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -262,4 +301,20 @@ const styles = StyleSheet.create({
   ctaOff: { opacity: 0.45 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   busyRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  backdropTap: { flex: 1 },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10 },
+  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D8CFF2', marginBottom: 14 },
+  sheetIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: '#111827', textAlign: 'center', marginTop: 12 },
+  sheetSub: { fontSize: 13, color: '#6B7280', textAlign: 'center', marginTop: 6 },
+  sheetBox: { marginTop: 16, backgroundColor: '#F8F5FF', borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', paddingHorizontal: 14 },
+  sheetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#ECE6FA' },
+  sheetLast: { borderBottomWidth: 0 },
+  sheetLabel: { fontSize: 14, color: '#4B5563' },
+  sheetVal: { fontSize: 14.5, fontWeight: '800', color: '#111827' },
+  sheetNote: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
+  sheetNoteText: { flex: 1, fontSize: 12, color: '#6B7280' },
+  sheetCancel: { alignItems: 'center', paddingVertical: 14 },
+  sheetCancelText: { fontSize: 14, fontWeight: '700', color: '#6B7280' },
 });
