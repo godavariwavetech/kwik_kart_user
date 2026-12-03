@@ -17,6 +17,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
+import { deliveryAreaText } from '../../components/DeliveryCoverageField';
 
 const COLORS = {
   primaryGreen: '#327C15',
@@ -203,8 +204,8 @@ export default function VendorDetailsScreen() {
             value={vendor.free_delivery === 1 ? 'Yes' : vendor.free_delivery === 0 ? 'No' : '—'}
           />
           <InfoRow
-            label="Delivery Radius:"
-            value={vendor.delivery_radius_km != null ? `${vendor.delivery_radius_km} km` : '—'}
+            label="Delivery Coverage:"
+            value={deliveryAreaText(vendor) || '—'}
           />
           <InfoRow
             label="Delivery Charge:"

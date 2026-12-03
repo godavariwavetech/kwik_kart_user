@@ -30,6 +30,12 @@ import TryBuyConfigSection, {
 import { VENDOR_GREEN } from "./vendorMock";
 import { isValidDeliveryRadius } from "../../location";
 import { resolveImage } from "../../imageUrl";
+import DeliveryCoverageField, {
+  COVERAGE_INDIA,
+  COVERAGE_RADIUS,
+  coverageOf,
+  deliveryAreaPayload,
+} from "../../components/DeliveryCoverageField";
 
 const EMPTY = {
   business_name: "",
@@ -83,6 +89,13 @@ export default function VendorFormScreen({ navigation, route }) {
   const [latitude, setLatitude] = useState(vendor?.latitude ?? null);
   const [longitude, setLongitude] = useState(vendor?.longitude ?? null);
   const [radius, setRadius] = useState(vendor?.delivery_radius_km != null ? String(vendor.delivery_radius_km) : "");
+  // Within Delivery Radius (the radius above) or Across India (2026-12-01).
+  const [coverage, setCoverage] = useState(() => coverageOf(vendor));
+  // Across India delivery charge -- the same vendors_t.delivery_charge / free_delivery the seller's
+  // Edit Delivery Charges screen sets (0 = free delivery). Shown only while Across India is chosen.
+  const initialCharge =
+    vendor && vendor.free_delivery !== 1 && Number(vendor.delivery_charge) ? String(Number(vendor.delivery_charge)) : vendor ? "0" : "";
+  const [charge, setCharge] = useState(initialCharge);
   const [saving, setSaving] = useState(false);
   const [categories, setCategories] = useState(null);
   const resolvedOrgId = orgId || vendor?.org_id;
@@ -160,8 +173,15 @@ export default function VendorFormScreen({ navigation, route }) {
     const mobile = f.mobile.trim();
     if (!businessName || !mobile) return showToast(t("auth.fillRequired"));
     // Delivery radius (2026-10-05): required -- km from the store's location this seller
-    // delivers to, which decides Super Mart serviceability.
-    if (!isValidDeliveryRadius(radius)) return showToast("Enter a delivery radius in km (more than 0)");
+    // delivers to, which decides Super Mart serviceability. Not needed Across India (2026-12-01).
+    if (coverage === COVERAGE_RADIUS && !isValidDeliveryRadius(radius)) {
+      return showToast("Enter a delivery radius in km (more than 0)");
+    }
+    // Same rule as the server's PUT /vendors/:id/delivery-charge (0 to 10000, up to 2 decimals).
+    const indiaCharge = coverage === COVERAGE_INDIA ? charge.trim() : null;
+    if (indiaCharge !== null && (!/^\d+(\.\d{1,2})?$/.test(indiaCharge) || Number(indiaCharge) > 10000)) {
+      return showToast("Enter a delivery charge between 0 and 10000 (0 for free delivery)");
+    }
     const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, tryBuyCommon);
     if (tryBuyError) return showToast(tryBuyError);
     setSaving(true);
@@ -179,10 +199,18 @@ export default function VendorFormScreen({ navigation, route }) {
         close_time: toHHMM(closeTime),
         latitude: latitude ?? undefined,
         longitude: longitude ?? undefined,
-        delivery_radius_km: radius.trim() || undefined,
+        ...deliveryAreaPayload(coverage, radius),
       };
+      if (indiaCharge !== null && !vendor?.id) {
+        payload.free_delivery = Number(indiaCharge) === 0;
+        if (Number(indiaCharge) > 0) payload.delivery_charge = Number(indiaCharge);
+      }
       if (vendor?.id) await vendorsApi.update(vendor.id, payload);
       else await vendorsApi.create(resolvedOrgId, payload);
+      // Editing: the charge goes through the same validated endpoint as Edit Delivery Charges.
+      if (vendor?.id && indiaCharge !== null && indiaCharge !== initialCharge) {
+        await vendorsApi.updateDeliveryCharge(vendor.id, Number(indiaCharge));
+      }
       // Try & Buy settings have their own endpoint -- only sent when this store has departments
       // that support it, so other store settings are never touched by it.
       if (vendor?.id && supportedDepartments(tryBuyDepts).length) {
@@ -306,14 +334,31 @@ export default function VendorFormScreen({ navigation, route }) {
             setLongitude(null);
           }}
         />
-        <TextField
-          label="Delivery Radius (km from store)"
-          value={radius}
-          onChangeText={(v) => setRadius(v.replace(/[^0-9.]/g, "").slice(0, 5))}
-          placeholder="e.g. 5"
-          keyboardType="decimal-pad"
-          required
-        />
+        <DeliveryCoverageField
+          value={coverage}
+          onChange={setCoverage}
+          accent={VENDOR_GREEN}
+          title={<FieldLabel required>Delivery Coverage</FieldLabel>}
+          indiaChildren={
+            <TextField
+              label="Delivery Charge (₹)"
+              value={charge}
+              onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, "").slice(0, 8))}
+              placeholder="0 for free delivery"
+              keyboardType="decimal-pad"
+              required
+            />
+          }
+        >
+          <TextField
+            label="Delivery Radius (km from store)"
+            value={radius}
+            onChangeText={(v) => setRadius(v.replace(/[^0-9.]/g, "").slice(0, 5))}
+            placeholder="e.g. 5"
+            keyboardType="decimal-pad"
+            required
+          />
+        </DeliveryCoverageField>
 
         <FieldLabel>{t("vendors.timings")}</FieldLabel>
         <View style={form.row2}>

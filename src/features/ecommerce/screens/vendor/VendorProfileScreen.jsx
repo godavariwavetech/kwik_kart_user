@@ -12,6 +12,7 @@ import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { supportedDepartments } from '../../tryBuyConfig';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
+import { deliveryAreaText } from '../../components/DeliveryCoverageField';
 
 // Same section set as the admin's VendorDetails screen (Owner/Business/Location/Registration)
 // plus an Edit button reusing the same VendorFormScreen the admin edits from — this used to be
@@ -144,14 +145,25 @@ export default function VendorProfileScreen({ navigation, route }) {
             value={vendor.free_delivery === 1 ? 'Yes' : vendor.free_delivery === 0 ? 'No' : '—'}
           />
           <InfoRow
-            label="Delivery Radius:"
-            value={vendor.delivery_radius_km != null ? `${vendor.delivery_radius_km} km` : '—'}
+            label="Delivery Coverage:"
+            value={deliveryAreaText(vendor) || '—'}
           />
           <InfoRow
             label="Delivery Charge:"
             value={vendor.free_delivery === 1 ? 'Free' : vendor.delivery_charge != null ? `₹${vendor.delivery_charge}` : '—'}
           />
           <InfoRow label="Timings:" value={vendor.open_time && vendor.close_time ? `${vendor.open_time} - ${vendor.close_time}` : '—'} />
+          {/* Seller's Edit Delivery Charges (2026-11-30) -- VendorDeliveryChargeScreen. */}
+          <View style={styles.tryActions}>
+            <TouchableOpacity
+              style={styles.tryActionBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('VendorDeliveryCharge', { vendor })}
+            >
+              <Icon name="bicycle-outline" size={16} color={COLORS.badgeGreen} />
+              <Text style={styles.tryActionText}>Edit Delivery Charges</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Delivery slots for normal orders (2026-11-24) -- what customers pick at checkout. */}

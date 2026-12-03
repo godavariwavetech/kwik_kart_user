@@ -28,6 +28,7 @@ import { addToCartWithStoreCheck } from '../../addToCart';
 import { ECOM } from '../../palette';
 import { ProductDetailSkeleton } from '../../components/StoreSkeletons';
 import { isNotServiceable } from '../../components/NotServiceableBadge';
+import StoreClosedNotice from '../../components/StoreClosedNotice';
 import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
@@ -402,6 +403,8 @@ export default function ProductDetailScreen({ navigation, route }) {
   const images = product.images && product.images.length > 0 ? product.images : [{ id: 'none' }];
   const expiry = formatExpiry(product.expiry_date);
   const notServiceable = isNotServiceable(product);
+  // The seller's store is switched Inactive (2026-11-30). Older servers don't send it: open.
+  const storeClosed = product.vendor_open === false;
   // Other apps' price (2026-10-15) is for the product's own default pack, so it's hidden while a
   // different quantity option is selected.
   const otherPrice = selectedVariant?.id ? null : otherPriceLabel(product);
@@ -571,6 +574,15 @@ export default function ProductDetailScreen({ navigation, route }) {
           {product.brand ? <Text style={styles.soldBy}>Brand: {product.brand}</Text> : null}
           {product.vendor_name ? (
             <Text style={styles.soldBy}>Sold by {product.vendor_name}</Text>
+          ) : null}
+          {/* The seller switched their store Inactive (2026-11-30). */}
+          {storeClosed ? (
+            <StoreClosedNotice
+              compact
+              name={product.vendor_name}
+              reopenAt={product.vendor_reopen_at}
+              style={styles.storeClosedNotice}
+            />
           ) : null}
 
           <View style={styles.priceRow}>
@@ -841,27 +853,36 @@ export default function ProductDetailScreen({ navigation, route }) {
         </View>
         {/* Both choices side by side when Try & Buy is available: purple = Try & Buy list
             (opens the colour/size selection sheet), green = normal cart. */}
-        {tryBuy ? (
-          <TouchableOpacity
-            style={styles.tryBtn}
-            activeOpacity={0.9}
-            onPress={tryAtHome}
-            accessibilityRole="button"
-            accessibilityLabel={tryLabel}
-          >
-            <Text style={styles.tryBtnText} numberOfLines={1}>
-              {tryLabel}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity
-          style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact]}
-          activeOpacity={0.9}
-          onPress={addToCart}
-          disabled={adding}
-        >
-          <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
-        </TouchableOpacity>
+        {storeClosed ? (
+          // Store Inactive (2026-11-30): no ordering until it reopens -- the server refuses too.
+          <View style={[styles.addToCartBtn, styles.addToCartBtnClosed]}>
+            <Text style={styles.addToCartText} numberOfLines={1}>Store unavailable</Text>
+          </View>
+        ) : (
+          <>
+            {tryBuy ? (
+              <TouchableOpacity
+                style={styles.tryBtn}
+                activeOpacity={0.9}
+                onPress={tryAtHome}
+                accessibilityRole="button"
+                accessibilityLabel={tryLabel}
+              >
+                <Text style={styles.tryBtnText} numberOfLines={1}>
+                  {tryLabel}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact]}
+              activeOpacity={0.9}
+              onPress={addToCart}
+              disabled={adding}
+            >
+              <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
+            </TouchableOpacity>
+          </>
+        )}
       </View>
 
       <VirtualTryOnPaywallSheet
@@ -1159,6 +1180,8 @@ const styles = StyleSheet.create({
   // Try & Buy next to Add to cart (2026-11-12): outlined purple vs solid green, so which list a
   // tap goes to is clear at a glance.
   addToCartBtnCompact: { paddingHorizontal: 16, marginLeft: 8 },
+  addToCartBtnClosed: { backgroundColor: '#9CA3AF' },
+  storeClosedNotice: { marginTop: 8 },
   destBanner: {
     flexDirection: 'row',
     alignItems: 'center',

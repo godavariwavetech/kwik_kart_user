@@ -18,6 +18,11 @@ import {
 } from 'react-native';
 import Geolocation from 'react-native-geolocation-service';
 import StoreTimePickerModal from '../../components/StoreTimePickerModal';
+import DeliveryCoverageField, {
+  COVERAGE_INDIA,
+  COVERAGE_RADIUS,
+  deliveryAreaPayload,
+} from '../../components/DeliveryCoverageField';
 import MapView, { Marker, Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 import { GOOGLE_MAPS_API_KEY } from '@env';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -159,6 +164,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     longitude: null,
     serviceType: 'Home Delivery', // 'Home Delivery' | 'Self Pickup' -- field hidden, kept at its default
     deliveryRadius: '5', // km, typed (text field, 2026-10-15) -- read through radiusKm
+    // 'radius' (Within Delivery Radius, the km above) | 'india' (Across India, no radius) -- 2026-12-01.
+    deliveryCoverage: COVERAGE_RADIUS,
     deliveryArea: '',
     deliveryLatitude: null,
     deliveryLongitude: null,
@@ -471,6 +478,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
   // commented out for the time being. radiusKm is the number; 0 while the field is empty/invalid.
   const radiusKm = Number(formData.deliveryRadius) > 0 ? Number(formData.deliveryRadius) : 0;
   const mapRadiusKm = radiusKm || MIN_RADIUS; // keeps the map zoom sane while the field is empty
+  // Across India (2026-12-01): no radius -- the map shows just the store pin.
+  const acrossIndia = formData.deliveryCoverage === COVERAGE_INDIA;
   const onRadiusText = (val) => {
     // digits and one decimal point, e.g. 2.5
     const clean = val.replace(/[^0-9.]/g, '').replace(/(..*)./g, '$1');
@@ -504,7 +513,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     if (step === 3 && formData.serviceType === 'Home Delivery' && formData.deliveryLatitude == null) {
       return 'Set your delivery area — search for it or use your current location';
     }
-    if (step === 3 && formData.serviceType === 'Home Delivery' && !(radiusKm > 0 && radiusKm < 1000)) {
+    if (step === 3 && formData.serviceType === 'Home Delivery' && !acrossIndia && !(radiusKm > 0 && radiusKm < 1000)) {
       return 'Enter a delivery radius in km (more than 0)';
     }
     if (step === 3) {
@@ -677,7 +686,9 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           // owner's seller has the same logo + banner as a seller added through Create Seller.
           banner_image: formData.bannerUri || undefined,
           free_delivery: homeDelivery && !Number(formData.deliveryCharge),
-          delivery_radius_km: homeDelivery ? radiusKm : 0,
+          ...(homeDelivery && acrossIndia
+            ? deliveryAreaPayload(COVERAGE_INDIA)
+            : { delivery_radius_km: homeDelivery ? radiusKm : 0 }),
           delivery_charge: homeDelivery && Number(formData.deliveryCharge) ? Number(formData.deliveryCharge) : undefined,
           open_time: toHHMM(formData.openTime) || undefined,
           close_time: toHHMM(formData.closeTime) || undefined,
@@ -1194,8 +1205,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                 latitude: formData.deliveryLatitude,
                 longitude: formData.deliveryLongitude,
                 // ~111 km per degree of latitude; leave margin around the circle.
-                latitudeDelta: (mapRadiusKm * 2.6) / 111,
-                longitudeDelta: (mapRadiusKm * 2.6) / 111,
+                latitudeDelta: ((acrossIndia ? MIN_RADIUS : mapRadiusKm) * 2.6) / 111,
+                longitudeDelta: ((acrossIndia ? MIN_RADIUS : mapRadiusKm) * 2.6) / 111,
               }}
               onPress={(e) => {
                 const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -1206,13 +1217,15 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                 coordinate={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
                 pinColor={COLORS.primaryGreen}
               />
-              <Circle
-                center={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
-                radius={mapRadiusKm * 1000}
-                strokeColor={COLORS.primaryGreen}
-                strokeWidth={1.5}
-                fillColor="rgba(0, 93, 40, 0.12)"
-              />
+              {!acrossIndia ? (
+                <Circle
+                  center={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
+                  radius={mapRadiusKm * 1000}
+                  strokeColor={COLORS.primaryGreen}
+                  strokeWidth={1.5}
+                  fillColor="rgba(0, 93, 40, 0.12)"
+                />
+              ) : null}
             </MapView>
           ) : (
             <View style={styles.mapCircleGraphic}>
@@ -1238,7 +1251,9 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         </View>
         {!!formData.deliveryArea && (
           <Text style={styles.deliveryAreaText} numberOfLines={1}>
-            Delivering within {radiusKm || '—'} km of {formData.deliveryArea}
+            {acrossIndia
+              ? `Delivering across India from ${formData.deliveryArea}`
+              : `Delivering within ${radiusKm || '—'} km of ${formData.deliveryArea}`}
           </Text>
         )}
         {/* Read-only: what will be saved as the store's address -- it follows the pin. */}
@@ -1256,12 +1271,23 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         )}
       </View>
 
-      {/* Delivery Radius -- typed km (client, 2026-10-15); the range slider is commented out
-          below for now. */}
-      <View style={styles.inputFieldGroup}>
+      {/* Delivery Coverage (2026-12-01): Within Delivery Radius -- the typed km (client,
+          2026-10-15; the range slider is commented out below for now) -- or Across India. */}
+      <DeliveryCoverageField
+        style={styles.inputFieldGroup}
+        value={formData.deliveryCoverage}
+        onChange={(c) => setFormData((prev) => ({ ...prev, deliveryCoverage: c }))}
+        accent={COLORS.primaryGreen}
+        title={
+          <View style={styles.labelRow}>
+            <MaterialCommunityIcons name="truck-delivery-outline" size={16} color={COLORS.primaryGreen} />
+            <Text style={styles.inputLabel}>Delivery Coverage</Text>
+          </View>
+        }
+      >
         <View style={styles.labelRow}>
           <MaterialCommunityIcons name="map-marker-radius-outline" size={16} color={COLORS.primaryGreen} />
-          <Text style={styles.inputLabel}>Delivery Radius</Text>
+          <Text style={styles.inputLabel}>Delivery Radius (km from store)</Text>
         </View>
         <View style={styles.amountInputRow}>
           <TextInput
@@ -1274,7 +1300,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           />
           <Text style={styles.currencyPrefix}>Km</Text>
         </View>
-      </View>
+      </DeliveryCoverageField>
 
       {/* Delivery Radius range selector -- commented out for now (client, 2026-10-15).
       <View style={styles.radiusRowHeader}>
@@ -1496,7 +1522,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Store Location</Text>
           <Text style={styles.detailVal}>
-            {radiusKm} Km Radius
+            {acrossIndia ? 'Across India' : `${radiusKm} Km Radius`}
             {formData.deliveryArea || formData.city ? ` (${formData.deliveryArea || formData.city})` : ''}
           </Text>
         </View>

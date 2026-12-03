@@ -43,6 +43,9 @@ import ModeHeader from '../../components/ModeHeader';
 import { openVendorDashboard } from '../../vendorFlow';
 import { fmtTime } from '../vendor/vendorMock';
 import { ECOM } from '../../palette';
+import StoreCloseSheet from '../../components/StoreCloseSheet';
+import useStoreSwitch from '../../useStoreSwitch';
+import { sellerClosedLine } from '../../storeStatus';
 
 const { width } = Dimensions.get('window');
 
@@ -197,16 +200,9 @@ export default function AdminStatsActionsScreen() {
   const [vendor, setVendor] = useState(null);
   // True once myVendor has answered (either way) -- the popup effect below waits for it.
   const [vendorChecked, setVendorChecked] = useState(false);
-  const isOpen = vendor ? vendor.status === 1 : true;
-  const toggleShopOpen = (next) => {
-    if (!vendor) return;
-    const status = next ? 1 : 2;
-    setVendor((v) => ({ ...v, status }));
-    vendorsApi.updateStatus(vendor.id, status).catch((e) => {
-      setVendor((v) => ({ ...v, status: next ? 2 : 1 }));
-      showToast(e.message);
-    });
-  };
+  // Switching OFF asks when the store opens again (2026-11-30, StoreCloseSheet); ON reopens now.
+  const store = useStoreSwitch(vendor, setVendor);
+  const isOpen = store.isOpen;
   // Super Mart invitations: one role-locked invite code (role_invites_t) per INVITES entry —
   // the Member role's code for customers, the Vendor role's code for sellers. They're the same
   // codes the Utsav admin's Roles & Permissions screen hands out, and the backend refuses
@@ -653,12 +649,24 @@ export default function AdminStatsActionsScreen() {
               </TouchableOpacity>
               <Switch
                 value={isOpen}
-                onValueChange={toggleShopOpen}
+                onValueChange={store.setOpen}
                 disabled={!vendor}
                 trackColor={{ false: '#D9D9D9', true: COLORS.accentGreen }}
                 thumbColor="#FFFFFF"
               />
             </View>
+
+            {/* Inactive (2026-11-30): when it opens again -- what customers are told -- and a
+                way to change that time without reopening. */}
+            {!isOpen ? (
+              <TouchableOpacity style={styles.closedRow} activeOpacity={0.7} onPress={store.editReopen}>
+                <Icon name="moon-outline" size={13} color="#C62828" />
+                <Text style={styles.closedText} numberOfLines={2}>
+                  {sellerClosedLine(vendor?.reopen_at)}
+                </Text>
+                <Text style={styles.closedChange}>Change</Text>
+              </TouchableOpacity>
+            ) : null}
 
             {/* Real store timings only (client, 2026-10-08) -- hidden when they aren't set,
                 instead of the old static 7 AM - 10 PM with a "coming soon" tap. */}
@@ -926,6 +934,8 @@ export default function AdminStatsActionsScreen() {
         }}
       />
 
+      <StoreCloseSheet {...store.sheetProps} color={COLORS.accentGreen} />
+
       <Modal
         visible={!!shareSheet}
         transparent
@@ -1022,6 +1032,17 @@ const styles = StyleSheet.create({
   shopName: { flex: 1, fontSize: 15, fontWeight: '800', color: COLORS.textDark, marginRight: 6 },
   shopMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
   shopMetaText: { fontSize: 12, color: COLORS.textLight, flexShrink: 1 },
+  closedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FDECEA',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  closedText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#C62828' },
+  closedChange: { fontSize: 12, fontWeight: '700', color: COLORS.accentGreen },
 
   // 2x2 Summary Grid
   summaryGrid: {

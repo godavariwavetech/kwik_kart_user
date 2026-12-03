@@ -18,6 +18,9 @@ import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import { showToast } from '../../toast';
 import { useSupermartNotificationPrompt } from '../../../../lib/push';
+import StoreCloseSheet from '../../components/StoreCloseSheet';
+import useStoreSwitch from '../../useStoreSwitch';
+import { sellerClosedLine } from '../../storeStatus';
 
 // Vendor "Home" tab (design ref: iPhone 16 - 90, 2026-09-21) — replaces VendorOrdersScreen
 // as the Home tab's own screen; VendorOrdersScreen (the New/Processing order queue) is now
@@ -271,14 +274,8 @@ export default function VendorHomeScreen({ navigation, route }) {
 
   useFocusEffect(load);
 
-  const toggleStatus = () => {
-    if (!vendor) return;
-    const next = vendor.status === 1 ? 2 : 1;
-    vendorsApi
-      .updateStatus(vendor.id, next)
-      .then(() => setVendor((cur) => ({ ...cur, status: next })))
-      .catch((e) => showToast(e.message));
-  };
+  // Store Active/Inactive (2026-11-30): switching OFF asks when the store opens again.
+  const store = useStoreSwitch(vendor, setVendor);
 
   const runAction = (action) => {
     if (action.route) navigation.navigate(action.route);
@@ -441,10 +438,16 @@ export default function VendorHomeScreen({ navigation, route }) {
                     : 'Hours not set'}
                 </Text>
               </View>
+              {!store.isOpen ? (
+                <TouchableOpacity style={styles.closedRow} activeOpacity={0.7} onPress={store.editReopen}>
+                  <Text style={styles.closedText} numberOfLines={2}>{sellerClosedLine(vendor.reopen_at)}</Text>
+                  <Text style={styles.closedChange}>Change</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
             <Switch
-              value={vendor.status === 1}
-              onValueChange={toggleStatus}
+              value={store.isOpen}
+              onValueChange={store.setOpen}
               trackColor={{ false: '#D9D9D9', true: COLORS.green }}
               thumbColor="#FFFFFF"
               style={styles.availabilitySwitch}
@@ -557,6 +560,7 @@ export default function VendorHomeScreen({ navigation, route }) {
       </ScrollView>
 
       <VendorTabBar navigation={navigation} active="home" />
+      <StoreCloseSheet {...store.sheetProps} color={COLORS.green} />
     </View>
   );
 }
@@ -663,6 +667,20 @@ const styles = StyleSheet.create({
   storeName: { fontSize: 15, fontWeight: '700', color: COLORS.textDark, marginRight: 4, flexShrink: 1 },
   storeMeta: { fontSize: 12, color: COLORS.textGray, flexShrink: 1 },
   availabilitySwitch: { marginLeft: 8 },
+  // Inactive with its reopening time (2026-11-30) -- tap to change the time.
+  closedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 4,
+    backgroundColor: COLORS.redSoft,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  closedText: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: COLORS.red },
+  closedChange: { fontSize: 12, fontWeight: '700', color: COLORS.green },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700', fontStyle: 'italic', color: COLORS.textDark },

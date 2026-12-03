@@ -20,6 +20,8 @@ import * as notificationsApi from "../../../../api/endpoints/notifications";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 import { useIsFashionStore } from "../../fashionStore";
+import StoreClosedNotice from "../../components/StoreClosedNotice";
+import { reopenLabel } from "../../storeStatus";
 
 // Store-less browsing within one org: the home lists every department this org's vendors stock
 // as a section of tiles (its categories; 2026-11-06). Picking a tile opens the products of that
@@ -38,6 +40,11 @@ export default function EcommerceScreen({ navigation, route }) {
   // The store's free trial ended with no plan taken (2026-10-14): the server returns no catalogue
   // and flags it, so the empty state says the store is unavailable rather than "no categories".
   const [storeUnavailable, setStoreUnavailable] = useState(false);
+  // Store switched Inactive by its seller(s) (2026-11-30): { open, reopen_at } from the same
+  // categories reply. Closed sellers' products aren't listed, so a closed one-seller store has no
+  // categories either -- the notice says when it opens again.
+  const [storeStatus, setStoreStatus] = useState(null);
+  const storeClosed = !!storeStatus && !storeStatus.open;
   const [banners, setBanners] = useState([]);
   const [myOrgs, setMyOrgs] = useState([]);
   // Gates the Sidebar's "Vendor Dashboard" item — same identity check vendorFlow.js's
@@ -161,6 +168,7 @@ export default function EcommerceScreen({ navigation, route }) {
       .then(([catRes, subRes]) => {
         const subs = subRes.data.subcategories;
         setStoreUnavailable(!!catRes.data.store_unavailable);
+        setStoreStatus(catRes.data.store_status || null);
         // Department > Category (2026-11-06): each Department is a section and its Categories are
         // the tiles (image + name); a tile opens CategoryProducts, whose side rail lists that
         // category's Subcategories and their products. The API returns categories in department
@@ -229,6 +237,18 @@ export default function EcommerceScreen({ navigation, route }) {
     setSections(null); // skeleton while it reloads, so the tap visibly does something
     loadCategories();
   };
+
+  // A closed store with a reopening time comes back on its own while this screen is open: reload
+  // a few seconds after that time (the server reopens it then). Only for the next 12 hours --
+  // further out, the next focus or pull-to-refresh picks it up.
+  const reopenAt = storeClosed ? storeStatus.reopen_at : null;
+  useEffect(() => {
+    if (!reopenAt || !isFocused) return undefined;
+    const wait = new Date(reopenAt).getTime() - Date.now() + 3000;
+    if (!(wait > 0) || wait > 12 * 3600 * 1000) return undefined;
+    const timer = setTimeout(loadCategories, wait);
+    return () => clearTimeout(timer);
+  }, [reopenAt, isFocused, loadCategories]);
 
   const loadBanners = useCallback(
     () =>
@@ -393,6 +413,13 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
+        {/* Store switched Inactive (2026-11-30): when it opens again, right under its name. */}
+        {storeClosed ? (
+          <View style={styles.section}>
+            <StoreClosedNotice reopenAt={storeStatus.reopen_at} />
+          </View>
+        ) : null}
+
         {/* ---- Search ---- */}
         <View style={styles.section}>
           <TouchableOpacity
@@ -425,10 +452,13 @@ export default function EcommerceScreen({ navigation, route }) {
               {storeUnavailable ? (
                 <>
                   <Text style={styles.emptyTitle}>
-                    Store <Text style={styles.emptyTitleAccent}>Unavailable</Text>
+                    {storeClosed ? 'Back ' : 'Store '}
+                    <Text style={styles.emptyTitleAccent}>{storeClosed ? 'Soon' : 'Unavailable'}</Text>
                   </Text>
                   <Text style={styles.emptySub}>
-                    This store isn't taking orders right now. Please check back later.
+                    {storeClosed && reopenLabel(storeStatus.reopen_at)
+                      ? `${reopenLabel(storeStatus.reopen_at)}. Products and ordering will be available again then.`
+                      : "This store isn't taking orders right now. Please check back later."}
                   </Text>
                 </>
               ) : (
