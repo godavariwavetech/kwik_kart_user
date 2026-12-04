@@ -482,7 +482,7 @@ export default function VendorHomeScreen({ navigation, route }) {
             <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
           ))}
         </View>
-        {aiEnabled ? (
+        {aiEnabled && vendor?.features?.catalogue_autofill ? (
           <TouchableOpacity
             style={styles.aiBanner}
             activeOpacity={0.9}

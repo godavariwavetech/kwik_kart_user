@@ -67,7 +67,7 @@ export default function FashionContestDetailScreen() {
       navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title });
       return;
     }
-    const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title, prize: topPrize, when, entries: total });
+    const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title, prize: topPrize, when, entries: total, virtualTryOn: !!c.virtual_try_on_enabled });
     // Already booked Try & Buy for this contest: never show the method choice again, go straight
     // to the details + photo page (a delivered booking first).
     // An entry already submitted for this contest (here or on another phone): show it, never ask

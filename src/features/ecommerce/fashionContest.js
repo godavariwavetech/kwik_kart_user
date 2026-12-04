@@ -1,14 +1,10 @@
 import { useEffect, useState } from "react";
-import * as vendorsApi from "../../api/endpoints/vendors";
-import * as ecommerceApi from "../../api/endpoints/ecommerce";
+import * as contestAdminApi from "../../api/endpoints/fashionContest";
 
-// Fashion Contest is for Clothing stores only. A store's type (vendors_t.store_type_id) belongs to a
-// business vertical (store_types_t.vertical_id) -- the same chain the server's Add Product with AI
-// gate uses (aiSellerCtrl AI_SELLER_VERTICAL_IDS, default 3 = Fashion & Clothing).
-export const CLOTHING_VERTICAL_IDS = [3];
-
-// Whether this store (org) is a Clothing store: its sellers share one store type, so the first one
-// that has it is enough. `enabled` stays false while loading or if either lookup fails.
+// Is Fashion Contest switched on for this store (org)? Super Admin decides per store type under
+// Feature Access ("Fashion Contest" column), and the server enforces it on every contest route
+// (fashionContestCustomerCtrl.isClothingOrg) -- so the app just asks: the admin contests list answers
+// for an enabled store and is refused (403) otherwise. `enabled` stays false while loading or on any error.
 export function useClothingStore(orgId) {
   const [state, setState] = useState({ loading: true, enabled: false });
   useEffect(() => {
@@ -17,18 +13,9 @@ export function useClothingStore(orgId) {
       setState({ loading: false, enabled: false });
       return undefined;
     }
-    Promise.all([vendorsApi.list(orgId), ecommerceApi.listStoreTypes()])
-      .then(([v, t]) => {
-        if (cancelled) return;
-        const vendors = v.data.vendors || [];
-        const first = vendors.find((x) => (x.catalog_store_type_id ?? x.store_type_id) != null);
-        const typeId = first ? first.catalog_store_type_id ?? first.store_type_id : null;
-        const type = (t.data.store_types || []).find((x) => Number(x.id) === Number(typeId));
-        setState({
-          loading: false,
-          enabled: !!type && CLOTHING_VERTICAL_IDS.includes(Number(type.vertical_id)),
-        });
-      })
+    contestAdminApi
+      .listContests(orgId)
+      .then(() => !cancelled && setState({ loading: false, enabled: true }))
       .catch(() => !cancelled && setState({ loading: false, enabled: false }));
     return () => {
       cancelled = true;

@@ -500,7 +500,7 @@ export default function ProductDetailScreen({ navigation, route }) {
           ) : null}
 
           {/* Virtual try-on (2026-11-20, test): opens its own screen, Try & Buy products only. */}
-          {tryBuy && product.images?.length ? (
+          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
             <TouchableOpacity
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
@@ -654,7 +654,7 @@ export default function ProductDetailScreen({ navigation, route }) {
 
           {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, Try & Buy products only.
               Opens the same VirtualTryOnPreview screen as the hero "Try it on you" button. */}
-          {tryBuy && product.images?.length ? (
+          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
             <View style={styles.vtCard}>
               <View style={styles.vtTop}>
                 <View style={styles.vtIconCircle}>
