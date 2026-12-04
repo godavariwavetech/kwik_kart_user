@@ -10,6 +10,9 @@ import { store } from "../../store";
 export const listContests = (orgId) => api.get("/my/fashion-contests", { params: { org_id: orgId } });
 export const getContest = (id, orgId) => api.get(`/my/fashion-contests/${id}`, { params: { org_id: orgId } });
 
+// A shared contest link: makes the caller a regular member of the store running the contest.
+export const joinContest = (id, orgId) => api.post(`/my/fashion-contests/${id}/join`, { org_id: orgId });
+
 // Products the customer can enter with (the store's products inside the contest's scope).
 export const listProducts = (id, orgId) => api.get(`/my/fashion-contests/${id}/products`, { params: { org_id: orgId } });
 

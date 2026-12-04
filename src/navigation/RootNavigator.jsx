@@ -10,7 +10,7 @@ import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
-import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
+import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
 import LoginScreen from "../features/ecommerce/screens/user/Login";
@@ -421,7 +421,9 @@ export default function RootNavigator() {
           ? setPendingTryBuy(link.code)
           : link.kind === "contest"
             ? setPendingContest(link.code)
-            : setPendingInvite(link),
+            : link.kind === "fcontest"
+              ? setPendingFContest(link.code)
+              : setPendingInvite(link),
       ),
     [],
   );
@@ -475,6 +477,29 @@ export default function RootNavigator() {
     routePendingContest();
   }, [routePendingContest, pendingContest, navReady]);
 
+  // Shared Fashion Contest link (the contest itself, "C<contestId>O<orgId>"), same hold-until-signed-in
+  // handling: once signed in with a complete profile the contest details are the FIRST screen, and
+  // that screen joins the person to the store as a member (joinFirst) before loading the contest.
+  // Both ids live in the code, so they survive the Play install and sign-in (deepLink.js).
+  const [pendingFContest, setPendingFContest] = useState(null);
+  const pendingFContestRef = useRef(null);
+  pendingFContestRef.current = pendingFContest;
+  const routePendingFContest = useCallback(() => {
+    const ids = parseFContestCode(pendingFContestRef.current);
+    if (!ids || !authed || !navRef.isReady()) return;
+    const current = navRef.getCurrentRoute();
+    if (!current || current.name === "Splash" || current.name === "CompleteProfile") return;
+    if (current.name === "UserFashionContestDetail" && Number(current.params?.id) === ids.contestId && current.params?.joinFirst) {
+      clearStoredInvite();
+      setPendingFContest(null);
+      return;
+    }
+    navRef.navigate("UserFashionContestDetail", { orgId: ids.orgId, id: ids.contestId, joinFirst: true });
+  }, [authed]);
+  useEffect(() => {
+    routePendingFContest();
+  }, [routePendingFContest, pendingFContest, navReady]);
+
   useEffect(() => {
     if (!authed || !pendingInvite || !navRef.isReady()) return;
     // Cleared BEFORE navigating, so a failed join or a back-press cannot replay the code on
@@ -500,6 +525,7 @@ export default function RootNavigator() {
       onStateChange={() => {
         routePendingTryBuy();
         routePendingContest();
+        routePendingFContest();
       }}
     >
       <Stack.Navigator
@@ -511,7 +537,9 @@ export default function RootNavigator() {
               ? "SharedTryBuyJoin"
               : pendingContest
                 ? "UserContestVote"
-                : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
+                : pendingFContest && parseFContestCode(pendingFContest)
+                  ? "UserFashionContestDetail"
+                  : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }
       >
         {showSplash ? (
@@ -535,7 +563,15 @@ export default function RootNavigator() {
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
             <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
-            <Stack.Screen name="UserFashionContestDetail" component={UserFashionContestDetailScreen} />
+            <Stack.Screen
+              name="UserFashionContestDetail"
+              component={UserFashionContestDetailScreen}
+              initialParams={
+                parseFContestCode(pendingFContest)
+                  ? { orgId: parseFContestCode(pendingFContest).orgId, id: parseFContestCode(pendingFContest).contestId, joinFirst: true }
+                  : undefined
+              }
+            />
             {/* Participate: method + product -> (Virtual Try-On | photo) -> Submit -> Success -> Scoreboard. */}
             <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
             <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
