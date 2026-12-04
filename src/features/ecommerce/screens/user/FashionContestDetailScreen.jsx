@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -26,18 +26,31 @@ const Thumb = ({ uri }) =>
 
 export default function FashionContestDetailScreen() {
   const navigation = useNavigation();
-  const { orgId, id } = useRoute().params || {};
+  const { orgId, id, joinFirst } = useRoute().params || {};
+  const joinTried = useRef(false);
   const insets = useSafeAreaInsets();
   const [c, setC] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [mine, setMine] = useState([]); // the customer's own entries in this contest
+  const [mineLoaded, setMineLoaded] = useState(false);
   const [total, setTotal] = useState(null); // entries in this contest at the store
   const { pending, requests } = useTryBuyBookings(id, mine, orgId, c?.title);
 
-  const load = useCallback(() => {
-    contestApi.getLeaderboard(id, orgId).then((r) => { setMine(r.data.mine || []); setTotal(r.data.entries_count ?? null); }).catch(() => {});
+  const load = useCallback(async () => {
+    // Opened from a shared contest link: first become a regular member of the store running it
+    // (once), then load the contest as usual so the person can participate.
+    if (joinFirst && !joinTried.current) {
+      joinTried.current = true;
+      try {
+        const j = (await contestApi.joinContest(id, orgId)).data;
+        if (j.joined) showToast(`You joined ${j.org_name || 'the store'}`);
+      } catch (e) {
+        showToast(e.message || 'Could not join this store');
+      }
+    }
+    contestApi.getLeaderboard(id, orgId).then((r) => { setMine(r.data.mine || []); setTotal(r.data.entries_count ?? null); setMineLoaded(true); }).catch(() => { setMineLoaded(true); });
     return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
-  }, [id, orgId]);
+  }, [id, orgId, joinFirst]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const onRefresh = async () => {
@@ -50,6 +63,10 @@ export default function FashionContestDetailScreen() {
   // page (the choice of method was already made); one still on its way is explained; otherwise the
   // usual method choice.
   const participate = () => {
+    if (mine.some((m) => m.status !== 'awaiting_photo')) { // never a second entry from here
+      navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title });
+      return;
+    }
     const toOptions = () => navigation.navigate('UserContestParticipate', { orgId, id, title: c.title, prize: topPrize, when, entries: total });
     // Already booked Try & Buy for this contest: never show the method choice again, go straight
     // to the details + photo page (a delivered booking first).
@@ -78,6 +95,12 @@ export default function FashionContestDetailScreen() {
     toOptions();
   };
 
+  // Backend truth: `mine` is the caller's own entries for this contest from the leaderboard API
+  // (per contest, survives reinstall/login). A started Try & Buy draft still needing its photo
+  // does not count as an entry yet, so Participate stays to finish it.
+  const alreadyEntered = mine.some((m) => m.status !== 'awaiting_photo');
+  const showParticipate = c?.status === 'active' && mineLoaded && !alreadyEntered; // wait for the backend answer: no flash of Participate
+
   const banner = c?.banner_image ? resolveImage(c.banner_image) : null;
   const when = c ? timeLine(c) : null;
   const first = c?.prizes?.[0];
@@ -100,7 +123,7 @@ export default function FashionContestDetailScreen() {
         <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (c.status === 'active' ? 160 : 90) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate ? 160 : 90) }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         >
           {banner ? (
@@ -276,7 +299,7 @@ export default function FashionContestDetailScreen() {
       )}
       {c ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-          {c.status === 'active' ? (
+          {showParticipate ? (
             <TouchableOpacity
               style={styles.cta}
               activeOpacity={0.9}
@@ -287,12 +310,12 @@ export default function FashionContestDetailScreen() {
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
-            style={[styles.outline, c.status === 'active' && styles.outlineGap]}
+            style={[styles.outline, showParticipate && styles.outlineGap]}
             activeOpacity={0.9}
             onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
           >
             <Icon name="podium-outline" size={18} color={PURPLE} />
-            <Text style={styles.outlineText}>View scoreboard &amp; my entries</Text>
+            <Text style={styles.outlineText}>{alreadyEntered ? 'View Scoreboard' : 'View scoreboard & my entries'}</Text>
           </TouchableOpacity>
         </View>
       ) : null}

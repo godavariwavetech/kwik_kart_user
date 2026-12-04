@@ -9,6 +9,7 @@ import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { PURPLE, PURPLE_SOFT, fmtRange, timeLine } from './fashionContestUserUi';
 import { CONTEST_STATUS } from '../../fashionContest';
+import { shareFashionContest } from '../../../../lib/share';
 
 // Fashion Contest list for a Clothing store's customers: the contests the store's admin runs,
 // grouped All / Ongoing / Upcoming / Completed (voting-closed ones sit under Completed) / Joined.
@@ -120,6 +121,9 @@ export default function FashionContestsScreen() {
             ) : null}
           </View>
         </TouchableOpacity>
+        <TouchableOpacity style={styles.shareBtn} activeOpacity={0.8} hitSlop={8} onPress={() => shareFashionContest(item, orgId)}>
+          <Icon name="share-social" size={18} color={PURPLE} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={open}>
           <Text style={styles.ctaText}>{!joined && item.status === 'active' ? 'Join Contest' : 'View Contest'}</Text>
         </TouchableOpacity>
@@ -187,6 +191,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: '#DCD0F7', padding: 10 },
   banner: { width: '100%', height: 150, borderRadius: 14, backgroundColor: PURPLE_SOFT },
   bannerEmpty: { alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { position: 'absolute', top: 10, right: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 3 },
   statusPill: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontSize: 11, fontWeight: '700' },

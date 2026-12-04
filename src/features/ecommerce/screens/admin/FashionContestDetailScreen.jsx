@@ -34,6 +34,7 @@ export default function FashionContestDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [prize, setPrize] = useState(null); // prize being added/edited
+  const [review, setReview] = useState(null); // entry open in the review modal
 
   const fail = (e) => handleContestError(e);
 
@@ -124,6 +125,8 @@ export default function FashionContestDetailScreen() {
   const pickEntryFilter = (key) => setEntryFilter(key);
   const participants = new Set(entries.map((e) => e.user_id)).size;
   const countOf = (st) => entries.filter((e) => e.status === st).length;
+  const pendingEntries = entries.filter((e) => e.status === 'pending');
+  const reviewing = review ? entries.find((e) => e.id === review.id) || review : null;
   const shownEntries = entries.filter((e) => !entryFilter || e.status === entryFilter);
 
   const approved = contest?.approval_status === 'approved';
@@ -222,6 +225,30 @@ export default function FashionContestDetailScreen() {
           <View style={styles.stat}><Text style={[styles.statNum, { color: '#D9730D' }]}>{countOf('pending')}</Text><Text style={styles.muted}>To review</Text></View>
           <View style={styles.stat}><Text style={[styles.statNum, { color: '#2E7D32' }]}>{countOf('approved')}</Text><Text style={styles.muted}>Approved</Text></View>
         </View>
+        <Text style={styles.muted}>
+          Entry approval: {contest.entry_approval_mode === 'auto' ? 'Automatic -- entries go live as soon as they are submitted.' : 'Manual -- entries are hidden from voting until you approve them.'}
+        </Text>
+        {contest.entry_approval_mode !== 'auto' ? (
+          <>
+            <Text style={[styles.section, { marginTop: 12 }]}>Pending Entries ({pendingEntries.length})</Text>
+            {pendingEntries.length === 0 ? <View style={styles.card}><Text style={styles.muted}>No entries waiting for approval.</Text></View> : null}
+            {pendingEntries.map((e) => (
+              <TouchableOpacity key={e.id} activeOpacity={0.85} style={[styles.card, styles.entry]} onPress={() => setReview(e)}>
+                {e.photo_url ? <Image source={{ uri: e.photo_url }} style={styles.photo} /> : <View style={[styles.photo, styles.photoEmpty]}><Icon name="image-outline" size={22} color="#B5B5B5" /></View>}
+                <View style={{ flex: 1 }}>
+                  <View style={styles.row}>
+                    <Text style={styles.prizeTitle} numberOfLines={1}>{e.user_name || 'Customer'}</Text>
+                    <EntryPill status={e.status} />
+                  </View>
+                  <Text style={styles.muted} numberOfLines={1}>{METHOD_LABEL[e.source_module] || e.source_module}{e.product_name ? ` · ${e.product_name}` : ''}</Text>
+                  <Text style={styles.muted}>{fmtDate(e.submitted_at || e.i_ts)}</Text>
+                  <Text style={styles.link}>Review entry ›</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </>
+        ) : null}
+        <Text style={[styles.section, { marginTop: 12 }]}>All entries</Text>
         <View style={styles.wrapRow}>
           {ENTRY_FILTERS.map((f) => (
             <TouchableOpacity key={String(f.key)} style={[styles.chip, entryFilter === f.key && styles.chipOn]} activeOpacity={0.8} onPress={() => pickEntryFilter(f.key)}>
@@ -231,7 +258,7 @@ export default function FashionContestDetailScreen() {
         </View>
         {shownEntries.length === 0 ? <View style={styles.card}><Text style={styles.muted}>{entries.length ? 'No entries with this status.' : 'Nobody has entered this contest yet.'}</Text></View> : null}
         {shownEntries.map((e) => (
-          <View key={e.id} style={[styles.card, styles.entry]}>
+          <TouchableOpacity key={e.id} activeOpacity={0.9} onPress={() => setReview(e)} style={[styles.card, styles.entry]}>
             {e.photo_url ? <Image source={{ uri: e.photo_url }} style={styles.photo} /> : <View style={[styles.photo, styles.photoEmpty]}><Icon name="image-outline" size={22} color="#B5B5B5" /></View>}
             <View style={{ flex: 1 }}>
               <View style={styles.row}>
@@ -261,7 +288,7 @@ export default function FashionContestDetailScreen() {
                 </View>
               )}
             </View>
-          </View>
+          </TouchableOpacity>
         ))}
       </ScrollView>
     );
@@ -271,6 +298,60 @@ export default function FashionContestDetailScreen() {
     <View style={styles.container}>
       <GreenHeader title="Contest details" subtitle="Fashion Contest" />
       {body}
+      <Modal visible={!!reviewing} transparent animationType="slide" onRequestClose={() => setReview(null)}>
+        <View style={styles.backdrop}>
+          <View style={[styles.modal, { maxHeight: '90%' }]}>
+            {reviewing ? (
+              <ScrollView>
+                <View style={styles.row}>
+                  <Text style={styles.modalTitle}>Entry {reviewing.entry_code}</Text>
+                  <EntryPill status={reviewing.status} />
+                </View>
+                {reviewing.photo_url ? (
+                  <Image source={{ uri: reviewing.photo_url }} style={styles.reviewPhoto} resizeMode="contain" />
+                ) : (
+                  <View style={[styles.reviewPhoto, styles.photoEmpty]}><Icon name="image-outline" size={32} color="#B5B5B5" /></View>
+                )}
+                {[
+                  ['Customer', reviewing.user_name || 'Customer'],
+                  ['Mobile', reviewing.user_mobile],
+                  ['Contest', contest?.title],
+                  ['Store', reviewing.vendor_name],
+                  ['Product', reviewing.product_name],
+                  ['Participation method', METHOD_LABEL[reviewing.source_module] || reviewing.source_module],
+                  ['Submitted', fmtDate(reviewing.submitted_at || reviewing.i_ts)],
+                  ['Votes', String(reviewing.votes_count || 0)],
+                  ['Caption', reviewing.caption],
+                ].filter(([, v]) => v).map(([k, v]) => (
+                  <View key={k} style={styles.detailRow}>
+                    <Text style={styles.detailKey}>{k}</Text>
+                    <Text style={styles.detailVal}>{v}</Text>
+                  </View>
+                ))}
+                {reviewing.status === 'awaiting_photo' ? (
+                  <Text style={styles.muted}>Waiting for the customer to add their photo -- nothing to review yet.</Text>
+                ) : (
+                  <View style={[styles.actions, { marginTop: 14 }]}>
+                    {reviewing.status !== 'approved' ? (
+                      <TouchableOpacity style={[styles.act, styles.ok]} disabled={busy} onPress={() => moderate(reviewing, 'approved')}>
+                        <Text style={styles.okText}>Approve Entry</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                    {reviewing.status !== 'rejected' ? (
+                      <TouchableOpacity style={[styles.act, styles.no]} disabled={busy} onPress={() => moderate(reviewing, 'rejected')}>
+                        <Text style={styles.noText}>Reject Entry</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                )}
+                <TouchableOpacity style={[styles.outlineBtn, { marginTop: 12 }]} onPress={() => setReview(null)}>
+                  <Text style={styles.outlineText}>Close</Text>
+                </TouchableOpacity>
+              </ScrollView>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
       <Modal visible={!!prize} transparent animationType="fade" onRequestClose={() => setPrize(null)}>
         <View style={styles.backdrop}>
           <View style={styles.modal}>
@@ -307,6 +388,10 @@ export default function FashionContestDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  reviewPhoto: { width: '100%', height: 280, borderRadius: 10, marginVertical: 12, backgroundColor: '#F1F3F5' },
+  detailRow: { flexDirection: 'row', paddingVertical: 5, gap: 10 },
+  detailKey: { width: 120, fontSize: 12, color: '#6B7280', fontWeight: '600' },
+  detailVal: { flex: 1, fontSize: 13, color: ECOM.ink },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
   stat: { alignItems: 'center', flex: 1 },
   statNum: { fontSize: 20, fontWeight: '800', color: ECOM.ink },
