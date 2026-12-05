@@ -12,6 +12,7 @@ import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { supportedDepartments } from '../../tryBuyConfig';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
+import { SHOW_DELIVERY_CHARGE_EDIT } from '../../featureFlags';
 import { deliveryAreaText } from '../../components/DeliveryCoverageField';
 
 // Same section set as the admin's VendorDetails screen (Owner/Business/Location/Registration)
@@ -154,6 +155,7 @@ export default function VendorProfileScreen({ navigation, route }) {
           />
           <InfoRow label="Timings:" value={vendor.open_time && vendor.close_time ? `${vendor.open_time} - ${vendor.close_time}` : '—'} />
           {/* Seller's Edit Delivery Charges (2026-11-30) -- VendorDeliveryChargeScreen. */}
+          {SHOW_DELIVERY_CHARGE_EDIT ? (
           <View style={styles.tryActions}>
             <TouchableOpacity
               style={styles.tryActionBtn}
@@ -164,6 +166,7 @@ export default function VendorProfileScreen({ navigation, route }) {
               <Text style={styles.tryActionText}>Edit Delivery Charges</Text>
             </TouchableOpacity>
           </View>
+          ) : null}
         </View>
 
         {/* Delivery slots for normal orders (2026-11-24) -- what customers pick at checkout. */}

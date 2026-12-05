@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as vendorsApi from '../../api/endpoints/vendors';
 import { showToast } from './toast';
 import { reopenLabel } from './storeStatus';
+import { SHOW_STORE_REOPEN } from './featureFlags';
 
 // The seller's store Active/Inactive switch (2026-11-30), shared by every screen that shows it
 // (store owner's Home, seller Home, Seller Details, the admin's seller page). Switching ON reopens
@@ -19,6 +20,11 @@ export default function useStoreSwitch(vendor, setVendor) {
   const setOpen = (next) => {
     if (!vendor || saving) return;
     if (!next) {
+      // Reopen time hidden for now: close straight away, no time picker.
+      if (!SHOW_STORE_REOPEN) {
+        confirm(null);
+        return;
+      }
       setSheet('close');
       return;
     }
@@ -54,7 +60,7 @@ export default function useStoreSwitch(vendor, setVendor) {
     isOpen,
     setOpen,
     toggle: () => setOpen(!isOpen),
-    editReopen: () => vendor && setSheet('edit'),
+    editReopen: () => SHOW_STORE_REOPEN && vendor && setSheet('edit'),
     sheetProps: {
       visible: !!sheet,
       mode: sheet || 'close',
