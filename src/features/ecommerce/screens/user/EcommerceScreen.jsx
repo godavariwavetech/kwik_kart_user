@@ -22,6 +22,8 @@ import { resolveImage } from "../../imageUrl";
 import StoreClosedNotice from "../../components/StoreClosedNotice";
 import { reopenLabel } from "../../storeStatus";
 import { useIsFashionStore } from "../../fashionStore";
+import StoreClosedNotice from "../../components/StoreClosedNotice";
+import { reopenLabel } from "../../storeStatus";
 
 // Store-less browsing within one org: the home lists every department this org's vendors stock
 // as a section of tiles (its categories; 2026-11-06). Picking a tile opens the products of that
