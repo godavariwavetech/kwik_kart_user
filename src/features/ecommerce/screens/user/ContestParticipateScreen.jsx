@@ -16,7 +16,9 @@ const METHODS = [
 
 export default function ContestParticipateScreen() {
   const navigation = useNavigation();
-  const { orgId, id, title, prize, when, entries } = useRoute().params || {};
+  const { orgId, id, title, prize, when, entries, virtualTryOn } = useRoute().params || {};
+  // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access).
+  const methods = METHODS.filter((m) => m.key !== 'virtual_tryon' || virtualTryOn !== false);
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
 
@@ -52,7 +54,7 @@ export default function ContestParticipateScreen() {
         </View>
 
         <Text style={styles.section}>Choose How You Want to Participate</Text>
-        {METHODS.map((m) => {
+        {methods.map((m) => {
           const on = method === m.key;
           return (
             <TouchableOpacity key={m.key} style={[styles.method, on && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -21,6 +21,26 @@ export default function ContestResultScreen() {
   const { orgId, id, title, entry, productName } = useRoute().params || {};
   const insets = useSafeAreaInsets();
   const st = STATUS[entry?.status] || STATUS.pending;
+
+  // Back (arrow / hardware / gesture) from the confirmation goes to the contest list, not back
+  // through the participate steps. Our own navigations below pass through untouched.
+  const leaving = useRef(false);
+  const toContestList = useCallback(() => {
+    leaving.current = true;
+    const names = navigation.getState().routes.map((r) => r.name);
+    if (names.includes('UserFashionContests')) navigation.navigate('UserFashionContests', { orgId });
+    else navigation.navigate('Ecommerce', { screen: 'StoreContests', params: { orgId, tab: true } });
+  }, [navigation, orgId]);
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', (e) => {
+        const t = e.data.action.type;
+        if (leaving.current || (t !== 'GO_BACK' && t !== 'POP')) return;
+        e.preventDefault();
+        toContestList();
+      }),
+    [navigation, toContestList],
+  );
   const when = entry?.submitted_at && !Number.isNaN(new Date(entry.submitted_at).getTime()) ? new Date(entry.submitted_at) : new Date();
 
   const headline =
