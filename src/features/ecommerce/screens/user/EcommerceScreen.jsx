@@ -19,8 +19,6 @@ import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import * as notificationsApi from "../../../../api/endpoints/notifications";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
-import StoreClosedNotice from "../../components/StoreClosedNotice";
-import { reopenLabel } from "../../storeStatus";
 import { useIsFashionStore } from "../../fashionStore";
 import StoreClosedNotice from "../../components/StoreClosedNotice";
 import { reopenLabel } from "../../storeStatus";
