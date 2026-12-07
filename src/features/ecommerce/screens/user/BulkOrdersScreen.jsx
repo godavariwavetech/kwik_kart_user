@@ -14,6 +14,8 @@ import { showToast } from "../../toast";
 import * as ecommerceApi from "../../../../api/endpoints/ecommerce";
 import { resolveImage } from "../../imageUrl";
 import { addToCartWithStoreCheck } from "../../addToCart";
+import { isNotServiceable } from "../../components/NotServiceableBadge";
+import { isOutOfStock, atStockLimit } from "../../stockStatus";
 import {
   fetchCart,
   updateCartItemThunk,
@@ -50,8 +52,9 @@ export default function BulkOrdersScreen({ navigation, route }) {
 
   const cartQtyByProduct = {};
   cart.items.forEach((it) => {
-    if (!it.variant_id) cartQtyByProduct[it.product_id] = { itemId: it.id, qty: it.qty };
+    if (!it.variant_id) cartQtyByProduct[it.product_id] = { itemId: it.id, qty: it.qty, item: it };
   });
+  const cartAddressId = useSelector((s) => s.ecommerce.cartAddressId);
 
   // Two columns at every phone width: card width follows the live screen width instead
   // of a fixed px, so this doesn't overflow/starve on a small phone or waste space on a
@@ -98,8 +101,20 @@ export default function BulkOrdersScreen({ navigation, route }) {
     ...categories.map((c) => ({ key: c.id, label: c.name, icon: "pricetag-outline" })),
   ];
 
+  // Not Deliverable: once the buyer has picked a final delivery address in the cart, that address's
+  // verdict (carried by the product's cart row) wins; otherwise the listing's own verdict for the
+  // buyer's location. Out of Stock is a separate condition.
+  const isBlockedProduct = (product, inCart) =>
+    cartAddressId && inCart?.item && inCart.item.is_serviceable != null
+      ? isNotServiceable(inCart.item)
+      : isNotServiceable(product);
+
   const add = (product) =>
-    addToCartWithStoreCheck(dispatch, { product_id: product.id, qty: 1 }, product.vendor_name);
+    isOutOfStock(product)
+      ? showToast(`${product.name} is out of stock.`)
+      : isBlockedProduct(product, cartQtyByProduct[product.id])
+        ? showToast("This store can't deliver to your delivery location.")
+        : addToCartWithStoreCheck(dispatch, { product_id: product.id, qty: 1 }, product.vendor_name);
   const changeQty = (inCart, qty) =>
     dispatch(
       qty > 0
@@ -208,6 +223,9 @@ export default function BulkOrdersScreen({ navigation, route }) {
               inWishlist={!!item.is_wishlisted}
               onToggleWishlist={() => toggleWishlist(item)}
               qty={inCart?.qty || 0}
+              notServiceable={isBlockedProduct(item, inCart)}
+              outOfStock={isOutOfStock(item)}
+              stockLimitReached={!!inCart && atStockLimit(item, inCart.qty)}
               onAdd={() => add(item)}
               onIncrement={() => changeQty(inCart, inCart.qty + 1)}
               onDecrement={() => changeQty(inCart, inCart.qty - 1)}

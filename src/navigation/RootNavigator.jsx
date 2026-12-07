@@ -35,6 +35,10 @@ import ContestLeaderboardScreen from "../features/ecommerce/screens/user/Contest
 import ContestVoteScreen from "../features/ecommerce/screens/user/ContestVoteScreen";
 import ContestResultScreen from "../features/ecommerce/screens/user/ContestResultScreen";
 import ContestSubmitScreen from "../features/ecommerce/screens/user/ContestSubmitScreen";
+import ContestScoreboardScreen from "../features/ecommerce/screens/user/ContestScoreboardScreen";
+import VendorContestsScreen from "../features/ecommerce/screens/vendor/VendorContestsScreen";
+import VendorContestDashboardScreen from "../features/ecommerce/screens/vendor/VendorContestDashboardScreen";
+import ContestDashboardScreen from "../features/ecommerce/screens/admin/ContestDashboardScreen";
 import VirtualTryOnPreviewScreen from "../features/ecommerce/screens/user/VirtualTryOnPreviewScreen";
 import VirtualTryOnPlansScreen from "../features/ecommerce/screens/user/VirtualTryOnPlansScreen";
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
@@ -176,6 +180,7 @@ const GUARDED = {
   FashionContests: withStoreAccess(FashionContestsScreen, (a) => a.isAdmin),
   FashionContestDetail: withStoreAccess(FashionContestDetailScreen, (a) => a.isAdmin),
   FashionContestForm: withStoreAccess(FashionContestFormScreen, (a) => a.isAdmin),
+  ContestDashboard: withStoreAccess(ContestDashboardScreen, (a) => a.isAdmin),
   // Store owner only -- never grantable to staff.
   StaffAccess: withStoreAccess(StaffAccessScreen, 'admin'),
   StaffRoleForm: withStoreAccess(StaffRoleFormScreen, 'admin'),
@@ -578,6 +583,7 @@ export default function RootNavigator() {
             <Stack.Screen name="UserContestTryOn" component={ContestTryOnScreen} />
             <Stack.Screen name="UserContestSuccess" component={ContestResultScreen} />
             <Stack.Screen name="UserContestLeaderboard" component={ContestLeaderboardScreen} />
+            <Stack.Screen name="UserContestScoreboard" component={ContestScoreboardScreen} />
             {/* Voting for a shared entry; also where a Fashion Contest link lands (after sign-in). */}
             <Stack.Screen
               name="UserContestVote"
@@ -660,6 +666,8 @@ export default function RootNavigator() {
                 an explicit navigate("VendorHome", { orgId }) elsewhere still overrides it. */}
             <Stack.Screen name="VendorHome" component={VendorHomeScreen} initialParams={{ orgId: activeOrgId }} />
             <Stack.Screen name="VendorOrders" component={VendorOrdersScreen} />
+            <Stack.Screen name="VendorContests" component={VendorContestsScreen} />
+            <Stack.Screen name="VendorContestDashboard" component={VendorContestDashboardScreen} />
             <Stack.Screen name="VendorOrderTracking" component={VendorOrderTrackingScreen} />
             <Stack.Screen name="VendorDetails" component={VendorDetailsScreen} />
             <Stack.Screen name="VendorProfile" component={VendorProfileScreen} />
@@ -715,6 +723,7 @@ export default function RootNavigator() {
             <Stack.Screen name="FashionContests" component={GUARDED.FashionContests} />
             <Stack.Screen name="FashionContestDetail" component={GUARDED.FashionContestDetail} />
             <Stack.Screen name="FashionContestForm" component={GUARDED.FashionContestForm} />
+            <Stack.Screen name="ContestDashboard" component={GUARDED.ContestDashboard} />
             <Stack.Screen name="BannersAndCampaigns" component={GUARDED.BannersAndCampaigns} />
             <Stack.Screen name="ManageBanners" component={GUARDED.ManageBanners} />
             <Stack.Screen name="ProductDetailsAdmin" component={GUARDED.ProductDetailsAdmin} />
