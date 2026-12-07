@@ -34,6 +34,7 @@ import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
 import DeliverySlotSheet from '../../components/DeliverySlotSheet';
 import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { dayLabel } from '../../tryBuySlots';
+import { COVERAGE_INDIA, expectedDateText } from '../../deliveryCoverage';
 
 import { resolveImage } from '../../imageUrl';
 
@@ -195,6 +196,8 @@ export default function CheckoutScreen({ navigation, route }) {
           // Store switched Inactive (2026-11-30); older servers don't send it -> open.
           closed: it.vendor_open === false,
           reopen_at: it.vendor_reopen_at || null,
+          // Across India seller (2026-12-16): no slot -- an expected date range, COD only.
+          india: it.delivery_coverage === COVERAGE_INDIA,
           items: [],
         };
         groups.push(byVendor[it.vendor_id]);
@@ -380,7 +383,14 @@ export default function CheckoutScreen({ navigation, route }) {
   // Mirrors the two ? : branches below (cod_enabled defaults true while supermart is still
   // loading, same as the JSX previously inlined this).
   const codAvailable = !supermart || supermart.cod_enabled;
-  const onlineAvailable = !!(supermart && supermart.online_payment_enabled);
+  // Across India sellers (2026-12-16): the whole checkout is Cash on Delivery only (the server
+  // refuses online payment for it too). A Within Delivery Radius-only cart is unchanged.
+  const codOnly = sellerGroups.some((g) => g.india);
+  const onlineAvailable = !codOnly && !!(supermart && supermart.online_payment_enabled);
+  // The server's address-based quote per Across India seller (GET /ecommerce/cart vendors[].india_delivery).
+  const indiaQuoteFor = (vendorId) => (cart.vendors || []).find((v) => v.vendor_id === vendorId)?.india_delivery || null;
+  const indiaGroups = sellerGroups.filter((g) => g.india);
+  const indiaAllAvailable = indiaGroups.length > 0 && indiaGroups.every((g) => indiaQuoteFor(g.vendor_id)?.serviceable);
   const selectedAddress = addresses.find((a) => a.id === selectedAddressId);
   // Delivery serviceability for the chosen address (2026-10-03). The server re-checks on
   // placeOrder regardless; this only stops the buyer before they try.
@@ -414,7 +424,12 @@ export default function CheckoutScreen({ navigation, route }) {
   // `placing` also stops a second tap submitting twice while the first is in flight.
   const orderDisabled =
     placing || checking || storeClosedBlocked || deliveryBlocked || stockBlocked ||
-    !!(supermart && !supermart.cod_enabled && !supermart.online_payment_enabled);
+    !!(supermart && !supermart.cod_enabled && !supermart.online_payment_enabled) ||
+    (codOnly && !codAvailable);
+  // Across India: only Cash on Delivery can be chosen.
+  useEffect(() => {
+    if (codOnly && paymentMethod !== 'cod') setPaymentMethod('cod');
+  }, [codOnly, paymentMethod]);
   const changeAddress = () =>
     navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
 
@@ -481,7 +496,7 @@ export default function CheckoutScreen({ navigation, route }) {
       const code = e.payload?.code;
       if (
         e.paymentCancelled ||
-        ['not_serviceable', 'address_location_required', 'insufficient_stock', 'out_of_stock', 'unavailable', 'coupon_invalid', 'store_closed'].includes(code)
+        ['not_serviceable', 'address_location_required', 'insufficient_stock', 'out_of_stock', 'unavailable', 'coupon_invalid', 'store_closed', 'cod_only'].includes(code)
       ) {
         dispatch(fetchCart());
       }
@@ -837,7 +852,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <View style={styles.deliverySlotCard}>
             <View style={styles.slotHeader}>
               <MaterialCommunityIcons name="timer-outline" size={20} color={COLORS.primaryGreen} />
-              <Text style={styles.slotTitle}>Delivery Slot</Text>
+              <Text style={styles.slotTitle}>{indiaGroups.length === sellerGroups.length ? 'Delivery' : 'Delivery Slot'}</Text>
             </View>
             {slotsError ? (
               <TouchableOpacity style={styles.slotPickRow} activeOpacity={0.8} onPress={loadSlots}>
@@ -857,7 +872,47 @@ export default function CheckoutScreen({ navigation, route }) {
                       <Text style={styles.slotSectionTitle}>Delivery Slot – Section {i + 1}</Text>
                     ) : null}
                     <Text style={styles.slotSectionItems} numberOfLines={1}>For: {itemNames}</Text>
-                    {sec?.has_slots ? (
+                    {g.india ? (
+                      // Across India (2026-12-16, simplified 2026-12-18): no time slot -- the expected
+                      // date (order date + 7 days) and the pincode-based charge, both from the server.
+                      (() => {
+                        const q = indiaQuoteFor(g.vendor_id);
+                        if (!selectedAddressId || !q) {
+                          return (
+                            <Text style={styles.slotNone}>
+                              Across India Delivery. Select a delivery address to see the delivery charge and expected date.
+                            </Text>
+                          );
+                        }
+                        if (!q.serviceable) {
+                          return (
+                            <View style={styles.slotPickRow}>
+                              <Icon name="close-circle" size={18} color="#C62828" />
+                              <View style={styles.slotPickFlex}>
+                                <Text style={[styles.slotPickDay, styles.indiaUnavailable]}>Delivery unavailable</Text>
+                                <Text style={styles.slotPickSub}>
+                                  {q.reason === 'no_charge'
+                                    ? 'This seller hasn\'t set up Across India delivery yet.'
+                                    : 'This seller cannot deliver to this pincode currently.'}
+                                </Text>
+                              </View>
+                            </View>
+                          );
+                        }
+                        return (
+                          <View style={[styles.slotPickRow, styles.slotPickRowOn]}>
+                            <MaterialCommunityIcons name="truck-delivery-outline" size={18} color={COLORS.primaryGreen} />
+                            <View style={styles.slotPickFlex}>
+                              <Text style={styles.slotPickDay}>Across India Delivery</Text>
+                              <Text style={styles.slotPickSub}>Expected delivery: {expectedDateText(q.expected_date)}</Text>
+                            </View>
+                            <Text style={styles.slotPickChange}>
+                              {Number(q.charge) > 0 ? `₹${Number(q.charge).toFixed(2)}` : 'FREE'}
+                            </Text>
+                          </View>
+                        );
+                      })()
+                    ) : sec?.has_slots ? (
                       <TouchableOpacity
                         style={[styles.slotPickRow, pick && styles.slotPickRowOn]}
                         activeOpacity={0.8}
@@ -961,6 +1016,13 @@ export default function CheckoutScreen({ navigation, route }) {
             {selectedAddress ? (
               <Text style={styles.actionSubTitle} numberOfLines={1}>
                 {selectedAddress.address_line}, {selectedAddress.city}
+              </Text>
+            ) : null}
+            {/* Across India (2026-12-16): judged on the pincode. */}
+            {selectedAddress && codOnly ? (
+              <Text style={styles.actionSubTitle} numberOfLines={1}>
+                {selectedAddress.state ? `${selectedAddress.state} · ` : ''}Pincode: {selectedAddress.pincode}
+                {indiaAllAvailable && !checking ? '  ✓ Delivery available' : ''}
               </Text>
             ) : null}
           </View>
@@ -1083,7 +1145,9 @@ export default function CheckoutScreen({ navigation, route }) {
               <Text style={styles.serviceBannerText}>
                 {addressLocationMissing
                   ? 'This address has no map location, so delivery can\'t be checked.'
-                  : NOT_DELIVERABLE}
+                  : unserviceableItems.length && unserviceableItems.every((it) => it.serviceability === 'pincode_not_serviceable')
+                    ? 'Delivery unavailable. This seller cannot deliver to this pincode currently.'
+                    : NOT_DELIVERABLE}
               </Text>
               {selectedAddress ? (
                 <Text style={styles.serviceBannerAddress} numberOfLines={2}>
@@ -1127,6 +1191,17 @@ export default function CheckoutScreen({ navigation, route }) {
         ) : null}
         {supermart && !supermart.cod_enabled && !supermart.online_payment_enabled ? (
           <Text style={styles.noPaymentText}>No payment method is currently available for this store</Text>
+        ) : codOnly ? (
+          // Across India (2026-12-16): Cash on Delivery only.
+          codAvailable ? (
+            <View style={styles.paymentSingleRow}>
+              <MaterialCommunityIcons name="radiobox-marked" size={16} color={COLORS.primaryGreen} />
+              <Text style={styles.paymentSingleText}>Cash on Delivery</Text>
+              <Text style={styles.codOnlyNote}> · Customers will pay when the order is delivered.</Text>
+            </View>
+          ) : (
+            <Text style={styles.noPaymentText}>Cash on Delivery isn't available for this store, so this order can't be placed.</Text>
+          )
         ) : codAvailable !== onlineAvailable ? (
           // Only one mode is actually choosable -- a toggle with nothing to toggle between reads
           // as a button that does nothing when tapped, so this shows plain text instead (client,
@@ -1191,7 +1266,7 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
           <View style={styles.placeOrderRight}>
             {placing ? <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 6 }} /> : null}
-            <Text style={styles.placeOrderText}>{placing ? 'Placing…' : 'Place Order'}</Text>
+            <Text style={styles.placeOrderText}>{placing ? 'Placing…' : codOnly ? 'Place COD Order' : 'Place Order'}</Text>
             {!placing ? <Icon name="caret-forward" size={12} color="#FFF" style={{ marginLeft: 6 }} /> : null}
           </View>
         </TouchableOpacity>
@@ -1589,6 +1664,8 @@ const styles = StyleSheet.create({
   slotPickSub: { fontSize: 12, color: COLORS.textDark, marginTop: 1 },
   slotPickChange: { fontSize: 12.5, fontWeight: '700', color: COLORS.primaryGreen },
   slotNone: { fontSize: 12, color: COLORS.textLight, lineHeight: 17 },
+  indiaUnavailable: { color: '#C62828' },
+  codOnlyNote: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
 
   actionCard: {
     flexDirection: 'row',

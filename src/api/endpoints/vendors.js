@@ -36,8 +36,13 @@ export const get = (id) => api.get(`/vendors/${id}`);
 export const update = (id, data) => api.put(`/vendors/${id}`, data);
 // Seller's Edit Delivery Charges (2026-11-30): { delivery_charge } (0 = free delivery).
 // Applies to future orders only -- placed orders keep their own delivery charge.
-export const updateDeliveryCharge = (id, deliveryCharge) =>
-  api.put(`/vendors/${id}/delivery-charge`, { delivery_charge: deliveryCharge });
+// Either charge may be left undefined (not sent): Across India-only sellers send just
+// india_delivery_charge (2026-12-19).
+export const updateDeliveryCharge = (id, deliveryCharge, indiaDeliveryCharge) =>
+  api.put(`/vendors/${id}/delivery-charge`, {
+    ...(deliveryCharge !== undefined ? { delivery_charge: deliveryCharge } : {}),
+    ...(indiaDeliveryCharge !== undefined ? { india_delivery_charge: indiaDeliveryCharge } : {}),
+  });
 // Org-admin's own active/inactive switch, separate from Super Admin's approval decision.
 // reopenAt (2026-11-30, status 2 only): a Date -- when the store opens again by itself -- or null
 // for no time. Sending status 2 again with a new time changes it. -> data { status, open, reopen_at }

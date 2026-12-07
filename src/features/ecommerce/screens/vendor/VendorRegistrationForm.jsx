@@ -23,6 +23,7 @@ import * as martInvitesApi from '../../../../api/endpoints/martInvites';
 import { normalizeCode } from '../../../onboarding/screens/JoinUtsavScreen';
 import { isValidDeliveryRadius } from '../../location';
 import DeliveryCoverageField, { COVERAGE_RADIUS, deliveryAreaPayload } from '../../components/DeliveryCoverageField';
+import { indiaChargeError, usesIndia, usesRadius } from '../../deliveryCoverage';
 
 const COLORS = {
   green: '#44A114',
@@ -86,6 +87,8 @@ export default function VendorRegistrationForm({ navigation, route }) {
   // Within Delivery Radius (the radius above) or Across India (2026-12-01).
   const [coverage, setCoverage] = useState(COVERAGE_RADIUS);
   const [charge, setCharge] = useState('');
+  // Across India delivery charge (2026-12-19) -- separate from the radius charge above.
+  const [indiaCharge, setIndiaCharge] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
@@ -125,7 +128,9 @@ export default function VendorRegistrationForm({ navigation, route }) {
     sells: !sells.trim(),
     // Delivery radius (2026-10-05): km from the store's location (set by the store admin) within
     // which this seller delivers -- it decides Super Mart serviceability, so it's required.
-    radius: coverage === COVERAGE_RADIUS && !isValidDeliveryRadius(radius),
+    radius: usesRadius(coverage) && !isValidDeliveryRadius(radius),
+    // Across India charge, when there's a charge to enter (Free Home Delivery: No).
+    indiaCharge: usesIndia(coverage) && freeDelivery === false && !!indiaChargeError(indiaCharge),
     terms: !agreed,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -173,7 +178,11 @@ export default function VendorRegistrationForm({ navigation, route }) {
       products_offered: sells.trim(),
       free_delivery: freeDelivery,
       ...deliveryAreaPayload(coverage, radius),
-      delivery_charge: freeDelivery === false ? charge.trim() || undefined : undefined,
+      delivery_charge: freeDelivery === false && usesRadius(coverage) ? charge.trim() || undefined : undefined,
+      // Across India (2026-12-19): free delivery -> 0, else the typed charge.
+      ...(usesIndia(coverage) && freeDelivery !== null
+        ? { india_delivery_charge: freeDelivery ? '0' : indiaCharge.trim() }
+        : {}),
       terms_accepted: true,
     };
     try {
@@ -414,20 +423,43 @@ export default function VendorRegistrationForm({ navigation, route }) {
               </View>
             </DeliveryCoverageField>
 
+            {/* Delivery Charge (2026-12-19): Within Delivery Radius -> the radius charge; Across
+                India -> the Across India charge; both ticked -> one of each. */}
             {freeDelivery === false ? (
               <View style={styles.field}>
                 <Label n={9}>Delivery Charge</Label>
-                <View style={[styles.input, styles.mobileRow]}>
-                  <Text style={styles.prefix}>₹</Text>
-                  <TextInput
-                    style={styles.mobileInput}
-                    value={charge}
-                    onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
-                    placeholder="0"
-                    placeholderTextColor="#9A9A9A"
-                    keyboardType="decimal-pad"
-                  />
-                </View>
+                {usesRadius(coverage) ? (
+                  <>
+                    {usesIndia(coverage) ? <Text style={styles.subLabel}>Within Delivery Radius</Text> : null}
+                    <View style={[styles.input, styles.mobileRow]}>
+                      <Text style={styles.prefix}>₹</Text>
+                      <TextInput
+                        style={styles.mobileInput}
+                        value={charge}
+                        onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
+                        placeholder="0"
+                        placeholderTextColor="#9A9A9A"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  </>
+                ) : null}
+                {usesIndia(coverage) ? (
+                  <>
+                    {usesRadius(coverage) ? <Text style={[styles.subLabel, styles.subLabelGap]}>Across India</Text> : null}
+                    <View style={[styles.input, styles.mobileRow, show('indiaCharge') && styles.inputError]}>
+                      <Text style={styles.prefix}>₹</Text>
+                      <TextInput
+                        style={styles.mobileInput}
+                        value={indiaCharge}
+                        onChangeText={(v) => setIndiaCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
+                        placeholder="0"
+                        placeholderTextColor="#9A9A9A"
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  </>
+                ) : null}
               </View>
             ) : null}
 
@@ -488,6 +520,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
   star: { color: COLORS.error },
   subLabel: { fontSize: 13, fontWeight: '600', color: COLORS.dark, marginBottom: 8 },
+  subLabelGap: { marginTop: 12 },
   input: {
     borderWidth: 1,
     borderColor: COLORS.border,
