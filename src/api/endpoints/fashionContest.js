@@ -29,3 +29,8 @@ export const listEntries = (orgId, params) => api.get(`${B}/entries`, { params: 
 export const moderateEntry = (orgId, id, status) => api.post(`${B}/entries/moderate`, { org_id: orgId, id, status });
 
 export const storeSummary = (orgId, contestId) => api.get(`${B}/store-summary`, { params: { org_id: orgId, contest_id: contestId } });
+
+// Admin Mode: full contest dashboard (totals, every participant, ranking, winners) and the one-time
+// winner declaration (top 3 by the current ranking). The server refuses a second declaration (409).
+export const getDashboard = (orgId, id) => api.get(`${B}/contests/${id}/dashboard`, { params: { org_id: orgId } });
+export const declareWinner = (orgId, id) => api.post(`${B}/contests/${id}/declare-winner`, { org_id: orgId });

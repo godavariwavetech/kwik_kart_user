@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 import { COVERAGE_INDIA, COVERAGE_RADIUS } from '../deliveryCoverage';
+import { SHOW_ACROSS_INDIA } from '../featureFlags';
 
 // Delivery Coverage control (2026-12-01): Within Delivery Radius -- the form's existing
 // "Delivery Radius (km from store)" input, passed as children, shown and required exactly as
@@ -26,6 +27,8 @@ const OPTIONS = [
 // delivery charge input.
 export default function DeliveryCoverageField({ value, onChange, accent = '#44A114', title, children, indiaChildren, style }) {
   const coverage = value === COVERAGE_INDIA ? COVERAGE_INDIA : COVERAGE_RADIUS;
+  // Across India hidden for now: just the form's own radius input, as before.
+  if (!SHOW_ACROSS_INDIA) return <View style={style}>{children}</View>;
   return (
     <View style={style}>
       {title === undefined ? (

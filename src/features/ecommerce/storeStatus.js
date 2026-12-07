@@ -3,6 +3,8 @@
 // itself (the server switches it back then). These helpers word it the same way the server does
 // (kwikkart_backend public_app/utils/storeHours.js), in the phone's own time.
 
+import { SHOW_STORE_REOPEN } from './featureFlags';
+
 export const STORE_CLOSED_TITLE = 'Store is currently unavailable';
 // How far ahead a reopening time may be set -- the server's limit too.
 export const MAX_REOPEN_DAYS = 60;
@@ -35,6 +37,7 @@ export function dayPhrase(d, now = new Date()) {
 // "Opens again today at 6:00 PM" / "... tomorrow at 10:00 AM" / "... on 2 December at 10:00 AM".
 // null when no time was given; "Opening soon" once it has passed (the server is about to reopen it).
 export function reopenLabel(reopenAt, now = new Date()) {
+  if (!SHOW_STORE_REOPEN) return null;
   const d = toDate(reopenAt);
   if (!d) return null;
   if (d.getTime() <= now.getTime()) return 'Opening soon';
@@ -43,6 +46,7 @@ export function reopenLabel(reopenAt, now = new Date()) {
 
 // The seller's own view: "Closed · Opens again today at 6:00 PM" or "Closed · No reopening time set".
 export function sellerClosedLine(reopenAt, now) {
+  if (!SHOW_STORE_REOPEN) return 'Closed';
   return `Closed · ${reopenLabel(reopenAt, now) || 'No reopening time set'}`;
 }
 

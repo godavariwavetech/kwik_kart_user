@@ -29,6 +29,7 @@ import { ECOM } from '../../palette';
 import { ProductDetailSkeleton } from '../../components/StoreSkeletons';
 import { isNotServiceable } from '../../components/NotServiceableBadge';
 import StoreClosedNotice from '../../components/StoreClosedNotice';
+import { isOutOfStock } from '../../stockStatus';
 import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
@@ -179,6 +180,7 @@ export default function ProductDetailScreen({ navigation, route }) {
 
   const addToCart = async () => {
     if (adding) return;
+    if (isOutOfStock(product)) return showToast(`${product.name} is out of stock.`);
     setAdding(true);
     try {
       const ok = await addToCartWithStoreCheck(
@@ -605,6 +607,13 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
+          {isOutOfStock(product) ? (
+            <View style={[styles.deliveryRow, { backgroundColor: '#FDECEA' }]}>
+              <Icon name="close-circle" size={16} color="#C62828" />
+              <Text style={[styles.deliveryValue, { color: '#C62828' }]}>Out of Stock</Text>
+            </View>
+          ) : null}
+
           {/* Delivery status (2026-10-03) -- only the good news while browsing (2026-10-24):
               whether it can be delivered is decided by the delivery address at checkout. */}
           {!notServiceable && serviceabilityText(product.serviceability) ? (
@@ -874,12 +883,14 @@ export default function ProductDetailScreen({ navigation, route }) {
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
-              style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact]}
+              style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact, isOutOfStock(product) && styles.addToCartBtnOff]}
               activeOpacity={0.9}
               onPress={addToCart}
-              disabled={adding}
+              disabled={adding || isOutOfStock(product)}
             >
-              <Text style={styles.addToCartText}>{adding ? 'Adding…' : 'Add to cart'}</Text>
+              <Text style={styles.addToCartText}>
+                {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : 'Add to cart'}
+              </Text>
             </TouchableOpacity>
           </>
         )}
@@ -1176,6 +1187,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginLeft: 16,
   },
+  addToCartBtnOff: { backgroundColor: '#B0B0B0' },
   addToCartText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   // Try & Buy next to Add to cart (2026-11-12): outlined purple vs solid green, so which list a
   // tap goes to is clear at a glance.

@@ -103,3 +103,12 @@ export async function addEntryPhoto(entryId, photo) {
   }
   return body?.data;
 }
+
+// Public scoreboard + final results for the store's contest (User mode): every approved entry ranked,
+// store names, votes, and the declared winners once the store admin has declared them.
+export const getScoreboard = (id, orgId) => api.get(`/my/fashion-contests/${id}/scoreboard`, { params: { org_id: orgId } });
+
+// Seller mode: contests running at the caller's own seller record, and that seller's own dashboard.
+// The server only answers for a seller taking part in the contest.
+export const listSellerContests = (orgId) => api.get("/my/fashion-contest-seller/contests", { params: { org_id: orgId } });
+export const getSellerDashboard = (id, orgId) => api.get(`/my/fashion-contest-seller/contests/${id}/dashboard`, { params: { org_id: orgId } });

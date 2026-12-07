@@ -20,6 +20,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { isNotServiceable } from '../../components/NotServiceableBadge';
+import { isOutOfStock, atStockLimit } from '../../stockStatus';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
@@ -281,7 +282,11 @@ export default function CategoryProductsScreen({ navigation, route }) {
     const multiPackQty =
       (cartTotalByProduct[item.id] || 0) > (inCart?.qty || 0) ? cartTotalByProduct[item.id] : 0;
     const tryBuy = !!item.try_buy?.available;
+    // Not Deliverable (from the buyer's browsing location) never stops adding to the cart: the final
+    // delivery address is checked in the cart / at checkout. Out of Stock does stop it.
     const blocked = isNotServiceable(item);
+    const oos = isOutOfStock(item);
+    const plusOff = oos || (!multiPackQty && !!inCart && atStockLimit(item, inCart.qty));
     const off = discountPercent(item.price, item.mrp);
     const compact = tryBuy; // the cart control shares the row with "Try at Home"
 
@@ -307,26 +312,26 @@ export default function CategoryProductsScreen({ navigation, route }) {
           <TouchableOpacity
             style={styles.cartStepBtn}
             hitSlop={6}
-            disabled={blocked}
+            disabled={plusOff}
             onPress={() =>
               multiPackQty
                 ? openPacks(item, { addIfSingle: false })
                 : dispatch(updateCartItemThunk({ itemId: inCart.itemId, qty: inCart.qty + 1 }))
             }
           >
-            <Icon name="add" size={16} color="#FFFFFF" style={blocked && styles.dimmed} />
+            <Icon name="add" size={16} color="#FFFFFF" style={plusOff && styles.dimmed} />
           </TouchableOpacity>
         </View>
       ) : (
         <TouchableOpacity
-          style={[styles.cartBtn, compact && styles.cartBtnIcon, blocked && styles.btnBlocked]}
+          style={[styles.cartBtn, compact && styles.cartBtnIcon, oos && styles.btnBlocked]}
           activeOpacity={0.9}
-          disabled={blocked}
+          disabled={oos}
           onPress={() => openPacks(item, { addIfSingle: true })}
           accessibilityLabel="Add to cart"
         >
           <MaterialCommunityIcons name="cart-plus" size={20} color="#FFFFFF" />
-          {compact ? null : <Text style={styles.cartBtnText}>Add to cart</Text>}
+          {compact ? null : <Text style={styles.cartBtnText}>{oos ? 'Out of Stock' : 'Add to cart'}</Text>}
         </TouchableOpacity>
       );
 
@@ -392,8 +397,12 @@ export default function CategoryProductsScreen({ navigation, route }) {
           <Text style={styles.otherPriceText} numberOfLines={1}>Other apps: {otherPriceLabel(item)}</Text>
         ) : null}
 
-        {blocked ? (
-          <Text style={styles.notDeliverable} numberOfLines={1}>Not deliverable here</Text>
+        {oos ? (
+          <Text style={styles.notDeliverable} numberOfLines={1}>Out of Stock</Text>
+        ) : blocked ? (
+          <Text style={styles.notDeliverable} numberOfLines={2}>
+            May not deliver to your current location. Confirm your delivery address in the cart.
+          </Text>
         ) : null}
         {/* Delivery ETA line -- hidden for now (2026-11-17), to be used later with real data.
         {!blocked ? (
