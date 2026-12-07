@@ -1,0 +1,1009 @@
+warn The `deviceId` parameter is renamed to `device`. Please use the new `device` argument next time to avoid this warning.
+info Building the app...
+Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+> Task :gradle-plugin:settings-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:shared:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:shared:compileJava NO-SOURCE
+> Task :gradle-plugin:shared:processResources NO-SOURCE
+> Task :gradle-plugin:shared:classes UP-TO-DATE
+> Task :gradle-plugin:shared:jar UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:settings-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:settings-plugin:jar UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-plugin:react-native-gradle-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:compileJava NO-SOURCE
+> Task :gradle-plugin:react-native-gradle-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:processResources UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:classes UP-TO-DATE
+> Task :gradle-plugin:react-native-gradle-plugin:jar UP-TO-DATE
+
+> Configure project :notifee_react-native
+:notifee_react-native @notifee/react-native found at D:\react_native_projects\kwik_kart_user\node_modules\@notifee\react-native
+:notifee_react-native package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@notifee\react-native\package.json
+:notifee_react-native:version set from package.json: 9.1.8 (9,1,8 - 9001008)
+:notifee_react-native:android.compileSdk using custom value: 36
+:notifee_react-native:android.targetSdk using custom value: 36
+:notifee_react-native:android.minSdk using custom value: 24
+:notifee_react-native:reactNativeAndroidDir D:\react_native_projects\kwik_kart_user\node_modules\react-native
+
+> Configure project :react-native-firebase_app
+:react-native-firebase_app package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_app:firebase.bom using default value: 33.12.0
+:react-native-firebase_app:play.play-services-auth using default value: 21.3.0
+:react-native-firebase_app package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_app:version set from package.json: 21.14.0 (21,14,0 - 21014000)
+:react-native-firebase_app:android.compileSdk using custom value: 36
+:react-native-firebase_app:android.targetSdk using custom value: 36
+:react-native-firebase_app:android.minSdk using custom value: 24
+:react-native-firebase_app:reactNativeAndroidDir D:\react_native_projects\kwik_kart_user\node_modules\react-native
+
+> Configure project :react-native-firebase_messaging
+:react-native-firebase_messaging package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@react-native-firebase\messaging\package.json
+:react-native-firebase_app package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@react-native-firebase\app\package.json
+:react-native-firebase_messaging:firebase.bom using default value: 33.12.0
+:react-native-firebase_messaging package.json found at D:\react_native_projects\kwik_kart_user\node_modules\@react-native-firebase\messaging\package.json
+:react-native-firebase_messaging:version set from package.json: 21.14.0 (21,14,0 - 21014000)
+:react-native-firebase_messaging:android.compileSdk using custom value: 36
+:react-native-firebase_messaging:android.targetSdk using custom value: 36
+:react-native-firebase_messaging:android.minSdk using custom value: 24
+:react-native-firebase_messaging:reactNativeAndroidDir D:\react_native_projects\kwik_kart_user\node_modules\react-native
+
+> Configure project :react-native-nitro-modules
+[NitroModules] ? Your app is boosted by nitro modules!
+
+> Configure project :react-native-nitro-sound
+[NitroModules] ? NitroSound is boosted by nitro!
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateAutolinkingNewArchitectureFiles UP-TO-DATE
+> Task :app:generateAutolinkingPackageList UP-TO-DATE
+> Task :app:generateCodegenSchemaFromJavaScript SKIPPED
+> Task :app:generateCodegenArtifactsFromSchema SKIPPED
+> Task :app:generateReactNativeEntryPoint UP-TO-DATE
+> Task :notifee_react-native:preBuild UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-async-storage_async-storage:preBuild UP-TO-DATE
+> Task :react-native-blob-util:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-blob-util:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-blob-util:preBuild UP-TO-DATE
+> Task :react-native-camera-kit:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-camera-kit:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-camera-kit:preBuild UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-clipboard_clipboard:preBuild UP-TO-DATE
+> Task :react-native-community_datetimepicker:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-community_datetimepicker:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-community_datetimepicker:preBuild UP-TO-DATE
+> Task :react-native-documents_picker:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-documents_picker:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-documents_picker:preBuild UP-TO-DATE
+> Task :react-native-firebase_app:preBuild UP-TO-DATE
+> Task :react-native-firebase_messaging:preBuild UP-TO-DATE
+> Task :react-native-geolocation-service:preBuild UP-TO-DATE
+> Task :react-native-gesture-handler:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-gesture-handler:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-gesture-handler:preBuild UP-TO-DATE
+> Task :react-native-html-to-pdf:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-html-to-pdf:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-html-to-pdf:preBuild UP-TO-DATE
+> Task :react-native-image-picker:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-image-picker:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-image-picker:preBuild UP-TO-DATE
+> Task :react-native-linear-gradient:preBuild UP-TO-DATE
+> Task :react-native-maps:generateCodegenSchemaFromJavaScript SKIPPED
+> Task :react-native-maps:generateCodegenArtifactsFromSchema SKIPPED
+> Task :react-native-maps:preBuild UP-TO-DATE
+> Task :react-native-nitro-modules:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-nitro-modules:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-nitro-modules:prepareHeaders UP-TO-DATE
+> Task :react-native-nitro-modules:preBuild UP-TO-DATE
+> Task :react-native-nitro-sound:preBuild UP-TO-DATE
+> Task :react-native-otp-verify:preBuild UP-TO-DATE
+> Task :react-native-razorpay:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-razorpay:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-razorpay:preBuild UP-TO-DATE
+> Task :react-native-reanimated:assertMinimalReactNativeVersionTask
+> Task :react-native-reanimated:assertNewArchitectureEnabledTask SKIPPED
+> Task :react-native-reanimated:assertWorkletsVersionTask
+> Task :react-native-reanimated:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-reanimated:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-reanimated:prepareReanimatedHeadersForPrefabs UP-TO-DATE
+> Task :react-native-reanimated:preBuild
+> Task :react-native-safe-area-context:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-safe-area-context:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-safe-area-context:preBuild UP-TO-DATE
+> Task :react-native-screens:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-screens:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-screens:preBuild UP-TO-DATE
+> Task :react-native-share:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-share:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-share:preBuild UP-TO-DATE
+> Task :react-native-svg:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-svg:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-svg:preBuild UP-TO-DATE
+> Task :react-native-vector-icons:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-vector-icons:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-vector-icons:preBuild UP-TO-DATE
+> Task :react-native-worklets:assertMinimalReactNativeVersionTask
+> Task :react-native-worklets:assertNewArchitectureEnabledTask SKIPPED
+> Task :react-native-worklets:generateCodegenSchemaFromJavaScript UP-TO-DATE
+> Task :react-native-worklets:generateCodegenArtifactsFromSchema UP-TO-DATE
+> Task :react-native-worklets:prepareWorkletsHeadersForPrefabs UP-TO-DATE
+> Task :react-native-worklets:preBuild
+> Task :app:preBuild
+> Task :app:preDebugBuild
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :notifee_react-native:preDebugBuild UP-TO-DATE
+> Task :notifee_react-native:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-async-storage_async-storage:preDebugBuild UP-TO-DATE
+> Task :react-native-async-storage_async-storage:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-blob-util:preDebugBuild UP-TO-DATE
+> Task :react-native-blob-util:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-camera-kit:preDebugBuild UP-TO-DATE
+> Task :react-native-camera-kit:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-clipboard_clipboard:preDebugBuild UP-TO-DATE
+> Task :react-native-clipboard_clipboard:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-community_datetimepicker:preDebugBuild UP-TO-DATE
+> Task :react-native-community_datetimepicker:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-documents_picker:preDebugBuild UP-TO-DATE
+> Task :react-native-documents_picker:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-firebase_app:preDebugBuild UP-TO-DATE
+> Task :react-native-firebase_app:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-firebase_messaging:preDebugBuild UP-TO-DATE
+> Task :react-native-firebase_messaging:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-geolocation-service:preDebugBuild UP-TO-DATE
+> Task :react-native-geolocation-service:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-gesture-handler:preDebugBuild UP-TO-DATE
+> Task :react-native-gesture-handler:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-html-to-pdf:preDebugBuild UP-TO-DATE
+> Task :react-native-html-to-pdf:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-image-picker:preDebugBuild UP-TO-DATE
+> Task :react-native-image-picker:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-linear-gradient:preDebugBuild UP-TO-DATE
+> Task :react-native-linear-gradient:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-maps:preDebugBuild UP-TO-DATE
+> Task :react-native-maps:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-nitro-modules:preDebugBuild UP-TO-DATE
+> Task :react-native-nitro-modules:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-nitro-sound:preDebugBuild UP-TO-DATE
+> Task :react-native-nitro-sound:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-otp-verify:preDebugBuild UP-TO-DATE
+> Task :react-native-otp-verify:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-razorpay:preDebugBuild UP-TO-DATE
+> Task :react-native-razorpay:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-reanimated:preDebugBuild
+> Task :react-native-reanimated:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-safe-area-context:preDebugBuild UP-TO-DATE
+> Task :react-native-safe-area-context:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-screens:preDebugBuild UP-TO-DATE
+> Task :react-native-screens:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-share:preDebugBuild UP-TO-DATE
+> Task :react-native-share:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-svg:preDebugBuild UP-TO-DATE
+> Task :react-native-svg:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-vector-icons:preDebugBuild UP-TO-DATE
+> Task :react-native-vector-icons:writeDebugAarMetadata UP-TO-DATE
+> Task :react-native-worklets:preDebugBuild
+> Task :react-native-worklets:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :app:processDebugGoogleServices UP-TO-DATE
+> Task :notifee_react-native:generateDebugResValues UP-TO-DATE
+> Task :notifee_react-native:generateDebugResources UP-TO-DATE
+> Task :notifee_react-native:packageDebugResources UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateDebugResValues UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateDebugResources UP-TO-DATE
+> Task :react-native-async-storage_async-storage:packageDebugResources UP-TO-DATE
+> Task :react-native-blob-util:generateDebugResValues UP-TO-DATE
+> Task :react-native-blob-util:generateDebugResources UP-TO-DATE
+> Task :react-native-blob-util:packageDebugResources UP-TO-DATE
+> Task :react-native-camera-kit:generateDebugResValues UP-TO-DATE
+> Task :react-native-camera-kit:generateDebugResources UP-TO-DATE
+> Task :react-native-camera-kit:packageDebugResources UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateDebugResValues UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateDebugResources UP-TO-DATE
+> Task :react-native-clipboard_clipboard:packageDebugResources UP-TO-DATE
+> Task :react-native-community_datetimepicker:generateDebugResValues UP-TO-DATE
+> Task :react-native-community_datetimepicker:generateDebugResources UP-TO-DATE
+> Task :react-native-community_datetimepicker:packageDebugResources UP-TO-DATE
+> Task :react-native-documents_picker:generateDebugResValues UP-TO-DATE
+> Task :react-native-documents_picker:generateDebugResources UP-TO-DATE
+> Task :react-native-documents_picker:packageDebugResources UP-TO-DATE
+> Task :react-native-firebase_app:generateDebugResValues UP-TO-DATE
+> Task :react-native-firebase_app:generateDebugResources UP-TO-DATE
+> Task :react-native-firebase_app:packageDebugResources UP-TO-DATE
+> Task :react-native-firebase_messaging:generateDebugResValues UP-TO-DATE
+> Task :react-native-firebase_messaging:generateDebugResources UP-TO-DATE
+> Task :react-native-firebase_messaging:packageDebugResources UP-TO-DATE
+> Task :react-native-geolocation-service:generateDebugResValues UP-TO-DATE
+> Task :react-native-geolocation-service:generateDebugResources UP-TO-DATE
+> Task :react-native-geolocation-service:packageDebugResources UP-TO-DATE
+> Task :react-native-gesture-handler:generateDebugResValues UP-TO-DATE
+> Task :react-native-gesture-handler:generateDebugResources UP-TO-DATE
+> Task :react-native-gesture-handler:packageDebugResources UP-TO-DATE
+> Task :react-native-html-to-pdf:generateDebugResValues UP-TO-DATE
+> Task :react-native-html-to-pdf:generateDebugResources UP-TO-DATE
+> Task :react-native-html-to-pdf:packageDebugResources UP-TO-DATE
+> Task :react-native-image-picker:generateDebugResValues UP-TO-DATE
+> Task :react-native-image-picker:generateDebugResources UP-TO-DATE
+> Task :react-native-image-picker:packageDebugResources UP-TO-DATE
+> Task :react-native-linear-gradient:generateDebugResValues UP-TO-DATE
+> Task :react-native-linear-gradient:generateDebugResources UP-TO-DATE
+> Task :react-native-linear-gradient:packageDebugResources UP-TO-DATE
+> Task :react-native-maps:generateDebugResValues UP-TO-DATE
+> Task :react-native-maps:generateDebugResources UP-TO-DATE
+> Task :react-native-maps:packageDebugResources UP-TO-DATE
+> Task :react-native-nitro-modules:generateDebugResValues UP-TO-DATE
+> Task :react-native-nitro-modules:generateDebugResources UP-TO-DATE
+> Task :react-native-nitro-modules:packageDebugResources UP-TO-DATE
+> Task :react-native-nitro-sound:generateDebugResValues UP-TO-DATE
+> Task :react-native-nitro-sound:generateDebugResources UP-TO-DATE
+> Task :react-native-nitro-sound:packageDebugResources UP-TO-DATE
+> Task :react-native-otp-verify:generateDebugResValues UP-TO-DATE
+> Task :react-native-otp-verify:generateDebugResources UP-TO-DATE
+> Task :react-native-otp-verify:packageDebugResources UP-TO-DATE
+> Task :react-native-razorpay:generateDebugResValues UP-TO-DATE
+> Task :react-native-razorpay:generateDebugResources UP-TO-DATE
+> Task :react-native-razorpay:packageDebugResources UP-TO-DATE
+> Task :react-native-reanimated:generateDebugResValues UP-TO-DATE
+> Task :react-native-reanimated:generateDebugResources UP-TO-DATE
+> Task :react-native-reanimated:packageDebugResources UP-TO-DATE
+> Task :react-native-safe-area-context:generateDebugResValues UP-TO-DATE
+> Task :react-native-safe-area-context:generateDebugResources UP-TO-DATE
+> Task :react-native-safe-area-context:packageDebugResources UP-TO-DATE
+> Task :react-native-screens:generateDebugResValues UP-TO-DATE
+> Task :react-native-screens:generateDebugResources UP-TO-DATE
+> Task :react-native-screens:packageDebugResources UP-TO-DATE
+> Task :react-native-share:generateDebugResValues UP-TO-DATE
+> Task :react-native-share:generateDebugResources UP-TO-DATE
+> Task :react-native-share:packageDebugResources UP-TO-DATE
+> Task :react-native-svg:generateDebugResValues UP-TO-DATE
+> Task :react-native-svg:generateDebugResources UP-TO-DATE
+> Task :react-native-svg:packageDebugResources UP-TO-DATE
+> Task :react-native-vector-icons:generateDebugResValues UP-TO-DATE
+> Task :react-native-vector-icons:generateDebugResources UP-TO-DATE
+> Task :react-native-vector-icons:packageDebugResources UP-TO-DATE
+> Task :react-native-worklets:generateDebugResValues UP-TO-DATE
+> Task :react-native-worklets:generateDebugResources UP-TO-DATE
+> Task :react-native-worklets:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :notifee_react-native:extractDeepLinksDebug UP-TO-DATE
+> Task :notifee_react-native:processDebugManifest UP-TO-DATE
+> Task :react-native-async-storage_async-storage:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-async-storage_async-storage:processDebugManifest UP-TO-DATE
+> Task :react-native-blob-util:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-blob-util:processDebugManifest UP-TO-DATE
+> Task :react-native-camera-kit:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-camera-kit:processDebugManifest UP-TO-DATE
+> Task :react-native-clipboard_clipboard:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-clipboard_clipboard:processDebugManifest UP-TO-DATE
+> Task :react-native-community_datetimepicker:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-community_datetimepicker:processDebugManifest UP-TO-DATE
+> Task :react-native-documents_picker:extractDeepLinksDebug UP-TO-DATE
+> Task :app:parseDebugLocalResources
+> Task :react-native-documents_picker:processDebugManifest UP-TO-DATE
+> Task :react-native-firebase_app:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-firebase_app:processDebugManifest UP-TO-DATE
+> Task :react-native-firebase_messaging:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-firebase_messaging:processDebugManifest UP-TO-DATE
+> Task :react-native-geolocation-service:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-geolocation-service:processDebugManifest UP-TO-DATE
+> Task :react-native-gesture-handler:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-gesture-handler:processDebugManifest UP-TO-DATE
+> Task :react-native-html-to-pdf:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-html-to-pdf:processDebugManifest UP-TO-DATE
+> Task :react-native-image-picker:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-image-picker:processDebugManifest UP-TO-DATE
+> Task :react-native-linear-gradient:extractDeepLinksDebug UP-TO-DATE
+> Task :app:mergeDebugResources
+> Task :react-native-linear-gradient:processDebugManifest UP-TO-DATE
+> Task :react-native-maps:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-maps:processDebugManifest UP-TO-DATE
+> Task :react-native-nitro-modules:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-nitro-modules:processDebugManifest UP-TO-DATE
+> Task :react-native-nitro-sound:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-nitro-sound:processDebugManifest UP-TO-DATE
+> Task :react-native-otp-verify:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-otp-verify:processDebugManifest UP-TO-DATE
+> Task :react-native-razorpay:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-razorpay:processDebugManifest UP-TO-DATE
+> Task :react-native-reanimated:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-reanimated:processDebugManifest UP-TO-DATE
+> Task :react-native-safe-area-context:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-safe-area-context:processDebugManifest UP-TO-DATE
+> Task :react-native-screens:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-screens:processDebugManifest UP-TO-DATE
+> Task :react-native-share:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-share:processDebugManifest UP-TO-DATE
+> Task :react-native-svg:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-svg:processDebugManifest UP-TO-DATE
+> Task :react-native-vector-icons:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-vector-icons:processDebugManifest UP-TO-DATE
+> Task :react-native-worklets:extractDeepLinksDebug UP-TO-DATE
+> Task :react-native-worklets:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :notifee_react-native:compileDebugLibraryResources UP-TO-DATE
+> Task :notifee_react-native:parseDebugLocalResources UP-TO-DATE
+> Task :notifee_react-native:generateDebugRFile UP-TO-DATE
+> Task :react-native-async-storage_async-storage:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-async-storage_async-storage:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateDebugRFile UP-TO-DATE
+> Task :react-native-blob-util:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-blob-util:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-blob-util:generateDebugRFile UP-TO-DATE
+> Task :react-native-camera-kit:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-camera-kit:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-camera-kit:generateDebugRFile UP-TO-DATE
+> Task :react-native-clipboard_clipboard:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-clipboard_clipboard:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateDebugRFile UP-TO-DATE
+> Task :react-native-community_datetimepicker:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-community_datetimepicker:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-community_datetimepicker:generateDebugRFile UP-TO-DATE
+> Task :react-native-documents_picker:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-documents_picker:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-documents_picker:generateDebugRFile UP-TO-DATE
+> Task :react-native-firebase_app:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-firebase_app:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-firebase_app:generateDebugRFile UP-TO-DATE
+> Task :react-native-firebase_messaging:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-firebase_messaging:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-firebase_messaging:generateDebugRFile UP-TO-DATE
+> Task :react-native-geolocation-service:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-geolocation-service:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-geolocation-service:generateDebugRFile UP-TO-DATE
+> Task :react-native-gesture-handler:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-gesture-handler:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-gesture-handler:generateDebugRFile UP-TO-DATE
+> Task :react-native-html-to-pdf:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-html-to-pdf:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-html-to-pdf:generateDebugRFile UP-TO-DATE
+> Task :react-native-image-picker:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-image-picker:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-image-picker:generateDebugRFile UP-TO-DATE
+> Task :react-native-linear-gradient:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-linear-gradient:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-linear-gradient:generateDebugRFile UP-TO-DATE
+> Task :react-native-maps:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-maps:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-maps:generateDebugRFile UP-TO-DATE
+> Task :react-native-nitro-modules:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-nitro-modules:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-nitro-modules:generateDebugRFile UP-TO-DATE
+> Task :react-native-nitro-sound:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-nitro-sound:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-nitro-sound:generateDebugRFile UP-TO-DATE
+> Task :react-native-otp-verify:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-otp-verify:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-otp-verify:generateDebugRFile UP-TO-DATE
+> Task :react-native-razorpay:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-razorpay:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-razorpay:generateDebugRFile UP-TO-DATE
+> Task :react-native-reanimated:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-reanimated:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-reanimated:generateDebugRFile UP-TO-DATE
+> Task :react-native-safe-area-context:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-safe-area-context:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-safe-area-context:generateDebugRFile UP-TO-DATE
+> Task :react-native-screens:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-screens:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-screens:generateDebugRFile UP-TO-DATE
+> Task :react-native-share:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-share:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-share:generateDebugRFile UP-TO-DATE
+> Task :react-native-svg:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-svg:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-svg:generateDebugRFile UP-TO-DATE
+> Task :react-native-vector-icons:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-vector-icons:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-vector-icons:generateDebugRFile UP-TO-DATE
+> Task :react-native-worklets:compileDebugLibraryResources UP-TO-DATE
+> Task :react-native-worklets:parseDebugLocalResources UP-TO-DATE
+> Task :react-native-worklets:generateDebugRFile UP-TO-DATE
+> Task :notifee_react-native:generateDebugBuildConfig UP-TO-DATE
+> Task :notifee_react-native:javaPreCompileDebug UP-TO-DATE
+> Task :notifee_react-native:compileDebugJavaWithJavac UP-TO-DATE
+> Task :notifee_react-native:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-async-storage_async-storage:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-async-storage_async-storage:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-async-storage_async-storage:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-async-storage_async-storage:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-blob-util:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-blob-util:javaPreCompileDebug UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :react-native-blob-util:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-blob-util:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-camera-kit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-camera-kit:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-camera-kit:compileDebugKotlin UP-TO-DATE
+> Task :react-native-camera-kit:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-camera-kit:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-camera-kit:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-clipboard_clipboard:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-clipboard_clipboard:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-clipboard_clipboard:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-clipboard_clipboard:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-community_datetimepicker:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-community_datetimepicker:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-community_datetimepicker:compileDebugKotlin UP-TO-DATE
+> Task :react-native-community_datetimepicker:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-community_datetimepicker:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-community_datetimepicker:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-documents_picker:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-documents_picker:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-documents_picker:compileDebugKotlin UP-TO-DATE
+> Task :react-native-documents_picker:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-documents_picker:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-documents_picker:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-firebase_app:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-firebase_app:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-firebase_app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-firebase_app:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-firebase_messaging:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-firebase_messaging:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-firebase_messaging:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-firebase_messaging:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-geolocation-service:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-geolocation-service:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-geolocation-service:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-geolocation-service:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-gesture-handler:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-gesture-handler:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-reanimated:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-reanimated:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-worklets:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-worklets:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-worklets:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-worklets:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-reanimated:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-reanimated:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-svg:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-svg:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-svg:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-svg:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-gesture-handler:compileDebugKotlin UP-TO-DATE
+> Task :react-native-gesture-handler:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-gesture-handler:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-gesture-handler:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-html-to-pdf:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-html-to-pdf:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-html-to-pdf:compileDebugKotlin UP-TO-DATE
+> Task :react-native-html-to-pdf:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-html-to-pdf:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-html-to-pdf:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-image-picker:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-image-picker:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-image-picker:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-image-picker:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-linear-gradient:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-linear-gradient:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-linear-gradient:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-linear-gradient:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-maps:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-maps:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-maps:compileDebugKotlin NO-SOURCE
+> Task :react-native-maps:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-maps:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-maps:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-nitro-modules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-nitro-modules:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-nitro-modules:compileDebugKotlin UP-TO-DATE
+> Task :react-native-nitro-modules:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-nitro-modules:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-nitro-modules:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-nitro-sound:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-nitro-sound:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-nitro-sound:compileDebugKotlin UP-TO-DATE
+> Task :react-native-nitro-sound:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-nitro-sound:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-nitro-sound:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-otp-verify:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-otp-verify:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-otp-verify:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-otp-verify:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-razorpay:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-razorpay:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-razorpay:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-razorpay:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-safe-area-context:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-safe-area-context:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-safe-area-context:compileDebugKotlin UP-TO-DATE
+> Task :react-native-safe-area-context:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-safe-area-context:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-safe-area-context:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-screens:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :react-native-screens:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-screens:compileDebugKotlin UP-TO-DATE
+> Task :react-native-screens:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-screens:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-screens:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-share:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-share:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-share:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-share:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :react-native-vector-icons:generateDebugBuildConfig UP-TO-DATE
+> Task :react-native-vector-icons:javaPreCompileDebug UP-TO-DATE
+> Task :react-native-vector-icons:compileDebugJavaWithJavac UP-TO-DATE
+> Task :react-native-vector-icons:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:copyReactNativeVectorIconFonts UP-TO-DATE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :notifee_react-native:mergeDebugShaders UP-TO-DATE
+> Task :notifee_react-native:compileDebugShaders NO-SOURCE
+> Task :notifee_react-native:generateDebugAssets UP-TO-DATE
+> Task :notifee_react-native:mergeDebugAssets UP-TO-DATE
+> Task :react-native-async-storage_async-storage:mergeDebugShaders UP-TO-DATE
+> Task :react-native-async-storage_async-storage:compileDebugShaders NO-SOURCE
+> Task :react-native-async-storage_async-storage:generateDebugAssets UP-TO-DATE
+> Task :react-native-async-storage_async-storage:mergeDebugAssets UP-TO-DATE
+> Task :react-native-blob-util:mergeDebugShaders UP-TO-DATE
+> Task :react-native-blob-util:compileDebugShaders NO-SOURCE
+> Task :react-native-blob-util:generateDebugAssets UP-TO-DATE
+> Task :react-native-blob-util:mergeDebugAssets UP-TO-DATE
+> Task :react-native-camera-kit:mergeDebugShaders UP-TO-DATE
+> Task :react-native-camera-kit:compileDebugShaders NO-SOURCE
+> Task :react-native-camera-kit:generateDebugAssets UP-TO-DATE
+> Task :react-native-camera-kit:mergeDebugAssets UP-TO-DATE
+> Task :react-native-clipboard_clipboard:mergeDebugShaders UP-TO-DATE
+> Task :react-native-clipboard_clipboard:compileDebugShaders NO-SOURCE
+> Task :react-native-clipboard_clipboard:generateDebugAssets UP-TO-DATE
+> Task :react-native-clipboard_clipboard:mergeDebugAssets UP-TO-DATE
+> Task :react-native-community_datetimepicker:mergeDebugShaders UP-TO-DATE
+> Task :react-native-community_datetimepicker:compileDebugShaders NO-SOURCE
+> Task :react-native-community_datetimepicker:generateDebugAssets UP-TO-DATE
+> Task :react-native-community_datetimepicker:mergeDebugAssets UP-TO-DATE
+> Task :react-native-documents_picker:mergeDebugShaders UP-TO-DATE
+> Task :react-native-documents_picker:compileDebugShaders NO-SOURCE
+> Task :react-native-documents_picker:generateDebugAssets UP-TO-DATE
+> Task :react-native-documents_picker:mergeDebugAssets UP-TO-DATE
+> Task :react-native-firebase_app:mergeDebugShaders UP-TO-DATE
+> Task :react-native-firebase_app:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_app:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_app:mergeDebugAssets UP-TO-DATE
+> Task :react-native-firebase_messaging:mergeDebugShaders UP-TO-DATE
+> Task :react-native-firebase_messaging:compileDebugShaders NO-SOURCE
+> Task :react-native-firebase_messaging:generateDebugAssets UP-TO-DATE
+> Task :react-native-firebase_messaging:mergeDebugAssets UP-TO-DATE
+> Task :react-native-geolocation-service:mergeDebugShaders UP-TO-DATE
+> Task :react-native-geolocation-service:compileDebugShaders NO-SOURCE
+> Task :react-native-geolocation-service:generateDebugAssets UP-TO-DATE
+> Task :react-native-geolocation-service:mergeDebugAssets UP-TO-DATE
+> Task :react-native-gesture-handler:mergeDebugShaders UP-TO-DATE
+> Task :react-native-gesture-handler:compileDebugShaders NO-SOURCE
+> Task :react-native-gesture-handler:generateDebugAssets UP-TO-DATE
+> Task :react-native-gesture-handler:mergeDebugAssets UP-TO-DATE
+> Task :react-native-html-to-pdf:mergeDebugShaders UP-TO-DATE
+> Task :react-native-html-to-pdf:compileDebugShaders NO-SOURCE
+> Task :react-native-html-to-pdf:generateDebugAssets UP-TO-DATE
+> Task :react-native-html-to-pdf:mergeDebugAssets UP-TO-DATE
+> Task :react-native-image-picker:mergeDebugShaders UP-TO-DATE
+> Task :react-native-image-picker:compileDebugShaders NO-SOURCE
+> Task :react-native-image-picker:generateDebugAssets UP-TO-DATE
+> Task :react-native-image-picker:mergeDebugAssets UP-TO-DATE
+> Task :react-native-linear-gradient:mergeDebugShaders UP-TO-DATE
+> Task :react-native-linear-gradient:compileDebugShaders NO-SOURCE
+> Task :react-native-linear-gradient:generateDebugAssets UP-TO-DATE
+> Task :react-native-linear-gradient:mergeDebugAssets UP-TO-DATE
+> Task :react-native-maps:mergeDebugShaders UP-TO-DATE
+> Task :react-native-maps:compileDebugShaders NO-SOURCE
+> Task :react-native-maps:generateDebugAssets UP-TO-DATE
+> Task :react-native-maps:mergeDebugAssets UP-TO-DATE
+> Task :react-native-nitro-modules:mergeDebugShaders UP-TO-DATE
+> Task :react-native-nitro-modules:compileDebugShaders NO-SOURCE
+> Task :react-native-nitro-modules:generateDebugAssets UP-TO-DATE
+> Task :react-native-nitro-modules:mergeDebugAssets UP-TO-DATE
+> Task :react-native-nitro-sound:mergeDebugShaders UP-TO-DATE
+> Task :react-native-nitro-sound:compileDebugShaders NO-SOURCE
+> Task :react-native-nitro-sound:generateDebugAssets UP-TO-DATE
+> Task :react-native-nitro-sound:mergeDebugAssets UP-TO-DATE
+> Task :react-native-otp-verify:mergeDebugShaders UP-TO-DATE
+> Task :react-native-otp-verify:compileDebugShaders NO-SOURCE
+> Task :react-native-otp-verify:generateDebugAssets UP-TO-DATE
+> Task :react-native-otp-verify:mergeDebugAssets UP-TO-DATE
+> Task :react-native-razorpay:mergeDebugShaders UP-TO-DATE
+> Task :react-native-razorpay:compileDebugShaders NO-SOURCE
+> Task :react-native-razorpay:generateDebugAssets UP-TO-DATE
+> Task :react-native-razorpay:mergeDebugAssets UP-TO-DATE
+> Task :react-native-reanimated:mergeDebugShaders UP-TO-DATE
+> Task :react-native-reanimated:compileDebugShaders NO-SOURCE
+> Task :react-native-reanimated:generateDebugAssets UP-TO-DATE
+> Task :react-native-reanimated:mergeDebugAssets UP-TO-DATE
+> Task :react-native-safe-area-context:mergeDebugShaders UP-TO-DATE
+> Task :react-native-safe-area-context:compileDebugShaders NO-SOURCE
+> Task :react-native-safe-area-context:generateDebugAssets UP-TO-DATE
+> Task :react-native-safe-area-context:mergeDebugAssets UP-TO-DATE
+> Task :react-native-screens:mergeDebugShaders UP-TO-DATE
+> Task :react-native-screens:compileDebugShaders NO-SOURCE
+> Task :react-native-screens:generateDebugAssets UP-TO-DATE
+> Task :react-native-screens:mergeDebugAssets UP-TO-DATE
+> Task :react-native-share:mergeDebugShaders UP-TO-DATE
+> Task :react-native-share:compileDebugShaders NO-SOURCE
+> Task :react-native-share:generateDebugAssets UP-TO-DATE
+> Task :react-native-share:mergeDebugAssets UP-TO-DATE
+> Task :react-native-svg:mergeDebugShaders UP-TO-DATE
+> Task :react-native-svg:compileDebugShaders NO-SOURCE
+> Task :react-native-svg:generateDebugAssets UP-TO-DATE
+> Task :react-native-svg:mergeDebugAssets UP-TO-DATE
+> Task :react-native-vector-icons:mergeDebugShaders UP-TO-DATE
+> Task :react-native-vector-icons:compileDebugShaders NO-SOURCE
+> Task :react-native-vector-icons:generateDebugAssets UP-TO-DATE
+> Task :react-native-vector-icons:mergeDebugAssets UP-TO-DATE
+> Task :react-native-worklets:mergeDebugShaders UP-TO-DATE
+> Task :react-native-worklets:compileDebugShaders NO-SOURCE
+> Task :react-native-worklets:generateDebugAssets UP-TO-DATE
+> Task :react-native-worklets:mergeDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :react-native-community_datetimepicker:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-documents_picker:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-gesture-handler:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-html-to-pdf:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-maps:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-nitro-sound:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-nitro-modules:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-safe-area-context:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-screens:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :notifee_react-native:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-async-storage_async-storage:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-clipboard_clipboard:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-firebase_messaging:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-firebase_app:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-blob-util:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-camera-kit:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-geolocation-service:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-image-picker:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-linear-gradient:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-otp-verify:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-razorpay:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-reanimated:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-share:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-svg:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-vector-icons:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :react-native-worklets:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :notifee_react-native:processDebugJavaRes NO-SOURCE
+> Task :react-native-async-storage_async-storage:processDebugJavaRes NO-SOURCE
+> Task :react-native-blob-util:processDebugJavaRes NO-SOURCE
+> Task :react-native-camera-kit:processDebugJavaRes UP-TO-DATE
+> Task :react-native-clipboard_clipboard:processDebugJavaRes NO-SOURCE
+> Task :react-native-community_datetimepicker:processDebugJavaRes UP-TO-DATE
+> Task :react-native-documents_picker:processDebugJavaRes UP-TO-DATE
+> Task :react-native-firebase_app:processDebugJavaRes NO-SOURCE
+> Task :react-native-firebase_messaging:processDebugJavaRes NO-SOURCE
+> Task :react-native-geolocation-service:processDebugJavaRes NO-SOURCE
+> Task :react-native-gesture-handler:processDebugJavaRes UP-TO-DATE
+> Task :react-native-html-to-pdf:processDebugJavaRes UP-TO-DATE
+> Task :react-native-image-picker:processDebugJavaRes NO-SOURCE
+> Task :react-native-linear-gradient:processDebugJavaRes NO-SOURCE
+> Task :react-native-maps:processDebugJavaRes NO-SOURCE
+> Task :react-native-nitro-modules:processDebugJavaRes UP-TO-DATE
+> Task :react-native-nitro-sound:processDebugJavaRes UP-TO-DATE
+> Task :react-native-otp-verify:processDebugJavaRes NO-SOURCE
+> Task :react-native-razorpay:processDebugJavaRes NO-SOURCE
+> Task :react-native-reanimated:processDebugJavaRes NO-SOURCE
+> Task :react-native-safe-area-context:processDebugJavaRes UP-TO-DATE
+> Task :react-native-screens:processDebugJavaRes UP-TO-DATE
+> Task :react-native-share:processDebugJavaRes NO-SOURCE
+> Task :react-native-svg:processDebugJavaRes NO-SOURCE
+> Task :react-native-vector-icons:processDebugJavaRes NO-SOURCE
+> Task :react-native-worklets:processDebugJavaRes NO-SOURCE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :react-native-community_datetimepicker:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-documents_picker:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-gesture-handler:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-html-to-pdf:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-maps:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-nitro-sound:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-nitro-modules:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-safe-area-context:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-screens:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :notifee_react-native:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-async-storage_async-storage:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-clipboard_clipboard:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-firebase_messaging:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-firebase_app:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-blob-util:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-camera-kit:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-geolocation-service:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-image-picker:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-linear-gradient:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-otp-verify:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-razorpay:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-reanimated:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-share:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-svg:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-vector-icons:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :react-native-worklets:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :app:processDebugResources
+
+> Task :react-native-nitro-modules:configureCMakeDebug[arm64-v8a]
+[CXX5304] Observed package id 'platform-tools' in inconsistent location 'C:\ionic\commandlinetools\platform-tools.backup' (Expected 'C:\ionic\commandlinetools\platform-tools')
+[CXX5304] Observed package id 'platform-tools' in inconsistent location 'C:\ionic\commandlinetools\platform-tools.backup' (Expected 'C:\ionic\commandlinetools\platform-tools')
+[CXX5304] Already observed package id 'platform-tools' in 'C:\ionic\commandlinetools\platform-tools'. Skipping duplicate at 'C:\ionic\commandlinetools\platform-tools.backup'
+[CXX5304] Already observed package id 'platform-tools' in 'C:\ionic\commandlinetools\platform-tools'. Skipping duplicate at 'C:\ionic\commandlinetools\platform-tools.backup'
+
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:dexBuilderDebug UP-TO-DATE
+> Task :app:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :app:mergeDebugJavaResource UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:mergeProjectDexDebug UP-TO-DATE
+
+> Task :react-native-nitro-modules:buildCMakeDebug[arm64-v8a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-nitro-modules:configureCMakeDebug[armeabi-v7a]
+
+> Task :react-native-nitro-modules:buildCMakeDebug[armeabi-v7a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-nitro-modules:configureCMakeDebug[x86]
+
+> Task :react-native-nitro-modules:buildCMakeDebug[x86]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-nitro-modules:configureCMakeDebug[x86_64]
+
+> Task :react-native-nitro-modules:buildCMakeDebug[x86_64]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-modules\android\build\intermediates\cxx\Debug\3b3u474b\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-nitro-modules:externalNativeBuildDebug
+> Task :react-native-nitro-modules:generateJsonModelDebug
+> Task :react-native-nitro-modules:prefabDebugConfigurePackage
+> Task :react-native-worklets:configureCMakeDebug[arm64-v8a]
+
+> Task :react-native-worklets:buildCMakeDebug[arm64-v8a][worklets]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:configureCMakeDebug[armeabi-v7a]
+
+> Task :react-native-worklets:buildCMakeDebug[armeabi-v7a][worklets]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:configureCMakeDebug[x86]
+
+> Task :react-native-worklets:buildCMakeDebug[x86][worklets]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:configureCMakeDebug[x86_64]
+
+> Task :react-native-worklets:buildCMakeDebug[x86_64][worklets]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cxx\Debug\g612k85u\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:externalNativeBuildDebug
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cmake\debug\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cmake\debug\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cmake\debug\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-worklets\android\build\intermediates\cmake\debug\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:generateJsonModelDebug
+> Task :react-native-worklets:prefabDebugConfigurePackage
+> Task :react-native-reanimated:configureCMakeDebug[arm64-v8a]
+> Task :react-native-reanimated:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-reanimated:configureCMakeDebug[x86]
+> Task :react-native-reanimated:configureCMakeDebug[x86_64]
+> Task :react-native-reanimated:generateJsonModelDebug
+> Task :react-native-reanimated:prefabDebugConfigurePackage
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :react-native-nitro-modules:prefabDebugPackage
+> Task :react-native-worklets:prefabDebugPackage
+
+> Task :react-native-reanimated:buildCMakeDebug[arm64-v8a][reanimated]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-reanimated:buildCMakeDebug[armeabi-v7a][reanimated]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-reanimated:buildCMakeDebug[x86][reanimated]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-reanimated:buildCMakeDebug[x86_64][reanimated]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cxx\Debug\5i642s2d\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-worklets:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-worklets:mergeDebugNativeLibs
+> Task :app:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-worklets:copyDebugJniLibsProjectOnly
+> Task :app:configureCMakeDebug[x86]
+> Task :react-native-reanimated:externalNativeBuildDebug
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cmake\debug\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cmake\debug\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cmake\debug\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-reanimated\android\build\intermediates\cmake\debug\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-reanimated:prefabDebugPackage
+
+> Task :app:buildCMakeDebug[arm64-v8a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :app:buildCMakeDebug[armeabi-v7a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.armeabi-v7a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\armeabi-v7a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :app:buildCMakeDebug[x86]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\x86\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :app:configureCMakeDebug[x86_64]
+
+> Task :app:buildCMakeDebug[x86_64]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\android\app\build\intermediates\cxx\Debug\66s304o5\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :notifee_react-native:mergeDebugJniLibFolders UP-TO-DATE
+> Task :notifee_react-native:mergeDebugNativeLibs NO-SOURCE
+> Task :notifee_react-native:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-async-storage_async-storage:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-async-storage_async-storage:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-async-storage_async-storage:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-blob-util:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-blob-util:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-blob-util:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-camera-kit:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-camera-kit:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-camera-kit:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-clipboard_clipboard:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-clipboard_clipboard:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-clipboard_clipboard:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-community_datetimepicker:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-community_datetimepicker:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-community_datetimepicker:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-documents_picker:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-documents_picker:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-documents_picker:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-firebase_app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-firebase_app:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_app:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-firebase_messaging:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-firebase_messaging:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-firebase_messaging:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-geolocation-service:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-geolocation-service:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-geolocation-service:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-gesture-handler:configureCMakeDebug[arm64-v8a]
+
+> Task :react-native-gesture-handler:buildCMakeDebug[arm64-v8a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-gesture-handler\android\build\intermediates\cxx\Debug\4y4eq1n1\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-gesture-handler\android\build\intermediates\cxx\Debug\4y4eq1n1\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-gesture-handler:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-gesture-handler:buildCMakeDebug[armeabi-v7a]
+> Task :react-native-gesture-handler:configureCMakeDebug[x86]
+> Task :react-native-gesture-handler:buildCMakeDebug[x86]
+> Task :react-native-gesture-handler:configureCMakeDebug[x86_64]
+
+> Task :react-native-gesture-handler:buildCMakeDebug[x86_64]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-gesture-handler\android\build\intermediates\cxx\Debug\4y4eq1n1\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.x86_64\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-gesture-handler\android\build\intermediates\cxx\Debug\4y4eq1n1\obj\x86_64\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-gesture-handler:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-html-to-pdf:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-html-to-pdf:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-html-to-pdf:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-image-picker:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-image-picker:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-image-picker:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-linear-gradient:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-linear-gradient:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-linear-gradient:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-maps:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-maps:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-maps:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-nitro-modules:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-gesture-handler:mergeDebugNativeLibs
+> Task :react-native-nitro-sound:configureCMakeDebug[arm64-v8a]
+> Task :react-native-gesture-handler:copyDebugJniLibsProjectOnly
+> Task :react-native-nitro-modules:mergeDebugNativeLibs
+
+> Task :react-native-nitro-sound:buildCMakeDebug[arm64-v8a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-sound\android\build\intermediates\cxx\Debug\4a503m4n\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-nitro-sound\android\build\intermediates\cxx\Debug\4a503m4n\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-nitro-sound:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-nitro-modules:copyDebugJniLibsProjectOnly
+> Task :react-native-nitro-sound:buildCMakeDebug[armeabi-v7a]
+> Task :react-native-nitro-sound:configureCMakeDebug[x86]
+> Task :react-native-nitro-sound:buildCMakeDebug[x86]
+> Task :react-native-nitro-sound:configureCMakeDebug[x86_64]
+> Task :react-native-nitro-sound:buildCMakeDebug[x86_64]
+> Task :react-native-nitro-sound:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-otp-verify:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-otp-verify:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-otp-verify:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-razorpay:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-razorpay:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-razorpay:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-reanimated:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-safe-area-context:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-safe-area-context:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-safe-area-context:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-screens:configureCMakeDebug[arm64-v8a]
+> Task :react-native-nitro-sound:mergeDebugNativeLibs
+
+> Task :react-native-screens:buildCMakeDebug[arm64-v8a]
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-screens\android\build\intermediates\cxx\Debug\1mj3z2q2\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+C/C++: Hard link from 'C:\Users\wafu\.gradle\caches\9.0.0\transforms\d15b5b6bdeb1a5252916463dc53a94b6\transformed\react-android-0.83.0-debug\prefab\modules\reactnative\libs\android.arm64-v8a\libreactnative.so' to 'D:\react_native_projects\kwik_kart_user\node_modules\react-native-screens\android\build\intermediates\cxx\Debug\1mj3z2q2\obj\arm64-v8a\libreactnative.so' failed. Doing a slower copy instead.
+
+> Task :react-native-screens:configureCMakeDebug[armeabi-v7a]
+> Task :react-native-nitro-sound:copyDebugJniLibsProjectOnly
+> Task :react-native-screens:buildCMakeDebug[armeabi-v7a]
+> Task :react-native-screens:configureCMakeDebug[x86]
+> Task :react-native-screens:buildCMakeDebug[x86]
+> Task :react-native-reanimated:mergeDebugNativeLibs
+> Task :react-native-screens:configureCMakeDebug[x86_64]
+> Task :react-native-reanimated:copyDebugJniLibsProjectOnly
+> Task :react-native-screens:buildCMakeDebug[x86_64]
+> Task :react-native-screens:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-share:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-share:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-share:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-svg:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-svg:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-svg:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :react-native-vector-icons:mergeDebugJniLibFolders UP-TO-DATE
+> Task :react-native-vector-icons:mergeDebugNativeLibs NO-SOURCE
+> Task :react-native-vector-icons:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :react-native-screens:mergeDebugNativeLibs
+> Task :react-native-screens:copyDebugJniLibsProjectOnly
+> Task :app:mergeDebugNativeLibs
+> Task :app:stripDebugDebugSymbols
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+
+> Task :app:installDebug
+Installing APK 'app-debug.apk' on 'RMX3939 - 15-adb-0G65111126202BEF-PzjfMK._adb-tls-connect._tcp' for :app:debug
+Installing APK 'app-debug.apk' on 'RMX3939 - 15-192.168.0.152:36827' for :app:debug
+Installed on 2 devices.
+
+[Incubating] Problems report is available at: file:///D:/react_native_projects/kwik_kart_user/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.0.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 9m 9s
+678 actionable tasks: 92 executed, 586 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.0.0/userguide/configuration_cache_enabling.html
+info Connecting to the development server...
+8082
+info Installing the app on the device "192.168.0.152:36827"...
+Performing Streamed Install
+Success
+info Starting the app on "192.168.0.152:36827"...
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.kwikkart.user/.MainActivity }

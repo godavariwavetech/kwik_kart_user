@@ -160,6 +160,13 @@ export default function FashionContestDetailScreen() {
           </TouchableOpacity>
         </View>
 
+        {approved ? (
+          <TouchableOpacity style={[styles.outlineBtn, { marginTop: 0, marginBottom: 6 }]} activeOpacity={0.8} onPress={() => navigation.navigate('ContestDashboard', { orgId, id })}>
+            <Icon name="podium-outline" size={16} color={ECOM.primary} />
+            <Text style={styles.outlineText}>Dashboard, leaderboard & winner</Text>
+          </TouchableOpacity>
+        ) : null}
+
         <Text style={styles.section}>Status</Text>
         {!approved ? <Text style={styles.muted}>Status can be changed once Super Admin approves the contest.</Text> : null}
         <View style={[styles.card, styles.wrap]}>

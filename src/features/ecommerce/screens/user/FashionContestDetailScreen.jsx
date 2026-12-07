@@ -276,7 +276,7 @@ export default function FashionContestDetailScreen() {
 
           {c.leaderboard?.length ? (
             <>
-              <TouchableOpacity activeOpacity={0.8} onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}>
+              <TouchableOpacity activeOpacity={0.8} onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}>
                 <Text style={styles.section}>Top looks at your store · View scoreboard ›</Text>
               </TouchableOpacity>
               <View style={styles.card}>
@@ -312,10 +312,10 @@ export default function FashionContestDetailScreen() {
           <TouchableOpacity
             style={[styles.outline, showParticipate && styles.outlineGap]}
             activeOpacity={0.9}
-            onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
+            onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
           >
             <Icon name="podium-outline" size={18} color={PURPLE} />
-            <Text style={styles.outlineText}>{alreadyEntered ? 'View Scoreboard' : 'View scoreboard & my entries'}</Text>
+            <Text style={styles.outlineText}>View Score Board</Text>
           </TouchableOpacity>
         </View>
       ) : null}

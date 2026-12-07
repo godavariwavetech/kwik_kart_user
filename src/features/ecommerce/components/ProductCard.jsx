@@ -39,6 +39,8 @@ export default function ProductCard({
   onIncrement,
   onDecrement,
   notServiceable = false, // delivery serviceability (2026-10-05): badge + inert ADD
+  outOfStock = false, // no stock (2026-12): "Out of Stock" label + inert ADD, separate from Not Deliverable
+  stockLimitReached = false, // in cart already up to the stock: + inert
   onPress,
   style,
 }) {
@@ -77,9 +79,9 @@ export default function ProductCard({
               </Press>
               <Text style={styles.stepperQty}>{qty}</Text>
               <Press
-                style={[styles.stepperBtn, notServiceable && styles.stepperBtnDisabled]}
+                style={[styles.stepperBtn, (notServiceable || outOfStock || stockLimitReached) && styles.stepperBtnDisabled]}
                 scale={0.9}
-                disabled={notServiceable}
+                disabled={notServiceable || outOfStock || stockLimitReached}
                 onPress={onIncrement}
               >
                 <Text style={styles.stepperBtnText}>+</Text>
@@ -87,12 +89,14 @@ export default function ProductCard({
             </View>
           ) : (
             <Press
-              style={[styles.addBtn, notServiceable && styles.addBtnDisabled]}
+              style={[styles.addBtn, (notServiceable || outOfStock) && styles.addBtnDisabled]}
               scale={0.94}
-              disabled={notServiceable}
+              disabled={notServiceable || outOfStock}
               onPress={onAdd}
             >
-              <Text style={[styles.addBtnText, notServiceable && styles.addBtnTextDisabled]}>ADD</Text>
+              <Text style={[styles.addBtnText, (notServiceable || outOfStock) && styles.addBtnTextDisabled]}>
+                {outOfStock ? "SOLD OUT" : "ADD"}
+              </Text>
             </Press>
           )}
         </View>
@@ -116,6 +120,7 @@ export default function ProductCard({
       <Text style={styles.name} numberOfLines={2}>
         {name}
       </Text>
+      {outOfStock ? <Text style={styles.outOfStock}>Out of Stock</Text> : null}
       {notServiceable ? <NotServiceableBadge item={{ is_serviceable: 0 }} style={styles.notServiceable} /> : null}
 
       {rating > 0 ? (
@@ -203,6 +208,7 @@ const styles = StyleSheet.create({
   addBtnDisabled: { borderColor: "#D0D0D0", backgroundColor: "#F4F4F4" },
   addBtnTextDisabled: { color: "#A0A0A0" },
   notServiceable: { marginTop: 4, marginBottom: 0 },
+  outOfStock: { marginTop: 4, fontSize: 11, fontWeight: "700", color: "#C62828" },
   stepper: {
     width: ADD_W,
     flexDirection: "row",

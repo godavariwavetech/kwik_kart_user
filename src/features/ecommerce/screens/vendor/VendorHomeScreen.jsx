@@ -15,6 +15,7 @@ import * as aiSellerApi from '../../../../api/endpoints/aiSeller';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import { showToast } from '../../toast';
 import { useSupermartNotificationPrompt } from '../../../../lib/push';
@@ -197,6 +198,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   const orgId = route?.params?.orgId;
   const [vendor, setVendor] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [contestOn, setContestOn] = useState(false);
   const [stats, setStats] = useState(null);
   const [productCount, setProductCount] = useState(null);
   // "Add Product with AI" is offered only when the server says this store (clothing) may use AI.
@@ -242,6 +244,10 @@ export default function VendorHomeScreen({ navigation, route }) {
           .getSubscriptionStatusFresh(v.org_id)
           .then((r) => setSubStatus(r.data))
           .catch(() => setSubStatus(null));
+        contestApi
+          .listSellerContests(v.org_id)
+          .then((r) => setContestOn(!!r.data.enabled && (r.data.contests || []).length > 0))
+          .catch(() => setContestOn(false));
         vendorsApi.analytics(v.id).then((r) => setStats(r.data)).catch((e) => showToast(e.message));
         tryBuyApi
           .getStoreSettings(v.id)
@@ -485,6 +491,17 @@ export default function VendorHomeScreen({ navigation, route }) {
             <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
           ))}
         </View>
+        {contestOn ? (
+          <TouchableOpacity
+            style={styles.contestCard}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate('VendorContests', { orgId: vendor?.org_id ?? orgId })}
+          >
+            <Icon name="trophy-outline" size={22} color="#C2185B" />
+            <Text style={styles.contestText}>Fashion Contest dashboard</Text>
+            <Icon name="chevron-forward" size={18} color="#6B7280" />
+          </TouchableOpacity>
+        ) : null}
         {aiEnabled && vendor?.features?.catalogue_autofill ? (
           <TouchableOpacity
             style={styles.aiBanner}
@@ -706,6 +723,8 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10, color: COLORS.textGray, marginTop: 2 },
 
   qaRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  contestCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#F3D4E3', padding: 14, marginTop: 12 },
+  contestText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1F2937' },
   aiBanner: {
     flexDirection: 'row',
     alignItems: 'center',
