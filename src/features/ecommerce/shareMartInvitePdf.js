@@ -101,6 +101,27 @@ ${slot(14, phone)}${slot(45, email)}${slot(74.5, website)}
 // The file name the poster is shared and saved under (client, 2026-10-29).
 const PDF_NAME = 'Kwik Kart';
 
+// The image's pixel size: the page takes the background's proportions (buildMartInviteHtml).
+const imageSize = (uri) =>
+  new Promise((resolve, reject) =>
+    require('react-native').Image.getSize(uri, (width, height) => resolve({ width, height }), reject),
+  );
+
+// The store's own background (2026-12-08): its store type's upload (GET /orgs/:id
+// org.invite_bg_image), inlined like the logo and sized from the image itself, since uploads
+// differ in size. Only when the store has none, or it can't be loaded, does the built-in poster
+// (MART_INVITE_BG) stand in -- a store with an upload never gets another store's background.
+async function storeBackground(backgroundUrl, loadImage, getImageSize) {
+  if (!backgroundUrl) return MART_INVITE_BG;
+  try {
+    const [uri, size] = await Promise.all([loadImage(backgroundUrl), getImageSize(backgroundUrl)]);
+    if (!uri || !(size?.width > 0) || !(size?.height > 0)) return MART_INVITE_BG;
+    return { uri, width: size.width, height: size.height };
+  } catch (e) {
+    return MART_INVITE_BG;
+  }
+}
+
 // The invitation PDF on disk (cache dir) -- shared by shareMartInvitePdf and
 // downloadMartInvitePdf, so both hand out exactly the same poster.
 async function createMartInvitePdf({
@@ -112,11 +133,14 @@ async function createMartInvitePdf({
   phone,
   email,
   website,
+  backgroundUrl,
   generatePdf = require('react-native-html-to-pdf').generatePDF,
   loadImage = fetchAsDataUri,
+  getImageSize = imageSize,
 }) {
   let logoUri = null;
   if (logoUrl) logoUri = await loadImage(logoUrl).catch(() => null);
+  const background = await storeBackground(backgroundUrl, loadImage, getImageSize);
 
   const { html, pageWidth, pageHeight } = await buildMartInviteHtml({
     storeName,
@@ -127,6 +151,7 @@ async function createMartInvitePdf({
     phone,
     email,
     website,
+    background,
   });
   const { filePath } = await generatePdf({
     html,
