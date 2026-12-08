@@ -3,7 +3,7 @@ import { AppRegistry } from "react-native";
 import messaging from "@react-native-firebase/messaging";
 import notifee from "@notifee/react-native";
 import App from "./src/App";
-import { ensureChannels } from "./src/lib/push";
+import { ensureChannels, handleNotifeeBackgroundEvent } from "./src/lib/push";
 import { name as appName } from "./app.json";
 
 // Create the notification channels on every launch, before login — a push naming a channel the
@@ -22,7 +22,9 @@ ensureChannels();
 // must still start.
 try {
   messaging().setBackgroundMessageHandler(async () => {});
-  notifee.onBackgroundEvent(async () => {});
+  // A press on a notification drawn in the foreground (notifee) after the app went to the
+  // background: handed to the same tap handler as every other tap (src/lib/push.js).
+  notifee.onBackgroundEvent(async (event) => handleNotifeeBackgroundEvent(event));
 } catch (e) {
   console.warn("[push] background handlers not registered:", e?.message);
 }

@@ -10,6 +10,7 @@ import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
+import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
 import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
@@ -391,30 +392,32 @@ export default function RootNavigator() {
   }, [justCreatedStoreOrgId]);
 
   // Push taps (2026-11-06). lib/push.js delivers a tap from every app state -- foreground,
-  // background, killed (a cold-start tap is held until this subscribes). A store notification
-  // opens its detail screen; held here until the signed-in stack is mounted, like invites below.
-  // Other push types (new-order alerts) keep their current behaviour: the app just opens.
+  // background, killed (a cold-start tap is held until this subscribes). Held here until the
+  // signed-in stack is mounted, like invites below. 2026-12-08: every push type opens its own
+  // screen -- an order alert opens that order, not the home screen -- see notificationTap.js.
   const [pendingNotification, setPendingNotification] = useState(null);
   useEffect(
     () =>
       setNotificationTapHandler((data) => {
-        if (data?.type === "ORG_NOTIFICATION" && data.recipient_id) setPendingNotification(data);
-        // Someone voted for the user's Fashion Contest entry (backend fashionContestEntriesCtrl.vote).
-        if (data?.type === "FASHION_CONTEST_VOTE" && data.contest_id && data.org_id) setPendingNotification(data);
+        if (isRoutableTap(data)) setPendingNotification(data);
       }),
     [],
   );
   useEffect(() => {
     if (!authed || !pendingNotification || !navRef.isReady()) return;
     const d = pendingNotification;
-    setPendingNotification(null);
-    if (d.type === "FASHION_CONTEST_VOTE") {
-      // The scoreboard shows the user's entry with its updated votes and rank.
-      navRef.navigate("UserContestLeaderboard", { orgId: Number(d.org_id), id: Number(d.contest_id), title: d.contest_title || undefined });
-      return;
+    // A push about another store selects that store first. With no store selected yet the
+    // container remounts (its key below), so the tap stays held until it is ready again.
+    const tapOrgId = storeOfTap(d);
+    if (tapOrgId && tapOrgId !== Number(activeOrgId)) {
+      dispatch(setActiveOrg(tapOrgId));
+      if (!activeOrgId) return;
     }
-    navRef.navigate("MyNotificationDetail", { id: Number(d.recipient_id) });
-  }, [authed, pendingNotification, navReady]);
+    setPendingNotification(null);
+    openTap(navRef, d, tapOrgId || Number(activeOrgId) || null).catch((e) => console.warn("[push] tap failed:", e?.message));
+    // dispatch is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed, pendingNotification, navReady, activeOrgId]);
 
   // Store invite deep links (https://utsavz.com/mart/<CODE> — pendingInvite is { kind, code }).
   // Held rather than routed immediately: the join sheet only exists in the authed stack, and

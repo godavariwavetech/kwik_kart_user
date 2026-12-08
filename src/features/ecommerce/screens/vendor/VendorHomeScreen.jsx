@@ -504,7 +504,7 @@ export default function VendorHomeScreen({ navigation, route }) {
         ) : null}
         {aiEnabled && vendor?.features?.catalogue_autofill ? (
           <TouchableOpacity
-            style={styles.aiBanner}
+            style={[styles.aiBanner, contestOn && styles.aiBannerAfterContest]}
             activeOpacity={0.9}
             onPress={() => navigation.navigate('VendorAiProduct')}
           >
@@ -736,6 +736,8 @@ const styles = StyleSheet.create({
     borderColor: '#DCCFFA',
     backgroundColor: '#FAF7FF',
   },
+  // A little space below the Fashion Contest dashboard card, when both show (2026-12-08).
+  aiBannerAfterContest: { marginTop: 12 },
   aiBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EBFF', alignItems: 'center', justifyContent: 'center' },
   aiBannerText: { flex: 1 },
   aiBannerTitle: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },

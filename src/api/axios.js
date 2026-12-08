@@ -45,6 +45,23 @@ function rememberSeller(res) {
   if (v?.id && v?.org_id) sellerByStore[sellerKey(store.getState(), v.org_id)] = v.id;
 }
 
+// Push taps (2026-12-08): a seller notification names its store and seller, so the order it opens is
+// fetched for that seller even on a cold start, before Seller Home has looked it up. The server
+// still checks store_id against this login.
+export function rememberSellerStore(orgId, vendorId) {
+  if (orgId && vendorId) sellerByStore[sellerKey(store.getState(), orgId)] = Number(vendorId);
+}
+
+export function sellerOfStore(orgId) {
+  return orgId ? sellerByStore[sellerKey(store.getState(), orgId)] : undefined;
+}
+
+export function storeOfSeller(vendorId) {
+  const prefix = `${store.getState()?.auth?.user?.id ?? ''}:`;
+  const hit = Object.keys(sellerByStore).find((k) => k.startsWith(prefix) && sellerByStore[k] === Number(vendorId));
+  return hit ? Number(hit.slice(prefix.length)) : undefined;
+}
+
 api.interceptors.request.use((config) => {
   const token = store.getState()?.auth?.token;
   if (token) config.headers.Authorization = `Bearer ${token}`;

@@ -10,22 +10,36 @@ export function hasAction(n) {
   return !!n?.action_type;
 }
 
+// Automatic notifications (2026-12-08, backend utils/notificationRules.js scenario 2) add 'order'
+// (rate your order: action_id = the order), 'cart' (items left in the cart) and 'contest'
+// (action_id = the contest). Any other action still opens the store, now with a label.
 export function actionLabel(n) {
   if (n?.action_type === "product") return "View product";
   if (n?.action_type === "category") return "Shop now";
-  if (n?.action_type === "store") return "Open store";
-  return null;
+  if (n?.action_type === "order" && validId(n.action_id)) return "View order";
+  if (n?.action_type === "cart") return "View cart";
+  if (n?.action_type === "contest" && validId(n.action_id)) return "View contest";
+  return n?.action_type ? "Open store" : null;
 }
+
+const validId = (v) => Number.isInteger(Number(v)) && Number(v) > 0;
 
 export function openNotificationAction(navigation, dispatch, activeOrgId, n) {
   if (!hasAction(n)) return;
   const orgId = Number(n.org_id);
+  const id = validId(n.action_id) ? Number(n.action_id) : null;
   const target =
-    n.action_type === "product"
-      ? { name: "EcommerceProductDetail", params: { id: Number(n.action_id) } }
-      : n.action_type === "category"
-        ? { name: "EcommerceCategory", params: { categoryId: Number(n.action_id), orgId, label: n.title } }
-        : null;
+    n.action_type === "product" && id
+      ? { name: "EcommerceProductDetail", params: { id } }
+      : n.action_type === "category" && id
+        ? { name: "EcommerceCategory", params: { categoryId: id, orgId, label: n.title } }
+        : n.action_type === "order" && id
+          ? { name: "EcommerceOrderDetails", params: { id } }
+          : n.action_type === "cart"
+            ? { name: "EcommerceCheckout", params: undefined }
+            : n.action_type === "contest" && id
+              ? { name: "UserFashionContestDetail", params: { orgId, id } }
+              : null;
 
   if (orgId && orgId !== Number(activeOrgId)) {
     dispatch(setActiveOrg(orgId));

@@ -353,12 +353,15 @@ export default function StoreNotificationFormScreen() {
                       placeholderTextColor="#9CA3AF"
                     />
                   </View>
-                  {targetOptions.map((o) => (
-                    <TouchableOpacity key={o.id} style={styles.person} activeOpacity={0.7} onPress={() => setTarget(o)}>
-                      <Icon name="ellipse-outline" size={18} color="#9CA3AF" />
-                      <Text style={styles.personName} numberOfLines={1}>{o.name}</Text>
-                    </TouchableOpacity>
-                  ))}
+                  {/* Scrolls inside the box (2026-12-08) so a long product/category list stays usable. */}
+                  <ScrollView style={styles.targetList} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                    {targetOptions.map((o) => (
+                      <TouchableOpacity key={o.id} style={styles.person} activeOpacity={0.7} onPress={() => setTarget(o)}>
+                        <Icon name="ellipse-outline" size={18} color="#9CA3AF" />
+                        <Text style={styles.personName} numberOfLines={1}>{o.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
                 </>
               )}
             </View>
@@ -379,7 +382,7 @@ export default function StoreNotificationFormScreen() {
             </TouchableOpacity>
           </View>
           {schedule ? (
-            <TouchableOpacity style={styles.input} activeOpacity={0.8} onPress={() => setPicker('date')}>
+            <TouchableOpacity style={[styles.input, styles.whenInput]} activeOpacity={0.8} onPress={() => setPicker('date')}>
               <View style={styles.whenRow}>
                 <Text style={styles.whenText}>{format(sendAt, 'EEE, dd MMM yyyy · h:mm a')}</Text>
                 <Icon name="calendar-outline" size={18} color="#6B7280" />
@@ -487,11 +490,14 @@ const styles = StyleSheet.create({
   person: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
   personName: { flex: 1, fontSize: 13.5, color: ECOM.ink },
   personMobile: { fontSize: 12, color: '#6B7280' },
+  targetList: { maxHeight: 260, marginTop: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: '#DADDE2', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#FFFFFF' },
   chipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
   chipText: { fontSize: 12, color: '#4B5563', fontWeight: '600' },
   chipTextOn: { color: '#FFFFFF' },
+  // A little space between the Send now / Schedule buttons and the date box (2026-12-08).
+  whenInput: { marginTop: 10 },
   whenRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   whenText: { fontSize: 14, color: ECOM.ink, fontWeight: '600' },
   preview: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#E5E7EB' },
