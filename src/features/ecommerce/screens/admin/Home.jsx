@@ -345,6 +345,10 @@ export default function AdminStatsActionsScreen() {
     storeName: org?.org_name || 'Store',
     category: org?.about,
     logoUrl: org?.logo ? resolveImage(org.logo) : null,
+    // This store's own poster background (its store type's upload), else the built-in one -- only
+    // from this store's own record, never one still loaded for another store.
+    backgroundUrl:
+      org?.invite_bg_image && Number(org.id) === Number(orgId) ? resolveImage(org.invite_bg_image) : null,
     joinUrl: martInviteUrl(code),
     code,
     // Footer bar of the poster -- Kwik Kart's own contact details (client, 2026-10-29).
