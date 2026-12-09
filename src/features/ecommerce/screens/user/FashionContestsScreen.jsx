@@ -9,6 +9,7 @@ import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { PURPLE, PURPLE_SOFT, fmtRange, timeLine } from './fashionContestUserUi';
 import { CONTEST_STATUS } from '../../fashionContest';
+import { ContestCardsSkeleton } from '../../components/ContestSkeletons';
 import { shareFashionContest } from '../../../../lib/share';
 
 // Fashion Contest list for a Clothing store's customers: the contests the store's admin runs,
@@ -161,7 +162,7 @@ export default function FashionContestsScreen() {
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         ListEmptyComponent={
-          items === null ? null : (
+          items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
             <View style={styles.empty}>
               <Icon name="trophy-outline" size={40} color="#B5B5B5" />
               <Text style={styles.emptyTitle}>{enabled ? (tab === 'mine' ? "You haven't joined a contest yet" : 'No contests here') : 'Not available'}</Text>

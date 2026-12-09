@@ -12,6 +12,7 @@ import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectShee
 import { resolveImage } from '../../imageUrl';
 import { activeBookings } from '../../contestBookings';
 import { showToast } from '../../toast';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
 // Participate, step 2: the products open for the contest, for the method chosen on the previous
@@ -208,7 +209,7 @@ export default function ContestProductsScreen() {
             <TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>
           </View>
         ) : !data ? (
-          <View style={styles.centerBox}><ActivityIndicator color={PURPLE} /></View>
+          <ContestPageSkeleton />
         ) : data.products.length === 0 ? (
           <View style={styles.centerBox}><Text style={styles.muted}>No products are open for this contest yet.</Text></View>
         ) : (

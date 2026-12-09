@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Image, StyleSheet, Switch, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
+import { View, Text, Image, StyleSheet, Switch, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
@@ -223,7 +223,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   // (which a pending vendor can't have yet anyway, ownership resolves from this same
   // vendor row) are only fetched once approval is confirmed.
   const load = useCallback(() => {
-    vendorPortalApi
+    return vendorPortalApi
       .myVendor(orgId)
       .then((res) => {
         const v = res.data.vendor;
@@ -278,7 +278,13 @@ export default function VendorHomeScreen({ navigation, route }) {
       });
   }, [orgId]);
 
-  useFocusEffect(load);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await load(); } finally { setRefreshing(false); }
+  };
 
   // Store Active/Inactive (2026-11-30): switching OFF asks when the store opens again.
   const store = useStoreSwitch(vendor, setVendor);
@@ -411,7 +417,11 @@ export default function VendorHomeScreen({ navigation, route }) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.green]} tintColor={COLORS.green} />}
+      >
         {vendor ? (
           <TouchableOpacity
             style={styles.storeCard}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar, Image, RefreshControl } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
@@ -278,6 +278,19 @@ export default function EcommerceScreen({ navigation, route }) {
     }
   };
 
+  // Tapping the Home tab while already on it scrolls to the top and refreshes the page.
+  const scrollRef = useRef(null);
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
+  useEffect(() => {
+    const unsub = navigation.addListener("tabPress", () => {
+      if (!navigation.isFocused()) return;
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      onRefreshRef.current();
+    });
+    return unsub;
+  }, [navigation]);
+
   const openTile = (tile) => {
     dispatch(selectCategory({ categoryId: tile.categoryId, categoryName: tile.categoryName }));
     navigation.navigate("EcommerceCategory", {
@@ -296,6 +309,7 @@ export default function EcommerceScreen({ navigation, route }) {
       {isFocused ? <StatusBar barStyle="dark-content" backgroundColor={colors.bg} translucent /> : null}
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
