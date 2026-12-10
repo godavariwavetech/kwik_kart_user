@@ -24,15 +24,26 @@ const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
 
 // First path segment -> link kind.
 // trybuy (2026-11-17): a shared Try & Buy (lib/share.js tryBuyShareUrl).
-const KINDS = { join: "join", mart: "mart", trybuy: "trybuy" };
+// contest (2026-12): a shared Fashion Contest entry -> its voting screen (lib/share.js contestShareUrl).
+// fcontest (2026-12): a shared Fashion Contest itself, code "C<contestId>O<orgId>" -> join the store, open the contest.
+const KINDS = { join: "join", mart: "mart", trybuy: "trybuy", contest: "contest", fcontest: "fcontest" };
+
+// normalizeCode caps at 10 characters, which a C<contestId>O<orgId> code can outgrow.
+const normalizeFor = (kind, raw) =>
+  kind === "fcontest" ? String(raw ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 24) : normalizeCode(raw);
+// { contestId, orgId } of a fcontest code, else null.
+export function parseFContestCode(code) {
+  const m = String(code || "").match(/^C(\d{1,9})O(\d{1,9})$/);
+  return m ? { contestId: Number(m[1]), orgId: Number(m[2]) } : null;
+}
 
 // A Play Store install referrer -> { kind, code }: "mart_code=<CODE>" (Super Mart invite) or
 // "trybuy_code=<CODE>" (shared Try & Buy, 2026-11-17).
 function referrerLink(referrer) {
   const r = String(referrer || "");
-  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"]]) {
+  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"], ["contest_code", "contest"], ["fcontest_code", "fcontest"]]) {
     const m = r.match(new RegExp("(?:^|&)" + param + "=([^&]+)"));
-    const code = m ? normalizeCode(decodeURIComponent(m[1])) : null;
+    const code = m ? normalizeFor(kind, decodeURIComponent(m[1])) : null;
     if (code) return { kind, code };
   }
   return null;
@@ -77,7 +88,8 @@ export function linkFromUrl(url) {
   const seg = path.split("/").filter(Boolean);
   const kind = seg.length >= 2 ? KINDS[seg[0].toLowerCase()] : null;
   if (!kind) return null;
-  const code = normalizeCode(decodeURIComponent(seg[1]));
+  const code = normalizeFor(kind, decodeURIComponent(seg[1]));
+  if (kind === "fcontest" && !parseFContestCode(code)) return null;
   return code ? { kind, code } : null;
 }
 
@@ -116,7 +128,7 @@ const STORED_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // A shared Try & Buy link (2026-11-17) is held the same way, so it survives install + sign-in.
 async function storeInvite(link) {
-  if (link.kind !== "mart" && link.kind !== "trybuy") return;
+  if (!["mart", "trybuy", "contest", "fcontest"].includes(link.kind)) return;
   try {
     await AsyncStorage.setItem(STORED_INVITE_KEY, JSON.stringify({ kind: link.kind, code: link.code, at: Date.now() }));
   } catch (e) {}
@@ -127,8 +139,9 @@ async function storedInvite() {
     const raw = await AsyncStorage.getItem(STORED_INVITE_KEY);
     if (!raw) return null;
     const { kind, code, at } = JSON.parse(raw);
-    const c = normalizeCode(code);
-    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: kind === "trybuy" ? "trybuy" : "mart", code: c };
+    const k = ["trybuy", "contest", "fcontest"].includes(kind) ? kind : "mart";
+    const c = normalizeFor(k, code);
+    if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: k, code: c };
     await AsyncStorage.removeItem(STORED_INVITE_KEY);
   } catch (e) {}
   return null;

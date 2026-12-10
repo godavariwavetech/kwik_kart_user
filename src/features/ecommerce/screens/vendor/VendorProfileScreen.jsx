@@ -12,6 +12,9 @@ import * as deliverySlotsApi from '../../../../api/endpoints/deliverySlots';
 import { supportedDepartments } from '../../tryBuyConfig';
 import { showToast } from '../../toast';
 import { resolveImage } from '../../imageUrl';
+import { SHOW_DELIVERY_CHARGE_EDIT } from '../../featureFlags';
+import { deliveryAreaText } from '../../components/DeliveryCoverageField';
+import { COVERAGE_INDIA, INDIA_DELIVERY_DAYS, coverageOf, indiaChargeOf, usesIndia } from '../../deliveryCoverage';
 
 // Same section set as the admin's VendorDetails screen (Owner/Business/Location/Registration)
 // plus an Edit button reusing the same VendorFormScreen the admin edits from — this used to be
@@ -89,6 +92,13 @@ export default function VendorProfileScreen({ navigation, route }) {
   );
 
   if (!vendor) return <View style={styles.container} />;
+  // Across India only (no radius), or with both coverages on (2026-12-19).
+  const acrossIndia = coverageOf(vendor) === COVERAGE_INDIA;
+  const indiaOn = usesIndia(coverageOf(vendor));
+  const bothOn = indiaOn && !acrossIndia;
+  const radiusChargeText = vendor.free_delivery === 1 ? 'Free' : vendor.delivery_charge != null ? `₹${vendor.delivery_charge}` : '—';
+  const savedIndiaCharge = indiaChargeOf(vendor);
+  const indiaChargeText = savedIndiaCharge === '' ? '—' : Number(savedIndiaCharge) > 0 ? `₹${savedIndiaCharge}` : 'Free';
 
   const tryLabel = tryBuyDepts[0]?.try_buy_label || 'Try & Buy';
   const chargeText = (d) => (d.enabled ? (Number(d.delivery_charge) > 0 ? `₹${Number(d.delivery_charge)}` : 'Free') : 'Off');
@@ -144,17 +154,43 @@ export default function VendorProfileScreen({ navigation, route }) {
             value={vendor.free_delivery === 1 ? 'Yes' : vendor.free_delivery === 0 ? 'No' : '—'}
           />
           <InfoRow
-            label="Delivery Radius:"
-            value={vendor.delivery_radius_km != null ? `${vendor.delivery_radius_km} km` : '—'}
+            label="Delivery Coverage:"
+            value={deliveryAreaText(vendor) || '—'}
           />
-          <InfoRow
-            label="Delivery Charge:"
-            value={vendor.free_delivery === 1 ? 'Free' : vendor.delivery_charge != null ? `₹${vendor.delivery_charge}` : '—'}
-          />
+          {/* Across India (2026-12-16): charge from the customer's address, COD only, no slots. */}
+          {/* The saved delivery charges (2026-12-19): each coverage the seller has on shows its own. */}
+          {!acrossIndia ? (
+            <InfoRow label={bothOn ? 'Within Radius Delivery Charge:' : 'Delivery Charge:'} value={radiusChargeText} />
+          ) : null}
+          {indiaOn ? (
+            <>
+              <InfoRow label={bothOn ? 'Across India Delivery Charge:' : 'Delivery Charge:'} value={indiaChargeText} />
+              <InfoRow
+                label={bothOn ? 'Across India Delivery:' : 'Estimated Delivery:'}
+                value={`${INDIA_DELIVERY_DAYS} days from order`}
+              />
+              <InfoRow label={bothOn ? 'Across India Payment:' : 'Payment:'} value="Cash on Delivery" />
+            </>
+          ) : null}
           <InfoRow label="Timings:" value={vendor.open_time && vendor.close_time ? `${vendor.open_time} - ${vendor.close_time}` : '—'} />
+          {/* Seller's Edit Delivery Charges (2026-11-30) -- VendorDeliveryChargeScreen. */}
+          {SHOW_DELIVERY_CHARGE_EDIT ? (
+          <View style={styles.tryActions}>
+            <TouchableOpacity
+              style={styles.tryActionBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('VendorDeliveryCharge', { vendor })}
+            >
+              <Icon name="bicycle-outline" size={16} color={COLORS.badgeGreen} />
+              <Text style={styles.tryActionText}>Edit Delivery Charges</Text>
+            </TouchableOpacity>
+          </View>
+          ) : null}
         </View>
 
-        {/* Delivery slots for normal orders (2026-11-24) -- what customers pick at checkout. */}
+        {/* Delivery slots for normal orders (2026-11-24) -- what customers pick at checkout.
+            Not for Across India sellers (2026-12-16): customers see an expected delivery date range. */}
+        {!acrossIndia ? (
         <View style={styles.sectionCard}>
           <Text style={styles.sectionTitle}>Delivery Slots</Text>
           <View style={styles.cardDivider} />
@@ -179,6 +215,7 @@ export default function VendorProfileScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
         </View>
+        ) : null}
 
         {tryBuyDepts.length ? (
           <View style={styles.sectionCard}>

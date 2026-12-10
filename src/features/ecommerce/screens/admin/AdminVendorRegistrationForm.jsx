@@ -29,6 +29,8 @@ import TryBuyConfigSection, {
   toTryBuySettings,
 } from '../../components/TryBuyConfigSection';
 import { isValidDeliveryRadius } from '../../location';
+import DeliveryCoverageField, { COVERAGE_RADIUS, deliveryAreaPayload } from '../../components/DeliveryCoverageField';
+import { indiaChargeError, usesIndia, usesRadius } from '../../deliveryCoverage';
 
 const COLORS = {
   green: '#44A114',
@@ -108,7 +110,11 @@ export default function AdminVendorRegistrationForm() {
   const [latitude, setLatitude] = useState(null);
   const [longitude, setLongitude] = useState(null);
   const [radius, setRadius] = useState('5');
+  // Within Delivery Radius (the radius above) or Across India (2026-12-01).
+  const [coverage, setCoverage] = useState(COVERAGE_RADIUS);
   const [charge, setCharge] = useState(''); // blank / 0 = free delivery, as in Create Your Store
+  // Across India delivery charge (2026-12-19) -- separate from the radius charge; blank = free.
+  const [indiaCharge, setIndiaCharge] = useState('');
   const [openTime, setOpenTime] = useState(null);
   const [closeTime, setCloseTime] = useState(null);
   const [timePicker, setTimePicker] = useState(null); // 'open' | 'close' | null
@@ -221,7 +227,8 @@ export default function AdminVendorRegistrationForm() {
     location: !location.trim(),
     // The pickup point for riders and the centre of the delivery radius.
     pin: latitude == null,
-    radius: !isValidDeliveryRadius(radius),
+    radius: usesRadius(coverage) && !isValidDeliveryRadius(radius),
+    indiaCharge: usesIndia(coverage) && !!indiaCharge.trim() && !!indiaChargeError(indiaCharge),
     terms: !agreed,
   };
   const invalid = Object.values(errors).some(Boolean);
@@ -233,6 +240,7 @@ export default function AdminVendorRegistrationForm() {
       return showToast('Pick the shop location on the map');
     }
     if (errors.email) return showToast('Enter a valid email address');
+    if (errors.indiaCharge) return showToast(indiaChargeError(indiaCharge));
     if (invalid) return showToast('Please fill all required fields');
     const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
     if (tryBuyError) return showToast(tryBuyError);
@@ -254,8 +262,10 @@ export default function AdminVendorRegistrationForm() {
       longitude,
       products_offered: sells.trim(),
       free_delivery: chargeNum <= 0,
-      delivery_radius_km: radius.trim() || undefined,
-      delivery_charge: chargeNum > 0 ? chargeNum : undefined,
+      ...deliveryAreaPayload(coverage, radius),
+      delivery_charge: usesRadius(coverage) && chargeNum > 0 ? chargeNum : undefined,
+      // Across India (2026-12-19): blank = free delivery.
+      ...(usesIndia(coverage) ? { india_delivery_charge: indiaCharge.trim() || '0' } : {}),
       open_time: toHHMM(openTime) || undefined,
       close_time: toHHMM(closeTime) || undefined,
       terms_accepted: true,
@@ -502,8 +512,18 @@ export default function AdminVendorRegistrationForm() {
             </Text>
           </View>
 
-          <View style={styles.field}>
-            <Label n={10} required>Delivery Radius</Label>
+          {/* Delivery Coverage (2026-12-01): Within Delivery Radius (the km field, as before)
+              or Across India (no radius). */}
+          <DeliveryCoverageField
+            style={styles.field}
+            value={coverage}
+            onChange={setCoverage}
+            accent={COLORS.green}
+            title={<Label n={10} required>Delivery Coverage</Label>}
+          >
+            <Text style={styles.subLabel}>
+              Delivery Radius (km from store)<Text style={styles.star}> *</Text>
+            </Text>
             <View style={[styles.input, styles.mobileRow, show('radius') && styles.inputError]}>
               <TextInput
                 style={styles.mobileInput}
@@ -515,21 +535,44 @@ export default function AdminVendorRegistrationForm() {
               />
               <Text style={styles.prefix}>km from shop</Text>
             </View>
-          </View>
+          </DeliveryCoverageField>
 
+          {/* Delivery Charge (2026-12-19): Within Delivery Radius -> the radius charge; Across
+              India -> the Across India charge; both ticked -> one of each. */}
           <View style={styles.field}>
             <Label n={11} optional>Delivery Charge</Label>
-            <View style={[styles.input, styles.mobileRow]}>
-              <Text style={styles.prefix}>₹</Text>
-              <TextInput
-                style={styles.mobileInput}
-                value={charge}
-                onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
-                placeholder="Leave blank for free delivery"
-                placeholderTextColor="#9A9A9A"
-                keyboardType="decimal-pad"
-              />
-            </View>
+            {usesRadius(coverage) ? (
+              <>
+                {usesIndia(coverage) ? <Text style={styles.subLabel}>Within Delivery Radius</Text> : null}
+                <View style={[styles.input, styles.mobileRow]}>
+                  <Text style={styles.prefix}>₹</Text>
+                  <TextInput
+                    style={styles.mobileInput}
+                    value={charge}
+                    onChangeText={(v) => setCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
+                    placeholder="Leave blank for free delivery"
+                    placeholderTextColor="#9A9A9A"
+                    keyboardType="decimal-pad"
+                  />
+                </View>
+              </>
+            ) : null}
+            {usesIndia(coverage) ? (
+              <>
+                {usesRadius(coverage) ? <Text style={[styles.subLabel, styles.subLabelGap]}>Across India</Text> : null}
+                <View style={[styles.input, styles.mobileRow, show('indiaCharge') && styles.inputError]}>
+                  <Text style={styles.prefix}>₹</Text>
+                  <TextInput
+                    style={styles.mobileInput}
+                    value={indiaCharge}
+                    onChangeText={(v) => setIndiaCharge(v.replace(/[^0-9.]/g, '').slice(0, 8))}
+                    placeholder="Leave blank for free delivery"
+                    placeholderTextColor="#9A9A9A"
+                    keyboardType="decimal-pad"
+                  />
+                </View>
+              </>
+            ) : null}
           </View>
 
           {/* Try & Buy -- renders nothing unless this store type supports it. */}
@@ -630,6 +673,8 @@ const styles = StyleSheet.create({
   field: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '700', color: COLORS.dark, marginBottom: 8 },
   star: { color: COLORS.error },
+  subLabel: { fontSize: 13, fontWeight: '600', color: COLORS.dark, marginBottom: 8 },
+  subLabelGap: { marginTop: 12 },
   optional: { color: COLORS.light, fontWeight: '500' },
   input: {
     borderWidth: 1,

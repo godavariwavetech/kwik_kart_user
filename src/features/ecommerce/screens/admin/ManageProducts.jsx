@@ -233,16 +233,9 @@ export default function ManageProductsScreen() {
 
         {can('products', 'add') ? (
           <View style={styles.headerActions}>
-            {/* Quick Add (2026-11-09): voice / photo -> draft list -> approve. */}
-            <TouchableOpacity
-              style={styles.quickBtn}
-              activeOpacity={0.85}
-              onPress={() => navigation.navigate('QuickAddProducts', { orgId })}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            >
-              <Icon name="mic" size={16} color={COLORS.primaryGreen} />
-            </TouchableOpacity>
-            {/* AI feature icons hidden on the admin side (commented out):
+            {/* Quick Add (voice / photo) is not offered on the admin side -- sellers get it, gated by
+                Feature Access (VendorProductsScreen). The mic icon used to open QuickAddProducts here.
+                AI feature icons hidden on the admin side (commented out):
             AI Product Test (2026-11-19): separate screen, the Add Product form is unchanged.
             <TouchableOpacity
               style={styles.quickBtn}

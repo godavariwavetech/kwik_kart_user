@@ -13,15 +13,66 @@ const api = axios.create({
   timeout: 30000,
 });
 
+// Seller requests follow the selected store (2026-12-07). A login can be a seller in more than one
+// store; without a store the server answers /my/vendor and every /my/vendor/... request (products,
+// orders, dashboard, coupons, AI tools) for whichever of its sellers it finds first -- so a product
+// added after switching to one store could be saved to the seller in another. The server already
+// takes ?org_id= on /my/vendor and ?store_id= (the seller id, checked against this login) on
+// /my/vendor/...; this sends them for the selected store (auth.activeOrgId), once a /my/vendor
+// lookup for that store (Seller Home always does one first) has told us which seller it is.
+// Until then requests go out exactly as before. A request that already names a store is untouched.
+const sellerByStore = {}; // { 'userId:orgId': vendorId }
+const sellerKey = (state, orgId) => `${state?.auth?.user?.id ?? ''}:${orgId}`;
+const pathOf = (url) => String(url || '').split('?')[0];
+
+function scopeSellerRequest(config) {
+  const path = pathOf(config.url);
+  const isSeller = path === '/my/vendor';
+  const isSellerSub = path.startsWith('/my/vendor/');
+  if (!isSeller && !isSellerSub) return;
+  const state = store.getState();
+  const orgId = state?.auth?.activeOrgId;
+  const vendorId = orgId ? sellerByStore[sellerKey(state, orgId)] : undefined;
+  if (!vendorId) return;
+  const params = config.params || {};
+  if (isSeller && params.org_id == null) config.params = { ...params, org_id: orgId };
+  if (isSellerSub && params.store_id == null) config.params = { ...params, store_id: vendorId };
+}
+
+function rememberSeller(res) {
+  if (pathOf(res?.config?.url) !== '/my/vendor') return;
+  const v = res?.data?.data?.vendor;
+  if (v?.id && v?.org_id) sellerByStore[sellerKey(store.getState(), v.org_id)] = v.id;
+}
+
+// Push taps (2026-12-08): a seller notification names its store and seller, so the order it opens is
+// fetched for that seller even on a cold start, before Seller Home has looked it up. The server
+// still checks store_id against this login.
+export function rememberSellerStore(orgId, vendorId) {
+  if (orgId && vendorId) sellerByStore[sellerKey(store.getState(), orgId)] = Number(vendorId);
+}
+
+export function sellerOfStore(orgId) {
+  return orgId ? sellerByStore[sellerKey(store.getState(), orgId)] : undefined;
+}
+
+export function storeOfSeller(vendorId) {
+  const prefix = `${store.getState()?.auth?.user?.id ?? ''}:`;
+  const hit = Object.keys(sellerByStore).find((k) => k.startsWith(prefix) && sellerByStore[k] === Number(vendorId));
+  return hit ? Number(hit.slice(prefix.length)) : undefined;
+}
+
 api.interceptors.request.use((config) => {
   const token = store.getState()?.auth?.token;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  scopeSellerRequest(config);
   return config;
 });
 
 api.interceptors.response.use(
   (res) => {
     checkAppVersion(res.headers);
+    rememberSeller(res);
     return res.data;
   },
   (err) => {

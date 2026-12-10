@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Image, StyleSheet, Switch, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
+import { View, Text, Image, StyleSheet, Switch, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
@@ -15,9 +15,13 @@ import * as aiSellerApi from '../../../../api/endpoints/aiSeller';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import { showToast } from '../../toast';
 import { useSupermartNotificationPrompt } from '../../../../lib/push';
+import StoreCloseSheet from '../../components/StoreCloseSheet';
+import useStoreSwitch from '../../useStoreSwitch';
+import { sellerClosedLine } from '../../storeStatus';
 
 // Vendor "Home" tab (design ref: iPhone 16 - 90, 2026-09-21) — replaces VendorOrdersScreen
 // as the Home tab's own screen; VendorOrdersScreen (the New/Processing order queue) is now
@@ -194,6 +198,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   const orgId = route?.params?.orgId;
   const [vendor, setVendor] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [contestOn, setContestOn] = useState(false);
   const [stats, setStats] = useState(null);
   const [productCount, setProductCount] = useState(null);
   // "Add Product with AI" is offered only when the server says this store (clothing) may use AI.
@@ -218,7 +223,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   // (which a pending vendor can't have yet anyway, ownership resolves from this same
   // vendor row) are only fetched once approval is confirmed.
   const load = useCallback(() => {
-    vendorPortalApi
+    return vendorPortalApi
       .myVendor(orgId)
       .then((res) => {
         const v = res.data.vendor;
@@ -239,6 +244,10 @@ export default function VendorHomeScreen({ navigation, route }) {
           .getSubscriptionStatusFresh(v.org_id)
           .then((r) => setSubStatus(r.data))
           .catch(() => setSubStatus(null));
+        contestApi
+          .listSellerContests(v.org_id)
+          .then((r) => setContestOn(!!r.data.enabled && (r.data.contests || []).length > 0))
+          .catch(() => setContestOn(false));
         vendorsApi.analytics(v.id).then((r) => setStats(r.data)).catch((e) => showToast(e.message));
         tryBuyApi
           .getStoreSettings(v.id)
@@ -269,16 +278,16 @@ export default function VendorHomeScreen({ navigation, route }) {
       });
   }, [orgId]);
 
-  useFocusEffect(load);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const toggleStatus = () => {
-    if (!vendor) return;
-    const next = vendor.status === 1 ? 2 : 1;
-    vendorsApi
-      .updateStatus(vendor.id, next)
-      .then(() => setVendor((cur) => ({ ...cur, status: next })))
-      .catch((e) => showToast(e.message));
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await load(); } finally { setRefreshing(false); }
   };
+
+  // Store Active/Inactive (2026-11-30): switching OFF asks when the store opens again.
+  const store = useStoreSwitch(vendor, setVendor);
 
   const runAction = (action) => {
     if (action.route) navigation.navigate(action.route);
@@ -408,7 +417,11 @@ export default function VendorHomeScreen({ navigation, route }) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.green]} tintColor={COLORS.green} />}
+      >
         {vendor ? (
           <TouchableOpacity
             style={styles.storeCard}
@@ -441,10 +454,16 @@ export default function VendorHomeScreen({ navigation, route }) {
                     : 'Hours not set'}
                 </Text>
               </View>
+              {!store.isOpen ? (
+                <TouchableOpacity style={styles.closedRow} activeOpacity={0.7} onPress={store.editReopen}>
+                  <Text style={styles.closedText} numberOfLines={2}>{sellerClosedLine(vendor.reopen_at)}</Text>
+                  <Text style={styles.closedChange}>Change</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
             <Switch
-              value={vendor.status === 1}
-              onValueChange={toggleStatus}
+              value={store.isOpen}
+              onValueChange={store.setOpen}
               trackColor={{ false: '#D9D9D9', true: COLORS.green }}
               thumbColor="#FFFFFF"
               style={styles.availabilitySwitch}
@@ -482,9 +501,20 @@ export default function VendorHomeScreen({ navigation, route }) {
             <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
           ))}
         </View>
-        {aiEnabled ? (
+        {contestOn ? (
           <TouchableOpacity
-            style={styles.aiBanner}
+            style={styles.contestCard}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate('VendorContests', { orgId: vendor?.org_id ?? orgId })}
+          >
+            <Icon name="trophy-outline" size={22} color="#C2185B" />
+            <Text style={styles.contestText}>Fashion Contest dashboard</Text>
+            <Icon name="chevron-forward" size={18} color="#6B7280" />
+          </TouchableOpacity>
+        ) : null}
+        {aiEnabled && vendor?.features?.catalogue_autofill ? (
+          <TouchableOpacity
+            style={[styles.aiBanner, contestOn && styles.aiBannerAfterContest]}
             activeOpacity={0.9}
             onPress={() => navigation.navigate('VendorAiProduct')}
           >
@@ -557,6 +587,7 @@ export default function VendorHomeScreen({ navigation, route }) {
       </ScrollView>
 
       <VendorTabBar navigation={navigation} active="home" />
+      <StoreCloseSheet {...store.sheetProps} color={COLORS.green} />
     </View>
   );
 }
@@ -663,6 +694,20 @@ const styles = StyleSheet.create({
   storeName: { fontSize: 15, fontWeight: '700', color: COLORS.textDark, marginRight: 4, flexShrink: 1 },
   storeMeta: { fontSize: 12, color: COLORS.textGray, flexShrink: 1 },
   availabilitySwitch: { marginLeft: 8 },
+  // Inactive with its reopening time (2026-11-30) -- tap to change the time.
+  closedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 4,
+    backgroundColor: COLORS.redSoft,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  closedText: { flexShrink: 1, fontSize: 12, fontWeight: '600', color: COLORS.red },
+  closedChange: { fontSize: 12, fontWeight: '700', color: COLORS.green },
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700', fontStyle: 'italic', color: COLORS.textDark },
@@ -688,6 +733,8 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10, color: COLORS.textGray, marginTop: 2 },
 
   qaRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  contestCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#F3D4E3', padding: 14, marginTop: 12 },
+  contestText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1F2937' },
   aiBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -699,6 +746,8 @@ const styles = StyleSheet.create({
     borderColor: '#DCCFFA',
     backgroundColor: '#FAF7FF',
   },
+  // A little space below the Fashion Contest dashboard card, when both show (2026-12-08).
+  aiBannerAfterContest: { marginTop: 12 },
   aiBannerIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EBFF', alignItems: 'center', justifyContent: 'center' },
   aiBannerText: { flex: 1 },
   aiBannerTitle: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },

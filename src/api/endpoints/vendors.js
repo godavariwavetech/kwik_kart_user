@@ -34,8 +34,23 @@ export const saveCatalogSetup = (id, data) => api.put(`/vendors/${id}/catalog-se
 export const get = (id) => api.get(`/vendors/${id}`);
 // Partial update — only send the fields that changed.
 export const update = (id, data) => api.put(`/vendors/${id}`, data);
+// Seller's Edit Delivery Charges (2026-11-30): { delivery_charge } (0 = free delivery).
+// Applies to future orders only -- placed orders keep their own delivery charge.
+// Either charge may be left undefined (not sent): Across India-only sellers send just
+// india_delivery_charge (2026-12-19).
+export const updateDeliveryCharge = (id, deliveryCharge, indiaDeliveryCharge) =>
+  api.put(`/vendors/${id}/delivery-charge`, {
+    ...(deliveryCharge !== undefined ? { delivery_charge: deliveryCharge } : {}),
+    ...(indiaDeliveryCharge !== undefined ? { india_delivery_charge: indiaDeliveryCharge } : {}),
+  });
 // Org-admin's own active/inactive switch, separate from Super Admin's approval decision.
-export const updateStatus = (id, status) => api.put(`/vendors/${id}/status`, { status });
+// reopenAt (2026-11-30, status 2 only): a Date -- when the store opens again by itself -- or null
+// for no time. Sending status 2 again with a new time changes it. -> data { status, open, reopen_at }
+export const updateStatus = (id, status, reopenAt) =>
+  api.put(`/vendors/${id}/status`, {
+    status,
+    ...(status === 2 ? { reopen_at: reopenAt ? reopenAt.toISOString() : null } : {}),
+  });
 // Org-admin approving one of their own org's pending vendors directly (VendorDetails "Approve"
 // button) — a second path onto approval_status alongside the Super Admin udashboard queue.
 export const approve = (id) => api.put(`/vendors/${id}/approve`);

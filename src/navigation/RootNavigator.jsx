@@ -10,7 +10,8 @@ import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
-import { subscribeToInviteLinks, clearStoredInvite } from "../lib/deepLink";
+import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
+import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
 import LoginScreen from "../features/ecommerce/screens/user/Login";
@@ -19,12 +20,26 @@ import CompleteProfileScreen from "../features/ecommerce/screens/user/CompletePr
 
 // Store (shopper)
 import StoreUserTabNavigator from "./StoreUserTabNavigator";
+import { primeFashionFlag } from "../features/ecommerce/fashionStore";
 import SidebarScreen from "./SidebarScreen";
 import BulkOrdersScreen from "../features/ecommerce/screens/user/BulkOrdersScreen";
 import SearchScreen from "../features/ecommerce/screens/user/SearchScreen";
 import CategoryProductsScreen from "../features/ecommerce/screens/user/CategoryProductsScreen";
 import ProductDetailScreen from "../features/ecommerce/screens/user/ProductDetailScreen";
 import VirtualTryOnScreen from "../features/ecommerce/screens/user/VirtualTryOnScreen";
+import UserFashionContestsScreen from "../features/ecommerce/screens/user/FashionContestsScreen";
+import UserFashionContestDetailScreen from "../features/ecommerce/screens/user/FashionContestDetailScreen";
+import ContestParticipateScreen from "../features/ecommerce/screens/user/ContestParticipateScreen";
+import ContestProductsScreen from "../features/ecommerce/screens/user/ContestProductsScreen";
+import ContestTryOnScreen from "../features/ecommerce/screens/user/ContestTryOnScreen";
+import ContestLeaderboardScreen from "../features/ecommerce/screens/user/ContestLeaderboardScreen";
+import ContestVoteScreen from "../features/ecommerce/screens/user/ContestVoteScreen";
+import ContestResultScreen from "../features/ecommerce/screens/user/ContestResultScreen";
+import ContestSubmitScreen from "../features/ecommerce/screens/user/ContestSubmitScreen";
+import ContestScoreboardScreen from "../features/ecommerce/screens/user/ContestScoreboardScreen";
+import VendorContestsScreen from "../features/ecommerce/screens/vendor/VendorContestsScreen";
+import VendorContestDashboardScreen from "../features/ecommerce/screens/vendor/VendorContestDashboardScreen";
+import ContestDashboardScreen from "../features/ecommerce/screens/admin/ContestDashboardScreen";
 import VirtualTryOnPreviewScreen from "../features/ecommerce/screens/user/VirtualTryOnPreviewScreen";
 import VirtualTryOnPlansScreen from "../features/ecommerce/screens/user/VirtualTryOnPlansScreen";
 import CheckoutScreen from "../features/ecommerce/screens/user/CheckoutScreen";
@@ -73,6 +88,7 @@ import VendorProfileScreen from "../features/ecommerce/screens/vendor/VendorProf
 import VendorTryBuySlotsScreen from "../features/ecommerce/screens/vendor/VendorTryBuySlotsScreen";
 import VendorTryBuyRequestsScreen from "../features/ecommerce/screens/vendor/VendorTryBuyRequestsScreen";
 import VendorDeliverySlotsScreen from "../features/ecommerce/screens/vendor/VendorDeliverySlotsScreen";
+import VendorDeliveryChargeScreen from "../features/ecommerce/screens/vendor/VendorDeliveryChargeScreen";
 import VendorHistoryScreen from "../features/ecommerce/screens/vendor/VendorHistoryScreen";
 import VendorProductsScreen from "../features/ecommerce/screens/vendor/VendorProductsScreen";
 import VendorProductFormScreen from "../features/ecommerce/screens/vendor/VendorProductFormScreen";
@@ -122,6 +138,9 @@ import OrgBankKycScreen from "../features/kyc/screens/OrgBankKycScreen";
 import StoreNotificationsScreen from "../features/ecommerce/screens/admin/StoreNotificationsScreen";
 import StoreNotificationFormScreen from "../features/ecommerce/screens/admin/StoreNotificationFormScreen";
 import StoreNotificationDetailScreen from "../features/ecommerce/screens/admin/StoreNotificationDetailScreen";
+import FashionContestsScreen from "../features/ecommerce/screens/admin/FashionContestsScreen";
+import FashionContestFormScreen from "../features/ecommerce/screens/admin/FashionContestFormScreen";
+import FashionContestDetailScreen from "../features/ecommerce/screens/admin/FashionContestDetailScreen";
 import MyNotificationsScreen from "../features/ecommerce/screens/user/MyNotificationsScreen";
 import MyNotificationDetailScreen from "../features/ecommerce/screens/user/MyNotificationDetailScreen";
 
@@ -158,6 +177,11 @@ const GUARDED = {
   StoreNotifications: withStoreAccess(StoreNotificationsScreen, (a) => a.canView('notifications')),
   StoreNotificationDetail: withStoreAccess(StoreNotificationDetailScreen, (a) => a.canView('notifications')),
   StoreNotificationForm: withStoreAccess(StoreNotificationFormScreen, (a) => a.can('notifications', 'send')),
+  // Fashion Contest: store owner only (the Clothing-vertical check is on the screens and Home tile).
+  FashionContests: withStoreAccess(FashionContestsScreen, (a) => a.isAdmin),
+  FashionContestDetail: withStoreAccess(FashionContestDetailScreen, (a) => a.isAdmin),
+  FashionContestForm: withStoreAccess(FashionContestFormScreen, (a) => a.isAdmin),
+  ContestDashboard: withStoreAccess(ContestDashboardScreen, (a) => a.isAdmin),
   // Store owner only -- never grantable to staff.
   StaffAccess: withStoreAccess(StaffAccessScreen, 'admin'),
   StaffRoleForm: withStoreAccess(StaffRoleFormScreen, 'admin'),
@@ -335,6 +359,9 @@ export default function RootNavigator() {
           );
           role = await resolveOrgLanding(orgId, mine?.role_key || null, dispatch);
         }
+        // Learn whether this is a Fashion store while the splash is still up (capped at 2.5s), so the
+        // store's bottom tabs are right from their first frame.
+        if (orgId) await Promise.race([primeFashionFlag(orgId), new Promise((r) => setTimeout(r, 2500))]);
         if (role) setActiveOrgRole(role);
       } catch (e) {
         // myOrgs failed and no active org — MartHome (join/create) is the fallback.
@@ -365,23 +392,32 @@ export default function RootNavigator() {
   }, [justCreatedStoreOrgId]);
 
   // Push taps (2026-11-06). lib/push.js delivers a tap from every app state -- foreground,
-  // background, killed (a cold-start tap is held until this subscribes). A store notification
-  // opens its detail screen; held here until the signed-in stack is mounted, like invites below.
-  // Other push types (new-order alerts) keep their current behaviour: the app just opens.
+  // background, killed (a cold-start tap is held until this subscribes). Held here until the
+  // signed-in stack is mounted, like invites below. 2026-12-08: every push type opens its own
+  // screen -- an order alert opens that order, not the home screen -- see notificationTap.js.
   const [pendingNotification, setPendingNotification] = useState(null);
   useEffect(
     () =>
       setNotificationTapHandler((data) => {
-        if (data?.type === "ORG_NOTIFICATION" && data.recipient_id) setPendingNotification(data);
+        if (isRoutableTap(data)) setPendingNotification(data);
       }),
     [],
   );
   useEffect(() => {
     if (!authed || !pendingNotification || !navRef.isReady()) return;
     const d = pendingNotification;
+    // A push about another store selects that store first. With no store selected yet the
+    // container remounts (its key below), so the tap stays held until it is ready again.
+    const tapOrgId = storeOfTap(d);
+    if (tapOrgId && tapOrgId !== Number(activeOrgId)) {
+      dispatch(setActiveOrg(tapOrgId));
+      if (!activeOrgId) return;
+    }
     setPendingNotification(null);
-    navRef.navigate("MyNotificationDetail", { id: Number(d.recipient_id) });
-  }, [authed, pendingNotification, navReady]);
+    openTap(navRef, d, tapOrgId || Number(activeOrgId) || null).catch((e) => console.warn("[push] tap failed:", e?.message));
+    // dispatch is stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed, pendingNotification, navReady, activeOrgId]);
 
   // Store invite deep links (https://utsavz.com/mart/<CODE> — pendingInvite is { kind, code }).
   // Held rather than routed immediately: the join sheet only exists in the authed stack, and
@@ -389,7 +425,13 @@ export default function RootNavigator() {
   useEffect(
     () =>
       subscribeToInviteLinks((link) =>
-        link.kind === "trybuy" ? setPendingTryBuy(link.code) : setPendingInvite(link),
+        link.kind === "trybuy"
+          ? setPendingTryBuy(link.code)
+          : link.kind === "contest"
+            ? setPendingContest(link.code)
+            : link.kind === "fcontest"
+              ? setPendingFContest(link.code)
+              : setPendingInvite(link),
       ),
     [],
   );
@@ -419,6 +461,53 @@ export default function RootNavigator() {
     routePendingTryBuy();
   }, [routePendingTryBuy, pendingTryBuy, navReady]);
 
+  // Shared Fashion Contest entry link (2026-12), handled exactly like the shared Try & Buy one:
+  // held until the person is signed in with a complete profile (a new user registers first), then the
+  // voting screen is the FIRST screen, so they never land on the normal home. The voting screen
+  // joins them to the entry's store as a regular member and shows the participant's entry. The
+  // on-disk copy (deepLink.js) carries the code through the Play Store install and onboarding.
+  const [pendingContest, setPendingContest] = useState(null);
+  const pendingContestRef = useRef(null);
+  pendingContestRef.current = pendingContest;
+  const routePendingContest = useCallback(() => {
+    const code = pendingContestRef.current;
+    if (!code || !authed || !navRef.isReady()) return;
+    const current = navRef.getCurrentRoute();
+    if (!current || current.name === "Splash" || current.name === "CompleteProfile") return;
+    if (current.name === "UserContestVote" && current.params?.code === code) {
+      clearStoredInvite();
+      setPendingContest(null);
+      return;
+    }
+    navRef.navigate("UserContestVote", { code });
+  }, [authed]);
+  useEffect(() => {
+    routePendingContest();
+  }, [routePendingContest, pendingContest, navReady]);
+
+  // Shared Fashion Contest link (the contest itself, "C<contestId>O<orgId>"), same hold-until-signed-in
+  // handling: once signed in with a complete profile the contest details are the FIRST screen, and
+  // that screen joins the person to the store as a member (joinFirst) before loading the contest.
+  // Both ids live in the code, so they survive the Play install and sign-in (deepLink.js).
+  const [pendingFContest, setPendingFContest] = useState(null);
+  const pendingFContestRef = useRef(null);
+  pendingFContestRef.current = pendingFContest;
+  const routePendingFContest = useCallback(() => {
+    const ids = parseFContestCode(pendingFContestRef.current);
+    if (!ids || !authed || !navRef.isReady()) return;
+    const current = navRef.getCurrentRoute();
+    if (!current || current.name === "Splash" || current.name === "CompleteProfile") return;
+    if (current.name === "UserFashionContestDetail" && Number(current.params?.id) === ids.contestId && current.params?.joinFirst) {
+      clearStoredInvite();
+      setPendingFContest(null);
+      return;
+    }
+    navRef.navigate("UserFashionContestDetail", { orgId: ids.orgId, id: ids.contestId, joinFirst: true });
+  }, [authed]);
+  useEffect(() => {
+    routePendingFContest();
+  }, [routePendingFContest, pendingFContest, navReady]);
+
   useEffect(() => {
     if (!authed || !pendingInvite || !navRef.isReady()) return;
     // Cleared BEFORE navigating, so a failed join or a back-press cannot replay the code on
@@ -441,7 +530,11 @@ export default function RootNavigator() {
       key={authed ? String(!!activeOrgId) : "anon"}
       ref={navRef}
       onReady={() => setNavReady((n) => n + 1)}
-      onStateChange={routePendingTryBuy}
+      onStateChange={() => {
+        routePendingTryBuy();
+        routePendingContest();
+        routePendingFContest();
+      }}
     >
       <Stack.Navigator
         screenOptions={{ headerShown: false }}
@@ -450,7 +543,11 @@ export default function RootNavigator() {
             ? undefined
             : pendingTryBuy
               ? "SharedTryBuyJoin"
-              : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
+              : pendingContest
+                ? "UserContestVote"
+                : pendingFContest && parseFContestCode(pendingFContest)
+                  ? "UserFashionContestDetail"
+                  : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }
       >
         {showSplash ? (
@@ -472,6 +569,31 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceCategory" component={CategoryProductsScreen} />
             <Stack.Screen name="EcommerceProductDetail" component={ProductDetailScreen} />
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
+            {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
+            <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
+            <Stack.Screen
+              name="UserFashionContestDetail"
+              component={UserFashionContestDetailScreen}
+              initialParams={
+                parseFContestCode(pendingFContest)
+                  ? { orgId: parseFContestCode(pendingFContest).orgId, id: parseFContestCode(pendingFContest).contestId, joinFirst: true }
+                  : undefined
+              }
+            />
+            {/* Participate: method + product -> (Virtual Try-On | photo) -> Submit -> Success -> Scoreboard. */}
+            <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
+            <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
+            <Stack.Screen name="UserContestTryOn" component={ContestTryOnScreen} />
+            <Stack.Screen name="UserContestSuccess" component={ContestResultScreen} />
+            <Stack.Screen name="UserContestLeaderboard" component={ContestLeaderboardScreen} />
+            <Stack.Screen name="UserContestScoreboard" component={ContestScoreboardScreen} />
+            {/* Voting for a shared entry; also where a Fashion Contest link lands (after sign-in). */}
+            <Stack.Screen
+              name="UserContestVote"
+              component={ContestVoteScreen}
+              initialParams={pendingContest ? { code: pendingContest } : undefined}
+            />
+            <Stack.Screen name="UserContestSubmit" component={ContestSubmitScreen} />
             {/* Customer-facing Virtual Try-On, static UI for now (opened from the product page). */}
             <Stack.Screen name="VirtualTryOnPreview" component={VirtualTryOnPreviewScreen} />
             {/* Try-on plans + Razorpay purchase, opened from the try-on screen. */}
@@ -547,6 +669,8 @@ export default function RootNavigator() {
                 an explicit navigate("VendorHome", { orgId }) elsewhere still overrides it. */}
             <Stack.Screen name="VendorHome" component={VendorHomeScreen} initialParams={{ orgId: activeOrgId }} />
             <Stack.Screen name="VendorOrders" component={VendorOrdersScreen} />
+            <Stack.Screen name="VendorContests" component={VendorContestsScreen} />
+            <Stack.Screen name="VendorContestDashboard" component={VendorContestDashboardScreen} />
             <Stack.Screen name="VendorOrderTracking" component={VendorOrderTrackingScreen} />
             <Stack.Screen name="VendorDetails" component={VendorDetailsScreen} />
             <Stack.Screen name="VendorProfile" component={VendorProfileScreen} />
@@ -555,6 +679,8 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorTryBuyRequests" component={VendorTryBuyRequestsScreen} />
             {/* Delivery slots for normal orders (2026-11-24) -- separate from Try & Buy's. */}
             <Stack.Screen name="VendorDeliverySlots" component={VendorDeliverySlotsScreen} />
+            {/* Seller's Edit Delivery Charges (2026-11-30). */}
+            <Stack.Screen name="VendorDeliveryCharge" component={VendorDeliveryChargeScreen} />
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
@@ -597,6 +723,10 @@ export default function RootNavigator() {
             <Stack.Screen name="StoreNotifications" component={GUARDED.StoreNotifications} />
             <Stack.Screen name="StoreNotificationDetail" component={GUARDED.StoreNotificationDetail} />
             <Stack.Screen name="StoreNotificationForm" component={GUARDED.StoreNotificationForm} />
+            <Stack.Screen name="FashionContests" component={GUARDED.FashionContests} />
+            <Stack.Screen name="FashionContestDetail" component={GUARDED.FashionContestDetail} />
+            <Stack.Screen name="FashionContestForm" component={GUARDED.FashionContestForm} />
+            <Stack.Screen name="ContestDashboard" component={GUARDED.ContestDashboard} />
             <Stack.Screen name="BannersAndCampaigns" component={GUARDED.BannersAndCampaigns} />
             <Stack.Screen name="ManageBanners" component={GUARDED.ManageBanners} />
             <Stack.Screen name="ProductDetailsAdmin" component={GUARDED.ProductDetailsAdmin} />

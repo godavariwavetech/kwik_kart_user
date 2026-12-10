@@ -20,6 +20,26 @@ export const martInviteUrl = (code) =>
 export const tryBuyShareUrl = (code) =>
   `https://api.kwikkart.in/invite/trybuy/${encodeURIComponent(code)}`;
 
+// Shared Fashion Contest entry (2026-12): inviteCtrl.contestPage -- the app via utsav://contest/<CODE>,
+// else Play with referrer "contest_code=<CODE>"; the app joins the entry's store and opens its voting screen.
+export const contestShareUrl = (code) =>
+  `https://api.kwikkart.in/invite/contest/${encodeURIComponent(code)}`;
+
+// Shared Fashion Contest itself (2026-12): inviteCtrl.fcontestPage -- code C<contestId>O<orgId> carries
+// both ids through the Play install and sign-in (lib/deepLink.js, kind "fcontest").
+export const fcontestCode = (contestId, orgId) => `C${Number(contestId)}O${Number(orgId)}`;
+export const fcontestShareUrl = (contestId, orgId) =>
+  `https://api.kwikkart.in/invite/fcontest/${fcontestCode(contestId, orgId)}`;
+export async function shareFashionContest(contest, orgId) {
+  try {
+    await Share.share({
+      message: `Join the *${contest.title}* Fashion Contest on Kwik Kart! Show your style, win prizes.\n\n${fcontestShareUrl(contest.id, orgId)}`,
+    });
+  } catch {
+    // user dismissed the sheet -- not an error
+  }
+}
+
 // Build the date from its YYYY-MM-DD parts rather than `new Date(iso)`: the API sends
 // midnight UTC, which east of UTC parses to the previous evening and formats as the
 // wrong day.

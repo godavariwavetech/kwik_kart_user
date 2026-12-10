@@ -55,7 +55,8 @@ const PICK_OPTS = { mediaType: 'photo', includeBase64: false, maxWidth: 1600, ma
 const newRequestKey = () => `tryon-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 export default function VirtualTryOnPreviewScreen({ navigation, route }) {
-  const { productId, productName, colour, brand, size, price, images = [] } = route?.params || {};
+  // contest: { orgId, id, title } when opened from a Fashion Contest -- the finished look can then be entered.
+  const { productId, productName, colour, brand, size, price, images = [], contest } = route?.params || {};
   const productImages = images.filter(Boolean).map(resolveImage);
   const productIdx = 0; // the server uses the product's own first photo
 
@@ -434,7 +435,25 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
       {/* Footer: the Try it on me button (hidden once the result is shown -- use Try Again) */}
       <View style={styles.footer}>
-        {showResult ? (
+        {showResult && contest && /^https?:/i.test(result) ? (
+          <TouchableOpacity
+            style={[styles.backBtn, { backgroundColor: PURPLE, borderColor: PURPLE }]}
+            activeOpacity={0.9}
+            onPress={() =>
+              navigation.navigate('UserContestSubmit', {
+                orgId: contest.orgId,
+                id: contest.id,
+                title: contest.title,
+                method: 'virtual_tryon',
+                productId,
+                productName,
+                photoUri: result,
+              })
+            }
+          >
+            <Text style={[styles.backBtnText, { color: '#FFFFFF' }]}>Enter this look in the contest</Text>
+          </TouchableOpacity>
+        ) : showResult ? (
           <TouchableOpacity style={styles.backBtn} activeOpacity={0.9} onPress={() => navigation.goBack()}>
             <Text style={styles.backBtnText}>Back to product</Text>
           </TouchableOpacity>

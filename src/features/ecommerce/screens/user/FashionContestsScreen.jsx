@@ -1,0 +1,216 @@
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, Image, RefreshControl, ScrollView, StatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import Icon from 'react-native-vector-icons/Ionicons';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
+import { resolveImage } from '../../imageUrl';
+import { showToast } from '../../toast';
+import { PURPLE, PURPLE_SOFT, fmtRange, timeLine } from './fashionContestUserUi';
+import { CONTEST_STATUS } from '../../fashionContest';
+import { ContestCardsSkeleton } from '../../components/ContestSkeletons';
+import { shareFashionContest } from '../../../../lib/share';
+
+// Fashion Contest list for a Clothing store's customers: the contests the store's admin runs,
+// grouped All / Ongoing / Upcoming / Completed (voting-closed ones sit under Completed) / Joined.
+const TABS = [
+  { key: 'all', label: 'All', statuses: ['active', 'upcoming', 'voting_closed', 'completed'] },
+  { key: 'active', label: 'Ongoing', statuses: ['active'] },
+  { key: 'upcoming', label: 'Upcoming', statuses: ['upcoming'] },
+  { key: 'completed', label: 'Completed', statuses: ['voting_closed', 'completed'] },
+  { key: 'mine', label: 'Joined', statuses: null }, // contests the customer has entered
+];
+const entriesText = (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+
+export default function FashionContestsScreen() {
+  const navigation = useNavigation();
+  const params = useRoute().params || {};
+  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const orgId = params.orgId ?? activeOrgId;
+  const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState('all');
+  const [items, setItems] = useState(null);
+  const [enabled, setEnabled] = useState(true);
+  const [mine, setMine] = useState({}); // contest id -> the customer's own entries in it
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(
+    () =>
+      contestApi
+        .listContests(orgId)
+        .then((res) => {
+          setEnabled(!!res.data.enabled);
+          const list = res.data.contests || [];
+          setItems(list);
+          // Which contests the customer has entered: their entries come with each scoreboard.
+          Promise.all(
+            list.map((c) =>
+              contestApi.getLeaderboard(c.id, orgId).then((r) => [c.id, r.data.mine || []]).catch(() => [c.id, []]),
+            ),
+          ).then((pairs) => setMine(Object.fromEntries(pairs)));
+        })
+        .catch((e) => {
+          showToast(e.message);
+          setItems((prev) => prev || []);
+        }),
+    [orgId],
+  );
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
+
+  const statuses = TABS.find((t) => t.key === tab).statuses;
+  const shown = (items || []).filter((c) => (statuses ? statuses.includes(c.status) : (mine[c.id] || []).length > 0));
+
+  const renderItem = ({ item }) => {
+    const img = item.banner_image ? resolveImage(item.banner_image) : null;
+    const when = timeLine(item);
+    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#6B6B6B', bg: '#F0F0F0' };
+    const joined = (mine[item.id] || []).length;
+    const count = item.entries_count ?? item.participants_count;
+    const open = () => navigation.navigate('UserFashionContestDetail', { orgId, id: item.id });
+    return (
+      <View style={styles.card}>
+        <TouchableOpacity activeOpacity={0.9} onPress={open}>
+          <View>
+            {img ? (
+              <Image source={{ uri: img }} style={styles.banner} />
+            ) : (
+              <View style={[styles.banner, styles.bannerEmpty]}>
+                <Icon name="shirt-outline" size={40} color={PURPLE} />
+              </View>
+            )}
+            <View style={[styles.statusPill, { backgroundColor: st.bg }]}>
+              <View style={[styles.statusDot, { backgroundColor: st.color }]} />
+              <Text style={[styles.statusText, { color: st.color }]}>{st.label}</Text>
+            </View>
+          </View>
+          <View style={styles.body}>
+            <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+            {item.description ? <Text style={styles.desc} numberOfLines={2}>{item.description}</Text> : null}
+            <Text style={styles.tag} numberOfLines={1}>
+              {item.hashtag ? `# ${String(item.hashtag).replace(/^#/, '')} · ` : ''}ID FC-{item.id}
+            </Text>
+            <View style={styles.infoRow}>
+              <Icon name="calendar-outline" size={15} color="#6B7280" />
+              <Text style={styles.infoText} numberOfLines={1}>{fmtRange(item)}{when ? ` · ${when}` : ''}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              {item.top_prize ? (
+                <View style={styles.prizePill}>
+                  <Icon name="trophy-outline" size={15} color="#B7791F" />
+                  <Text style={styles.prizeText} numberOfLines={1}>{item.top_prize}</Text>
+                </View>
+              ) : <View style={{ flex: 1 }} />}
+              {count != null ? (
+                <View style={styles.count}>
+                  <Icon name="people-outline" size={16} color="#6B7280" />
+                  <Text style={styles.countText}>{count}</Text>
+                </View>
+              ) : null}
+            </View>
+            {joined ? (
+              <View style={styles.joined}>
+                <Icon name="checkmark-circle" size={14} color="#2E7D32" />
+                <Text style={styles.joinedText}>You're participating · {entriesText(joined)}</Text>
+              </View>
+            ) : null}
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.shareBtn} activeOpacity={0.8} hitSlop={8} onPress={() => shareFashionContest(item, orgId)}>
+          <Icon name="share-social" size={18} color={PURPLE} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={open}>
+          <Text style={styles.ctaText}>{!joined && item.status === 'active' ? 'Join Contest' : 'View Contest'}</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        {params.tab ? null : (
+          <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+            <Icon name="chevron-back" size={22} color="#1F2937" />
+          </TouchableOpacity>
+        )}
+        <View style={{ flex: 1 }}>
+          <Text style={styles.headerTitle}>Fashion Contests</Text>
+          <Text style={styles.headerSub} numberOfLines={1}>{params.orgName || 'Show your style, win prizes'}</Text>
+        </View>
+      </View>
+      <View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+          {TABS.map((t) => (
+            <TouchableOpacity key={t.key} style={[styles.tab, tab === t.key && styles.tabOn]} activeOpacity={0.8} onPress={() => setTab(t.key)}>
+              <Text style={[styles.tabText, tab === t.key && styles.tabTextOn]}>{t.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+      <FlatList
+        data={items === null ? [] : shown}
+        keyExtractor={(c) => String(c.id)}
+        renderItem={renderItem}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
+        ListEmptyComponent={
+          items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
+            <View style={styles.empty}>
+              <Icon name="trophy-outline" size={40} color="#B5B5B5" />
+              <Text style={styles.emptyTitle}>{enabled ? (tab === 'mine' ? "You haven't joined a contest yet" : 'No contests here') : 'Not available'}</Text>
+              <Text style={styles.emptyText}>
+                {enabled ? 'Check the other tabs, or come back soon for new contests.' : 'Fashion Contest is available for clothing stores.'}
+              </Text>
+            </View>
+          )
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F7F5FC' },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  tabs: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, backgroundColor: '#FFFFFF' },
+  tab: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 20, backgroundColor: PURPLE_SOFT, borderWidth: 1, borderColor: '#E2D8FA' },
+  tabOn: { backgroundColor: PURPLE, borderColor: PURPLE },
+  tabText: { fontSize: 13, fontWeight: '700', color: '#4B3A8C' },
+  tabTextOn: { color: '#FFFFFF' },
+  list: { padding: 16, gap: 16 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: '#DCD0F7', padding: 10 },
+  banner: { width: '100%', height: 150, borderRadius: 14, backgroundColor: PURPLE_SOFT },
+  bannerEmpty: { alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { position: 'absolute', top: 10, right: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  statusPill: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  statusText: { fontSize: 11, fontWeight: '700' },
+  body: { paddingHorizontal: 6, paddingTop: 14 },
+  title: { fontSize: 19, fontWeight: '800', color: '#111827' },
+  desc: { fontSize: 13, color: '#6B7280', marginTop: 6, lineHeight: 19 },
+  tag: { fontSize: 12.5, fontWeight: '700', color: PURPLE, marginTop: 10 },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  infoText: { flex: 1, fontSize: 12.5, color: '#4B5563' },
+  prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  prizeText: { flexShrink: 1, fontSize: 13, fontWeight: '800', color: '#7A4B00' },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  countText: { fontSize: 13, fontWeight: '800', color: '#1F2937' },
+  joined: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EAF8EE', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
+  joinedText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
+  cta: { backgroundColor: PURPLE, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginTop: 14, marginHorizontal: 6, marginBottom: 6 },
+  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#1F2937', marginTop: 12 },
+  emptyText: { fontSize: 13, color: '#6B7280', textAlign: 'center', marginTop: 6, lineHeight: 18 },
+});

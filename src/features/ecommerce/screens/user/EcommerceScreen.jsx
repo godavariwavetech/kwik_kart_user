@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, StatusBar, Image, RefreshControl } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useIsFocused } from "@react-navigation/native";
@@ -19,6 +19,9 @@ import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import * as notificationsApi from "../../../../api/endpoints/notifications";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
+import { useIsFashionStore } from "../../fashionStore";
+import StoreClosedNotice from "../../components/StoreClosedNotice";
+import { reopenLabel } from "../../storeStatus";
 
 // Store-less browsing within one org: the home lists every department this org's vendors stock
 // as a section of tiles (its categories; 2026-11-06). Picking a tile opens the products of that
@@ -37,6 +40,11 @@ export default function EcommerceScreen({ navigation, route }) {
   // The store's free trial ended with no plan taken (2026-10-14): the server returns no catalogue
   // and flags it, so the empty state says the store is unavailable rather than "no categories".
   const [storeUnavailable, setStoreUnavailable] = useState(false);
+  // Store switched Inactive by its seller(s) (2026-11-30): { open, reopen_at } from the same
+  // categories reply. Closed sellers' products aren't listed, so a closed one-seller store has no
+  // categories either -- the notice says when it opens again.
+  const [storeStatus, setStoreStatus] = useState(null);
+  const storeClosed = !!storeStatus && !storeStatus.open;
   const [banners, setBanners] = useState([]);
   const [myOrgs, setMyOrgs] = useState([]);
   // Gates the Sidebar's "Vendor Dashboard" item — same identity check vendorFlow.js's
@@ -77,6 +85,7 @@ export default function EcommerceScreen({ navigation, route }) {
   // INITIAL route. Falling back through Redux state means this screen never depends on being
   // handed params at mount.
   const orgId = paramOrgId ?? activeOrgId ?? eventOrg?.id;
+  const isFashion = useIsFashionStore(orgId);
 
   // Bell badge: unread store notifications for this store, refreshed whenever Home is shown.
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -159,6 +168,7 @@ export default function EcommerceScreen({ navigation, route }) {
       .then(([catRes, subRes]) => {
         const subs = subRes.data.subcategories;
         setStoreUnavailable(!!catRes.data.store_unavailable);
+        setStoreStatus(catRes.data.store_status || null);
         // Department > Category (2026-11-06): each Department is a section and its Categories are
         // the tiles (image + name); a tile opens CategoryProducts, whose side rail lists that
         // category's Subcategories and their products. The API returns categories in department
@@ -228,6 +238,18 @@ export default function EcommerceScreen({ navigation, route }) {
     loadCategories();
   };
 
+  // A closed store with a reopening time comes back on its own while this screen is open: reload
+  // a few seconds after that time (the server reopens it then). Only for the next 12 hours --
+  // further out, the next focus or pull-to-refresh picks it up.
+  const reopenAt = storeClosed ? storeStatus.reopen_at : null;
+  useEffect(() => {
+    if (!reopenAt || !isFocused) return undefined;
+    const wait = new Date(reopenAt).getTime() - Date.now() + 3000;
+    if (!(wait > 0) || wait > 12 * 3600 * 1000) return undefined;
+    const timer = setTimeout(loadCategories, wait);
+    return () => clearTimeout(timer);
+  }, [reopenAt, isFocused, loadCategories]);
+
   const loadBanners = useCallback(
     () =>
       ecommerceApi
@@ -256,6 +278,19 @@ export default function EcommerceScreen({ navigation, route }) {
     }
   };
 
+  // Tapping the Home tab while already on it scrolls to the top and refreshes the page.
+  const scrollRef = useRef(null);
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
+  useEffect(() => {
+    const unsub = navigation.addListener("tabPress", () => {
+      if (!navigation.isFocused()) return;
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      onRefreshRef.current();
+    });
+    return unsub;
+  }, [navigation]);
+
   const openTile = (tile) => {
     dispatch(selectCategory({ categoryId: tile.categoryId, categoryName: tile.categoryName }));
     navigation.navigate("EcommerceCategory", {
@@ -274,6 +309,7 @@ export default function EcommerceScreen({ navigation, route }) {
       {isFocused ? <StatusBar barStyle="dark-content" backgroundColor={colors.bg} translucent /> : null}
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
@@ -315,6 +351,19 @@ export default function EcommerceScreen({ navigation, route }) {
               {user?.name || 'Guest'}
             </Text>
           </View>
+
+          {/* Fashion stores: Wishlist and Profile live here (their bottom tabs make room for the
+              Fashion Contest tab). */}
+          {isFashion ? (
+            <>
+              <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('EcommerceWishlist')}>
+                <Icon name="heart-outline" size={20} color={ECOM.ink} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('MartProfile')}>
+                <Icon name="person-outline" size={20} color={ECOM.ink} />
+              </TouchableOpacity>
+            </>
+          ) : null}
 
           {/* Store notifications (2026-11-06): unread count for THIS store; the screen can also
               show every store the customer belongs to. */}
@@ -378,6 +427,13 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
+        {/* Store switched Inactive (2026-11-30): when it opens again, right under its name. */}
+        {storeClosed ? (
+          <View style={styles.section}>
+            <StoreClosedNotice reopenAt={storeStatus.reopen_at} />
+          </View>
+        ) : null}
+
         {/* ---- Search ---- */}
         <View style={styles.section}>
           <TouchableOpacity
@@ -389,6 +445,9 @@ export default function EcommerceScreen({ navigation, route }) {
             <Text style={styles.searchInput}>Search for products</Text>
           </TouchableOpacity>
         </View>
+
+        {/* The Fashion Contest card that used to sit here is gone: fashion stores reach contests
+            from the Fashion Contest bottom tab instead. */}
 
         {/* ---- Categories, grouped as sections of tiles ---- */}
         <View style={styles.section}>
@@ -407,10 +466,13 @@ export default function EcommerceScreen({ navigation, route }) {
               {storeUnavailable ? (
                 <>
                   <Text style={styles.emptyTitle}>
-                    Store <Text style={styles.emptyTitleAccent}>Unavailable</Text>
+                    {storeClosed ? 'Back ' : 'Store '}
+                    <Text style={styles.emptyTitleAccent}>{storeClosed ? 'Soon' : 'Unavailable'}</Text>
                   </Text>
                   <Text style={styles.emptySub}>
-                    This store isn't taking orders right now. Please check back later.
+                    {storeClosed && reopenLabel(storeStatus.reopen_at)
+                      ? `${reopenLabel(storeStatus.reopen_at)}. Products and ordering will be available again then.`
+                      : "This store isn't taking orders right now. Please check back later."}
                   </Text>
                 </>
               ) : (

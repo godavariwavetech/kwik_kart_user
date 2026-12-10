@@ -189,10 +189,26 @@ export function useSupermartNotificationPrompt() {
 let tapHandler = null;
 let pendingTap = null;
 
+// One tap can reach us twice (2026-12-08): a killed-state launch is reported by both Firebase's and
+// notifee's getInitialNotification, and a notifee press in the background by both its background and
+// foreground events. The same payload within a few seconds is the same tap.
+const DUPLICATE_MS = 5000;
+let lastTap = { key: null, at: 0 };
+
 function deliverTap(data) {
   if (!data || !data.type) return;
+  const key = JSON.stringify(data);
+  const now = Date.now();
+  if (key === lastTap.key && now - lastTap.at < DUPLICATE_MS) return;
+  lastTap = { key, at: now };
   if (tapHandler) tapHandler(data);
   else pendingTap = data;
+}
+
+// notifee's background event (index.js): a press on a notification we drew in the foreground,
+// after the app went to the background.
+export function handleNotifeeBackgroundEvent({ type, detail }) {
+  if (type === EventType.PRESS) deliverTap(detail?.notification?.data);
 }
 
 export function setNotificationTapHandler(fn) {
@@ -214,6 +230,11 @@ let listenersAttached = false;
 // Best-effort: with the placeholder google-services.json this fails fast and
 // silently; becomes functional the moment the real Firebase file is dropped in.
 export async function initPush() {
+  // Taps first (2026-12-08): they used to be attached after the permission prompt and getToken, so
+  // a cold start from a tapped notification lost the tap whenever getToken failed (no network) --
+  // the throw skipped the listeners and getInitialNotification -- and a slow one left a background
+  // tap unheard until it returned. Attached once per app run.
+  await attachListeners();
   try {
     // Both of these have to happen at startup, before any push can arrive (2026-08-04).
     //
@@ -231,8 +252,14 @@ export async function initPush() {
     // granting it later in Settings should start delivery without another login.
     const token = await messaging().getToken();
     if (token) await register(token);
+  } catch (e) {
+    console.warn("[push] init skipped:", e.message);
+  }
+}
 
-    if (listenersAttached) return;
+async function attachListeners() {
+  if (listenersAttached) return;
+  try {
     listenersAttached = true;
     messaging().onTokenRefresh(register);
     // Foreground only — the system draws the notification itself in every other state.
@@ -250,6 +277,10 @@ export async function initPush() {
             channelId: order ? ORDERS_CHANNEL_ID : CHANNEL_ID,
             smallIcon: "ic_launcher",
             pressAction: { id: "default" },
+            // The time it was sent, like the notifications the system draws in the background
+            // (2026-12-08) -- notifee shows no time unless asked. sentTime: FCM's send time (ms).
+            showTimestamp: true,
+            timestamp: Number(msg.sentTime) || Date.now(),
             ...(image ? { largeIcon: image, style: { type: AndroidStyle.BIGPICTURE, picture: image } } : {}),
           },
           ios: order
@@ -272,6 +303,6 @@ export async function initPush() {
     const initialNotifee = await notifee.getInitialNotification();
     if (initialNotifee) deliverTap(initialNotifee.notification?.data);
   } catch (e) {
-    console.warn("[push] init skipped:", e.message);
+    console.warn("[push] listeners not attached:", e.message);
   }
 }

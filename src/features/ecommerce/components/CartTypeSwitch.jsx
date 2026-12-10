@@ -5,6 +5,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import { ECOM } from '../palette';
 import { selectTryAtHomeCount } from '../../../store/slices/tryAtHomeSlice';
 import { TRY_LABEL } from './TryAtHomeCard';
+import { useIsFashionStore } from '../fashionStore';
 
 // "Cart | Try at Home" switch shown under the header of both cart screens (2026-11-11). The two
 // are separate screens with separate state -- this only moves between them (navigation.replace,
@@ -19,7 +20,11 @@ export default function CartTypeSwitch({ navigation, value }) {
   const cartCount = useSelector((s) => s.ecommerce.cart.items.reduce((n, it) => n + it.qty, 0));
   const tryCount = useSelector(selectTryAtHomeCount);
   const tryBuyOnly = useTryBuyOnly();
-  if (tryBuyOnly) return null;
+  const orgId = useSelector((s) => s.auth.activeOrgId);
+  const isFashion = useIsFashionStore(orgId);
+  // Try & Buy belongs to Fashion stores only: a grocery store's cart shows no switch. (Kept if the
+  // Try & Buy cart already holds items, so nothing becomes unreachable.)
+  if (tryBuyOnly || (!isFashion && tryCount === 0)) return null;
 
   const tabs = [
     { key: 'cart', label: 'Cart', icon: 'cart-outline', count: cartCount, route: 'EcommerceCheckout' },

@@ -30,6 +30,7 @@ import * as rolesApi from '../../../../api/endpoints/roles';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as staffApi from '../../../../api/endpoints/staff';
 import useStoreAccess from '../../../../hooks/useStoreAccess';
+import { useClothingStore } from '../../fashionContest';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import QrReminderPopup from '../../components/QrReminderPopup';
 import SellerWebPopup from '../../components/SellerWebPopup';
@@ -42,6 +43,9 @@ import ModeHeader from '../../components/ModeHeader';
 import { openVendorDashboard } from '../../vendorFlow';
 import { fmtTime } from '../vendor/vendorMock';
 import { ECOM } from '../../palette';
+import StoreCloseSheet from '../../components/StoreCloseSheet';
+import useStoreSwitch from '../../useStoreSwitch';
+import { sellerClosedLine } from '../../storeStatus';
 
 const { width } = Dimensions.get('window');
 
@@ -98,6 +102,8 @@ const QUICK_ACTIONS = [
   { id: '9', title: 'Staff & Access', icon: 'shield-account-outline', iconColor: '#722ED1', module: 'admin' },
   // Store notifications to customers (2026-11-06) -- StoreNotificationsScreen.
   { id: '10', title: 'Notifications', icon: 'bell-ring-outline', iconColor: '#F57C00', module: 'notifications' },
+  // Fashion Contest (Clothing stores only, store owner) -- FashionContestsScreen.
+  { id: '11', title: 'Fashion Contest', icon: 'trophy-outline', iconColor: '#C2185B', module: 'admin', clothingOnly: true },
   // Hidden for now (client, 2026-10-02) -- no screen behind it yet, was always a comingSoon stub.
   // { id: '2', title: 'Offers & Promotions', icon: 'tag-outline', iconColor: '#D32F2F' },
   // { id: '6', title: 'Reports & Analytics', icon: 'chart-box-outline', iconColor: '#F57C00' },
@@ -194,16 +200,9 @@ export default function AdminStatsActionsScreen() {
   const [vendor, setVendor] = useState(null);
   // True once myVendor has answered (either way) -- the popup effect below waits for it.
   const [vendorChecked, setVendorChecked] = useState(false);
-  const isOpen = vendor ? vendor.status === 1 : true;
-  const toggleShopOpen = (next) => {
-    if (!vendor) return;
-    const status = next ? 1 : 2;
-    setVendor((v) => ({ ...v, status }));
-    vendorsApi.updateStatus(vendor.id, status).catch((e) => {
-      setVendor((v) => ({ ...v, status: next ? 2 : 1 }));
-      showToast(e.message);
-    });
-  };
+  // Switching OFF asks when the store opens again (2026-11-30, StoreCloseSheet); ON reopens now.
+  const store = useStoreSwitch(vendor, setVendor);
+  const isOpen = store.isOpen;
   // Super Mart invitations: one role-locked invite code (role_invites_t) per INVITES entry —
   // the Member role's code for customers, the Vendor role's code for sellers. They're the same
   // codes the Utsav admin's Roles & Permissions screen hands out, and the backend refuses
@@ -229,6 +228,8 @@ export default function AdminStatsActionsScreen() {
   const access = useStoreAccess(orgId);
   const { isAdmin, can, canView, roleName, refresh: refreshAccess } = access;
   const canShareInvite = can('invites', 'share_customer_code');
+  // Fashion Contest tile: Clothing store verticals only.
+  const { enabled: isClothingStore } = useClothingStore(orgId);
 
   // useFocusEffect, not mount-only — coming back here after approving/adding a vendor elsewhere
   // (Vendors tab, VendorForm) should refresh the counters, same reasoning as the Vendors tab's
@@ -344,6 +345,10 @@ export default function AdminStatsActionsScreen() {
     storeName: org?.org_name || 'Store',
     category: org?.about,
     logoUrl: org?.logo ? resolveImage(org.logo) : null,
+    // This store's own poster background (its store type's upload), else the built-in one -- only
+    // from this store's own record, never one still loaded for another store.
+    backgroundUrl:
+      org?.invite_bg_image && Number(org.id) === Number(orgId) ? resolveImage(org.invite_bg_image) : null,
     joinUrl: martInviteUrl(code),
     code,
     // Footer bar of the poster -- Kwik Kart's own contact details (client, 2026-10-29).
@@ -524,6 +529,7 @@ export default function AdminStatsActionsScreen() {
     'Delivery Boys': () => navigation.navigate('DeliveryBoys', { orgId }),
     'Staff & Access': () => navigation.navigate('StaffAccess', { orgId }),
     Notifications: () => navigation.navigate('StoreNotifications', { orgId }),
+    'Fashion Contest': () => navigation.navigate('FashionContests', { orgId }),
   };
   const pressFor = (title) => ACTIONS[title] || comingSoon;
   // Each counter opens the list behind its own number (see vendorsModel.orgSummary for how each
@@ -647,12 +653,24 @@ export default function AdminStatsActionsScreen() {
               </TouchableOpacity>
               <Switch
                 value={isOpen}
-                onValueChange={toggleShopOpen}
+                onValueChange={store.setOpen}
                 disabled={!vendor}
                 trackColor={{ false: '#D9D9D9', true: COLORS.accentGreen }}
                 thumbColor="#FFFFFF"
               />
             </View>
+
+            {/* Inactive (2026-11-30): when it opens again -- what customers are told -- and a
+                way to change that time without reopening. */}
+            {!isOpen ? (
+              <TouchableOpacity style={styles.closedRow} activeOpacity={0.7} onPress={store.editReopen}>
+                <Icon name="moon-outline" size={13} color="#C62828" />
+                <Text style={styles.closedText} numberOfLines={2}>
+                  {sellerClosedLine(vendor?.reopen_at)}
+                </Text>
+                <Text style={styles.closedChange}>Change</Text>
+              </TouchableOpacity>
+            ) : null}
 
             {/* Real store timings only (client, 2026-10-08) -- hidden when they aren't set,
                 instead of the old static 7 AM - 10 PM with a "coming soon" tap. */}
@@ -743,7 +761,7 @@ export default function AdminStatsActionsScreen() {
 
         {/* Action Buttons -- one flexWrap grid, 2 per row (see QUICK_ACTIONS' own comment). */}
         <View style={styles.actionsGrid}>
-          {QUICK_ACTIONS.filter((a) => (a.module === 'admin' ? isAdmin : canView(a.module))).map((action) => (
+          {QUICK_ACTIONS.filter((a) => (!a.clothingOnly || isClothingStore) && (a.module === 'admin' ? isAdmin : canView(a.module))).map((action) => (
             <TouchableOpacity
               key={action.id}
               style={styles.actionPillButton}
@@ -920,6 +938,8 @@ export default function AdminStatsActionsScreen() {
         }}
       />
 
+      <StoreCloseSheet {...store.sheetProps} color={COLORS.accentGreen} />
+
       <Modal
         visible={!!shareSheet}
         transparent
@@ -1016,6 +1036,17 @@ const styles = StyleSheet.create({
   shopName: { flex: 1, fontSize: 15, fontWeight: '800', color: COLORS.textDark, marginRight: 6 },
   shopMetaLeft: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
   shopMetaText: { fontSize: 12, color: COLORS.textLight, flexShrink: 1 },
+  closedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FDECEA',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  closedText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#C62828' },
+  closedChange: { fontSize: 12, fontWeight: '700', color: COLORS.accentGreen },
 
   // 2x2 Summary Grid
   summaryGrid: {

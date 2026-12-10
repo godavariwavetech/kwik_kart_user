@@ -18,6 +18,13 @@ import {
 } from 'react-native';
 import Geolocation from 'react-native-geolocation-service';
 import StoreTimePickerModal from '../../components/StoreTimePickerModal';
+import DeliveryCoverageField, {
+  COVERAGE_INDIA,
+  COVERAGE_RADIUS,
+  deliveryAreaPayload,
+} from '../../components/DeliveryCoverageField';
+import IndiaDeliverySettings from '../../components/IndiaDeliverySettings';
+import { INDIA_DELIVERY_DAYS, indiaChargeError, usesIndia } from '../../deliveryCoverage';
 import MapView, { Marker, Circle, PROVIDER_GOOGLE } from 'react-native-maps';
 import { GOOGLE_MAPS_API_KEY } from '@env';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -159,6 +166,10 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     longitude: null,
     serviceType: 'Home Delivery', // 'Home Delivery' | 'Self Pickup' -- field hidden, kept at its default
     deliveryRadius: '5', // km, typed (text field, 2026-10-15) -- read through radiusKm
+    // 'radius' (Within Delivery Radius, the km above) | 'india' (Across India, no radius) -- 2026-12-01.
+    deliveryCoverage: COVERAGE_RADIUS,
+    // Across India delivery charge (2026-12-18) -- separate from deliveryCharge (Within Radius).
+    indiaDeliveryCharge: '',
     deliveryArea: '',
     deliveryLatitude: null,
     deliveryLongitude: null,
@@ -471,9 +482,14 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
   // commented out for the time being. radiusKm is the number; 0 while the field is empty/invalid.
   const radiusKm = Number(formData.deliveryRadius) > 0 ? Number(formData.deliveryRadius) : 0;
   const mapRadiusKm = radiusKm || MIN_RADIUS; // keeps the map zoom sane while the field is empty
+  // Across India (2026-12-01): no radius -- the map shows just the store pin.
+  const acrossIndia = formData.deliveryCoverage === COVERAGE_INDIA;
+  // Across India on -- alone, or together with the radius (2026-12-19: both at once).
+  const indiaOn = usesIndia(formData.deliveryCoverage);
+  const bothOn = indiaOn && !acrossIndia;
   const onRadiusText = (val) => {
     // digits and one decimal point, e.g. 2.5
-    const clean = val.replace(/[^0-9.]/g, '').replace(/(..*)./g, '$1');
+    const clean = val.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
     setFormData((prev) => ({ ...prev, deliveryRadius: clean }));
   };
   // const radiusPct = ((formData.deliveryRadius - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS)) * 100;
@@ -504,8 +520,12 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     if (step === 3 && formData.serviceType === 'Home Delivery' && formData.deliveryLatitude == null) {
       return 'Set your delivery area — search for it or use your current location';
     }
-    if (step === 3 && formData.serviceType === 'Home Delivery' && !(radiusKm > 0 && radiusKm < 1000)) {
+    if (step === 3 && formData.serviceType === 'Home Delivery' && !acrossIndia && !(radiusKm > 0 && radiusKm < 1000)) {
       return 'Enter a delivery radius in km (more than 0)';
+    }
+    if (step === 3 && formData.serviceType === 'Home Delivery' && indiaOn) {
+      const indiaError = indiaChargeError(formData.indiaDeliveryCharge);
+      if (indiaError) return indiaError;
     }
     if (step === 3) {
       const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
@@ -677,8 +697,15 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           // owner's seller has the same logo + banner as a seller added through Create Seller.
           banner_image: formData.bannerUri || undefined,
           free_delivery: homeDelivery && !Number(formData.deliveryCharge),
-          delivery_radius_km: homeDelivery ? radiusKm : 0,
-          delivery_charge: homeDelivery && Number(formData.deliveryCharge) ? Number(formData.deliveryCharge) : undefined,
+          ...(homeDelivery && indiaOn
+            ? {
+                ...deliveryAreaPayload(formData.deliveryCoverage, radiusKm),
+                india_delivery_charge: String(formData.indiaDeliveryCharge ?? '').trim(),
+              }
+            : { delivery_radius_km: homeDelivery ? radiusKm : 0 }),
+          // Across India has no seller delivery charge -- it's calculated from each customer's address.
+          delivery_charge:
+            homeDelivery && !acrossIndia && Number(formData.deliveryCharge) ? Number(formData.deliveryCharge) : undefined,
           open_time: toHHMM(formData.openTime) || undefined,
           close_time: toHHMM(formData.closeTime) || undefined,
           terms_accepted: true,
@@ -1194,8 +1221,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                 latitude: formData.deliveryLatitude,
                 longitude: formData.deliveryLongitude,
                 // ~111 km per degree of latitude; leave margin around the circle.
-                latitudeDelta: (mapRadiusKm * 2.6) / 111,
-                longitudeDelta: (mapRadiusKm * 2.6) / 111,
+                latitudeDelta: ((acrossIndia ? MIN_RADIUS : mapRadiusKm) * 2.6) / 111,
+                longitudeDelta: ((acrossIndia ? MIN_RADIUS : mapRadiusKm) * 2.6) / 111,
               }}
               onPress={(e) => {
                 const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -1206,13 +1233,15 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                 coordinate={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
                 pinColor={COLORS.primaryGreen}
               />
-              <Circle
-                center={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
-                radius={mapRadiusKm * 1000}
-                strokeColor={COLORS.primaryGreen}
-                strokeWidth={1.5}
-                fillColor="rgba(0, 93, 40, 0.12)"
-              />
+              {!acrossIndia ? (
+                <Circle
+                  center={{ latitude: formData.deliveryLatitude, longitude: formData.deliveryLongitude }}
+                  radius={mapRadiusKm * 1000}
+                  strokeColor={COLORS.primaryGreen}
+                  strokeWidth={1.5}
+                  fillColor="rgba(0, 93, 40, 0.12)"
+                />
+              ) : null}
             </MapView>
           ) : (
             <View style={styles.mapCircleGraphic}>
@@ -1238,7 +1267,9 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         </View>
         {!!formData.deliveryArea && (
           <Text style={styles.deliveryAreaText} numberOfLines={1}>
-            Delivering within {radiusKm || '—'} km of {formData.deliveryArea}
+            {acrossIndia
+              ? `Delivering across India from ${formData.deliveryArea}`
+              : `Delivering within ${radiusKm || '—'} km of ${formData.deliveryArea}${bothOn ? ', and across India' : ''}`}
           </Text>
         )}
         {/* Read-only: what will be saved as the store's address -- it follows the pin. */}
@@ -1256,12 +1287,30 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         )}
       </View>
 
-      {/* Delivery Radius -- typed km (client, 2026-10-15); the range slider is commented out
-          below for now. */}
-      <View style={styles.inputFieldGroup}>
+      {/* Delivery Coverage (2026-12-01): Within Delivery Radius -- the typed km (client,
+          2026-10-15; the range slider is commented out below for now) -- or Across India. */}
+      <DeliveryCoverageField
+        style={styles.inputFieldGroup}
+        value={formData.deliveryCoverage}
+        onChange={(c) => setFormData((prev) => ({ ...prev, deliveryCoverage: c }))}
+        accent={COLORS.primaryGreen}
+        indiaChildren={
+          <IndiaDeliverySettings
+            charge={formData.indiaDeliveryCharge ?? ''}
+            onChangeCharge={(v) => setFormData((prev) => ({ ...prev, indiaDeliveryCharge: v }))}
+            accent={COLORS.primaryGreen}
+          />
+        }
+        title={
+          <View style={styles.labelRow}>
+            <MaterialCommunityIcons name="truck-delivery-outline" size={16} color={COLORS.primaryGreen} />
+            <Text style={styles.inputLabel}>Delivery Coverage</Text>
+          </View>
+        }
+      >
         <View style={styles.labelRow}>
           <MaterialCommunityIcons name="map-marker-radius-outline" size={16} color={COLORS.primaryGreen} />
-          <Text style={styles.inputLabel}>Delivery Radius</Text>
+          <Text style={styles.inputLabel}>Delivery Radius (km from store)</Text>
         </View>
         <View style={styles.amountInputRow}>
           <TextInput
@@ -1274,7 +1323,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           />
           <Text style={styles.currencyPrefix}>Km</Text>
         </View>
-      </View>
+      </DeliveryCoverageField>
 
       {/* Delivery Radius range selector -- commented out for now (client, 2026-10-15).
       <View style={styles.radiusRowHeader}>
@@ -1323,7 +1372,9 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
       </View>
 
       {/* Delivery Charge -- a plain amount instead of the old Free/Fixed/Distance Based
-          chip-select (client, 2026-09-30). Empty/0 means free delivery. */}
+          chip-select (client, 2026-09-30). Empty/0 means free delivery. Within Delivery Radius
+          only: Across India's charge is calculated from the customer's address (2026-12-16). */}
+      {!acrossIndia ? (
       <View style={styles.inputFieldGroup}>
         <View style={styles.labelRow}>
           <MaterialCommunityIcons name="truck-fast-outline" size={16} color={COLORS.primaryGreen} />
@@ -1341,6 +1392,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           />
         </View>
       </View>
+      ) : null}
 
       {/* Try & Buy (2026-11-21) -- only for departments of this store type that support it. */}
       <TryBuyConfigSection
@@ -1496,7 +1548,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Store Location</Text>
           <Text style={styles.detailVal}>
-            {radiusKm} Km Radius
+            {acrossIndia ? 'Across India' : `${radiusKm} Km Radius${bothOn ? ' + Across India' : ''}`}
             {formData.deliveryArea || formData.city ? ` (${formData.deliveryArea || formData.city})` : ''}
           </Text>
         </View>
@@ -1513,12 +1565,33 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           <Text style={styles.detailLabel}>Minimum Order Amount</Text>
           <Text style={styles.detailVal}>₹{formData.minOrderAmount}</Text>
         </View>
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Delivery Charge</Text>
-          <Text style={styles.detailVal}>
-            {Number(formData.deliveryCharge) ? `₹${formData.deliveryCharge}` : 'Free Delivery'}
-          </Text>
-        </View>
+        {!acrossIndia ? (
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>{bothOn ? 'Within Radius Delivery Charge' : 'Delivery Charge'}</Text>
+            <Text style={styles.detailVal}>
+              {Number(formData.deliveryCharge) ? `₹${formData.deliveryCharge}` : 'Free Delivery'}
+            </Text>
+          </View>
+        ) : null}
+        {indiaOn ? (
+          <>
+            {/* Across India (2026-12-18): the seller's Across India charge, 7 days, COD. */}
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{bothOn ? 'Across India Delivery Charge' : 'Delivery Charge'}</Text>
+              <Text style={styles.detailVal}>
+                {Number(formData.indiaDeliveryCharge) ? `₹${formData.indiaDeliveryCharge}` : 'Free Delivery'}
+              </Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{bothOn ? 'Across India Delivery' : 'Estimated Delivery'}</Text>
+              <Text style={styles.detailVal}>{INDIA_DELIVERY_DAYS} days from order</Text>
+            </View>
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>{bothOn ? 'Across India Payment' : 'Payment'}</Text>
+              <Text style={styles.detailVal}>Cash on Delivery</Text>
+            </View>
+          </>
+        ) : null}
         {supportedDepartments(tryBuyDepts).slice(0, 1).map((d) => {
           // One common Try & Buy setting for the store (the same row is saved to every department).
           const row = tryBuyValue[d.id] || {};

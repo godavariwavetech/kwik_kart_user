@@ -48,6 +48,7 @@ import {
 } from '../../../../store/slices/tryAtHomeSlice';
 import { dayLabel, SLOT_STATE_TEXT, SLOT_ERROR_CODES } from '../../tryBuySlots';
 import { shareTryBuyInvite } from './sharedTryBuyUi';
+import { addBookings } from '../../contestBookings';
 
 // Slot picker sheet (2026-11-17, client mock): green accents, two-line day cards.
 const SLOT_GREEN = '#0F8A3C';
@@ -521,6 +522,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     if (!slotPick) { showToast('Choose a delivery slot'); return false; }
     setSubmitting(true);
     const sentLines = items.map(it => it.lineId);
+    // Lines added through a Fashion Contest's Try & Buy participation: one entry per product.
+    const contestLines = items.filter(it => it.contest);
     const pick = slotPick;
     const sellerName = groups[0]?.vendorName || 'the seller';
     try {
@@ -532,6 +535,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         );
         return false;
       }
+      let placed = null;
       const bookingNote = meetLink ? meetNote(meetLink, note.trim()) : note.trim();
       if (ownShareId) {
         // Shared: this cart's items, slot, address and note go into the share and the share is
@@ -541,11 +545,12 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         setShareView(null);
         loadShares();
       } else {
-        await tryBuyApi.createRequest({
+        placed = await tryBuyApi.createRequest({
           items: toQuoteItems(items),
           address_id: addressId,
           slot_id: pick.slot_id,
           slot_date: pick.date,
+          ...(contestLines.length ? { contest_id: contestLines[0].contest.id } : {}),
           ...(bookingNote ? { note: bookingNote } : {}),
         });
       }
@@ -570,6 +575,27 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
       }).then(go =>
         go ? navigation.navigate('EcommerceYourOrders') : null,
       );
+      if (contestLines.length && placed?.data?.request_ids?.length) {
+        // No contest entry yet: it is saved later, with the customer's name and photo, once the
+        // product is delivered. Remember which booking is for which contest product, then show the
+        // contest, where its progress is.
+        const c = contestLines[0].contest;
+        const bookings = [];
+        contestLines.forEach(l => {
+          if (!bookings.some(b => b.productId === l.productId))
+            bookings.push({
+              requestId: placed.data.request_ids[0],
+              contestId: c.id,
+              orgId: c.orgId,
+              title: c.title,
+              productId: l.productId,
+              productName: l.name,
+              vendorId: l.vendorId,
+            });
+        });
+        await addBookings(bookings);
+        navigation.navigate('UserFashionContestDetail', { orgId: c.orgId, id: c.id });
+      }
     } catch (e) {
       if (SLOT_ERROR_CODES.includes(e.payload?.code)) {
         // Filled up / closed between the check and the booking: show the fresh slots.
