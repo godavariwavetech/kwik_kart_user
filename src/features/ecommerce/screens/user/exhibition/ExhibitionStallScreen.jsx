@@ -1,0 +1,925 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  ImageBackground,
+  ScrollView,
+  Share,
+  StatusBar,
+  Dimensions,
+  ActivityIndicator,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from 'react-native-vector-icons/Ionicons';
+import { showToast } from '../../../toast';
+import { useDispatch, useSelector } from 'react-redux';
+import { useFocusEffect } from '@react-navigation/native';
+import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
+import { fetchCart, updateCartItemThunk } from '../../../../../store/slices/ecommerceSlice';
+import { addToCartWithStoreCheck } from '../../../addToCart';
+import { resolveImage } from '../../../imageUrl';
+
+const { width } = Dimensions.get('window');
+const CARD_GAP = 12;
+const HORIZONTAL_PADDING = 16;
+const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
+
+const FILTER_CHIPS = [
+  { id: 'all', label: 'All products', icon: null },
+  { id: 'tryon', label: 'Virtual Try-On', icon: 'camera-outline', isTryOn: true },
+];
+
+const PAGE = 20;
+
+const STATUS_META = {
+  LIVE: { label: 'LIVE', dotColor: '#86EFAC', bgColor: 'rgba(22, 163, 74, 0.92)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#FDE047', bgColor: 'rgba(180, 83, 9, 0.92)' },
+  COMPLETED: { label: 'COMPLETED', dotColor: '#CBD5E1', bgColor: 'rgba(51, 65, 85, 0.92)' },
+};
+
+const formatINR = (amount) => `₹${amount.toLocaleString('en-IN')}`;
+
+// One stall of an exhibition: its products, with Virtual Try-On and (when the exhibition is live) add to cart.
+// Opened from Exhibition Home's "Enter Stall" with { exhibitionId, exhibitionStatus, stallId, stall }.
+const StallDetailsScreen = ({ navigation, route }) => {
+  const params = route?.params || {};
+  const exhibitionId = params.exhibitionId;
+  const stall = params.stall || {};
+  const exhibitionStatus = params.exhibitionStatus || 'LIVE';
+  const dispatch = useDispatch();
+  const cartItems = useSelector((st) => st.ecommerce.cart?.items);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedFilter, setSelectedFilter] = useState('all');
+  const [rows, setRows] = useState([]);
+  const [sellers, setSellers] = useState([]);
+  const [vendorId, setVendorId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [done, setDone] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const page = useRef(1);
+
+  const statusInfo = STATUS_META[exhibitionStatus] || STATUS_META.LIVE;
+  const isLive = exhibitionStatus === 'LIVE';
+  const isCompleted = exhibitionStatus === 'COMPLETED';
+  const isUpcoming = exhibitionStatus === 'UPCOMING';
+
+  // Products: the store's own live products for this stall, from the server (search + seller filter + paging).
+  const load = useCallback(async (reset, q, vid) => {
+    const p = reset ? 1 : page.current + 1;
+    try {
+      const res = await exhibitionsApi.stallProducts(exhibitionId, stall.id, {
+        page: p, limit: PAGE, q: q || undefined, vendor_id: vid || undefined,
+      });
+      page.current = p;
+      setRows((prev) => (reset ? res.data.products : [...prev, ...res.data.products]));
+      setDone(res.data.products.length < PAGE);
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [exhibitionId, stall.id]);
+
+  useFocusEffect(useCallback(() => {
+    load(true, searchQuery, vendorId);
+    dispatch(fetchCart());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, dispatch]));
+
+  // Seller-wise filter: only for a store with several sellers (and a stall not pinned to one).
+  useFocusEffect(useCallback(() => {
+    exhibitionsApi.getStall(exhibitionId, stall.id).then((r) => setSellers(r.data.sellers || [])).catch(() => {});
+  }, [exhibitionId, stall.id]));
+
+  const runSearch = () => { setLoading(true); load(true, searchQuery, vendorId); };
+  const pickSeller = (v) => { setVendorId(v); setLoading(true); load(true, searchQuery, v); };
+  const loadMore = () => { if (!loadingMore && !done && !loading) { setLoadingMore(true); load(false, searchQuery, vendorId); } };
+
+  const products = useMemo(() => rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    price: Number(p.price) || 0,
+    stockCount: p.stock_qty == null ? 99 : Number(p.stock_qty),
+    virtualTryOn: !!(stall.virtualTryOnEnabled && p.try_buy && p.try_buy.available),
+    image: p.image_url,
+    vendorName: p.vendor_name,
+  })), [rows, stall.virtualTryOnEnabled]);
+
+  const filteredProducts = useMemo(
+    () => (selectedFilter === 'tryon' ? products.filter((p) => p.virtualTryOn) : products),
+    [products, selectedFilter],
+  );
+
+  // The cart is the app's normal cart (one per store); these are this store's lines.
+  const stallLines = useMemo(() => (cartItems || []).filter((it) => it.org_id === stall.orgId), [cartItems, stall.orgId]);
+  const cart = useMemo(() => {
+    const m = {};
+    stallLines.forEach((it) => { if (!it.variant_id) m[it.product_id] = { qty: it.qty, itemId: it.id }; });
+    return m;
+  }, [stallLines]);
+  const cartSummary = useMemo(() => ({
+    totalItems: stallLines.reduce((n, it) => n + (Number(it.qty) || 0), 0),
+    totalPrice: stallLines.reduce((n, it) => n + (Number(it.price) || 0) * (Number(it.qty) || 0), 0),
+  }), [stallLines]);
+
+  // Add goes through the server with the exhibition + stall, which checks it is live and the product is in this stall.
+  const updateCartQty = async (productId, delta, maxStock) => {
+    if (!isLive || busyId) return;
+    const cur = cart[productId];
+    setBusyId(productId);
+    try {
+      if (delta > 0 && !cur) {
+        await addToCartWithStoreCheck(
+          dispatch,
+          { product_id: productId, qty: 1, exhibition_id: exhibitionId, exhibition_stall_id: stall.id },
+          stall.name,
+        );
+      } else if (cur) {
+        const next = Math.min(maxStock, Math.max(0, cur.qty + delta));
+        if (next === cur.qty) return;
+        await dispatch(updateCartItemThunk({ itemId: cur.itemId, qty: next })).unwrap();
+      }
+    } catch (e) {
+      showToast(typeof e === 'string' ? e : e?.message || 'Could not update the cart');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleShareStall = async () => {
+    try {
+      await Share.share({
+        message: `Check out ${stall.name} (Stall ${stall.stallNumber}) at ${stall.exhibitionName || 'KwikKart Exhibition'}: ${stall.shareUrl || ''}`,
+      });
+    } catch (error) {
+      console.warn('Share error:', error);
+    }
+  };
+
+  // Virtual Try-On, product details and the exhibition cart are not built yet.
+  // Same product detail page as the store (ExhibitionProductScreen is a copy of ProductDetailScreen); the
+  // exhibition + stall travel with it so its add-to-cart is tagged too. Try On opens there as well.
+  const handleOpenProductDetails = (product) =>
+    navigation?.navigate('ExhibitionProduct', { id: product.id, exhibitionId, stallId: stall.id, exhibitionStatus });
+  const handleOpenTryOn = (product) => handleOpenProductDetails(product);
+  const handleOpenCart = () => navigation?.navigate('EcommerceCheckout');
+
+  const getStockBadge = (stockCount) => {
+    if (stockCount <= 0) {
+      return { label: 'Out of Stock', bg: '#FEE2E2', text: '#B91C1C' };
+    }
+    if (stockCount <= 3) {
+      return { label: `Only ${stockCount} left`, bg: '#FEF3C7', text: '#B45309' };
+    }
+    return { label: 'In Stock', bg: '#DCFCE7', text: '#15803D' };
+  };
+
+  const renderHeader = () => (
+    <View>
+      {/* Stall Hero Cover Card */}
+      <ImageBackground
+        source={{ uri: resolveImage(stall.bannerImage || stall.image) || undefined }}
+        style={styles.bannerCard}
+        imageStyle={styles.bannerImageStyle}
+      >
+        <View style={styles.bannerOverlay}>
+          <View style={styles.bannerTopRow}>
+            <View style={styles.stallNumberPill}>
+              <Text style={styles.stallNumberPillText}>Stall {stall.stallNumber}</Text>
+            </View>
+            <View style={[styles.livePill, { backgroundColor: statusInfo.bgColor }]}>
+              <View style={[styles.liveDot, { backgroundColor: statusInfo.dotColor }]} />
+              <Text style={styles.livePillText}>{statusInfo.label}</Text>
+            </View>
+          </View>
+
+          <View>
+            <Text style={styles.bannerExhibitionTitle} numberOfLines={1}>
+              {stall.exhibitionName || 'Grand Festive Expo 2026'}
+            </Text>
+            <View style={styles.bannerBottomRow}>
+              <View style={styles.physicalRow}>
+                <Icon name="location-outline" size={13} color="#F8FAFC" />
+                <Text style={styles.physicalText} numberOfLines={1}>
+                  {stall.physicalLocation || `Visit Physical Stall ${stall.stallNumber}`}
+                </Text>
+              </View>
+
+              {stall.virtualTryOnEnabled && (
+                <View style={styles.tryOnHeroBadge}>
+                  <Icon name="camera-outline" size={11} color="#FFFFFF" />
+                  <Text style={styles.tryOnHeroBadgeText}>Virtual Try-On Available</Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </View>
+      </ImageBackground>
+
+      {/* Lifecycle Banner if Not Live */}
+      {(isUpcoming || isCompleted) && (
+        <View style={styles.lifecycleNotice}>
+          <Icon
+            name={isUpcoming ? 'time-outline' : 'archive-outline'}
+            size={16}
+            color="#9A3412"
+          />
+          <Text style={styles.lifecycleNoticeText}>
+            {isUpcoming
+              ? 'Preview mode: Add to cart unlocks once this exhibition goes live.'
+              : 'Exhibition completed: Viewing stall catalogue in read-only history mode.'}
+          </Text>
+        </View>
+      )}
+
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <Icon name="search-outline" size={18} color="#64748B" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Search products in this stall"
+          placeholderTextColor="#94A3B8"
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+          onSubmitEditing={runSearch}
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <Icon name="close-circle" size={18} color="#94A3B8" />
+          </TouchableOpacity>
+        )}
+      </View>
+
+      {/* Filter Chips */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsScroll}
+      >
+        {FILTER_CHIPS.map((chip) => {
+          const active = selectedFilter === chip.id;
+          return (
+            <TouchableOpacity
+              key={chip.id}
+              activeOpacity={0.8}
+              onPress={() => setSelectedFilter(chip.id)}
+              style={[
+                styles.chip,
+                chip.isTryOn && !active && styles.tryOnChip,
+                active && styles.chipActive,
+              ]}
+            >
+              {chip.icon && (
+                <Icon
+                  name={chip.icon}
+                  size={13}
+                  color={active ? '#FFFFFF' : '#C2410C'}
+                  style={styles.chipIcon}
+                />
+              )}
+              <Text
+                style={[
+                  styles.chipText,
+                  chip.isTryOn && !active && styles.tryOnChipText,
+                  active && styles.chipTextActive,
+                ]}
+              >
+                {chip.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* Seller-wise filter: only for a store with several sellers. */}
+      {sellers.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
+          {[{ id: null, business_name: 'All sellers' }, ...sellers].map((v) => {
+            const active = vendorId === v.id;
+            return (
+              <TouchableOpacity
+                key={String(v.id)}
+                activeOpacity={0.8}
+                onPress={() => pickSeller(v.id)}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>{v.business_name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
+    </View>
+  );
+
+  const renderProductCard = ({ item }) => {
+    const qty = cart[item.id] || 0;
+    const stock = getStockBadge(item.stockCount);
+    const outOfStock = item.stockCount <= 0;
+
+    return (
+      <TouchableOpacity
+        activeOpacity={0.92}
+        style={styles.productCard}
+        onPress={() => handleOpenProductDetails(item)}
+      >
+        <View style={styles.imageWrapper}>
+          {item.image ? (
+            <Image source={{ uri: resolveImage(item.image) }} style={styles.productImage} resizeMode="cover" />
+          ) : (
+            <View style={[styles.productImage, { alignItems: 'center', justifyContent: 'center' }]}>
+              <Icon name="image-outline" size={30} color="#94A3B8" />
+            </View>
+          )}
+
+          {item.virtualTryOn && (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.tryOnPill}
+              onPress={() => handleOpenTryOn(item)}
+            >
+              <Icon name="camera-outline" size={12} color="#C2410C" />
+              <Text style={styles.tryOnPillText}>Try On</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View style={styles.cardBody}>
+          <Text style={styles.productName} numberOfLines={1}>
+            {item.name}
+          </Text>
+
+          <View style={styles.priceStockRow}>
+            <Text style={styles.productPrice}>{formatINR(item.price)}</Text>
+            <View style={[styles.stockBadge, { backgroundColor: stock.bg }]}>
+              <Text style={[styles.stockText, { color: stock.text }]}>{stock.label}</Text>
+            </View>
+          </View>
+
+          {!isLive ? (
+            <View style={styles.disabledActionBtn}>
+              <Text style={styles.disabledActionText}>
+                {isCompleted ? 'History Only' : 'Opens Soon'}
+              </Text>
+            </View>
+          ) : outOfStock ? (
+            <View style={styles.disabledActionBtn}>
+              <Text style={styles.disabledActionText}>Unavailable</Text>
+            </View>
+          ) : qty > 0 ? (
+            <View style={styles.stepperContainer}>
+              <TouchableOpacity
+                style={styles.stepperBtn}
+                onPress={() => updateCartQty(item.id, -1, item.stockCount)}
+              >
+                <Icon name="remove" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+              <Text style={styles.stepperQty}>{qty}</Text>
+              <TouchableOpacity
+                style={styles.stepperBtn}
+                onPress={() => updateCartQty(item.id, 1, item.stockCount)}
+              >
+                <Icon name="add" size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.addToCartBtn}
+              onPress={() => updateCartQty(item.id, 1, item.stockCount)}
+            >
+              <Text style={styles.addToCartText}>Add to Cart</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+
+      {/* Top Navigation Bar */}
+      <View style={styles.topBar}>
+        <View style={styles.topLeft}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={() => navigation?.goBack()}
+            accessibilityLabel="Go back"
+          >
+            <Icon name="chevron-back" size={24} color="#0F172A" />
+          </TouchableOpacity>
+          <View style={styles.titleBlock}>
+            <Text style={styles.stallTitle} numberOfLines={1}>
+              {stall.name}
+            </Text>
+            <Text style={styles.stallSubtitle} numberOfLines={1}>
+              Stall {stall.stallNumber} • {stall.subCategory}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.topActions}>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={handleShareStall}
+            accessibilityLabel="Share stall"
+          >
+            <Icon name="share-social-outline" size={20} color="#1E293B" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={handleOpenCart}
+            accessibilityLabel="Open cart"
+          >
+            <Icon name="cart-outline" size={22} color="#1E293B" />
+            {cartSummary.totalItems > 0 && isLive && (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{cartSummary.totalItems}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Products Grid */}
+      <FlatList
+        data={filteredProducts}
+        keyExtractor={(item) => String(item.id)}
+        numColumns={2}
+        ListHeaderComponent={renderHeader}
+        renderItem={renderProductCard}
+        columnWrapperStyle={styles.columnWrapper}
+        contentContainerStyle={[
+          styles.listContent,
+          cartSummary.totalItems > 0 && isLive && { paddingBottom: 100 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color="#F97316" style={{ marginVertical: 14 }} /> : null}
+        ListEmptyComponent={loading ? <ActivityIndicator color="#F97316" style={{ marginTop: 40 }} /> : (
+          <View style={styles.emptyState}>
+            <Icon name="pricetag-outline" size={34} color="#94A3B8" />
+            <Text style={styles.emptyTitle}>No products found</Text>
+            <Text style={styles.emptySubtitle}>
+              Try clearing your search or switching to All products in this stall.
+            </Text>
+          </View>
+        )}
+      />
+
+      {/* Sticky Floating Cart Summary Bar */}
+      {isLive && cartSummary.totalItems > 0 && (
+        <SafeAreaView edges={['bottom']} style={styles.stickyCartWrapper}>
+          <View style={styles.stickyCartBar}>
+            <View>
+              <Text style={styles.stickyCartSummary}>
+                {cartSummary.totalItems} {cartSummary.totalItems === 1 ? 'Item' : 'Items'} •{' '}
+                {formatINR(cartSummary.totalPrice)}
+              </Text>
+              <Text style={styles.stickyCartSub}>From Stall {stall.stallNumber}</Text>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.9}
+              style={styles.viewCartBtn}
+              onPress={handleOpenCart}
+            >
+              <Text style={styles.viewCartBtnText}>View Cart</Text>
+              <Icon name="arrow-forward" size={15} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </SafeAreaView>
+      )}
+    </SafeAreaView>
+  );
+};
+
+export default StallDetailsScreen;
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: HORIZONTAL_PADDING - 4,
+    paddingVertical: 10,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  topLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 8,
+  },
+  backBtn: {
+    padding: 4,
+    marginRight: 6,
+  },
+  titleBlock: {
+    flex: 1,
+  },
+  stallTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  stallSubtitle: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginTop: 1,
+  },
+  topActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconBtn: {
+    padding: 6,
+    marginLeft: 6,
+    position: 'relative',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: 1,
+    right: 1,
+    backgroundColor: '#EF4444',
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  cartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingHorizontal: HORIZONTAL_PADDING,
+    paddingTop: 14,
+    paddingBottom: 28,
+  },
+  bannerCard: {
+    width: '100%',
+    height: 146,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 12,
+    backgroundColor: '#1E293B',
+  },
+  bannerImageStyle: {
+    borderRadius: 16,
+  },
+  bannerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
+    padding: 12,
+    justifyContent: 'space-between',
+  },
+  bannerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  stallNumberPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginRight: 8,
+  },
+  stallNumberPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 5,
+  },
+  livePillText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+  },
+  bannerExhibitionTitle: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  bannerBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  physicalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+  },
+  physicalText: {
+    color: '#F8FAFC',
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  tryOnHeroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F97316',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  tryOnHeroBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '700',
+    marginLeft: 4,
+  },
+  lifecycleNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFEDD5',
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 12,
+  },
+  lifecycleNoticeText: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 12,
+    color: '#9A3412',
+    fontWeight: '500',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    height: 44,
+    marginBottom: 12,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 8,
+    fontSize: 13.5,
+    color: '#0F172A',
+    paddingVertical: 0,
+  },
+  chipsScroll: {
+    paddingBottom: 14,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    marginRight: 8,
+  },
+  tryOnChip: {
+    backgroundColor: '#FFF7ED',
+    borderColor: '#FDBA74',
+  },
+  chipActive: {
+    backgroundColor: '#0F172A',
+    borderColor: '#0F172A',
+  },
+  chipIcon: {
+    marginRight: 5,
+  },
+  chipText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  tryOnChipText: {
+    color: '#C2410C',
+  },
+  chipTextActive: {
+    color: '#FFFFFF',
+  },
+  columnWrapper: {
+    justifyContent: 'space-between',
+    marginBottom: CARD_GAP,
+  },
+  productCard: {
+    width: CARD_WIDTH,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    elevation: 2,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 5,
+  },
+  imageWrapper: {
+    position: 'relative',
+    width: '100%',
+    height: 148,
+    backgroundColor: '#F1F5F9',
+  },
+  productImage: {
+    width: '100%',
+    height: '100%',
+  },
+  tryOnPill: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 247, 237, 0.95)',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tryOnPillText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#C2410C',
+    marginLeft: 4,
+  },
+  cardBody: {
+    padding: 10,
+  },
+  productName: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 6,
+  },
+  priceStockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  productPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  stockBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  stockText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  addToCartBtn: {
+    height: 34,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addToCartText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  stepperContainer: {
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: '#F97316',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+  },
+  stepperBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperQty: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  disabledActionBtn: {
+    height: 34,
+    borderRadius: 9,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledActionText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 10,
+  },
+  emptySubtitle: {
+    fontSize: 12.5,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 4,
+    paddingHorizontal: 24,
+  },
+  stickyCartWrapper: {
+    position: 'absolute',
+    left: HORIZONTAL_PADDING,
+    right: HORIZONTAL_PADDING,
+    bottom: 8,
+  },
+  stickyCartBar: {
+    backgroundColor: '#0F172A',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    elevation: 6,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+  },
+  stickyCartSummary: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  stickyCartSub: {
+    color: '#94A3B8',
+    fontSize: 11.5,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  viewCartBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F97316',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  viewCartBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    marginRight: 5,
+  },
+});

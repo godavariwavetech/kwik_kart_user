@@ -5,9 +5,11 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useDispatch, useSelector } from "react-redux";
 import * as orgsApi from "../api/endpoints/orgs";
 import * as vendorPortalApi from "../api/endpoints/vendorPortal";
+import * as exhibitionsApi from "../api/endpoints/exhibitions";
 import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
+import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
@@ -63,6 +65,13 @@ import JoinMartScreen from "../features/ecommerce/screens/user/JoinMartScreen";
 import MartProfileScreen from "../features/ecommerce/screens/user/UserProfile";
 import MartEditProfileScreen from "../features/ecommerce/screens/user/EditProfileScreen";
 import CreateYourStoreScreen from "../features/ecommerce/screens/user/CreateYourStore";
+import CreateExhibitionScreen from "../features/ecommerce/screens/user/exhibition/CreateExhibitionScreen";
+import JoinExhibitionScreen from "../features/ecommerce/screens/user/exhibition/JoinExhibitionScreen";
+import ExhibitionHomeScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionHomeScreen";
+import ExhibitionStallScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionStallScreen";
+import MyExhibitionsScreen from "../features/ecommerce/screens/user/exhibition/MyExhibitionsScreen";
+import ExhibitionAddStallScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionAddStallScreen";
+import ExhibitionProductScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionProductScreen";
 import SuccessfullyJoinedScreen from "../features/ecommerce/screens/user/SuccessFullyJoined";
 import ScanCodeScreen from "../features/onboarding/screens/ScanCodeScreen";
 import OrgSearchScreen from "../features/orgs/screens/OrgSearchScreen";
@@ -207,9 +216,10 @@ const GUARDED = {
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
     ? "MartHome"
-    : justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff"
+    // SHOW_SELLER_ADMIN_VIEW off (featureFlags.js): this app is customer-only, so no admin/seller landing.
+    : SHOW_SELLER_ADMIN_VIEW && (justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff")
       ? "EcommerceAdmin"
-      : activeOrgRole === "vendor"
+      : SHOW_SELLER_ADMIN_VIEW && activeOrgRole === "vendor"
         ? "VendorHome"
         : activeOrgRole === "trybuy"
           ? "SharedTryBuyStore" // Try & Buy guest (2026-11-17): Try & Buy only in this store
@@ -228,6 +238,10 @@ export default function RootNavigator() {
   // martDone is what actually lifts the splash (set when it finishes).
   const martResolvedRef = useRef(null);
   const [martDone, setMartDone] = useState(false);
+  // Exhibition Mode: for a login with NO store, the approved exhibition to open on launch --
+  // { id } of the one to open (live first, else soonest upcoming), null otherwise. A store always
+  // wins; the rest is reachable from My Organizations.
+  const [exhibitionLanding, setExhibitionLanding] = useState(null);
   // Which dashboard the active Super Mart org lands this login on -- 'admin' (org_admin role,
   // the same check EcommerceScreen's Sidebar gates on) or 'vendor' (an approved vendors_t row
   // for this org, the same check vendorFlow.js's openVendorDashboard uses), resolved once per
@@ -269,6 +283,7 @@ export default function RootNavigator() {
     if (token) return;
     martResolvedRef.current = null;
     setMartDone(false);
+    setExhibitionLanding(null);
     setActiveOrgRole(null);
   }, [token]);
 
@@ -363,6 +378,20 @@ export default function RootNavigator() {
         // store's bottom tabs are right from their first frame.
         if (orgId) await Promise.race([primeFashionFlag(orgId), new Promise((r) => setTimeout(r, 2500))]);
         if (role) setActiveOrgRole(role);
+        // No store: an approved, not-yet-ended exhibition is the next-best Home. A request still waiting
+        // for approval (or none) leaves the usual MartHome; it shows under My Organizations.
+        if (!orgId) {
+          try {
+            const ex = await exhibitionsApi.myExhibitions();
+            const open = (ex.data.exhibitions || []).filter((x) => x.approval_status === "approved" && x.phase !== "COMPLETED");
+            // Straight to one exhibition's Home (no list): the live one if any, else the soonest upcoming.
+            // The rest are under My Organizations.
+            open.sort((a, b) => (a.phase === "LIVE" ? 0 : 1) - (b.phase === "LIVE" ? 0 : 1) || new Date(a.start_date) - new Date(b.start_date));
+            if (open.length) setExhibitionLanding({ id: open[0].id });
+          } catch (e3) {
+            // exhibitions unavailable -- MartHome is the fallback.
+          }
+        }
       } catch (e) {
         // myOrgs failed and no active org — MartHome (join/create) is the fallback.
       } finally {
@@ -547,7 +576,9 @@ export default function RootNavigator() {
                 ? "UserContestVote"
                 : pendingFContest && parseFContestCode(pendingFContest)
                   ? "UserFashionContestDetail"
-                  : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
+                  : !activeOrgId && exhibitionLanding
+                    ? "ExhibitionHome"
+                    : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }
       >
         {showSplash ? (
@@ -632,6 +663,15 @@ export default function RootNavigator() {
             />
             <Stack.Screen name="ScanCode" component={ScanCodeScreen} />
             <Stack.Screen name="CreateYourStore" component={CreateYourStoreScreen} />
+            {/* Exhibition Mode (user side): reached from MartHome's Exhibition Mode switch. The Exhibition
+                Admin and Seller screens live in the Admin/Vendor app. */}
+            <Stack.Screen name="CreateExhibition" component={CreateExhibitionScreen} />
+            <Stack.Screen name="JoinExhibition" component={JoinExhibitionScreen} />
+            <Stack.Screen name="MyExhibitions" component={MyExhibitionsScreen} />
+            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} />
+            <Stack.Screen name="ExhibitionStall" component={ExhibitionStallScreen} />
+            <Stack.Screen name="ExhibitionAddStall" component={ExhibitionAddStallScreen} />
+            <Stack.Screen name="ExhibitionProduct" component={ExhibitionProductScreen} />
             <Stack.Screen name="SuccessFullyJoined" component={SuccessfullyJoinedScreen} />
             {/* Choose what you sell -- after CreateYourStore, and from the seller's Products screen. */}
             <Stack.Screen name="StoreCatalogSetup" component={StoreCatalogSetupScreen} />

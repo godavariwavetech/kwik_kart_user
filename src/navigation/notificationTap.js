@@ -2,6 +2,13 @@ import * as vendorPortalApi from "../api/endpoints/vendorPortal";
 import * as notificationsApi from "../api/endpoints/notifications";
 import { rememberSellerStore, sellerOfStore, storeOfSeller } from "../api/axios";
 import { mapOrder } from "../features/ecommerce/screens/vendor/vendorMock";
+import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
+
+// Push types that open a seller or store-admin screen.
+const SELLER_ADMIN_TYPES = new Set([
+  "NEW_ORDER_ADMIN", "SELLER_REQUEST", "SUBSCRIPTION_HALTED", "SUBSCRIPTION_RENEWED",
+  "TRY_BUY_REQUEST", "TRY_BUY_SLOT_REMINDER", "STORE_REOPENED", "SELLER_NOTIFICATION",
+]);
 
 // Where a tapped push opens (2026-12-08). lib/push.js delivers the push's `data` from every app state
 // (foreground, background, killed); RootNavigator holds it until the signed-in stack is ready,
@@ -119,6 +126,8 @@ async function openSellerNotification(nav, d, orgId) {
 
 // nav: the navigation container ref. orgId: the selected store (already switched by RootNavigator).
 export async function openTap(nav, d, orgId) {
+  // Customer-only build (featureFlags.js): seller/admin pushes just open the app, never a seller or admin screen.
+  if (!SHOW_SELLER_ADMIN_VIEW && (SELLER_ORDER.has(d.type) || SELLER_ADMIN_TYPES.has(d.type))) return undefined;
   if (SELLER_ORDER.has(d.type)) {
     if (d.type === "NEW_ORDER_VENDOR") rememberSellerStore(idOf(d.org_id), idOf(d.vendor_id));
     return openSellerOrder(nav, d.order_id, orgId);

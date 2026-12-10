@@ -427,6 +427,19 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
+        {/* TEMP: preview entry for the Exhibition Mode UI (remove once it is wired into the real flow). */}
+        <View style={styles.section}>
+          <TouchableOpacity
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF4E8', borderWidth: 1, borderColor: '#FBE3C8', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('MartHome', { mode: 'exhibition' })}
+          >
+            <MaterialCommunityIcons name="calendar-star" size={22} color="#E0600F" />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: '#7A4B00' }}>Exhibition Mode (preview)</Text>
+            <Icon name="chevron-forward" size={18} color="#E0600F" />
+          </TouchableOpacity>
+        </View>
+
         {/* Store switched Inactive (2026-11-30): when it opens again, right under its name. */}
         {storeClosed ? (
           <View style={styles.section}>
