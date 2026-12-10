@@ -38,6 +38,7 @@ import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../
 import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
+import RentSelectSheet, { RENT_LABEL, formatRupees } from '../../components/RentSelectSheet';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -156,6 +157,13 @@ export default function ProductDetailScreen({ navigation, route }) {
     };
   }, [productId, locLat, locLng]);
 
+  // Picking an option swaps the hero photos (its own photo, or back to the product's) -- start at the first.
+  const selectedVariantId = selectedVariant?.id ?? null;
+  useEffect(() => {
+    setActiveImage(0);
+    heroListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [selectedVariantId]);
+
   const selectColour = (opt) => {
     if (!product || opt.product_id === product.id || switchingTo) return;
     setSwitchingTo(opt.product_id);
@@ -199,6 +207,25 @@ export default function ProductDetailScreen({ navigation, route }) {
   const tryBuy = product?.try_buy?.available ? product.try_buy : null;
   const tryLabel = tryBuy?.label || TRY_LABEL;
   const [trySheetOpen, setTrySheetOpen] = useState(false);
+  // Rent (2026-12-16, Furniture): shown only when the server says so (product.rent.available --
+  // Rent on for the store type in Feature Access, the product's "Available on Rent" tick, and at
+  // least one active rental plan). The sheet lists the plans; Rent Now opens the same checkout as
+  // Buy (EcommerceCheckout, rent mode). push, not navigate: always a fresh checkout for this item,
+  // never an existing cart checkout further down the stack.
+  const rent = product?.rent?.available && product.rent.plans?.length ? product.rent : null;
+  const rentLabel = rent?.label || RENT_LABEL;
+  const [rentSheetOpen, setRentSheetOpen] = useState(false);
+  const fromMonthlyRent = rent ? Math.min(...rent.plans.map((p) => Number(p.monthly_rent))) : null;
+  const startRent = (plan) => {
+    setRentSheetOpen(false);
+    navigation.push('EcommerceCheckout', {
+      rent: {
+        productId: product.id,
+        variantId: selectedVariant?.id || null,
+        tenureMonths: plan.tenure_months,
+      },
+    });
+  };
   // Virtual Try-On credits for the card (free tries left / total), refreshed whenever this screen
   // regains focus (e.g. back from buying a plan). Silent on failure -- the card just omits the chip.
   const [vtInfo, setVtInfo] = useState(null);
@@ -236,6 +263,15 @@ export default function ProductDetailScreen({ navigation, route }) {
       navigation.setParams({ openTry: undefined });
     }
   }, [route?.params?.openTry, route?.params?.id, tryBuy, product?.id, navigation]);
+
+  // A list card's "Rent" (2026-12-10) opens this screen with openRent: the rental durations
+  // sheet opens once the product has loaded and the server says it can be rented.
+  useEffect(() => {
+    if (route?.params?.openRent && rent && product?.id === route.params.id) {
+      setRentSheetOpen(true);
+      navigation.setParams({ openRent: undefined });
+    }
+  }, [route?.params?.openRent, route?.params?.id, rent, product?.id, navigation]);
 
   // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart. Each selection
   // is one line: that colour's own product id, the size's variant id (null = the colour's
@@ -402,7 +438,13 @@ export default function ProductDetailScreen({ navigation, route }) {
     : product.mrp;
   const off = discountPercent(displayPrice, displayMrp);
   const quantityLabel = selectedVariant ? selectedVariant.name : product.weight_label;
-  const images = product.images && product.images.length > 0 ? product.images : [{ id: 'none' }];
+  // A picked option with its own photo (Furniture option rows, 2026-12-19: variants[].image_url)
+  // shows that photo; otherwise the product's photos, as before.
+  const images = selectedVariant?.image_url
+    ? [{ id: `variant-${selectedVariant.id}`, image_url: selectedVariant.image_url }]
+    : product.images && product.images.length > 0
+      ? product.images
+      : [{ id: 'none' }];
   const expiry = formatExpiry(product.expiry_date);
   const notServiceable = isNotServiceable(product);
   // The seller's store is switched Inactive (2026-11-30). Older servers don't send it: open.
@@ -603,6 +645,15 @@ export default function ProductDetailScreen({ navigation, route }) {
               <Icon name="swap-horizontal" size={14} color={COLORS.textLight} />
               <Text style={styles.otherPriceText}>
                 Other apps: <Text style={styles.otherPriceValue}>{otherPrice}</Text>
+              </Text>
+            </View>
+          ) : null}
+          {rent ? (
+            <View style={styles.rentFromRow}>
+              <Icon name="calendar-outline" size={14} color={COLORS.primaryGreen} />
+              <Text style={styles.rentFromText}>
+                Also on {rentLabel.toLowerCase()} from{' '}
+                <Text style={styles.rentFromValue}>{formatRupees(fromMonthlyRent)}/month</Text>
               </Text>
             </View>
           ) : null}
@@ -882,14 +933,32 @@ export default function ProductDetailScreen({ navigation, route }) {
                 </Text>
               </TouchableOpacity>
             ) : null}
+            {/* Rent (2026-12-16): outlined green next to the solid green Buy, rentable items only. */}
+            {rent ? (
+              <TouchableOpacity
+                style={styles.rentBtn}
+                activeOpacity={0.9}
+                onPress={() => setRentSheetOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={rentLabel}
+              >
+                <Text style={styles.rentBtnText} numberOfLines={1}>
+                  {rentLabel}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
-              style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact, isOutOfStock(product) && styles.addToCartBtnOff]}
+              style={[
+                styles.addToCartBtn,
+                (tryBuy || rent) && styles.addToCartBtnCompact,
+                isOutOfStock(product) && styles.addToCartBtnOff,
+              ]}
               activeOpacity={0.9}
               onPress={addToCart}
               disabled={adding || isOutOfStock(product)}
             >
               <Text style={styles.addToCartText}>
-                {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : 'Add to cart'}
+                {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : rent ? 'Buy' : 'Add to cart'}
               </Text>
             </TouchableOpacity>
           </>
@@ -905,6 +974,15 @@ export default function ProductDetailScreen({ navigation, route }) {
           navigation.navigate('VirtualTryOnPlans', { productId: product.id, productName: product.name, planId });
         }}
       />
+      {rentSheetOpen && rent ? (
+        <RentSelectSheet
+          product={product}
+          rent={rent}
+          imageUrl={product.images?.[0]?.image_url}
+          onClose={() => setRentSheetOpen(false)}
+          onContinue={startRent}
+        />
+      ) : null}
       {trySheetOpen && tryBuy ? (
         <TryBuySelectSheet
           product={product}
@@ -926,11 +1004,11 @@ const styles = StyleSheet.create({
 
   heroContainer: {
     width: '100%',
-    height: 320,
+    height: width, // square, full screen width (2026-12-10, was 320 high: grey bars beside the photo)
     backgroundColor: COLORS.imageBg,
     position: 'relative',
   },
-  heroImage: { width, height: 320, resizeMode: 'contain' },
+  heroImage: { width, height: width, resizeMode: 'cover' }, // fills the box edge to edge
   headerOverlay: {
     position: 'absolute',
     top: 0,
@@ -1217,6 +1295,21 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
+  rentBtn: {
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryGreen,
+    backgroundColor: ECOM.primarySoft,
+    borderRadius: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12.5,
+    marginLeft: 12,
+  },
+  rentBtnText: { color: ECOM.accentDark, fontWeight: '700', fontSize: 14 },
+  // Sits under the price row (its 18px bottom margin) and above the delivery row, whose -6 top
+  // margin would otherwise overlap this line.
+  rentFromRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 16 },
+  rentFromText: { fontSize: 13, color: COLORS.textLight },
+  rentFromValue: { fontWeight: '700', color: COLORS.primaryGreen },
   heroTryRibbon: {
     position: 'absolute',
     left: 0,

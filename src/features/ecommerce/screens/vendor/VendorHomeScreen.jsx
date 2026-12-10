@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9EFCB',
     borderRadius: 16,
     padding: 12,
-    marginTop: -14,
+    marginTop: 4, // 20 below the header with the scroll padding (2026-12-10, was -14: touching it)
     marginBottom: 20,
   },
   storeImageWrap: {
