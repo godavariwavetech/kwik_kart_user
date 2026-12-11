@@ -65,7 +65,7 @@ export default function CompleteProfileScreen() {
   };
 
   return (
-    <Screen padded={false}>
+    <Screen padded={false} bg={COLORS.background}>
       <FormScreen style={styles.page}>
         <View style={styles.headerRow}>
           {navigation.canGoBack() ? (

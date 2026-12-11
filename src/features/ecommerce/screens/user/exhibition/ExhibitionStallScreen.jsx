@@ -90,7 +90,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
   useFocusEffect(useCallback(() => {
     load(true, searchQuery, vendorId);
-    dispatch(fetchCart());
+    dispatch(fetchCart(stall.orgId)); // this stall's store cart (cart is per org)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, dispatch]));
 

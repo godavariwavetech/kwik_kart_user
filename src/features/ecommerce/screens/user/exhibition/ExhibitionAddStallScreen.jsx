@@ -5,6 +5,7 @@ import { showToast } from '../../../toast';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import * as orgsApi from '../../../../../api/endpoints/orgs';
 import * as vendorsApi from '../../../../../api/endpoints/vendors';
+import * as ecommerceApi from '../../../../../api/endpoints/ecommerce';
 import { MART_ORG_TYPE } from '../../../../../config/config';
 import { Btn, Field, Page, X, inputStyle } from './exhibitionUi';
 
@@ -17,6 +18,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
   const [orgId, setOrgId] = useState(null);
   const [sellers, setSellers] = useState([]);
   const [vendorId, setVendorId] = useState(null);
+  const [storeTypes, setStoreTypes] = useState([]);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -30,11 +32,19 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
   }, []);
 
   useEffect(() => {
+    ecommerceApi.listStoreTypes().then((r) => setStoreTypes(r.data.store_types || [])).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     setSellers([]);
     setVendorId(null);
     if (!orgId) return;
     vendorsApi.list(orgId).then((r) => setSellers((r.data.vendors || []).filter((v) => v.approval_status === 2 && v.status === 1))).catch(() => {});
   }, [orgId]);
+
+  // The chosen store's type (Kirana, Fashion, ...): taken from its sellers, not asked again.
+  const typeId = sellers.map((v) => v.catalog_store_type_id || v.store_type_id).find(Boolean);
+  const storeTypeName = (storeTypes.find((t) => t.id === typeId) || {}).name || (orgId ? 'Not set' : '');
 
   const submit = async () => {
     if (!orgId) return showToast('Choose the store to add');
@@ -88,6 +98,13 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
               <Field label="Which store do you want to add?" required>
                 {stores.map((o) => <Choice key={o.id} on={orgId === o.id} label={o.org_name} onPress={() => setOrgId(orgId === o.id ? null : o.id)} />)}
               </Field>
+              {orgId ? (
+                <Field label="Store type">
+                  <View style={[inputStyle, { justifyContent: 'center' }]}>
+                    <Text style={styles.choiceText}>{storeTypeName}</Text>
+                  </View>
+                </Field>
+              ) : null}
               {orgId && sellers.length > 1 ? (
                 <Field label="Show products of">
                   {[{ id: null, business_name: 'All sellers of this store' }, ...sellers].map((v) => (

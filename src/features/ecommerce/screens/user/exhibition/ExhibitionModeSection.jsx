@@ -6,47 +6,10 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 const ORANGE = '#E0600F';
 const GREEN = '#2E7D32';
 
-// Exhibition Mode on the Join Store screen: pick Create or Join existing.
-// Both lead to their own screens (UI only for now).
+// Exhibition Mode on the Join Store screen: customers only join an existing exhibition with a code.
 export default function ExhibitionModeSection({ navigation }) {
   return (
     <View>
-      <View style={[styles.card, styles.createCard]}>
-        <View style={styles.head}>
-          <View style={[styles.icon, { backgroundColor: '#FDE3CC' }]}>
-            <MaterialCommunityIcons name="calendar-star" size={24} color={ORANGE} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Create Exhibition</Text>
-            <Text style={styles.sub}>Host your own exhibition. You become its Exhibition Admin.</Text>
-          </View>
-        </View>
-        {[
-          ['Add name, dates and venue', 'document-text-outline'],
-          ['Approve stalls and give stall numbers', 'checkmark-done-outline'],
-          ['Share the exhibition link or code', 'share-social-outline'],
-        ].map(([t, ic]) => (
-          <View key={t} style={styles.point}>
-            <Icon name={ic} size={16} color={ORANGE} />
-            <Text style={styles.pointText}>{t}</Text>
-          </View>
-        ))}
-        <TouchableOpacity
-          style={[styles.btn, { backgroundColor: ORANGE }]}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('CreateExhibition')}
-        >
-          <Text style={styles.btnText}>Create Exhibition</Text>
-          <Icon name="arrow-forward" size={18} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text style={styles.note}>Your exhibition is sent to Super Admin for approval before it goes live.</Text>
-      </View>
-
-      <View style={styles.orRow}>
-        <View style={styles.orLine} />
-        <Text style={styles.orText}>OR</Text>
-        <View style={styles.orLine} />
-      </View>
 
       <View style={[styles.card, styles.joinCard]}>
         <View style={styles.head}>
@@ -78,11 +41,13 @@ export default function ExhibitionModeSection({ navigation }) {
         </TouchableOpacity>
       </View>
 
+      {/* "My exhibitions" link hidden for now -- uncomment to restore.
       <TouchableOpacity style={styles.mineRow} activeOpacity={0.85} onPress={() => navigation.navigate('MyExhibitions')}>
         <MaterialCommunityIcons name="calendar-check-outline" size={20} color={ORANGE} />
         <Text style={styles.mineText}>My exhibitions</Text>
         <Icon name="chevron-forward" size={18} color="#9AA4B2" />
       </TouchableOpacity>
+      */}
     </View>
   );
 }

@@ -75,7 +75,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // 'store' = the usual Create / Join a store; 'exhibition' = Create / Join an exhibition.
+  // 'store' = the usual Create / Join a store; 'exhibition' = Join an exhibition with a code.
   const [mode, setMode] = useState(route?.params?.mode === 'exhibition' ? 'exhibition' : 'store');
   const autoSubmitted = useRef(null);
   // As the landing screen there's nothing to go back to — offer the profile (account/logout)

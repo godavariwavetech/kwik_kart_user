@@ -27,11 +27,8 @@ const CARD_GAP = 12;
 const HORIZONTAL_PADDING = 16;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
-// Filter chips: every stall, or only stalls whose store supports Virtual Try-On in this exhibition.
-const CATEGORIES = [
-  { id: 'all', label: 'All Stalls', icon: null },
-  { id: 'tryon', label: 'Virtual Try-On', icon: 'camera-outline', isTryOn: true },
-];
+// Filter chips: every stall, or one chip per store type present in this exhibition (built from the stalls).
+// The old 'Virtual Try-On' chip is gone; the bottom Try-On tab still filters by 'tryon'.
 
 const STATUS_META = {
   LIVE: { label: 'LIVE NOW', dotColor: '#22C55E', bgColor: 'rgba(22, 163, 74, 0.92)' },
@@ -91,7 +88,8 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       vendorId: s.vendor_id,
       stallNumber: s.stall_label || '-',
       name: s.org_name,
-      subCategory: s.city || 'Store',
+      subCategory: s.store_type_name || s.city || 'Store',
+      storeType: s.store_type_name || null,
       productCount: s.product_count,
       virtualTryOnEnabled: !!s.virtual_try_on,
       image: s.banner_image || s.logo || null,
@@ -103,6 +101,11 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const isCompleted = exhibition?.status === 'COMPLETED';
   const isUpcoming = exhibition?.status === 'UPCOMING';
 
+  const categories = useMemo(() => {
+    const types = [...new Set(stalls.map((x) => x.storeType).filter(Boolean))].sort();
+    return [{ id: 'all', label: 'All Stalls', icon: null }, ...types.map((t) => ({ id: t, label: t, icon: null }))];
+  }, [stalls]);
+
   const filteredStalls = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return stalls.filter((stall) => {
@@ -111,7 +114,9 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         stall.name.toLowerCase().includes(q) ||
         stall.stallNumber.toLowerCase().includes(q) ||
         stall.subCategory.toLowerCase().includes(q);
-      const matchesCategory = selectedCategory === 'tryon' ? stall.virtualTryOnEnabled : true;
+      const matchesCategory = selectedCategory === 'all' ? true
+        : selectedCategory === 'tryon' ? stall.virtualTryOnEnabled
+        : stall.storeType === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [stalls, searchQuery, selectedCategory]);
@@ -234,7 +239,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipsScroll}
       >
-        {CATEGORIES.map((cat) => {
+        {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
           return (
             <TouchableOpacity
@@ -269,7 +274,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         })}
       </ScrollView>
 
-      {/* Virtual Try-On Banner */}
+      {/* Virtual Try-On banner hidden for now ("Try eligible items live with Virtual Try-On") -- uncomment to restore.
       <TouchableOpacity
         activeOpacity={0.85}
         style={styles.tryOnBanner}
@@ -288,6 +293,8 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           <Icon name="arrow-forward" size={14} color="#EA580C" />
         </View>
       </TouchableOpacity>
+
+      */}
 
       {/* Section Header + Stalls / Products Segmented Toggle */}
       <View style={styles.sectionHeader}>

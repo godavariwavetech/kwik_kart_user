@@ -162,10 +162,12 @@ export default function ExhibitionProductScreen({ navigation, route }) {
     setProductId(opt.product_id);
   };
 
+  // The cart is per store: load THIS product's store cart, not whichever store was browsed last.
+  const cartOrgId = product?.org_id;
   useFocusEffect(
     useCallback(() => {
-      dispatch(fetchCart());
-    }, [dispatch]),
+      dispatch(fetchCart(cartOrgId));
+    }, [dispatch, cartOrgId]),
   );
 
   const toggleWishlist = async () => {
@@ -192,7 +194,10 @@ export default function ExhibitionProductScreen({ navigation, route }) {
         },
         product.vendor_name,
       );
-      if (ok) navigation.navigate('EcommerceCheckout');
+      if (ok) {
+        await dispatch(fetchCart(product.org_id));
+        navigation.navigate('EcommerceCheckout');
+      }
     } finally {
       setAdding(false);
     }
