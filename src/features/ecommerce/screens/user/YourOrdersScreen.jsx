@@ -20,6 +20,16 @@ import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 
 import { resolveImage } from '../../imageUrl';
 import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
+import * as rentalApi from '../../../../api/endpoints/rental';
+import { tenureLabel } from '../../components/RentSelectSheet';
+import {
+  rentalStatusText,
+  rentalStatusColor,
+  remainingText,
+  fmtRentalDate,
+  rentalName,
+} from '../../components/RentalOrderInfo';
+import RentalActions from '../../components/RentalActions';
 const COLORS = {
   headerGreen: ECOM.primary,
   badgeGreen: ECOM.primary,
@@ -40,6 +50,21 @@ export default function YourOrdersScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
   const [orders, setOrders] = useState(null);
+  // Rental orders (2026-12-10): this store's rentals (GET /ecommerce/rentals, one row per rented
+  // item). The tabs show only when this store has rental orders for this user -- every other
+  // store keeps the plain list below, exactly as before.
+  const [rentals, setRentals] = useState([]);
+  const [tab, setTab] = useState('all');
+
+  // Also re-run after a rental action (Return / Cancel / Extend) so its card shows the new status/dates.
+  const loadRentals = useCallback(() => {
+    rentalApi
+      .myRentals()
+      .then((res) =>
+        setRentals((res.data.rentals || []).filter((r) => !activeOrgId || Number(r.org_id) === Number(activeOrgId))),
+      )
+      .catch(() => {}); // no rentals list = no tabs; the orders list is unaffected
+  }, [activeOrgId]);
 
   // Scoped to the active org (2026-09-30) -- re-runs on focus so switching orgs and coming back
   // here shows that org's order history, not whichever org was active when this screen mounted.
@@ -52,8 +77,57 @@ export default function YourOrdersScreen({ navigation }) {
           showToast(e.message);
           setOrders((prev) => prev || []);
         });
-    }, [activeOrgId]),
+      loadRentals();
+    }, [activeOrgId, loadRentals]),
   );
+
+  const hasRentals = !!orders && (rentals.length > 0 || orders.some((o) => o.is_rental));
+  const showRentals = hasRentals && tab === 'rental';
+  // With the tabs, All Orders lists Buy orders only -- rent orders are on Rental Orders. A store
+  // without rental orders has no tabs, so its list is exactly as before.
+  const listOrders = hasRentals ? orders.filter((o) => !o.is_rental) : orders;
+
+  // A rental opens its order, the same way that order's card on All Orders does.
+  const openRental = (r) => {
+    const entry = (orders || []).find((o) => o.vendors?.some((v) => Number(v.order_id) === Number(r.order_id)));
+    navigation.navigate(
+      'EcommerceOrderDetails',
+      entry?.parent_order_id ? { parentId: entry.parent_order_id } : { id: r.order_id },
+    );
+  };
+
+  const renderRentalCard = ({ item: r }) => {
+    const remaining = remainingText(r);
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardTop}>
+          <View style={styles.imageContainer}>
+            <Image source={{ uri: resolveImage(r.image_url) }} style={styles.productImage} />
+          </View>
+          <View style={styles.orderInfo}>
+            <Text style={styles.rentalName} numberOfLines={2}>{rentalName(r)}</Text>
+            <Text style={styles.label}>Order #{r.order_number}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: rentalStatusColor(r) }]}>
+              <Text style={styles.statusText}>{rentalStatusText(r)}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.rentalRows}>
+          <RentalRow label="Rental Duration" value={tenureLabel(r.tenure_months)} />
+          <RentalRow label="Start Date" value={fmtRentalDate(r.start_date) || 'Starts on delivery'} />
+          <RentalRow label="End Date" value={fmtRentalDate(r.end_date) || '—'} />
+          <RentalRow label="Status" value={rentalStatusText(r)} />
+        </View>
+        {remaining ? <Text style={styles.rentalRemaining}>{remaining}</Text> : null}
+        {/* Return / Cancel / Upgrade / Extend (2026-12-11): only what the backend allows for this rental. */}
+        <RentalActions rental={r} onChanged={loadRentals} />
+        <TouchableOpacity style={styles.viewDetailsBtn} activeOpacity={0.7} onPress={() => openRental(r)}>
+          <Text style={styles.viewDetailsText}>View details</Text>
+          <MaterialIcons name="play-arrow" size={14} color={COLORS.badgeGreen} style={styles.detailsArrow} />
+        </TouchableOpacity>
+      </View>
+    );
+  };
 
   const renderOrderCard = ({ item }) => (
     <View style={styles.card}>
@@ -138,12 +212,43 @@ export default function YourOrdersScreen({ navigation }) {
         </TouchableOpacity>
         <View style={styles.headerTextContainer}>
           <Text style={styles.headerTitle}>Your orders</Text>
-          <Text style={styles.headerSubtitle}>{orders ? orders.length : 0} orders</Text>
+          <Text style={styles.headerSubtitle}>
+            {showRentals ? `${rentals.length} rentals` : `${listOrders ? listOrders.length : 0} orders`}
+          </Text>
         </View>
       </View>
 
+      {hasRentals ? (
+        <View style={styles.tabs}>
+          {[
+            ['all', 'All Orders'],
+            ['rental', 'Rental Orders'],
+          ].map(([k, label]) => (
+            <TouchableOpacity
+              key={k}
+              style={[styles.tab, tab === k && styles.tabActive]}
+              activeOpacity={0.8}
+              onPress={() => setTab(k)}
+            >
+              <Text style={[styles.tabText, tab === k && styles.tabTextActive]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
+      {showRentals ? (
+        <FlatList
+          key="rentals"
+          data={rentals}
+          keyExtractor={(r) => `r${r.id}`}
+          renderItem={renderRentalCard}
+          contentContainerStyle={[styles.listContainer, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<Text style={styles.emptyText}>No rental orders yet.</Text>}
+        />
+      ) : (
       <FlatList
-        data={orders}
+        data={listOrders}
         keyExtractor={(item) => (item.parent_order_id ? `p${item.parent_order_id}` : String(item.id))}
         renderItem={renderOrderCard}
         contentContainerStyle={[styles.listContainer, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
@@ -156,6 +261,16 @@ export default function YourOrdersScreen({ navigation }) {
           )
         }
       />
+      )}
+    </View>
+  );
+}
+
+function RentalRow({ label, value }) {
+  return (
+    <View style={styles.rentalRow}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.valueText}>{value}</Text>
     </View>
   );
 }
@@ -324,4 +439,24 @@ const styles = StyleSheet.create({
   detailsArrow: {
     marginLeft: 6,
   },
+
+  // Rental Orders tab (2026-12-10).
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 4,
+    borderRadius: 10,
+    backgroundColor: COLORS.btnGray,
+    borderWidth: 1,
+    borderColor: COLORS.borderColor,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 8 },
+  tabActive: { backgroundColor: COLORS.badgeGreen },
+  tabText: { fontSize: 13, fontWeight: '600', color: COLORS.textGray },
+  tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
+  rentalName: { fontSize: 14, fontWeight: 'bold', color: COLORS.textDark, marginBottom: 4 },
+  rentalRows: { marginBottom: 12 },
+  rentalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
+  rentalRemaining: { fontSize: 14, fontWeight: 'bold', color: COLORS.badgeGreen, marginBottom: 12 },
 });

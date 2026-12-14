@@ -89,3 +89,7 @@ export const cancelShare = (id) => api.post(`/ecommerce/try-buy/shares/${id}/can
 export const createMeeting = (vendorId, body) => api.post(`/vendors/${vendorId}/meetings`, body);
 // -> { data: [{ id, title, description, hangout_link, html_link, attendees, start_time, end_time, status }] }
 export const listMeetings = (vendorId) => api.get(`/vendors/${vendorId}/meetings`);
+// Furniture rental video calls: the customer's own, and the calls customers booked with this seller.
+// -> { data: [{ id, title, hangout_link, start_time, end_time, status, business_name | customer_name, customer_mobile }] }
+export const myVideoCalls = () => api.get('/my/video-calls');
+export const sellerVideoCalls = () => api.get('/my/vendor/video-calls');

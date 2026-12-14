@@ -108,6 +108,13 @@ import VendorFormScreen from "../features/ecommerce/screens/vendor/VendorFormScr
 import StoreAdminTabNavigator from "./StoreAdminTabNavigator";
 import AdminVendorRegistrationFormScreen from "../features/ecommerce/screens/admin/AdminVendorRegistrationForm";
 import ManageProductsScreen from "../features/ecommerce/screens/admin/ManageProducts";
+// Furniture rental packages (2026-12-23): store admin + seller management, customer details.
+import PackagesManageScreen from "../features/ecommerce/screens/packages/PackagesManageScreen";
+import VendorRentalsScreen from "../features/ecommerce/screens/vendor/VendorRentalsScreen";
+import VideoCallsScreen from "../features/ecommerce/screens/user/VideoCallsScreen";
+import VendorRentalManageScreen from "../features/ecommerce/screens/vendor/VendorRentalManageScreen";
+import PackageFormScreen from "../features/ecommerce/screens/packages/PackageFormScreen";
+import PackageDetailScreen from "../features/ecommerce/screens/user/PackageDetailScreen";
 import EcommerceVendorDetailScreen from "../features/ecommerce/screens/admin/VendorDetails";
 import EcommerceAdminOrdersScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrdersScreen";
 import EcommerceAdminOrderDetailScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrderDetailScreen";
@@ -568,6 +575,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceSearch" component={SearchScreen} />
             <Stack.Screen name="EcommerceCategory" component={CategoryProductsScreen} />
             <Stack.Screen name="EcommerceProductDetail" component={ProductDetailScreen} />
+            <Stack.Screen name="EcommercePackageDetail" component={PackageDetailScreen} />
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
             <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
@@ -604,6 +612,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
             <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
             <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
+            <Stack.Screen name="EcommerceVideoCalls" component={VideoCallsScreen} />
             {/* Shared Try & Buy (2026-11-17) */}
             <Stack.Screen
               name="SharedTryBuyJoin"
@@ -684,6 +693,16 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
+            {/* Furniture rental packages (2026-12-23): one pair of screens for the store admin
+                (params { orgId }) and the seller (params { seller: true }). Not route-guarded, as
+                the seller has no store-staff role; the server scopes every call (store Products
+                permissions, or the seller's own record) and refuses non-Furniture stores. */}
+            <Stack.Screen name="PackagesManage" component={PackagesManageScreen} />
+            {/* Seller: customers' rental requests (2026-12-11) */}
+            <Stack.Screen name="VendorRentals" component={VendorRentalsScreen} />
+            <Stack.Screen name="VendorVideoCalls" component={VideoCallsScreen} initialParams={{ mode: 'seller' }} />
+            <Stack.Screen name="VendorRentalManage" component={VendorRentalManageScreen} />
+            <Stack.Screen name="PackageForm" component={PackageFormScreen} />
             {/* Seller AI credit packs + Razorpay purchase, opened from the product form's AI Photo Studio. */}
             <Stack.Screen name="VendorAiCredits" component={VendorAiCreditsScreen} />
             {/* Seller "Add Product with AI" (clothing stores): separate from the normal Add Product form. */}

@@ -9,7 +9,8 @@ import { emptyPlan, MAX_PLANS, MAX_TENURE } from '../furnitureOptions';
 //
 // rows: [{ tenure_months, monthly_rent, deposit, is_active }]   onChange(rows)
 // loading: plans still loading   blockedText: shown instead of the grid (e.g. not this seller's product)
-export default function RentalPricingFields({ rows, onChange, accent = '#327C15', loading, blockedText }) {
+// hint (2026-12-23, optional): replaces the product wording above the grid (rental packages use it).
+export default function RentalPricingFields({ rows, onChange, accent = '#327C15', loading, blockedText, hint }) {
   const update = (i, patch) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const remove = (i) => onChange(rows.filter((_, j) => j !== i));
   const add = () => rows.length < MAX_PLANS && onChange([...rows, emptyPlan()]);
@@ -31,8 +32,8 @@ export default function RentalPricingFields({ rows, onChange, accent = '#327C15'
       ) : (
         <>
           <Text style={styles.hint}>
-            Customers pick a tenure and pay the first month's rent + the refundable deposit on delivery. Add at
-            least one plan, or Rent isn't shown for this product. Up to {MAX_PLANS} plans, 1–{MAX_TENURE} months.
+            {hint ||
+              `Customers pick a tenure and pay the first month's rent + the refundable deposit on delivery. Add at least one plan, or Rent isn't shown for this product. Up to ${MAX_PLANS} plans, 1–${MAX_TENURE} months.`}
           </Text>
           {rows.length ? (
             <View style={styles.labelsRow}>

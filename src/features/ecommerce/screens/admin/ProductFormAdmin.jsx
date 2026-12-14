@@ -163,7 +163,9 @@ export default function ProductFormAdminScreen() {
   const [savedColourIds, setSavedColourIds] = useState([]);
   // Edit mode: the store the product belongs to, when route params don't carry orgId.
   const [productOrgId, setProductOrgId] = useState(orgId || null);
-  const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : null);
+  // route.params.vendorId (2026-12-11, optional): a new product for this seller, pre-chosen --
+  // Create Package's "+ New Product" sends the package's seller. Without it, unchanged.
+  const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : route.params?.vendorId || null);
   // This admin's own seller record in this store (the store creator always has one) -- what
   // the "use the web version" banner opens. The web handoff only works for a vendor this login
   // owns, so it's this one, not whichever seller the picker below has selected.

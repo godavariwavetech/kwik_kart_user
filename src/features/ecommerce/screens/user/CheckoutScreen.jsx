@@ -22,6 +22,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { showToast, confirm } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as rentalApi from '../../../../api/endpoints/rental';
+import * as packagesApi from '../../../../api/endpoints/packages';
 import { formatRupees, tenureLabel, RENT_LABEL } from '../../components/RentSelectSheet';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 import { getOrg } from '../../../../api/endpoints/orgs';
@@ -64,6 +65,45 @@ const COLORS = {
   redBorder: '#E5B9B9',
 };
 
+// Package buy quote (POST /ecommerce/packages/:id/quote, mode 'buy') in the package checkout's
+// shape: one seller whose lines are the package's items -- so the package card, address and
+// footer read it exactly as they read a package rent quote.
+function buyQuoteAsCheckout(q) {
+  const items = (q?.items || []).map((it) => ({
+    key: `pkg${it.item_id}`,
+    product_id: it.product_id,
+    variant_id: it.variant_id,
+    name: it.product_name,
+    variant_name: it.variant_name,
+    image_url: it.image_url,
+    qty: it.quantity,
+    available: true,
+  }));
+  const individual = Number(q?.individual_total) || 0;
+  const price = Number(q?.items_total) || 0;
+  return {
+    label: 'Buy',
+    package: { id: q?.package_id, name: q?.name },
+    individual_total: individual,
+    items_total: price,
+    savings: Math.max(0, Math.round((individual - price) * 100) / 100),
+    pay_now: q?.pay_now,
+    sellers: [
+      {
+        vendor_id: q?.vendor_id || null,
+        vendor_name: q?.vendor_name || null,
+        delivery_coverage: q?.delivery_coverage || null,
+        items,
+        delivery_charge: q?.delivery_charge || 0,
+        pay_now: q?.pay_now,
+        discount: q?.discount || 0,
+        coupon: q?.coupon || null,
+        coupons: q?.coupons || [],
+      },
+    ],
+  };
+}
+
 export default function CheckoutScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
@@ -75,7 +115,20 @@ export default function CheckoutScreen({ navigation, route }) {
   // POST /ecommerce/rent/orders (cash on delivery). The normal cart, its coupons, slots, wallet
   // and online payment are not used -- and the Buy flow below is unchanged.
   const rentParams = route?.params?.rent || null;
-  const isRent = !!rentParams?.productId && !!rentParams?.tenureMonths;
+  // Furniture rental package (2026-12-23): the package page's Rent Now opens this same rent
+  // checkout with route.params.pkgRent = { packageId, name, tenureMonths, replacements }. It is
+  // rent mode in every way (address, delivery slot, seller coupon, cash on delivery); only the
+  // quote and the order go to the package endpoints, which price the package with the customer's
+  // replacements and return the rent quote's own shape. Without pkgRent nothing here changes.
+  // Buy a Furniture package (2026-12-11): the package page's Buy opens this same package checkout
+  // with route.params.pkgBuy = { packageId, name } -- address, seller coupon, delivery slot, cash on
+  // delivery, the package as the store built it (POST /ecommerce/packages/:id/quote|orders, mode
+  // 'buy'). Without pkgBuy nothing here changes.
+  const pkgBuyParams = route?.params?.pkgRent ? null : route?.params?.pkgBuy || null;
+  const isPkgBuy = !!pkgBuyParams?.packageId;
+  const pkgParams = route?.params?.pkgRent || pkgBuyParams;
+  const isPackage = (!!pkgParams?.packageId && !!pkgParams?.tenureMonths) || isPkgBuy;
+  const isRent = (!!rentParams?.productId && !!rentParams?.tenureMonths) || isPackage;
   // A shared Try & Buy guest has no normal cart in this store (2026-11-17): straight to Try & Buy.
   const tryBuyOnly = useTryBuyOnly();
   useEffect(() => {
@@ -491,10 +544,10 @@ export default function CheckoutScreen({ navigation, route }) {
   const [rentQtyPick, setRentQtyPick] = useState(1);
   const rentItems = useMemo(
     () =>
-      isRent
+      isRent && !isPackage
         ? [{ product_id: rentParams.productId, variant_id: rentParams.variantId ?? null, tenure_months: rentParams.tenureMonths, qty: rentQtyPick }]
         : [],
-    [isRent, rentParams?.productId, rentParams?.variantId, rentParams?.tenureMonths, rentQtyPick],
+    [isRent, isPackage, rentParams?.productId, rentParams?.variantId, rentParams?.tenureMonths, rentQtyPick],
   );
   // Seller coupon on rent (2026-12-10): the same sellerCodes state + coupon row/sheet as the cart
   // (the cart's own coupon calls are off in rent mode). One seller, so at most one code. The
@@ -506,12 +559,22 @@ export default function CheckoutScreen({ navigation, route }) {
     const seq = ++rentQuoteSeq.current;
     setRentQuoting(true);
     setRentQuoteError(null);
-    rentalApi
-      .quote(rentItems, selectedAddressId, rentCouponCode)
+    (isPkgBuy
+      ? packagesApi
+          .buyQuote(pkgParams.packageId, { addressId: selectedAddressId, couponCode: rentCouponCode })
+          .then((r) => ({ data: buyQuoteAsCheckout(r.data) }))
+      : isPackage
+      ? packagesApi.rentQuote(pkgParams.packageId, {
+          tenureMonths: pkgParams.tenureMonths,
+          replacements: pkgParams.replacements,
+          addressId: selectedAddressId,
+          couponCode: rentCouponCode,
+        })
+      : rentalApi.quote(rentItems, selectedAddressId, rentCouponCode))
       .then((r) => seq === rentQuoteSeq.current && setRentQuote(r.data))
       .catch((e) => seq === rentQuoteSeq.current && setRentQuoteError(e.message || 'Could not load the rent price'))
       .finally(() => seq === rentQuoteSeq.current && setRentQuoting(false));
-  }, [isRent, rentItems, selectedAddressId, rentCouponCode, rentRequote]);
+  }, [isRent, isPackage, isPkgBuy, pkgParams, rentItems, selectedAddressId, rentCouponCode, rentRequote]);
   const rentSeller = rentQuote?.sellers?.[0] || null;
   const rentVendorId = isRent ? rentSeller?.vendor_id || null : null;
   const rentCoupon = rentSeller?.coupon || null;
@@ -560,7 +623,7 @@ export default function CheckoutScreen({ navigation, route }) {
   const rentSlotsMissing = !!rentVendorId && !!slotSections?.[rentVendorId]?.has_slots && !rentSlotPick;
   const rentLine = rentSeller?.items?.[0] || null;
   const rentLabel = rentQuote?.label || RENT_LABEL;
-  const rentMonths = Number(rentLine?.tenure_months || rentParams?.tenureMonths) || 0;
+  const rentMonths = Number(rentLine?.tenure_months || rentParams?.tenureMonths || pkgParams?.tenureMonths) || 0;
   const rentQty = Number(rentLine?.qty || rentQtyPick);
   // − at 1 and Remove leave rent checkout: there is nothing else on it to order.
   const decreaseRentQty = () => (rentQtyPick > 1 ? setRentQtyPick((q) => q - 1) : navigation.goBack());
@@ -570,7 +633,11 @@ export default function CheckoutScreen({ navigation, route }) {
     }
     setRentQtyPick((q) => q + 1);
   };
-  const rentTotal = rentLine?.monthly_rent != null ? Number(rentLine.monthly_rent) * rentMonths * rentQty : null;
+  const rentTotal = isPackage
+    ? rentQuote?.package?.total_rent ?? null
+    : rentLine?.monthly_rent != null ? Number(rentLine.monthly_rent) * rentMonths * rentQty : null;
+  const pkgSummary = isPackage ? rentQuote?.package || null : null;
+  const pkgLines = isPackage ? rentSeller?.items || [] : [];
   const rentAvailable = !!rentLine && !!rentLine.available && !!rentSeller;
   const rentPayNow = rentAvailable ? Number(rentSeller.pay_now) || 0 : 0;
   const rentOrderDisabled = placing || rentQuoting || !!rentQuoteError || !rentAvailable;
@@ -590,15 +657,30 @@ export default function CheckoutScreen({ navigation, route }) {
     if (!(await askConfirmOrder())) return;
     setPlacing(true);
     try {
-      const r = await rentalApi.createOrder(rentItems, selectedAddressId, instruction.trim() || undefined, {
+      const orderOpts = {
         // Only a coupon the server says applies is sent (as the cart does); it re-checks it.
         couponCode: rentCoupon?.applied ? rentCoupon.code : undefined,
         sellerSlots: rentSlotPick
           ? [{ vendor_id: rentVendorId, slot_id: rentSlotPick.slot_id, date: rentSlotPick.date }]
           : [],
-      });
+      };
+      const r = isPkgBuy
+        ? await packagesApi.buyOrder(pkgParams.packageId, {
+            addressId: selectedAddressId,
+            note: instruction.trim() || undefined,
+            ...orderOpts,
+          })
+        : isPackage
+        ? await packagesApi.rentOrder(pkgParams.packageId, {
+            tenureMonths: pkgParams.tenureMonths,
+            replacements: pkgParams.replacements,
+            addressId: selectedAddressId,
+            note: instruction.trim() || undefined,
+            ...orderOpts,
+          })
+        : await rentalApi.createOrder(rentItems, selectedAddressId, instruction.trim() || undefined, orderOpts);
       setPlacedOrder({
-        rent: true,
+        rent: !isPkgBuy, // a package buy opens its order, like a normal order
         parentId: null,
         orderId: r.data.order_id,
         number: r.data.order_number,
@@ -623,7 +705,7 @@ export default function CheckoutScreen({ navigation, route }) {
         showToast(e.message);
         if (selectedAddress) navigation.navigate('EcommerceAddressForm', { address: selectedAddress });
       } else {
-        showToast(e.message || 'Could not place the rent order');
+        showToast(e.message || (isPkgBuy ? 'Could not place the order' : 'Could not place the rent order'));
       }
     } finally {
       setPlacing(false);
@@ -1038,6 +1120,62 @@ export default function CheckoutScreen({ navigation, route }) {
                 <Text style={styles.sellerName} numberOfLines={1}>{rentSeller.vendor_name}</Text>
               </View>
             ) : null}
+            {isPackage ? (
+              // Package (2026-12-23): every item of the package as the customer configured it.
+              <View style={[styles.cartItemCard, styles.pkgCard]}>
+                {!rentQuote && rentQuoting ? (
+                  <ActivityIndicator color={COLORS.primaryGreen} style={styles.rentLoading} />
+                ) : rentQuote ? (
+                  <>
+                    <View style={styles.pkgHeadRow}>
+                      <View style={styles.itemDetails}>
+                        <Text style={styles.itemTitle}>{pkgSummary?.name || pkgParams.name}</Text>
+                        <Text style={styles.rentTag}>
+                          {isPkgBuy ? 'Buy package' : `${rentLabel} package · ${tenureLabel(rentMonths)}`}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.removeItemBtn}
+                        activeOpacity={0.7}
+                        onPress={() => navigation.goBack()}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Feather name="trash-2" size={12} color="#D64545" />
+                        <Text style={styles.removeItemText}>Remove</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {pkgSummary?.removed_count ? (
+                      <Text style={styles.pkgReplaced} numberOfLines={2}>
+                        Removed: {(pkgSummary.removed || []).map((x) => x.name).filter(Boolean).join(', ')}
+                      </Text>
+                    ) : null}
+                    {pkgLines.map((l) => (
+                      <View key={l.key} style={styles.pkgLine}>
+                        <View style={styles.pkgLineImage}>
+                          {l.image_url ? (
+                            <Image source={{ uri: resolveImage(l.image_url) }} style={styles.itemImage} />
+                          ) : (
+                            <Icon name="image-outline" size={20} color="#B0B0B0" />
+                          )}
+                        </View>
+                        <View style={styles.itemDetails}>
+                          <Text style={styles.pkgLineName} numberOfLines={2}>
+                            {l.name}
+                            {l.variant_name ? ` - ${l.variant_name}` : ''}
+                          </Text>
+                          <Text style={styles.itemWeight}>Qty: {l.qty}</Text>
+                          {l.replaced && l.original?.name ? (
+                            <Text style={styles.pkgReplaced} numberOfLines={1}>Replaces {l.original.name}</Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    ))}
+                  </>
+                ) : rentQuoteError ? (
+                  <Text style={styles.stockNote}>{rentQuoteError}</Text>
+                ) : null}
+              </View>
+            ) : (
             <View style={[styles.cartItemCard, rentLine && !rentLine.available && styles.cartItemCardBlocked]}>
               {!rentQuote && rentQuoting ? (
                 <ActivityIndicator color={COLORS.primaryGreen} style={styles.rentLoading} />
@@ -1095,6 +1233,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 <Text style={styles.stockNote}>{rentQuoteError}</Text>
               ) : null}
             </View>
+            )}
             {rentGroups.length && rentLine?.available ? renderSellerCoupon(rentGroups[0]) : null}
           </View>
         ) : (
@@ -1310,17 +1449,102 @@ export default function CheckoutScreen({ navigation, route }) {
           <Icon name="chevron-forward" size={20} color="#C4C4C4" />
         </TouchableOpacity>
 
-        {isRent ? (
+        {isPkgBuy ? (
+          // Package buy (2026-12-11) -- every amount is the server's quote.
+          rentAvailable ? (
+            <View style={styles.billDetailsCard}>
+              <View style={styles.billHeader}>
+                <Text style={styles.billTitle}>Bill details</Text>
+              </View>
+              <RentBillRow label="Package" value={pkgSummary?.name || pkgParams.name} />
+              {rentQuote.savings > 0 ? (
+                <RentBillRow label="Items price" value={formatRupees(rentQuote.individual_total)} />
+              ) : null}
+              <RentBillRow label="Package price" value={formatRupees(rentQuote.items_total)} />
+              {rentQuote.savings > 0 ? (
+                <View style={styles.billRow}>
+                  <View style={styles.billRowLeft}>
+                    <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                    <Text style={styles.discountLabel}>Package savings</Text>
+                  </View>
+                  <Text style={styles.discountValue}>-{formatRupees(rentQuote.savings)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.billRow}>
+                <View style={styles.billRowLeft}>
+                  <MaterialCommunityIcons name="bike" size={14} color={COLORS.textLight} />
+                  <Text style={styles.billRowLabel}>Delivery charge</Text>
+                </View>
+                {Number(rentSeller.delivery_charge) > 0 ? (
+                  <Text style={styles.billRowValue}>{formatRupees(rentSeller.delivery_charge)}</Text>
+                ) : (
+                  <Text style={styles.freeText}>FREE</Text>
+                )}
+              </View>
+              {rentDiscount > 0 ? (
+                <View style={styles.billRow}>
+                  <View style={[styles.billRowLeft, styles.billRowLeftShrink]}>
+                    <MaterialCommunityIcons name="brightness-percent" size={14} color={COLORS.primaryGreen} />
+                    <Text style={styles.discountLabel} numberOfLines={2}>
+                      {rentSeller.vendor_name} coupon ({rentCoupon.code})
+                    </Text>
+                  </View>
+                  <Text style={styles.discountValue}>-₹{rentDiscount.toFixed(2)}</Text>
+                </View>
+              ) : null}
+              <View style={styles.divider} />
+              <View style={styles.grandTotalRow}>
+                <Text style={styles.grandTotalLabel}>Total amount</Text>
+                <Text style={styles.grandTotalValue}>{formatRupees(rentPayNow)}</Text>
+              </View>
+              <Text style={styles.rentNote}>Paid in cash on delivery.</Text>
+            </View>
+          ) : null
+        ) : isRent ? (
           // Rental details -- every amount is the server's quote.
           rentAvailable ? (
             <View style={styles.billDetailsCard}>
               <View style={styles.billHeader}>
                 <Text style={styles.billTitle}>Rental details</Text>
               </View>
-              <RentBillRow label="Product" value={rentLine.name} />
-              <RentBillRow label="Rental duration" value={tenureLabel(rentMonths)} />
-              <RentBillRow label="Monthly rent" value={formatRupees(rentLine.monthly_rent)} />
-              <RentBillRow label="Quantity" value={String(rentQty)} />
+              {pkgSummary ? (
+                <>
+                  <RentBillRow label="Package" value={pkgSummary.name} />
+                  <RentBillRow label="Rental duration" value={tenureLabel(rentMonths)} />
+                  <RentBillRow label="Package rent" value={`${formatRupees(pkgSummary.base_monthly_rent)}/month`} />
+                  {pkgSummary.removed_count ? (
+                    // Remove (2026-12-11): the items the customer took out, and what came off.
+                    <>
+                      {pkgSummary.replaced_count ? (
+                        <RentBillRow
+                          label="Replacement difference"
+                          value={`${pkgSummary.replace_difference < 0 ? '−' : '+'}${formatRupees(Math.abs(pkgSummary.replace_difference))}/month`}
+                        />
+                      ) : null}
+                      <RentBillRow
+                        label={`Removed items (${pkgSummary.removed_count})`}
+                        value={`−${formatRupees(Math.abs(pkgSummary.remove_difference))}/month`}
+                      />
+                      <RentBillRow label="Updated package rent" value={`${formatRupees(pkgSummary.monthly_rent)}/month`} />
+                    </>
+                  ) : pkgSummary.replaced_count ? (
+                    <>
+                      <RentBillRow
+                        label="Replacement difference"
+                        value={`${pkgSummary.rent_difference < 0 ? '−' : '+'}${formatRupees(Math.abs(pkgSummary.rent_difference))}/month`}
+                      />
+                      <RentBillRow label="Updated package rent" value={`${formatRupees(pkgSummary.monthly_rent)}/month`} />
+                    </>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <RentBillRow label="Product" value={rentLine.name} />
+                  <RentBillRow label="Rental duration" value={tenureLabel(rentMonths)} />
+                  <RentBillRow label="Monthly rent" value={formatRupees(rentLine.monthly_rent)} />
+                  <RentBillRow label="Quantity" value={String(rentQty)} />
+                </>
+              )}
               {rentTotal != null ? (
                 <RentBillRow label={`Rental price (${tenureLabel(rentMonths)})`} value={formatRupees(rentTotal)} />
               ) : null}
@@ -1886,6 +2110,22 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+  // Furniture rental package lines (2026-12-23)
+  pkgCard: { flexDirection: 'column', alignItems: 'stretch' },
+  pkgHeadRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },
+  pkgLine: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderTopColor: COLORS.border },
+  pkgLineImage: {
+    width: 44,
+    height: 44,
+    backgroundColor: '#EEEEEE',
+    borderRadius: 8,
+    marginRight: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  pkgLineName: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },
+  pkgReplaced: { fontSize: 11, color: '#D97706', marginTop: 2 },
   itemImageContainer: {
     width: 60,
     height: 60,

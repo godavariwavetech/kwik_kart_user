@@ -7,6 +7,7 @@ import VendorTabBar from './components/VendorTabBar';
 import { VendorProductRowsSkeleton } from './components/VendorSkeletons';
 import { VENDOR_GREEN, VENDOR_BLUE } from './vendorMock';
 import * as vendorPortalApi from '../../../../api/endpoints/vendorPortal';
+import * as packagesApi from '../../../../api/endpoints/packages';
 import { downloadProductsExcel, pickProductsExcel, uploadProductsExcel } from './productsExcel';
 import { showToast } from '../../toast';
 import { reviewBadge } from '../../productReview';
@@ -134,6 +135,15 @@ export default function VendorProductsScreen({ navigation }) {
   }, []);
   const openCatalogSetup = () => navigation.navigate('StoreCatalogSetup', { vendorId: catalogVendorId });
 
+  // Furniture sellers only (2026-12-23): rental packages made from these products.
+  const [isFurniture, setIsFurniture] = useState(false);
+  useEffect(() => {
+    packagesApi
+      .manageContext({ seller: true })
+      .then((r) => setIsFurniture(!!r.data?.is_furniture))
+      .catch(() => setIsFurniture(false));
+  }, []);
+
   const renderItem = ({ item, index }) => (
     <View>
       <View style={styles.cardTopRow}>
@@ -214,6 +224,29 @@ export default function VendorProductsScreen({ navigation }) {
           <Text style={styles.catalogBarText}>Choose categories & products from master data</Text>
           <Icon name="chevron-forward" size={18} color={VENDOR_GREEN} />
         </TouchableOpacity>
+      ) : null}
+
+      {isFurniture ? (
+        <>
+          <TouchableOpacity
+            style={styles.catalogBar}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate('PackageForm', { seller: true, thenList: true })}
+          >
+            <Icon name="add-circle-outline" size={18} color={VENDOR_GREEN} />
+            <Text style={styles.catalogBarText}>Create Package from your products</Text>
+            <Icon name="chevron-forward" size={18} color={VENDOR_GREEN} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.catalogBar}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate('PackagesManage', { seller: true })}
+          >
+            <Icon name="albums-outline" size={18} color={VENDOR_GREEN} />
+            <Text style={styles.catalogBarText}>Rental Packages</Text>
+            <Icon name="chevron-forward" size={18} color={VENDOR_GREEN} />
+          </TouchableOpacity>
+        </>
       ) : null}
 
       {/* Export / Import Products bar hidden for now (2026-10-09). onExport/onImport, the

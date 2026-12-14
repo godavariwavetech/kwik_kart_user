@@ -19,7 +19,7 @@ export const formatRupees = (n) =>
 
 export const tenureLabel = (m) => `${m} ${Number(m) === 1 ? 'Month' : 'Months'}`;
 
-export default function RentSelectSheet({ product, rent, imageUrl, onClose, onContinue }) {
+export default function RentSelectSheet({ product, rent, imageUrl, onClose, onContinue, onVideoCall, onMyCalls }) {
   const insets = useSafeAreaInsets();
   const plans = rent?.plans || [];
   const [planId, setPlanId] = useState(null);
@@ -114,6 +114,18 @@ export default function RentSelectSheet({ product, rent, imageUrl, onClose, onCo
             </>
           ) : null}
         </ScrollView>
+
+        {onVideoCall ? (
+          <TouchableOpacity style={styles.videoBtn} activeOpacity={0.85} onPress={onVideoCall}>
+            <Icon name="videocam-outline" size={18} color={ECOM.primary} />
+            <Text style={styles.videoText}>Video call with seller</Text>
+          </TouchableOpacity>
+        ) : null}
+        {onVideoCall && onMyCalls ? (
+          <TouchableOpacity style={styles.myCallsLink} activeOpacity={0.7} onPress={onMyCalls}>
+            <Text style={styles.myCallsText}>My video calls</Text>
+          </TouchableOpacity>
+        ) : null}
 
         <TouchableOpacity
           style={[styles.cta, !plan && styles.ctaOff]}
@@ -219,5 +231,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ctaOff: { backgroundColor: '#B0B0B0' },
+  videoBtn: {
+    marginHorizontal: 18,
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: ECOM.primary,
+    borderRadius: 10,
+    paddingVertical: 12,
+  },
+  myCallsLink: { alignSelf: 'center', paddingVertical: 6, marginTop: 2 },
+  myCallsText: { color: ECOM.primary, fontWeight: '600', fontSize: 13, textDecorationLine: 'underline' },
+  videoText: { color: ECOM.primary, fontWeight: '700', fontSize: 14.5 },
   ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });

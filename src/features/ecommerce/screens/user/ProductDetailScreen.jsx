@@ -39,6 +39,7 @@ import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
 import RentSelectSheet, { RENT_LABEL, formatRupees } from '../../components/RentSelectSheet';
+import TryBuyVideoConferenceModal from '../../components/TryBuyVideoConferenceModal';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -215,6 +216,9 @@ export default function ProductDetailScreen({ navigation, route }) {
   const rent = product?.rent?.available && product.rent.plans?.length ? product.rent : null;
   const rentLabel = rent?.label || RENT_LABEL;
   const [rentSheetOpen, setRentSheetOpen] = useState(false);
+  // Furniture rental video call (same modal as Try & Buy's Video Conference, with a date / time picker).
+  const [rentCallOpen, setRentCallOpen] = useState(false);
+  const me = useSelector((st) => st.auth.user);
   const fromMonthlyRent = rent ? Math.min(...rent.plans.map((p) => Number(p.monthly_rent))) : null;
   const startRent = (plan) => {
     setRentSheetOpen(false);
@@ -981,6 +985,38 @@ export default function ProductDetailScreen({ navigation, route }) {
           imageUrl={product.images?.[0]?.image_url}
           onClose={() => setRentSheetOpen(false)}
           onContinue={startRent}
+          onVideoCall={
+            product?.vendor_id
+              ? () => {
+                  setRentSheetOpen(false);
+                  setRentCallOpen(true);
+                }
+              : undefined
+          }
+          onMyCalls={() => {
+            setRentSheetOpen(false);
+            navigation.navigate('EcommerceVideoCalls');
+          }}
+        />
+      ) : null}
+      {rent && product?.vendor_id ? (
+        <TryBuyVideoConferenceModal
+          visible={rentCallOpen}
+          onClose={() => setRentCallOpen(false)}
+          onViewCalls={() => {
+            setRentCallOpen(false);
+            navigation.navigate('EcommerceVideoCalls');
+          }}
+          vendorId={product.vendor_id}
+          sellerName={product.vendor_name || product.seller_name || 'the seller'}
+          productNames={product.name ? [product.name] : []}
+          email={me?.email}
+          bottomInset={insets.bottom}
+          pickTime
+          purpose="rental"
+          titlePrefix="Rental video call"
+          itemIcon="bed-outline"
+          itemsLabel="to see"
         />
       ) : null}
       {trySheetOpen && tryBuy ? (

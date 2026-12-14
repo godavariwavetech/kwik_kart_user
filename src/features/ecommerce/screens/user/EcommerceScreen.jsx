@@ -17,6 +17,8 @@ import * as orgsApi from "../../../../api/endpoints/orgs";
 import * as eventsApi from "../../../../api/endpoints/events";
 import * as vendorPortalApi from "../../../../api/endpoints/vendorPortal";
 import * as notificationsApi from "../../../../api/endpoints/notifications";
+import * as packagesApi from "../../../../api/endpoints/packages";
+import FurniturePackagesList from "../../components/FurniturePackagesList";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 import { useIsFashionStore } from "../../fashionStore";
@@ -260,6 +262,26 @@ export default function EcommerceScreen({ navigation, route }) {
   );
   useFocusEffect(loadBanners);
 
+  // Furniture rental packages (2026-12-23): only Furniture stores have any, so every other store
+  // gets [] and its home is unchanged (no Products | Packages switch).
+  const [packages, setPackages] = useState([]);
+  const [storeTab, setStoreTab] = useState('products');
+  const loadPackages = useCallback(() => {
+    if (!orgId) return Promise.resolve();
+    return packagesApi
+      .list(orgId)
+      // Rental packages: the app's package flow is Rent Now through the rent checkout.
+      .then((res) => setPackages((res.data?.packages || []).filter((p) => p.rent?.available)))
+      .catch(() => setPackages([]));
+  }, [orgId]);
+  useFocusEffect(
+    useCallback(() => {
+      loadPackages();
+    }, [loadPackages]),
+  );
+  useEffect(() => setStoreTab('products'), [orgId]);
+  const showPackages = packages.length > 0;
+
   // This org's cart only — each org has its own (also makes it the org checkout orders from).
   useFocusEffect(
     useCallback(() => {
@@ -272,7 +294,7 @@ export default function EcommerceScreen({ navigation, route }) {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([loadCategories(), loadBanners(), loadMyOrgs(), loadVendor(), dispatch(fetchCart(orgId))]);
+      await Promise.all([loadCategories(), loadBanners(), loadMyOrgs(), loadVendor(), loadPackages(), dispatch(fetchCart(orgId))]);
     } finally {
       setRefreshing(false);
     }
@@ -449,7 +471,34 @@ export default function EcommerceScreen({ navigation, route }) {
         {/* The Fashion Contest card that used to sit here is gone: fashion stores reach contests
             from the Fashion Contest bottom tab instead. */}
 
-        {/* ---- Categories, grouped as sections of tiles ---- */}
+        {/* ---- Products | Packages (Furniture stores with rental packages only) ---- */}
+        {showPackages ? (
+          <View style={[styles.section, styles.storeTabs]}>
+            {[
+              { key: 'products', label: 'Products' },
+              { key: 'packages', label: `Packages (${packages.length})` },
+            ].map((t) => (
+              <TouchableOpacity
+                key={t.key}
+                style={[styles.storeTab, storeTab === t.key && styles.storeTabActive]}
+                activeOpacity={0.85}
+                onPress={() => setStoreTab(t.key)}
+              >
+                <Text style={[styles.storeTabText, storeTab === t.key && styles.storeTabTextActive]}>{t.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ) : null}
+
+        {showPackages && storeTab === 'packages' ? (
+          <View style={styles.section}>
+            <FurniturePackagesList
+              packages={packages}
+              onOpen={(p) => navigation.navigate('EcommercePackageDetail', { packageId: p.id, orgId })}
+            />
+          </View>
+        ) : (
+        /* ---- Categories, grouped as sections of tiles ---- */
         <View style={styles.section}>
           {sections === null ? (
             <HomeSkeleton />
@@ -498,6 +547,7 @@ export default function EcommerceScreen({ navigation, route }) {
             />
           )}
         </View>
+        )}
       </ScrollView>
 
       {cartCount > 0 ? (
@@ -523,6 +573,21 @@ export default function EcommerceScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   section: { paddingHorizontal: spacing.m, marginTop: spacing.l },
+
+  // ---- Products | Packages (Furniture rental packages, 2026-12-23) ----
+  storeTabs: { flexDirection: "row", gap: 10 },
+  storeTab: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 22,
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  storeTabActive: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
+  storeTabText: { fontSize: 14, fontWeight: "700", color: ECOM.ink },
+  storeTabTextActive: { color: "#FFFFFF" },
 
   // ---- welcome row ----
   welcomeRow: { flexDirection: "row", alignItems: "center", gap: 10 },

@@ -21,6 +21,7 @@ import useStoreAccess from '../../../../hooks/useStoreAccess';
 import { showToast } from '../../toast';
 import { reviewBadge } from '../../productReview';
 import * as productsApi from '../../../../api/endpoints/products';
+import * as packagesApi from '../../../../api/endpoints/packages';
 
 const COLORS = {
   primaryGreen: '#2D8037',
@@ -78,6 +79,19 @@ export default function ManageProductsScreen() {
       });
   }, [orgId]);
   useFocusEffect(load);
+
+  // Furniture stores only (2026-12-23): rental packages made from these products. Any other
+  // store type gets is_furniture false and this screen is exactly as before.
+  const [isFurniture, setIsFurniture] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!orgId) return;
+      packagesApi
+        .manageContext({ orgId })
+        .then((r) => setIsFurniture(!!r.data?.is_furniture))
+        .catch(() => setIsFurniture(false));
+    }, [orgId]),
+  );
 
   // Seller filter: every seller that has products here, with their count, A-Z. Built from the
   // list itself (each row carries vendor_id/vendor_name), so it never offers an empty seller.
@@ -266,6 +280,29 @@ export default function ManageProductsScreen() {
         ) : null}
       </View>
 
+      {isFurniture ? (
+        <View style={styles.packageBar}>
+          <TouchableOpacity
+            style={styles.packageLink}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('PackagesManage', { orgId })}
+          >
+            <Icon name="albums-outline" size={16} color={COLORS.primaryGreen} />
+            <Text style={styles.packageLinkText}>Rental Packages</Text>
+            <Icon name="chevron-forward" size={14} color={COLORS.primaryGreen} />
+          </TouchableOpacity>
+          {can('products', 'add') ? (
+            <TouchableOpacity
+              style={styles.packageCreateBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('PackageForm', { orgId, thenList: true })}
+            >
+              <Text style={styles.packageCreateText}>+ Create Package</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Search Bar */}
       <View style={styles.searchRow}>
         <View style={styles.searchContainer}>
@@ -394,6 +431,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  // Furniture rental packages bar (2026-12-23)
+  packageBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.cardBg,
+  },
+  packageLink: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  packageLinkText: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
+  packageCreateBtn: {
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  packageCreateText: { color: COLORS.primaryGreen, fontSize: 12, fontWeight: '700' },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
