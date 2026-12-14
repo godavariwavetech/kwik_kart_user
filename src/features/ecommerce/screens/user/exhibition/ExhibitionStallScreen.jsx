@@ -170,7 +170,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
   const handleOpenProductDetails = (product) =>
     navigation?.navigate('ExhibitionProduct', { id: product.id, exhibitionId, stallId: stall.id, exhibitionStatus });
   const handleOpenTryOn = (product) => handleOpenProductDetails(product);
-  const handleOpenCart = () => navigation?.navigate('EcommerceCheckout');
+  const handleOpenCart = () => navigation?.navigate('EcommerceCheckout', { exhibitionId });
 
   const getStockBadge = (stockCount) => {
     if (stockCount <= 0) {

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { useSelector } from 'react-redux';
+import { Dropdown } from 'react-native-element-dropdown';
 import { showToast } from '../../../toast';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import * as orgsApi from '../../../../../api/endpoints/orgs';
@@ -22,6 +24,13 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
+  // No store of their own: the stall is requested as a new seller (shop name + type), same login number.
+  const user = useSelector((s) => s.auth.user);
+  const [shopName, setShopName] = useState('');
+  const [newTypeId, setNewTypeId] = useState(null);
+  const [city, setCity] = useState('');
+  const [ownerName, setOwnerName] = useState(user?.name || '');
+  const [sentOwn, setSentOwn] = useState(false);
 
   useEffect(() => {
     orgsApi.myOrgs().then((r) => {
@@ -59,6 +68,26 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
     }
   };
 
+  // No store yet: ask for a stall as a new seller. Goes to the Exhibition Admin as pending; once approved the
+  // same login number opens the Seller app on this exhibition's stall.
+  const submitOwn = async () => {
+    if (shopName.trim().length < 2) return showToast('Enter your shop name');
+    if (!newTypeId) return showToast('Choose your store type');
+    setBusy(true);
+    try {
+      await exhibitionsApi.requestOwnStall(exhibitionId, {
+        shop_name: shopName.trim(), store_type_id: newTypeId, city: city.trim() || undefined,
+        contact_name: ownerName.trim() || user?.name || undefined, note: note.trim() || undefined,
+      });
+      setSentOwn(true);
+      setSent(true);
+    } catch (e) {
+      showToast(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (sent) {
     return (
       <Page navigation={navigation} title="Add my stall" subtitle={title}>
@@ -66,8 +95,9 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
           <View style={styles.sentIcon}><Icon name="hourglass-outline" size={34} color="#B7791F" /></View>
           <Text style={styles.sentTitle}>Request sent</Text>
           <Text style={styles.sentSub}>
-            The Exhibition Admin will review your store. Once it is approved it appears here as a stall with all its products, and you manage it in the
-            Admin/Vendor app (My Organizations, Exhibitions) with this same mobile number.
+            {sentOwn
+              ? 'The Exhibition Admin will review your request. Once it is approved your stall appears here, and you log in to the Seller app with this same mobile number to add your products and manage the stall.'
+              : 'The Exhibition Admin will review your store. Once it is approved it appears here as a stall with all its products, and you manage it in the Admin/Vendor app (My Organizations, Exhibitions) with this same mobile number.'}
           </Text>
           <Btn label="Done" color={X.orange} onPress={() => navigation.goBack()} />
         </View>
@@ -87,12 +117,86 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {stores === null ? <ActivityIndicator color={X.orange} style={{ marginTop: 30 }} /> : !stores.length ? (
-            <View style={styles.noStore}>
-              <Icon name="storefront-outline" size={40} color="#B5B5B5" />
-              <Text style={styles.noStoreTitle}>You don't have a store yet</Text>
-              <Text style={styles.noStoreSub}>A stall is your store. Create it first, then add it to this exhibition.</Text>
-              <Btn label="Create your store" color={X.orange} onPress={() => navigation.navigate('CreateYourStore')} />
-            </View>
+            <>
+              <View style={styles.info}>
+                <Text style={styles.infoText}>
+                  You don't have a store yet, so tell us about your shop. The Exhibition Admin reviews your request; once approved you log in to the
+                  Seller app with this same number to add products and manage your stall.
+                </Text>
+              </View>
+              <Field label="Mobile number">
+                <TextInput style={[inputStyle, { color: '#4B5563' }]} value={String(user?.mobile || '')} editable={false} placeholder="Your login number" placeholderTextColor="#9AA4B2" />
+              </Field>
+              <Field label="Shop name" required>
+                <TextInput
+                  style={inputStyle}
+                  value={shopName}
+                  onChangeText={setShopName}
+                  maxLength={255}
+                  placeholder="e.g. Rang Boutique"
+                  placeholderTextColor="#9AA4B2"
+                />
+              </Field>
+              {/* Store type: a searchable dropdown (type to filter the long list). */}
+              <Field label="Store type" required>
+                <Dropdown
+                  style={[inputStyle, styles.dropdown]}
+                  selectedTextStyle={styles.dropdownText}
+                  placeholderStyle={styles.dropdownPlaceholder}
+                  itemTextStyle={styles.dropdownText}
+                  inputSearchStyle={styles.dropdownSearch}
+                  containerStyle={styles.dropdownList}
+                  data={storeTypes}
+                  labelField="name"
+                  valueField="id"
+                  value={newTypeId}
+                  search
+                  searchPlaceholder="Search store type"
+                  placeholder={storeTypes.length ? 'Select store type' : 'Loading store types...'}
+                  disable={!storeTypes.length}
+                  maxHeight={300}
+                  onChange={(t) => setNewTypeId(t.id)}
+                  renderRightIcon={() => <Icon name="chevron-down" size={18} color="#6B7280" />}
+                />
+                <Text style={styles.typeHint}>It decides the categories you see when adding products.</Text>
+              </Field>
+              <Field label="Owner name">
+                <TextInput
+                  style={inputStyle}
+                  value={ownerName}
+                  onChangeText={setOwnerName}
+                  maxLength={100}
+                  placeholder="Optional"
+                  placeholderTextColor="#9AA4B2"
+                />
+              </Field>
+              <Field label="City">
+                <TextInput
+                  style={inputStyle}
+                  value={city}
+                  onChangeText={setCity}
+                  maxLength={100}
+                  placeholder="Optional"
+                  placeholderTextColor="#9AA4B2"
+                />
+              </Field>
+              <Field label="Note to the organiser">
+                <TextInput
+                  style={[inputStyle, { height: 90, paddingTop: 12 }]}
+                  value={note}
+                  onChangeText={setNote}
+                  multiline
+                  maxLength={500}
+                  placeholder="What will you sell?"
+                  placeholderTextColor="#9AA4B2"
+                  textAlignVertical="top"
+                />
+              </Field>
+              <Btn label={busy ? 'Sending...' : 'Send request'} color={X.orange} onPress={submitOwn} disabled={busy} />
+              <TouchableOpacity style={styles.altLink} onPress={() => navigation.navigate('CreateYourStore')}>
+                <Text style={styles.altLinkText}>Prefer your own independent store? Create your store instead</Text>
+              </TouchableOpacity>
+            </>
           ) : (
             <>
               <Field label="Which store do you want to add?" required>
@@ -143,9 +247,14 @@ const styles = StyleSheet.create({
   choiceText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
   info: { backgroundColor: X.orangeBg, borderRadius: 12, padding: 12, marginBottom: 16 },
   infoText: { fontSize: 12.5, color: '#7A4B00', lineHeight: 18 },
-  noStore: { alignItems: 'center', paddingTop: 30, gap: 8 },
-  noStoreTitle: { fontSize: 16, fontWeight: '800', color: '#1F2937' },
-  noStoreSub: { fontSize: 13, color: X.gray, textAlign: 'center', marginBottom: 10 },
+  dropdown: { justifyContent: 'center', paddingHorizontal: 12 },
+  dropdownText: { fontSize: 14, color: '#1A1A1A' },
+  dropdownPlaceholder: { fontSize: 14, color: '#9AA4B2' },
+  dropdownSearch: { height: 42, fontSize: 14, borderRadius: 8 },
+  dropdownList: { borderRadius: 12, overflow: 'hidden' },
+  typeHint: { fontSize: 12, color: X.gray, marginTop: 6 },
+  altLink: { alignItems: 'center', paddingVertical: 16 },
+  altLinkText: { fontSize: 12.5, color: X.gray, textDecorationLine: 'underline' },
   sent: { padding: 24, alignItems: 'center' },
   sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   sentTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },

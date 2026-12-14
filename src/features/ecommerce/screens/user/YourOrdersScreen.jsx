@@ -36,9 +36,11 @@ const STATUS_LABEL = {
   1: 'Placed', 2: 'Confirmed', 3: 'Packed', 4: 'Out for Delivery', 5: 'Delivered', 6: 'Cancelled',
 };
 
-export default function YourOrdersScreen({ navigation }) {
+export default function YourOrdersScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  // Opened from an exhibition's Orders tab: only that exhibition's orders, not the active store's.
+  const exhibitionId = route?.params?.exhibitionId || null;
   const [orders, setOrders] = useState(null);
 
   // Scoped to the active org (2026-09-30) -- re-runs on focus so switching orgs and coming back
@@ -46,13 +48,13 @@ export default function YourOrdersScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       ecommerceApi
-        .listMyOrders(activeOrgId)
+        .listMyOrders(activeOrgId, exhibitionId)
         .then((res) => setOrders(res.data.orders))
         .catch((e) => {
           showToast(e.message);
           setOrders((prev) => prev || []);
         });
-    }, [activeOrgId]),
+    }, [activeOrgId, exhibitionId]),
   );
 
   const renderOrderCard = ({ item }) => (

@@ -37,6 +37,7 @@ import { resolveImage } from '../../imageUrl';
 import { saveAiImage, shareAiImage } from '../../components/AiImageActions';
 import * as tryOnStore from '../../tryOnStore';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
+import { vtUsable } from '../../vtCredits';
 
 const PURPLE = '#7B2FF7';
 const PURPLE_SOFT = '#F3ECFF';
@@ -56,7 +57,8 @@ const newRequestKey = () => `tryon-${Date.now()}-${Math.random().toString(36).sl
 
 export default function VirtualTryOnPreviewScreen({ navigation, route }) {
   // contest: { orgId, id, title } when opened from a Fashion Contest -- the finished look can then be entered.
-  const { productId, productName, colour, brand, size, price, images = [], contest } = route?.params || {};
+  // exhibitionId: set when opened inside an exhibition, so that exhibition's credit grants apply.
+  const { productId, productName, colour, brand, size, price, images = [], contest, exhibitionId } = route?.params || {};
   const productImages = images.filter(Boolean).map(resolveImage);
   const productIdx = 0; // the server uses the product's own first photo
 
@@ -94,15 +96,16 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
     useCallback(() => {
       let live = true;
       aiApi
-        .getPlans(productId)
+        .getPlans(productId, exhibitionId)
         .then((r) => live && setInfo(r.data))
         .catch(() => {});
       return () => {
         live = false;
       };
-    }, [productId]),
+    }, [productId, exhibitionId]),
   );
-  const left = info?.balance?.total;
+  // What this try-on can use: credit grants that apply here + platform credits (the server adds them up).
+  const left = info ? vtUsable(info) : undefined;
   const perTry = info?.credits_per_try || 1; // credits one try-on uses (set by the server)
   const freeLeft = info?.balance?.free || 0;
   const perCycle = info?.free?.per_cycle || 0;
@@ -171,7 +174,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
     setPending(null);
     tryOnStore.setPending(productId, { key: requestKey.current, person: photo });
     try {
-      const out = await aiApi.tryOn({ photo, productId, requestKey: requestKey.current });
+      const out = await aiApi.tryOn({ photo, productId, requestKey: requestKey.current, exhibitionId });
       setResult(out.result_image_url); // replaces any earlier result
       setSavedAt(null);
       setRetry(false);
@@ -181,12 +184,13 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
       tryOnStore.saveResult({ productId, productName, url: out.result_image_url }).then((rec) => rec && setSavedAt(rec.createdAt));
       // Credits were deducted on the server: re-read the balance and say which kind was used.
       aiApi
-        .getPlans(productId)
+        .getPlans(productId, exhibitionId)
         .then((r) => {
           setInfo(r.data);
           const after = r.data.balance;
           if (before && out.cached !== true) {
-            setUsed({ free: before.free > after.free, left: after.total, freeLeft: after.free, perCycle: r.data.free?.per_cycle });
+            // left = what is usable now (grants + platform), so a try-on paid by a grant shows the grant's drop too.
+            setUsed({ free: before.free > after.free, left: vtUsable(r.data), freeLeft: after.free, perCycle: r.data.free?.per_cycle });
           }
         })
         .catch(() => {});
@@ -205,7 +209,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
     }
     setBusy(false);
     // balance changed (or didn't) -- refetch so the chip is right
-    aiApi.getPlans(productId).then((r) => setInfo(r.data)).catch(() => {});
+    aiApi.getPlans(productId, exhibitionId).then((r) => setInfo(r.data)).catch(() => {});
   };
 
   // Try Again: back to the picker with no photo selected; the old result stays until a new one is made.

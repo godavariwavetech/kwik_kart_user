@@ -38,6 +38,7 @@ import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../
 import { TRY_COLORS, TRY_LABEL } from '../../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../../components/VirtualTryOnPaywallSheet';
+import { vtChipModel, vtUsable } from '../../../vtCredits';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -196,7 +197,7 @@ export default function ExhibitionProductScreen({ navigation, route }) {
       );
       if (ok) {
         await dispatch(fetchCart(product.org_id));
-        navigation.navigate('EcommerceCheckout');
+        navigation.navigate('EcommerceCheckout', { exhibitionId: route?.params?.exhibitionId });
       }
     } finally {
       setAdding(false);
@@ -214,18 +215,20 @@ export default function ExhibitionProductScreen({ navigation, route }) {
   const [vtPaywall, setVtPaywall] = useState(false); // "you've used your free try-ons" sheet
   const vtProductId = product?.id;
   const vtEnabled = !!tryBuy && !!product?.images?.length;
+  const vtChip = vtChipModel(vtInfo);
   useFocusEffect(
     useCallback(() => {
       if (!vtEnabled || !vtProductId) return undefined;
       let live = true;
+      // exhibitionId: only THIS exhibition's credit grants are reported (server re-checks membership).
       aiCustomerApi
-        .getPlans(vtProductId)
+        .getPlans(vtProductId, route?.params?.exhibitionId)
         .then((r) => live && setVtInfo(r.data))
         .catch(() => {});
       return () => {
         live = false;
       };
-    }, [vtEnabled, vtProductId]),
+    }, [vtEnabled, vtProductId, route?.params?.exhibitionId]),
   );
   const locParams = useMemo(
     () => (locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined),
@@ -437,8 +440,9 @@ export default function ExhibitionProductScreen({ navigation, route }) {
   const chips = [defaultChip, ...product.variants];
   // Free try-ons used up and no credits left -> offer the credit packs before the try-on screen.
   const openVirtualTryOn = () => {
-    if (vtInfo?.free?.configured && !(vtInfo.balance?.total > 0)) return setVtPaywall(true);
+    if (vtInfo?.free?.configured && !(vtUsable(vtInfo) > 0)) return setVtPaywall(true);
     return navigation.navigate('VirtualTryOnPreview', {
+      exhibitionId: route?.params?.exhibitionId,
       productId: product.id,
       productName: product.name,
       colour: currentColour || null,
@@ -702,23 +706,19 @@ export default function ExhibitionProductScreen({ navigation, route }) {
                   </Text>
                 </View>
               </View>
-              {vtInfo ? (
-                <View style={[styles.vtChip, vtInfo.balance.free > 0 ? styles.vtChipFree : styles.vtChipPlain]}>
-                  <Icon
-                    name={vtInfo.balance.free > 0 ? 'gift-outline' : 'sparkles-outline'}
-                    size={14}
-                    color={vtInfo.balance.free > 0 ? '#0F8A3C' : '#666666'}
-                  />
-                  <Text style={[styles.vtChipText, { color: vtInfo.balance.free > 0 ? '#0F8A3C' : '#444444' }]}>
-                    {vtInfo.balance.free > 0
-                      ? `FREE · ${vtInfo.balance.free}${
-                          vtInfo.free.configured && vtInfo.free.per_cycle ? ` of ${vtInfo.free.per_cycle}` : ''
-                        } ${vtInfo.balance.free === 1 ? 'try' : 'tries'} left`
-                      : vtInfo.balance.total > 0
-                        ? `${vtInfo.balance.total} try-on${vtInfo.balance.total === 1 ? '' : 's'} left`
-                        : 'No try-ons left · see plans'}
-                  </Text>
-                </View>
+              {vtChip ? (
+                <>
+                  <View style={[styles.vtChip, vtChip.free ? styles.vtChipFree : styles.vtChipPlain]}>
+                    <Icon
+                      name={vtChip.free ? 'gift-outline' : 'sparkles-outline'}
+                      size={14}
+                      color={vtChip.free ? '#0F8A3C' : '#666666'}
+                    />
+                    <Text style={[styles.vtChipText, { color: vtChip.free ? '#0F8A3C' : '#444444' }]}>{vtChip.text}</Text>
+                  </View>
+                  {/* Where grant credits come from (exhibition / seller / store) and when they end. */}
+                  {vtChip.note ? <Text style={styles.vtChipNote}>{vtChip.note}</Text> : null}
+                </>
               ) : null}
               <TouchableOpacity style={styles.vtBtn} activeOpacity={0.9} onPress={openVirtualTryOn}>
                 <Icon name="sparkles" size={16} color="#FFFFFF" />
@@ -1290,6 +1290,7 @@ const styles = StyleSheet.create({
   vtChipFree: { backgroundColor: '#E8F6EC' },
   vtChipPlain: { backgroundColor: '#EEEEEE' },
   vtChipText: { fontSize: 12.5, fontWeight: '700' },
+  vtChipNote: { fontSize: 11.5, color: '#6B7280', marginTop: 6, marginBottom: 2, lineHeight: 16 },
   vtBtn: {
     marginTop: 14,
     backgroundColor: '#7B2FF7',

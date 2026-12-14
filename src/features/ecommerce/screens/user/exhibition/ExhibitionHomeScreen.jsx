@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Image,
   ScrollView,
   Share,
+  ActivityIndicator,
   StatusBar,
   Dimensions,
 } from 'react-native';
@@ -28,7 +29,13 @@ const HORIZONTAL_PADDING = 16;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 // Filter chips: every stall, or one chip per store type present in this exhibition (built from the stalls).
-// The old 'Virtual Try-On' chip is gone; the bottom Try-On tab still filters by 'tryon'.
+// The old 'Virtual Try-On' chip is gone; the bottom Try-On tab is hidden too ('tryon' filter code kept).
+
+// Header title: the whole name when it is 1-2 words, else its first two words and an ellipsis.
+const shortName = (name) => {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+  return words.length > 2 ? `${words.slice(0, 2).join(' ')}…` : words.join(' ');
+};
 
 const STATUS_META = {
   LIVE: { label: 'LIVE NOW', dotColor: '#22C55E', bgColor: 'rgba(22, 163, 74, 0.92)' },
@@ -47,7 +54,6 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [viewMode, setViewMode] = useState('STALLS'); // 'STALLS' | 'PRODUCTS'
   const [activeTab, setActiveTab] = useState('Stalls');
-
   const load = useCallback(async () => {
     try {
       const [d, st] = await Promise.all([
@@ -121,6 +127,36 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
     });
   }, [stalls, searchQuery, selectedCategory]);
 
+  // Products tab: every product of every approved stall of this exhibition (the same per-stall call the stall
+  // screen uses, one per stall, first page each). Loaded when the tab is opened; null = loading.
+  const [productRows, setProductRows] = useState(null);
+  useEffect(() => {
+    if (viewMode !== 'PRODUCTS' || !stallRows) return undefined;
+    let live = true;
+    setProductRows(null);
+    Promise.all(
+      stallRows.map((s) =>
+        exhibitionsApi
+          .stallProducts(exhibitionId, s.id, { page: 1, limit: 20 })
+          .then((r) => (r.data.products || []).map((p) => ({
+            key: `${s.id}-${p.id}`, id: p.id, name: p.name, price: Number(p.price) || 0, image: p.image_url,
+            stallId: s.id, stallName: s.org_name, storeType: s.store_type_name || null,
+          })))
+          .catch(() => []),
+      ),
+    ).then((lists) => live && setProductRows([].concat(...lists)));
+    return () => { live = false; };
+  }, [viewMode, stallRows, exhibitionId]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return (productRows || []).filter((p) => {
+      const matchesSearch = !q || p.name.toLowerCase().includes(q) || String(p.stallName || '').toLowerCase().includes(q);
+      const matchesCategory = selectedCategory === 'all' || selectedCategory === 'tryon' ? true : p.storeType === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [productRows, searchQuery, selectedCategory]);
+
   if (!exhibition) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -156,7 +192,8 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   };
 
   // Cart / Orders screens are not built yet.
-  const openCart = () => navigation?.navigate('EcommerceCheckout');
+  // exhibitionId lets the cart's "Add More Items" come back here instead of the store home.
+  const openCart = () => navigation?.navigate('EcommerceCheckout', { exhibitionId });
 
   const renderHeader = () => (
     <View>
@@ -215,7 +252,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         </View>
       )}
 
-      {/* Search Bar */}
+      {/* Search Bar hidden for now. Uncomment to restore (the filtering by searchQuery is still wired up).
       <View style={styles.searchContainer}>
         <Icon name="search-outline" size={18} color="#64748B" />
         <TextInput
@@ -232,6 +269,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           </TouchableOpacity>
         )}
       </View>
+      */}
 
       {/* Category Filter Chips */}
       <ScrollView
@@ -298,7 +336,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
       {/* Section Header + Stalls / Products Segmented Toggle */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Participating Stalls</Text>
+        <Text style={styles.sectionTitle}>{viewMode === 'PRODUCTS' ? 'All Products' : 'Participating Stalls'}</Text>
         <View style={styles.segmentedControl}>
           {['STALLS', 'PRODUCTS'].map((mode) => {
             const active = viewMode === mode;
@@ -317,6 +355,32 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         </View>
       </View>
     </View>
+  );
+
+  // A product from any stall: opens the exhibition's own product page, inside that stall.
+  const renderProductCard = ({ item }) => (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      style={styles.stallCard}
+      onPress={() => navigation?.navigate('ExhibitionProduct', {
+        id: item.id, exhibitionId: exhibition.id, stallId: item.stallId, exhibitionStatus: exhibition.status,
+      })}
+    >
+      <View style={styles.imageWrapper}>
+        {item.image ? (
+          <Image source={{ uri: resolveImage(item.image) }} style={styles.stallImage} resizeMode="cover" />
+        ) : (
+          <View style={[styles.stallImage, { alignItems: 'center', justifyContent: 'center' }]}>
+            <Icon name="image-outline" size={34} color="#94A3B8" />
+          </View>
+        )}
+      </View>
+      <View style={styles.cardBody}>
+        <Text style={styles.stallName} numberOfLines={2}>{item.name}</Text>
+        <Text style={styles.stallCategory} numberOfLines={1}>{item.stallName}</Text>
+        <Text style={styles.productPrice}>₹{item.price.toFixed(2)}</Text>
+      </View>
+    </TouchableOpacity>
   );
 
   const renderStallCard = ({ item }) => (
@@ -351,9 +415,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             <Icon name="camera-outline" size={11} color="#C2410C" />
             <Text style={styles.tryOnTagText}>Virtual Try-On</Text>
           </View>
-        ) : (
-          <View style={styles.tryOnSpacer} />
-        )}
+        ) : null /* was an empty spacer (tryOnSpacer) that made every card taller; the button now sits at the bottom instead */}
 
         <TouchableOpacity
           style={styles.enterStallBtn}
@@ -375,14 +437,32 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       {/* Top App Header */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
+          {/* Header cart icon hidden. Uncomment to restore.
           <Icon name="cart" size={22} color="#F97316" />
+          */}
+          {/* "KwikKart" name hidden -- the exhibition name is shown instead. Uncomment to restore.
           <Text style={styles.brandTitle}>KwikKart</Text>
-          <View style={styles.modeBadge}>
-            <Text style={styles.modeBadgeText}>Exhibition Mode</Text>
+          */}
+          {/* Menu icon at the left, vertically centred against the name + badge block: opens Switch Organization (MyMarts). */}
+          <TouchableOpacity
+            style={styles.menuBtn}
+            onPress={() => navigation?.navigate('MyMarts')}
+            accessibilityLabel="Switch organization"
+            hitSlop={8}
+          >
+            <Icon name="menu" size={22} color="#1E293B" />
+          </TouchableOpacity>
+          <View>
+            {/* First two words of the exhibition name when it is long, with the mode badge below it. */}
+            <Text style={styles.headerTitle} numberOfLines={1}>{shortName(exhibition.name)}</Text>
+            <View style={[styles.modeBadge, styles.modeBadgeBelow]}>
+              <Text style={styles.modeBadgeText}>Exhibition Mode</Text>
+            </View>
           </View>
         </View>
 
         <View style={styles.topActions}>
+          {/* Switch icon hidden (the menu icon beside the exhibition name opens Switch Organization). Uncomment to restore.
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={() => navigation?.navigate('MyMarts')}
@@ -390,6 +470,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           >
             <Icon name="swap-horizontal" size={22} color="#1E293B" />
           </TouchableOpacity>
+          */}
 
           <TouchableOpacity
             style={styles.iconBtn}
@@ -399,6 +480,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             <Icon name="share-social-outline" size={21} color="#1E293B" />
           </TouchableOpacity>
 
+          {/* Header cart icon hidden (the bottom Cart tab still opens the cart). Uncomment to restore.
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={openCart}
@@ -411,28 +493,44 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
               </View>
             )}
           </TouchableOpacity>
+          */}
         </View>
       </View>
 
       {/* Main Scrollable Stalls Grid */}
       <FlatList
-        data={filteredStalls}
-        keyExtractor={(item) => item.id}
+        data={viewMode === 'PRODUCTS' ? filteredProducts : filteredStalls}
+        keyExtractor={(item) => (viewMode === 'PRODUCTS' ? item.key : item.id)}
         numColumns={2}
         ListHeaderComponent={renderHeader}
-        renderItem={renderStallCard}
+        renderItem={viewMode === 'PRODUCTS' ? renderProductCard : renderStallCard}
         columnWrapperStyle={styles.columnWrapper}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <Icon name="storefront-outline" size={36} color="#94A3B8" />
-            <Text style={styles.emptyTitle}>No matching stalls found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try searching by another stall name, stall number, or category.
-            </Text>
-          </View>
+          viewMode === 'PRODUCTS' ? (
+            productRows === null ? (
+              <View style={styles.emptyState}>
+                <ActivityIndicator color="#F97316" />
+                <Text style={styles.emptySubtitle}>Loading products…</Text>
+              </View>
+            ) : (
+              <View style={styles.emptyState}>
+                <Icon name="cube-outline" size={36} color="#94A3B8" />
+                <Text style={styles.emptyTitle}>No products yet</Text>
+                <Text style={styles.emptySubtitle}>The stalls here haven't listed any products.</Text>
+              </View>
+            )
+          ) : (
+            <View style={styles.emptyState}>
+              <Icon name="storefront-outline" size={36} color="#94A3B8" />
+              <Text style={styles.emptyTitle}>No matching stalls found</Text>
+              <Text style={styles.emptySubtitle}>
+                Try searching by another stall name, stall number, or category.
+              </Text>
+            </View>
+          )
         }
       />
 
@@ -441,9 +539,13 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         <View style={styles.bottomBar}>
           {[
             { key: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
-            { key: 'Try-On', icon: 'camera', inactiveIcon: 'camera-outline' },
+            // Only when the organizer switched Fashion Contests on for this exhibition.
+            ...(data?.exhibition?.fashion_contest_enabled
+              ? [{ key: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }]
+              : []),
             { key: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
             { key: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
+            { key: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
           ].map((tab) => {
             const isActive = activeTab === tab.key;
             return (
@@ -452,9 +554,15 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
                 style={styles.tabItem}
                 onPress={() => {
                   if (tab.key === 'Cart') return openCart();
-                  if (tab.key === 'Orders') return navigation?.navigate('EcommerceYourOrders');
+                  // Only THIS exhibition's orders (the screen filters by exhibition_id, not by store).
+                  if (tab.key === 'Orders') return navigation?.navigate('EcommerceYourOrders', { exhibitionId });
+                  // The user's own profile (the same screen Store Mode has as its Profile tab).
+                  if (tab.key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId });
+                  // Reuses the store's Fashion Contests list, scoped to THIS exhibition only.
+                  if (tab.key === 'Contests') {
+                    return navigation?.navigate('UserFashionContests', { exhibitionId, orgName: exhibition.name });
+                  }
                   setActiveTab(tab.key);
-                  if (tab.key === 'Try-On') setSelectedCategory('tryon');
                   if (tab.key === 'Stalls') setSelectedCategory('all');
                 }}
               >
@@ -510,6 +618,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  menuBtn: {
+    marginRight: 10,
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  modeBadgeBelow: {
+    marginLeft: 0, // the icon is now beside the whole name+badge block, so the badge already starts under the name
+    marginTop: 4,
+    alignSelf: 'flex-start',
   },
   modeBadgeText: {
     fontSize: 11,
@@ -808,11 +933,17 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     padding: 10,
+    flex: 1, // fills the card, so the Enter Stall button can sit at the bottom
   },
   stallName: {
     fontSize: 14,
     fontWeight: '700',
     color: '#0F172A',
+  },
+  productPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#EA580C',
   },
   stallCategory: {
     fontSize: 11.5,
@@ -841,6 +972,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   enterStallBtn: {
+    marginTop: 'auto', // pinned to the bottom: cards in one row share a height, buttons stay level
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

@@ -16,3 +16,6 @@ export const getStall = (id, stallId) => api.get(`/exhibitions/${id}/stalls/${st
 export const stallProducts = (id, stallId, params) => api.get(`/exhibitions/${id}/stalls/${stallId}/products`, { params });
 // A store admin asks to add an existing store as a stall: { org_id, vendor_id?, note? }.
 export const requestStall = (id, body) => api.post(`/exhibitions/${id}/stalls`, body);
+// A person with no store of their own: { shop_name, store_type_id, city?, note? } -- the server uses the
+// logged-in number, creates the seller as pending and the stall as pending (Exhibition Admin approves).
+export const requestOwnStall = (id, body) => api.post(`/exhibitions/${id}/stalls/own`, body);

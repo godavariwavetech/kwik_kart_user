@@ -87,8 +87,9 @@ export const addWishlist = (productId) => api.post(`/ecommerce/wishlist/${produc
 export const removeWishlist = (productId) => api.delete(`/ecommerce/wishlist/${productId}`);
 // orgId optional -- omitted returns every org's saved items, passed scopes to that org only.
 // loc: { lat, lng } -> each item carries delivery serviceability (2026-10-05).
-export const listWishlist = (orgId, loc) =>
-  api.get("/ecommerce/wishlist", { params: { org_id: orgId, ...(loc || {}) } });
+// exhibitionId (Exhibition Mode): only saved products from that exhibition's stalls (each carries exhibition_stall_id).
+export const listWishlist = (orgId, loc, exhibitionId) =>
+  api.get("/ecommerce/wishlist", { params: { ...(exhibitionId ? { exhibition_id: exhibitionId } : { org_id: orgId }), ...(loc || {}) } });
 
 // Carts are per org — org_id picks which one (omitted = every org's items, the old behaviour).
 // extra: { address_id } (checkout: judge delivery against that address) or { lat, lng } (browsing).
@@ -125,7 +126,9 @@ export const previewCartCoupons = (orgId, sellerCoupons, couponCode) =>
 
 export const placeOrder = (payload) => api.post("/ecommerce/orders", payload);
 // orgId optional -- omitted returns every org's orders, passed scopes to that org only.
-export const listMyOrders = (orgId) => api.get("/ecommerce/orders", { params: { org_id: orgId } });
+// exhibitionId (Exhibition Mode): only the orders placed in that exhibition, whatever store (stall) they were with.
+export const listMyOrders = (orgId, exhibitionId) =>
+  api.get("/ecommerce/orders", { params: exhibitionId ? { exhibition_id: exhibitionId } : { org_id: orgId } });
 export const getOrderDetail = (id) => api.get(`/ecommerce/orders/${id}`);
 // One checkout (parent order) with every vendor order under it — multi-vendor, 2026-09-29.
 export const getParentOrderDetail = (id) => api.get(`/ecommerce/parent-orders/${id}`);
