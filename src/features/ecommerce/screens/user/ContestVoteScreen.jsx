@@ -7,6 +7,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtRange, shareEntry } from './fashionContestUserUi';
 
 // Voting screen for one shared entry (route.params.code -- the Fashion Contest link, or a row on the
@@ -78,7 +79,7 @@ export default function ContestVoteScreen() {
           <TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>
         </View>
       ) : !e ? (
-        <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
+        <ContestPageSkeleton />
       ) : e.unavailable ? (
         <View style={styles.centered}>
           <Icon name="time-outline" size={44} color={PURPLE} />

@@ -5,6 +5,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { LightHeader } from '../user/fashionContestUserUi';
 import { StatusBadge, PURPLE, boardStyles as b } from '../../components/ContestBoard';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { fmtRange } from '../user/fashionContestUserUi';
 
 // Seller Mode: the Fashion Contests running at this seller's store, each opening that seller's own dashboard.
@@ -22,7 +23,7 @@ export default function VendorContestsScreen() {
   return (
     <View style={styles.container}>
       <LightHeader title="Fashion Contest" subtitle="Seller dashboard" />
-      {!list && !error ? <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View> : (
+      {!list && !error ? <ContestPageSkeleton /> : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}>
           {error ? <Text style={b.empty}>{error}</Text> : null}
           {list && !list.length ? <Text style={b.empty}>No Fashion Contest is running at your store right now.</Text> : null}

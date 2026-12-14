@@ -154,10 +154,6 @@ export default function FashionContestDetailScreen() {
           {!contest.is_active ? <Text style={styles.disabled}>Contest is switched off</Text> : null}
           {contest.description ? <Text style={styles.text}>{contest.description}</Text> : null}
           {contest.rules ? (<><Text style={styles.sub}>Rules</Text><Text style={styles.text}>{contest.rules}</Text></>) : null}
-          <TouchableOpacity style={styles.outlineBtn} activeOpacity={0.8} onPress={() => navigation.navigate('FashionContestForm', { orgId, contest })}>
-            <Icon name="create-outline" size={16} color={ECOM.primary} />
-            <Text style={styles.outlineText}>{contest.approval_status === 'rejected' ? 'Edit & resubmit' : 'Edit details'}</Text>
-          </TouchableOpacity>
         </View>
 
         {approved ? (
@@ -303,7 +299,15 @@ export default function FashionContestDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <GreenHeader title="Contest details" subtitle="Fashion Contest" />
+      <GreenHeader
+        title="Contest details"
+        subtitle="Fashion Contest"
+        right={contest ? (
+          <TouchableOpacity hitSlop={10} activeOpacity={0.8} style={{ padding: 4 }} onPress={() => navigation.navigate('FashionContestForm', { orgId, contest })}>
+            <Icon name="create-outline" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+        ) : null}
+      />
       {body}
       <Modal visible={!!reviewing} transparent animationType="slide" onRequestClose={() => setReview(null)}>
         <View style={styles.backdrop}>

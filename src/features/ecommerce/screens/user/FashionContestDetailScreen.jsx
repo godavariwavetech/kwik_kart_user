@@ -7,6 +7,7 @@ import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { useTryBuyBookings, isDelivered } from './useTryBuyBookings';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtDate, timeLine, EntryProgress, entryHint } from './fashionContestUserUi';
 
 // One Fashion Contest: banner, status, dates, prizes, rules, and (once entries are approved) the
@@ -120,7 +121,7 @@ export default function FashionContestDetailScreen() {
         </View>
       </View>
       {!c ? (
-        <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
+        <ContestPageSkeleton />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate ? 160 : 90) }}

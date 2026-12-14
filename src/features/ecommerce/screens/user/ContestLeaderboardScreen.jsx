@@ -7,6 +7,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { useTryBuyBookings, isDelivered } from './useTryBuyBookings';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { LightHeader, PURPLE, PURPLE_SOFT, shareEntry, fmtDate, EntryProgress, entryHint } from './fashionContestUserUi';
 
 // "My Contest Entry": the customer's own entry in this contest (photo, status, votes, rank), the
@@ -65,7 +66,7 @@ export default function ContestLeaderboardScreen() {
     <View style={styles.container}>
       <LightHeader title="My Contest Entry" subtitle={data?.contest?.title || title || 'Fashion Contest'} />
       {!data && !error ? (
-        <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View>
+        <ContestPageSkeleton />
       ) : error && !data ? (
         <View style={styles.centered}>
           <Text style={styles.muted}>{error}</Text>

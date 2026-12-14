@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Switch, Platform, StyleSheet, ActivityIndicator, Image } from 'react-native';
+import { View, Text, ScrollView, TextInput, TouchableOpacity, Switch, Platform, StyleSheet, ActivityIndicator, Image } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -211,7 +211,7 @@ export default function FashionContestFormScreen() {
           </Field>
 
           <Field label="Applies to">
-            <View style={styles.chipsWrap}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
               {[
                 { key: 'all', label: 'All products' },
                 { key: 'dept_category', label: 'Departments / categories' },
@@ -221,7 +221,7 @@ export default function FashionContestFormScreen() {
                   <Text style={[styles.chipText, scopeType === o.key && styles.chipTextOn]}>{o.label}</Text>
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
           </Field>
 
           {scopeType === 'dept_category' ? (
@@ -230,13 +230,13 @@ export default function FashionContestFormScreen() {
                 {departments.length === 0 ? (
                   <Text style={styles.scopeHint}>No fashion departments found.</Text>
                 ) : (
-                  <View style={styles.chipsWrap}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
                     {departments.map((d) => (
                       <TouchableOpacity key={d.id} style={[styles.chip, deptIds.indexOf(d.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleDept(d.id)}>
                         <Text style={[styles.chipText, deptIds.indexOf(d.id) !== -1 && styles.chipTextOn]}>{d.name}</Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 )}
               </Field>
               <Field label="Categories">
@@ -245,13 +245,13 @@ export default function FashionContestFormScreen() {
                 ) : categoriesForDepts.length === 0 ? (
                   <Text style={styles.scopeHint}>No categories under the picked department(s) -- the whole department applies.</Text>
                 ) : (
-                  <View style={styles.chipsWrap}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
                     {categoriesForDepts.map((c) => (
                       <TouchableOpacity key={c.id} style={[styles.chip, catIds.indexOf(c.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleCat(c.id)}>
                         <Text style={[styles.chipText, catIds.indexOf(c.id) !== -1 && styles.chipTextOn]}>{c.name}</Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 )}
               </Field>
             </>
@@ -262,13 +262,13 @@ export default function FashionContestFormScreen() {
               {products.length === 0 ? (
                 <Text style={styles.scopeHint}>No available products found for this store.</Text>
               ) : (
-                <View style={styles.chipsWrap}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
                   {products.map((p) => (
                     <TouchableOpacity key={p.id} style={[styles.chip, productIds.indexOf(p.id) !== -1 && styles.chipOn]} activeOpacity={0.8} onPress={() => toggleProduct(p.id)}>
                       <Text style={[styles.chipText, productIds.indexOf(p.id) !== -1 && styles.chipTextOn]}>{p.name}</Text>
                     </TouchableOpacity>
                   ))}
-                </View>
+                </ScrollView>
               )}
             </Field>
           ) : null}
@@ -377,6 +377,7 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dateText: { fontSize: 14, color: ECOM.ink },
   chips: { flexDirection: 'row', gap: 8 },
+  chipsRow: { flexDirection: 'row', gap: 8, paddingRight: 8 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: '#DADDE2', paddingHorizontal: 14, paddingVertical: 7, backgroundColor: '#FFFFFF' },
   chipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },

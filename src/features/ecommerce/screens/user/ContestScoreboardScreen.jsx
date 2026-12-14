@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { LightHeader, PURPLE } from './fashionContestUserUi';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { Hero, Podium, Winners, Row, SectionTitle, boardStyles as b } from '../../components/ContestBoard';
 
 // User Mode "View Score Board": the whole contest leaderboard (everyone sees it, entered or not) and,
@@ -27,7 +28,7 @@ export default function ContestScoreboardScreen() {
   return (
     <View style={styles.container}>
       <LightHeader title="Score Board" subtitle={data?.contest?.title || title || 'Fashion Contest'} />
-      {!data && !error ? <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View> : error && !data ? (
+      {!data && !error ? <ContestPageSkeleton /> : error && !data ? (
         <View style={styles.centered}>
           <Text style={styles.muted}>{error}</Text>
           <TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { Hero, Podium, Winners, Row, SectionTitle, ord, PURPLE, boardStyles as b } from '../../components/ContestBoard';
+import { ContestPageSkeleton } from '../../components/ContestSkeletons';
 import { LightHeader } from '../user/fashionContestUserUi';
 
 // Seller Mode contest dashboard: only THIS seller's participants, votes and rankings in full, plus the
@@ -25,7 +26,7 @@ export default function VendorContestDashboardScreen() {
   return (
     <View style={styles.container}>
       <LightHeader title="Contest Dashboard" subtitle={data?.contest?.title || title} />
-      {!data && !error ? <View style={styles.centered}><ActivityIndicator color={PURPLE} /></View> : error && !data ? (
+      {!data && !error ? <ContestPageSkeleton /> : error && !data ? (
         <View style={styles.centered}>
           <Text style={b.empty}>{error}</Text>
           <TouchableOpacity onPress={load}><Text style={styles.link}>Try again</Text></TouchableOpacity>
