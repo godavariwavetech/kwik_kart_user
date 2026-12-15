@@ -96,6 +96,61 @@ export default function YourOrdersScreen({ navigation }) {
     );
   };
 
+  // A rented package is one rental row per item, all with the same order and package_id (from the
+  // backend). Show each package order as ONE card with its items listed; single rentals unchanged.
+  const rentalEntries = [];
+  rentals.forEach((r) => {
+    const g = r.package_id ? rentalEntries.find((e) => e.pkg && e.orderId === r.order_id) : null;
+    if (g) g.items.push(r);
+    else rentalEntries.push({ pkg: !!r.package_id, key: r.package_id ? `pk${r.order_id}` : `r${r.id}`, orderId: r.order_id, items: [r] });
+  });
+
+  const renderPackageCard = (e) => {
+    const f = e.items[0];
+    const statuses = Array.from(new Set(e.items.map((x) => rentalStatusText(x))));
+    const rent = e.items.reduce((s, x) => s + Number(x.monthly_rent || 0) * Number(x.qty || 1), 0);
+    const remaining = remainingText(f);
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardTop}>
+          <View style={styles.imageContainer}>
+            <Image source={{ uri: resolveImage(f.package_image || f.image_url) }} style={styles.productImage} />
+          </View>
+          <View style={styles.orderInfo}>
+            <Text style={styles.rentalName} numberOfLines={2}>{f.package_name || 'Rental package'}</Text>
+            <Text style={styles.label}>Order #{f.order_number}</Text>
+            <View style={[styles.statusBadge, { backgroundColor: rentalStatusColor(f) }]}>
+              <Text style={styles.statusText}>{statuses.length === 1 ? statuses[0] : 'Multiple statuses'}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.rentalRows}>
+          <RentalRow label="Package Rent" value={`₹${Math.round(rent * 100) / 100} / month`} />
+          <RentalRow label="Rental Duration" value={tenureLabel(f.tenure_months)} />
+          <RentalRow label="Start Date" value={fmtRentalDate(f.start_date) || 'Starts on delivery'} />
+          <RentalRow label="End Date" value={fmtRentalDate(f.end_date) || '—'} />
+        </View>
+        {remaining ? <Text style={styles.rentalRemaining}>{remaining}</Text> : null}
+        <Text style={styles.rentalName}>Included Items ({e.items.length})</Text>
+        {e.items.map((x) => (
+          <View key={x.id} style={styles.pkgItem}>
+            <Text style={styles.pkgItemName} numberOfLines={2}>
+              {rentalName(x)}{x.qty > 1 ? ` × ${x.qty}` : ''}
+            </Text>
+            <Text style={styles.pkgItemStatus}>{rentalStatusText(x)}</Text>
+            <RentalActions rental={x} onChanged={loadRentals} />
+          </View>
+        ))}
+        <TouchableOpacity style={styles.viewDetailsBtn} activeOpacity={0.7} onPress={() => openRental(f)}>
+          <Text style={styles.viewDetailsText}>View details</Text>
+          <MaterialIcons name="play-arrow" size={14} color={COLORS.badgeGreen} style={styles.detailsArrow} />
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const renderRentalEntry = ({ item: e }) => (e.pkg ? renderPackageCard(e) : renderRentalCard({ item: e.items[0] }));
+
   const renderRentalCard = ({ item: r }) => {
     const remaining = remainingText(r);
     return (
@@ -213,7 +268,7 @@ export default function YourOrdersScreen({ navigation }) {
         <View style={styles.headerTextContainer}>
           <Text style={styles.headerTitle}>Your orders</Text>
           <Text style={styles.headerSubtitle}>
-            {showRentals ? `${rentals.length} rentals` : `${listOrders ? listOrders.length : 0} orders`}
+            {showRentals ? `${rentalEntries.length} rentals` : `${listOrders ? listOrders.length : 0} orders`}
           </Text>
         </View>
       </View>
@@ -239,9 +294,9 @@ export default function YourOrdersScreen({ navigation }) {
       {showRentals ? (
         <FlatList
           key="rentals"
-          data={rentals}
-          keyExtractor={(r) => `r${r.id}`}
-          renderItem={renderRentalCard}
+          data={rentalEntries}
+          keyExtractor={(e) => e.key}
+          renderItem={renderRentalEntry}
           contentContainerStyle={[styles.listContainer, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={<Text style={styles.emptyText}>No rental orders yet.</Text>}
@@ -457,6 +512,9 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
   rentalName: { fontSize: 14, fontWeight: 'bold', color: COLORS.textDark, marginBottom: 4 },
   rentalRows: { marginBottom: 12 },
+  pkgItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EEE' },
+  pkgItemName: { fontSize: 13, color: COLORS.textDark },
+  pkgItemStatus: { fontSize: 12, color: COLORS.badgeGreen, marginTop: 2 },
   rentalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },
   rentalRemaining: { fontSize: 14, fontWeight: 'bold', color: COLORS.badgeGreen, marginBottom: 12 },
 });

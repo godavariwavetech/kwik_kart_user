@@ -658,6 +658,19 @@ export default function ProductFormAdminScreen() {
             </View>
           ) : null}
 
+          {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
+          <ProductStructureFields
+            part="hierarchy"
+            structure={structure}
+            showErrors={tried}
+            theme={{
+              accent: COLORS.green,
+              inputStyle: styles.input,
+              dropdownStyle: [styles.input, styles.dropdown],
+              labelStyle: styles.label,
+            }}
+          />
+
           <View style={styles.field}>
             <Label required>Product Name</Label>
             <TextInput
@@ -708,6 +721,7 @@ export default function ProductFormAdminScreen() {
           </View>
 
           <ProductStructureFields
+            part="details"
             structure={structure}
             showErrors={tried}
             theme={{

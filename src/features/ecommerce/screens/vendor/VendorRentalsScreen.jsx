@@ -72,11 +72,52 @@ export default function VendorRentalsScreen({ navigation }) {
 
   const counts = data?.counts || {};
 
-  const renderItem = ({ item: r }) => {
+  // A rented package comes as one rental per item: items of the same package order are shown
+  // together under a package header. Single-item rentals stay as they were.
+  const entries = [];
+  (data?.rentals || []).forEach((r) => {
+    if (r.package_id) {
+      const g = entries.find((e) => e.pkg && e.orderId === r.order_id);
+      if (g) {
+        g.rentals.push(r);
+        return;
+      }
+      entries.push({ pkg: true, key: `pkg-${r.order_id}`, orderId: r.order_id, rentals: [r] });
+      return;
+    }
+    entries.push({ pkg: false, key: `r-${r.id}`, rentals: [r] });
+  });
+
+  const renderEntry = ({ item: e }) => {
+    if (!e.pkg) return renderRental(e.rentals[0]);
+    const first = e.rentals[0];
+    const needs = e.rentals.filter((x) => nextStep(x)).length;
+    return (
+      <View style={styles.pkgBox}>
+        <View style={styles.pkgHead}>
+          <View style={styles.pkgIcon}>
+            <Icon name="albums" size={18} color="#F57C00" />
+          </View>
+          <View style={styles.info}>
+            <Text style={styles.name} numberOfLines={2}>{first.package_name || 'Rental package'}</Text>
+            <Text style={styles.sub}>
+              #{first.order_number} · {e.rentals.length} {e.rentals.length === 1 ? 'item' : 'items'}
+              {first.customer_name ? ` · ${first.customer_name}` : ''}
+            </Text>
+          </View>
+          {needs ? <Text style={styles.pkgNeeds}>{needs} to review</Text> : null}
+        </View>
+        {e.rentals.map((x) => renderRental(x, true))}
+      </View>
+    );
+  };
+
+  const renderRental = (r, nested) => {
     const step = nextStep(r);
     return (
       <TouchableOpacity
-        style={styles.card}
+        key={r.id}
+        style={[styles.card, nested && styles.cardNested]}
         activeOpacity={0.85}
         onPress={() => navigation.navigate('VendorRentalManage', { rentalId: r.id })}
       >
@@ -90,10 +131,14 @@ export default function VendorRentalsScreen({ navigation }) {
           </View>
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={2}>{rentalName(r)}</Text>
-            <Text style={styles.sub}>#{r.order_number} · {tenureLabel(r.tenure_months)}{r.qty > 1 ? ` · Qty ${r.qty}` : ''}</Text>
-            <Text style={styles.sub} numberOfLines={1}>
-              {r.customer_name || 'Customer'}{r.city ? ` · ${r.city}` : ''}
+            <Text style={styles.sub}>
+              {nested ? '' : `#${r.order_number} · `}{tenureLabel(r.tenure_months)}{r.qty > 1 ? ` · Qty ${r.qty}` : ''}
             </Text>
+            {nested ? null : (
+              <Text style={styles.sub} numberOfLines={1}>
+                {r.customer_name || 'Customer'}{r.city ? ` · ${r.city}` : ''}
+              </Text>
+            )}
           </View>
           <Text style={styles.status}>{r.status_label || r.status}</Text>
         </View>
@@ -135,9 +180,9 @@ export default function VendorRentalsScreen({ navigation }) {
         <ActivityIndicator color={VENDOR_GREEN} style={styles.loading} />
       ) : (
         <FlatList
-          data={data.rentals}
-          keyExtractor={(r) => String(r.id)}
-          renderItem={renderItem}
+          data={entries}
+          keyExtractor={(e) => e.key}
+          renderItem={renderEntry}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[VENDOR_GREEN]} />}
           ListEmptyComponent={
@@ -210,5 +255,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
+  pkgBox: {
+    backgroundColor: '#FFF8EE',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#F6D9B0',
+    padding: 10,
+    marginBottom: 14,
+  },
+  pkgHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4, paddingBottom: 10 },
+  pkgIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FDE7C8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  pkgNeeds: { fontSize: 11, fontWeight: '700', color: '#8A5A00', marginLeft: 8 },
+  cardNested: { marginBottom: 8 },
   stepText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#8A5A00' },
 });

@@ -28,8 +28,9 @@ export default function ProductPickerModal({ products, alreadyIn = [], initialPi
 
   const renderRow = ({ item }) => {
     const added = inPackage.has(item.id);
-    const disabled = added || !item.is_available;
-    const on = picked.includes(item.id) || added;
+    const unapproved = item.approved === false;
+    const disabled = added || !item.is_available || unapproved;
+    const on = (picked.includes(item.id) && !unapproved) || added;
     return (
       <TouchableOpacity
         style={[styles.row, disabled && styles.rowDisabled]}
@@ -59,6 +60,11 @@ export default function ProductPickerModal({ products, alreadyIn = [], initialPi
             {item.rentable ? <Text style={[styles.tag, styles.tagRent]}>On rent</Text> : null}
             {added ? <Text style={styles.tag}>In package</Text> : null}
             {!item.is_available ? <Text style={[styles.tag, styles.tagOff]}>Inactive</Text> : null}
+            {unapproved && !added ? (
+              <Text style={[styles.tag, styles.tagOff]}>
+                {item.approval_status === 'rejected' ? 'Not approved' : 'Pending Super Admin Approval'}
+              </Text>
+            ) : null}
           </View>
         </View>
       </TouchableOpacity>

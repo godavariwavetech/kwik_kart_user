@@ -43,6 +43,8 @@ export const createOrder = (items, addressId, note, opts = {}) =>
     ...(note ? { note } : {}),
     ...(opts.couponCode ? { coupon_code: opts.couponCode } : {}),
     ...(opts.sellerSlots ? { seller_slots: opts.sellerSlots } : {}),
+    ...(opts.paymentMethod === "online" ? { payment_method: "online" } : {}),
+    ...(opts.paymentMethod === "online" && opts.autoPay ? { auto_pay: true } : {}),
   });
 
 // The customer's rentals (2026-12-10, for My Orders): one row per rented item, newest first --

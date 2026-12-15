@@ -31,7 +31,7 @@ export const rentQuote = (id, { tenureMonths, replacements: reps, addressId, cou
   });
 // Places the rent order through the rent checkout (cash on delivery, seller coupon and delivery
 // slot rules as rental.createOrder). Returns { order_id, order_number, quote, discount, grand_total }.
-export const rentOrder = (id, { tenureMonths, replacements: reps, addressId, note, couponCode, sellerSlots } = {}) =>
+export const rentOrder = (id, { tenureMonths, replacements: reps, addressId, note, couponCode, sellerSlots, paymentMethod, autoPay } = {}) =>
   api.post(`/ecommerce/packages/${id}/orders`, {
     mode: "rent",
     tenure_months: tenureMonths,
@@ -40,6 +40,8 @@ export const rentOrder = (id, { tenureMonths, replacements: reps, addressId, not
     ...(note ? { note } : {}),
     ...(couponCode ? { coupon_code: couponCode } : {}),
     ...(sellerSlots ? { seller_slots: sellerSlots } : {}),
+    ...(paymentMethod === "online" ? { payment_method: "online" } : {}),
+    ...(paymentMethod === "online" && autoPay ? { auto_pay: true } : {}),
   });
 
 // ---- Management: store admin (scope { orgId }) or seller (scope { seller: true, storeId? }) ----

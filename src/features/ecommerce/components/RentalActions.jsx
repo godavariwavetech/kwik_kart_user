@@ -8,7 +8,10 @@ import {
   ScrollView,
   ActivityIndicator,
   TextInput,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -64,17 +67,17 @@ const errorText = (e, fallback) => {
 };
 
 // What an open request means for the customer, in place of the action buttons.
-function requestLine(req) {
+function requestLine(req, pickupDate) {
   const what = req.type === 'cancel' ? 'Cancellation' : req.type === 'return' ? 'Return' : 'Extension';
   if (req.status === 'pending') return `${what} requested · waiting for the store`;
   if (req.type === 'extend' && req.payment_method === 'cod') {
     return `Extension approved · pay ${money(req.amount)} to the store`;
   }
   if (req.type === 'extend') return `Extension approved · pay ${money(req.amount)} to confirm`;
-  return `${what} approved · pickup will be scheduled`;
+  return pickupDate ? `${what} approved · pickup on ${fmtDate(pickupDate)}` : `${what} approved · pickup will be scheduled`;
 }
 
-export default function RentalActions({ rental, onChanged, style }) {
+export default function RentalActions({ rental, onChanged, style, showHistory }) {
   const [detail, setDetail] = useState(null);
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState(null); // 'cancel' | 'return' | 'extend'
@@ -82,15 +85,18 @@ export default function RentalActions({ rental, onChanged, style }) {
   const payingRef = useRef(false);
   const rentalId = rental?.id;
   const active = rental?.status === 'active';
+  // Order Details also shows the requests / payments history, which stays useful after the rental
+  // has ended (e.g. the deposit refund), so it loads the detail for any started rental too.
+  const wantsDetail = active || (!!showHistory && !!rental?.status && rental.status !== 'requested');
 
   const load = useCallback(() => {
-    if (!rentalId || !active) return Promise.resolve();
+    if (!rentalId || !wantsDetail) return Promise.resolve();
     setFailed(false);
     return rentalApi
       .rentalDetail(rentalId)
       .then((res) => setDetail(res.data))
       .catch(() => setFailed(true));
-  }, [rentalId, active]);
+  }, [rentalId, wantsDetail]);
 
   useEffect(() => {
     load();
@@ -152,8 +158,9 @@ export default function RentalActions({ rental, onChanged, style }) {
     [changed],
   );
 
-  if (!active || !rentalId) return null;
+  if (!wantsDetail || !rentalId) return null;
   if (!detail) {
+    if (!active && !failed) return null;
     return failed ? (
       <TouchableOpacity style={[styles.wrap, style]} onPress={load} activeOpacity={0.7}>
         <Text style={styles.retry}>Could not load rental actions. Tap to retry.</Text>
@@ -164,6 +171,9 @@ export default function RentalActions({ rental, onChanged, style }) {
       </View>
     );
   }
+
+  // An ended rental: just its history (nothing to act on).
+  if (!active) return showHistory ? <View style={[styles.wrap, style]}><RentalHistory detail={detail} /></View> : null;
 
   const open = detail.open_request;
   const allowed = ACTIONS.filter((a) => detail.actions?.[a.key]);
@@ -188,7 +198,7 @@ export default function RentalActions({ rental, onChanged, style }) {
       {open ? (
         <View style={styles.requestBox}>
           <MaterialCommunityIcons name="progress-clock" size={16} color={ECOM.primary} />
-          <Text style={styles.requestText}>{requestLine(open)}</Text>
+          <Text style={styles.requestText}>{requestLine(open, detail.rental?.pickup_date)}</Text>
           {open.type === 'extend' && open.status === 'approved' && open.payment_method === 'online' ? (
             <TouchableOpacity
               style={[styles.payBtn, paying && styles.btnOff]}
@@ -238,6 +248,8 @@ export default function RentalActions({ rental, onChanged, style }) {
         </>
       ) : null}
 
+      {showHistory ? <RentalHistory detail={detail} /> : null}
+
       {mode ? (
         <RentalActionSheet
           mode={mode}
@@ -269,6 +281,10 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
   const [reason, setReason] = useState(null);
   const [reasonText, setReasonText] = useState('');
   const [busy, setBusy] = useState(false);
+  // Cancel only: the pickup-ready date (default = today, sent only when changed) and optional comments.
+  const [availableFrom, setAvailableFrom] = useState(null);
+  const [showDate, setShowDate] = useState(false);
+  const [comments, setComments] = useState('');
   const busyRef = useRef(false);
   const seq = useRef(0);
 
@@ -283,10 +299,15 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
     setQuote(null);
     setQuoteError(null);
     rentalApi
-      .rentalQuote(rentalId, mode === 'extend' ? { type: 'extend', months } : { type: mode })
+      .rentalQuote(
+        rentalId,
+        mode === 'extend'
+          ? { type: 'extend', months }
+          : { type: mode, ...(mode === 'cancel' && availableFrom ? { available_from: ymd(availableFrom) } : {}) },
+      )
       .then((r) => s === seq.current && setQuote(r.data))
       .catch((e) => s === seq.current && setQuoteError(errorText(e, 'Could not load the charges. Please try again.')));
-  }, [mode, months, rentalId]);
+  }, [mode, months, rentalId, availableFrom]);
 
   const reasonOk = mode === 'extend' || (mode === 'cancel' ? !!reason : true);
   const otherOk = reason !== 'other' || reasonText.trim().length > 0;
@@ -311,6 +332,8 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
       const body = {
         ...(reason ? { reason } : {}),
         ...(reason === 'other' ? { reason_text: reasonText.trim() } : {}),
+        ...(mode === 'cancel' && availableFrom ? { available_from: ymd(availableFrom) } : {}),
+        ...(mode === 'cancel' && comments.trim() ? { comments: comments.trim() } : {}),
       };
       if (mode === 'cancel') await rentalApi.cancelRental(rentalId, body);
       else await rentalApi.returnRental(rentalId, body);
@@ -335,8 +358,11 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={busy ? undefined : onClose}>
+      {/* Keyboard lifts the sheet; the bottom padding keeps the button clear of the system nav bar
+          (a Modal can report no bottom inset on Android). */}
+      <KeyboardAvoidingView style={styles.sheetWrap} behavior="padding">
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={busy ? undefined : onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 20) + 12 }]}>
         <View style={styles.sheetHeader}>
           <View style={styles.flex}>
             <Text style={styles.sheetTitle}>{title}</Text>
@@ -397,7 +423,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
               ) : null}
             </View>
           ) : (
-            <Settlement q={quote} mode={mode} />
+            <Settlement q={quote} mode={mode} full={mode === 'cancel'} />
           )}
 
           {mode === 'extend' && quote ? (
@@ -425,6 +451,39 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
                   multiline
                 />
               ) : null}
+            </>
+          ) : null}
+          {mode === 'cancel' ? (
+            <>
+              <Text style={styles.section}>Ready for pickup</Text>
+              <TouchableOpacity style={styles.dateRow} onPress={() => setShowDate(true)} activeOpacity={0.8}>
+                <MaterialCommunityIcons name="calendar-outline" size={18} color={ECOM.primary} />
+                <Text style={styles.choiceText}>{fmtDate(availableFrom ? ymd(availableFrom) : ymd(new Date()))}</Text>
+                <Text style={styles.choiceSub}>Change</Text>
+              </TouchableOpacity>
+              <Text style={styles.note}>The store confirms the actual pickup date after you request.</Text>
+              {showDate ? (
+                <DateTimePicker
+                  value={availableFrom || new Date()}
+                  mode="date"
+                  minimumDate={new Date()}
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={(ev, d) => {
+                    setShowDate(Platform.OS === 'ios');
+                    if (ev?.type !== 'dismissed' && d) setAvailableFrom(d);
+                  }}
+                />
+              ) : null}
+              <Text style={styles.section}>Comments (optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Anything the store should know"
+                placeholderTextColor="#B0B0B0"
+                value={comments}
+                onChangeText={setComments}
+                maxLength={500}
+                multiline
+              />
             </>
           ) : null}
         </ScrollView>
@@ -460,22 +519,35 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
           </TouchableOpacity>
         </View>
       </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 // Cancel / return charges, as the backend splits them: the rent adjustment, the deposit refund
 // (after pickup and inspection) and the final settlement.
-function Settlement({ q, mode }) {
+function Settlement({ q, mode, full }) {
   const adj = Number(q.cancellation_adjustment) || 0;
   const net = Number(q.net_collect) || 0;
   return (
     <View style={styles.box}>
       <Text style={styles.boxTitle}>{mode === 'cancel' ? 'Cancellation charges' : 'Return charges'}</Text>
-      {q.applicable_plan ? (
-        <Line label="Re-priced at" value={`${tenureLabel(q.applicable_plan.tenure_months)} plan`} />
+      {full && q.original_plan ? (
+        <Line label="Original plan" value={`${tenureLabel(q.original_plan.tenure_months)} · ${formatRupees(q.original_plan.monthly_rent)}/month`} />
       ) : null}
-      {q.months_used != null ? <Line label="Months used" value={String(q.months_used)} /> : null}
+      {q.months_used != null ? <Line label={full ? 'Completed duration' : 'Months used'} value={`${q.months_used}${full ? (Number(q.months_used) === 1 ? ' month' : ' months') : ''}`} /> : null}
+      {q.applicable_plan ? (
+        <Line label={full ? 'Applicable plan' : 'Re-priced at'} value={`${tenureLabel(q.applicable_plan.tenure_months)} plan`} />
+      ) : null}
+      {full ? (
+        <>
+          <Line label="Applicable rent" value={formatRupees(q.applicable_rent)} />
+          <Line label="Applicable deposit" value={formatRupees(q.applicable_deposit)} />
+          <Line label="Applicable plan total" value={formatRupees(q.applicable_total)} />
+          <Line label="Deposit paid" value={formatRupees(q.deposit_paid)} />
+          <Line label="Amount already paid" value={formatRupees(q.amount_paid)} />
+        </>
+      ) : null}
       <Line label="Rent paid" value={formatRupees(q.rent_paid)} />
       <Line
         label={adj > 0 ? 'Adjustment you pay' : adj < 0 ? 'Adjustment refunded' : 'Rent adjustment'}
@@ -491,6 +563,64 @@ function Settlement({ q, mode }) {
     </View>
   );
 }
+
+const LEDGER_LABEL = {
+  rent_payment: 'Rent payment',
+  deposit_received: 'Security deposit paid',
+  extension_charge: 'Extension payment',
+  rent_adjustment: 'Rent adjustment',
+  rent_refund: 'Rent refund',
+  deposit_release: 'Deposit released',
+  settlement_payout: 'Refund to you',
+  settlement_collection: 'Collected from you',
+  deposit_difference: 'Deposit difference',
+};
+const titleCase = (s) => String(s || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+// The customer's requests (cancel / return / extend, with the backend's own status) and the money
+// in / out of this rental -- exactly what GET /ecommerce/rentals/:id returns for a customer.
+function RentalHistory({ detail }) {
+  const requests = detail.requests || [];
+  const ledger = detail.ledger || [];
+  if (!requests.length && !ledger.length) return null;
+  return (
+    <View style={styles.histBox}>
+      {requests.length ? <Text style={styles.histTitle}>Requests</Text> : null}
+      {requests.map((r) => (
+        <View key={`q${r.id}`} style={styles.histRow}>
+          <Text style={styles.histMain}>
+            {titleCase(r.type)} · {titleCase(r.status)}
+          </Text>
+          <Text style={styles.histSub}>
+            {fmtDate(r.created_at)}
+            {r.reason ? ` · ${r.reason === 'other' && r.reason_text ? r.reason_text : reasonLabel(r.reason)}` : ''}
+          </Text>
+          {r.decision_note ? <Text style={styles.histSub}>Store note: {r.decision_note}</Text> : null}
+        </View>
+      ))}
+      {ledger.length ? <Text style={[styles.histTitle, requests.length && styles.histGap]}>Payments</Text> : null}
+      {ledger.map((e) => (
+        <View key={`l${e.id}`} style={styles.histLine}>
+          <View style={styles.flex}>
+            <Text style={styles.histMain}>{LEDGER_LABEL[e.entry_type] || titleCase(e.entry_type)}</Text>
+            <Text style={styles.histSub}>
+              {fmtDate(e.created_at)}
+              {e.method ? ` · ${e.method === 'cod' ? 'cash' : e.method}` : ''}
+              {e.status && e.status !== 'success' ? ` · ${titleCase(e.status)}` : ''}
+            </Text>
+          </View>
+          <Text style={[styles.histAmt, e.direction === 'out' && styles.histOut]}>
+            {e.direction === 'out' ? '+' : ''}
+            {formatRupees(e.amount)}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const ymd = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function Line({ label, value, strong }) {
   return (
@@ -516,6 +646,26 @@ const GREY = '#9E9E9E'; // Extend / Upgrade not available right now
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 12 },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginBottom: 6,
+  },
+  histBox: { marginTop: 10, borderTopWidth: 1, borderTopColor: '#EEE', paddingTop: 10 },
+  histTitle: { fontSize: 13, fontWeight: '700', color: '#1A1A1A', marginBottom: 6 },
+  histGap: { marginTop: 10 },
+  histRow: { marginBottom: 8 },
+  histLine: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+  histMain: { fontSize: 13, color: '#1A1A1A' },
+  histSub: { fontSize: 11.5, color: '#757575', marginTop: 1 },
+  histAmt: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  histOut: { color: '#2E7D32' },
   row: { flexDirection: 'row', gap: 8 },
   actionBtn: {
     flex: 1,
@@ -549,6 +699,7 @@ const styles = StyleSheet.create({
   payBtn: { backgroundColor: ECOM.primary, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 6, minWidth: 56, alignItems: 'center' },
   payText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
 
+  sheetWrap: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '90%', paddingTop: 16 },
   sheetHeader: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18, marginBottom: 6, gap: 12 },

@@ -11,6 +11,8 @@ import {
   Modal,
   Pressable,
   ActivityIndicator,
+  Switch,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -31,6 +33,7 @@ import NotServiceableBadge, { isNotServiceable } from '../../components/NotServi
 import StoreClosedNotice from '../../components/StoreClosedNotice';
 
 import { placeEcommerceOrder } from '../../checkoutFlow';
+import { placeRentOnlineOrder } from '../../rentAutoPayFlow';
 import { ECOM } from '../../palette';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
@@ -641,6 +644,17 @@ export default function CheckoutScreen({ navigation, route }) {
   const rentAvailable = !!rentLine && !!rentLine.available && !!rentSeller;
   const rentPayNow = rentAvailable ? Number(rentSeller.pay_now) || 0 : 0;
   const rentOrderDisabled = placing || rentQuoting || !!rentQuoteError || !rentAvailable;
+  // Online payment for rent (Phase 1): offered only when the store has Online Payment on (same
+  // switch as the cart) and not for Across India (cash only) or a package purchase. Cash on
+  // delivery stays the default and the only mode otherwise.
+  const rentOnlineAvailable = isRent && !isPkgBuy && !rentIndia && !!(supermart && supermart.online_payment_enabled);
+  const rentMethod = rentOnlineAvailable && paymentMethod === 'online' ? 'online' : 'cod';
+  // AutoPay (2026-12-26): the monthly rent charged automatically through a Razorpay mandate -- offered
+  // with Pay Online for a rental of more than one month. ON by default. COD: never active.
+  const [rentAutoPay, setRentAutoPay] = useState(true);
+  const rentAutoPayShown = rentMethod === 'online' && rentMonths > 1;
+  const rentAutoOn = rentAutoPayShown && rentAutoPay;
+  const rentMonthly = Number(rentSeller?.first_month_rent) || 0; // the backend's monthly rent
 
   const placeRentOrder = async () => {
     if (placing) return;
@@ -657,37 +671,73 @@ export default function CheckoutScreen({ navigation, route }) {
     if (!(await askConfirmOrder())) return;
     setPlacing(true);
     try {
+      const payOnline = rentMethod === 'online';
       const orderOpts = {
+        paymentMethod: payOnline ? 'online' : undefined,
+        autoPay: payOnline && rentAutoOn,
         // Only a coupon the server says applies is sent (as the cart does); it re-checks it.
         couponCode: rentCoupon?.applied ? rentCoupon.code : undefined,
         sellerSlots: rentSlotPick
           ? [{ vendor_id: rentVendorId, slot_id: rentSlotPick.slot_id, date: rentSlotPick.date }]
           : [],
       };
-      const r = isPkgBuy
-        ? await packagesApi.buyOrder(pkgParams.packageId, {
-            addressId: selectedAddressId,
-            note: instruction.trim() || undefined,
-            ...orderOpts,
-          })
-        : isPackage
-        ? await packagesApi.rentOrder(pkgParams.packageId, {
-            tenureMonths: pkgParams.tenureMonths,
-            replacements: pkgParams.replacements,
-            addressId: selectedAddressId,
-            note: instruction.trim() || undefined,
-            ...orderOpts,
-          })
-        : await rentalApi.createOrder(rentItems, selectedAddressId, instruction.trim() || undefined, orderOpts);
+      const createRentRequest = () =>
+        isPkgBuy
+          ? packagesApi.buyOrder(pkgParams.packageId, {
+              addressId: selectedAddressId,
+              note: instruction.trim() || undefined,
+              ...orderOpts,
+            })
+          : isPackage
+          ? packagesApi.rentOrder(pkgParams.packageId, {
+              tenureMonths: pkgParams.tenureMonths,
+              replacements: pkgParams.replacements,
+              addressId: selectedAddressId,
+              note: instruction.trim() || undefined,
+              ...orderOpts,
+            })
+          : rentalApi.createOrder(rentItems, selectedAddressId, instruction.trim() || undefined, orderOpts);
+      let r;
+      let autoPayPlaced = false;
+      if (payOnline) {
+        // The online flow: AutoPay OFF is the cart checkout's own order flow (create the order + Razorpay
+        // order, open the payment sheet, confirm or release); ON takes the Razorpay mandate instead
+        // (rentAutoPayFlow.js). Either way the server says what was actually set up.
+        const paid = await placeRentOnlineOrder({
+          createOrder: createRentRequest,
+          vendorName: rentSeller?.business_name,
+          api: {
+            confirmPayment: paymentsApi.confirmPayment,
+            releaseOrder: ecommerceApi.releaseUnpaidOrder,
+          },
+          checkout: (options) => RazorpayCheckout.open(options),
+        });
+        if (rentAutoOn && !paid.auto_pay) {
+          showToast("AutoPay couldn't be set up this time. Your rental is paid; pay the later months to the store.");
+        }
+        autoPayPlaced = !!paid.auto_pay;
+        r = { data: { order_id: paid.order_id, order_number: paid.order_number, grand_total: paid.grand_total } };
+      } else {
+        r = await createRentRequest();
+      }
       setPlacedOrder({
         rent: !isPkgBuy, // a package buy opens its order, like a normal order
         parentId: null,
         orderId: r.data.order_id,
         number: r.data.order_number,
         total: Number(r.data.grand_total ?? r.data.quote?.sellers?.[0]?.pay_now ?? rentPayNow),
-        method: 'cod',
+        method: payOnline ? 'online' : 'cod',
+        autoPay: autoPayPlaced,
       });
     } catch (e) {
+      // Online payment (Phase 1): the sheet was closed / failed -- the order was released, nothing
+      // was placed. (Nothing goes "back to the cart": a rent order is never in the cart.)
+      if (e.paymentCancelled) {
+        return showToast('Payment was not completed, so the order was not placed. If any amount was deducted it will be confirmed automatically.');
+      }
+      if (e.afterPayment) {
+        return showToast(e.message || 'There was a problem with your payment. Any amount deducted will be refunded.');
+      }
       const code = e.payload?.code;
       if (code === 'coupon_invalid') {
         // Re-price so the coupon row says why it no longer applies.
@@ -1707,10 +1757,54 @@ export default function CheckoutScreen({ navigation, route }) {
                 </View>
               </View>
             ) : null}
-            <View style={styles.paymentSingleRow}>
-              <MaterialCommunityIcons name="cash" size={16} color={COLORS.primaryGreen} />
-              <Text style={styles.paymentSingleText}>Payment Method: Cash on Delivery</Text>
-            </View>
+            {rentOnlineAvailable ? (
+              <View style={styles.paymentToggleRow}>
+                {['cod', 'online'].map((m) => (
+                  <TouchableOpacity
+                    key={m}
+                    style={[styles.paymentOption, rentMethod === m && styles.paymentOptionActive]}
+                    onPress={() => setPaymentMethod(m)}
+                  >
+                    <MaterialCommunityIcons
+                      name={m === 'cod' ? 'cash' : 'credit-card-outline'}
+                      size={16}
+                      color={rentMethod === m ? '#FFF' : COLORS.primaryGreen}
+                    />
+                    <Text style={[styles.paymentOptionText, rentMethod === m && styles.paymentOptionTextActive]}>
+                      {m === 'cod' ? 'COD' : 'Pay Online'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.paymentSingleRow}>
+                <MaterialCommunityIcons name="cash" size={16} color={COLORS.primaryGreen} />
+                <Text style={styles.paymentSingleText}>Payment Method: Cash on Delivery</Text>
+              </View>
+            )}
+            {rentAutoPayShown ? (
+              <View style={styles.autoPayCard}>
+                <View style={styles.autoPayIconBox}>
+                  <MaterialCommunityIcons name="autorenew" size={17} color="#057A38" />
+                </View>
+                <View style={styles.autoPayTextBox}>
+                  <Text style={styles.autoPayTitle}>AutoPay</Text>
+                  <Text style={styles.autoPaySubtitle}>
+                    {rentAutoPay
+                      ? `The rest of the monthly rent${rentMonthly ? ` (₹${rentMonthly.toFixed(2)})` : ''} is charged automatically every month for the remaining ${rentMonths - 1} ${rentMonths - 1 === 1 ? 'month' : 'months'}, starting one month after delivery. You approve a one-time UPI AutoPay / card mandate now. The deposit and delivery are paid only once.`
+                      : 'You pay the first month, deposit and delivery now. Pay each later month to the store yourself.'}
+                  </Text>
+                </View>
+                <Switch
+                  value={rentAutoPay}
+                  onValueChange={setRentAutoPay}
+                  trackColor={{ false: '#D1D5DB', true: '#057A38' }}
+                  thumbColor={'#FFFFFF'}
+                  ios_backgroundColor="#D1D5DB"
+                  style={styles.autoPaySwitch}
+                />
+              </View>
+            ) : null}
             <TouchableOpacity
               style={[styles.placeOrderBtn, rentOrderDisabled && { opacity: 0.6 }]}
               activeOpacity={0.8}
@@ -1946,7 +2040,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 <View style={styles.successRow}>
                   <Text style={styles.successLabel}>Payment</Text>
                   <Text style={styles.successValue}>
-                    {placedOrder.method === 'online' ? 'Paid Online' : 'Cash on Delivery'}
+                    {placedOrder.method === 'online' ? (placedOrder.autoPay ? 'Paid Online · AutoPay on' : 'Paid Online') : 'Cash on Delivery'}
                   </Text>
                 </View>
               </View>
@@ -2458,6 +2552,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     marginBottom: 16,
+  },
+  // Rent AutoPay card -- the Subscription page's Auto-renew card look (PaymentSummary.jsx).
+  autoPayCard: {
+    backgroundColor: '#F0FDF4',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#4ADE80',
+    padding: 9,
+    marginBottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  autoPayIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
+  },
+  autoPayTextBox: { flex: 1, paddingRight: 6 },
+  autoPayTitle: { fontSize: 13, fontWeight: '700', color: '#111827', marginBottom: 1 },
+  autoPaySubtitle: { fontSize: 10, color: '#4B5563', lineHeight: 13 },
+  autoPaySwitch: {
+    transform: Platform.OS === 'ios' ? [{ scaleX: 0.75 }, { scaleY: 0.75 }] : [{ scaleX: 0.85 }, { scaleY: 0.85 }],
   },
   paymentSingleRow: {
     flexDirection: 'row',

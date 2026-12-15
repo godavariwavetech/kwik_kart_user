@@ -22,6 +22,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import { Dropdown } from 'react-native-element-dropdown';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
 import RentalPricingFields from '../../components/RentalPricingFields';
+import ProductStructureFields, { useProductStructure } from '../../components/ProductStructureFields';
 import { emptyPlan, planFromServer, plansPayload } from '../../furnitureOptions';
 import { showToast } from '../../toast';
 import * as packagesApi from '../../../../api/endpoints/packages';
@@ -50,6 +51,12 @@ export default function PackageFormScreen() {
   const [vendorId, setVendorId] = useState(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  // Master data (2026-12-25), same hierarchy as products: Department > Category > Subcategory,
+  // then Package Name > Brand > Manufacturer. Optional on the server so older packages still save.
+  const structure = useProductStructure(undefined);
+  const [brand, setBrand] = useState('');
+  const [manufacturer, setManufacturer] = useState('');
+  const [tried, setTried] = useState(false);
   const [image, setImage] = useState(null); // shown + sent: data URI (new) or the saved URL
   const [imageChanged, setImageChanged] = useState(false);
   const [isActive, setIsActive] = useState(true);
@@ -88,6 +95,9 @@ export default function PackageFormScreen() {
           setVendorId(p.vendor_id);
           setName(p.name || '');
           setDescription(p.description || '');
+          setBrand(p.brand || '');
+          setManufacturer(p.manufacturer || '');
+          structure.seed(p);
           setImage(p.image_url || null);
           setIsActive(!!p.is_active);
           setSalePrice(p.package_price ? String(p.package_price) : '');
@@ -119,6 +129,8 @@ export default function PackageFormScreen() {
     return () => {
       live = false;
     };
+    // structure.seed is a fresh closure every render and only runs once, as the package lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, packageId, isSeller]);
 
   // The chosen seller's existing products, for "Add Products" and each item's option list.
@@ -136,7 +148,7 @@ export default function PackageFormScreen() {
         if (newProductFrom.current) {
           const known = newProductFrom.current;
           newProductFrom.current = null;
-          setPrePicked(list.filter((p) => !known.has(p.id) && p.is_available).map((p) => p.id));
+          setPrePicked(list.filter((p) => !known.has(p.id) && p.is_available && p.approved !== false).map((p) => p.id));
           setPickerOpen(true);
         }
       })
@@ -243,6 +255,12 @@ export default function PackageFormScreen() {
     if (saving) return;
     if (!vendorId) return showToast('Choose the seller');
     if (products === null) return showToast('Loading products, please wait…');
+    // Department > Category > Subcategory: required for a new package; an older package that has
+    // none yet can still be edited without filling them in.
+    if (!packageId || structure.categoryId || structure.departmentId) {
+      const structureError = structure.validationMessage();
+      if (structureError) { setTried(true); return showToast(structureError); }
+    }
     if (!name.trim()) return showToast('Enter a package name');
     if (!image) return showToast('Add a package photo');
     if (!items.length) return showToast('Add at least one product to the package');
@@ -256,6 +274,11 @@ export default function PackageFormScreen() {
       ...(isSeller || packageId ? {} : { vendor_id: vendorId }),
       name: name.trim(),
       description: description.trim(),
+      department_id: structure.departmentId || null,
+      category_id: structure.categoryId || null,
+      subcategory_id: structure.categoryId ? structure.subcategoryId || null : null,
+      brand: brand.trim(),
+      manufacturer: manufacturer.trim(),
       package_price: buyOn ? Number(salePrice) : null,
       is_active: isActive ? 1 : 0,
       items: items.map((it) => ({
@@ -386,7 +409,7 @@ export default function PackageFormScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       {header}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {!isSeller && !packageId && sellerOptions.length > 1 ? (
             <>
@@ -406,17 +429,19 @@ export default function PackageFormScreen() {
             </>
           ) : null}
 
-          <Text style={styles.label}>Package Image *</Text>
-          <TouchableOpacity style={styles.photoBox} activeOpacity={0.8} onPress={askForImage}>
-            {image ? (
-              <Image source={{ uri: image }} style={styles.photo} />
-            ) : (
-              <View style={styles.photoEmpty}>
-                <Icon name="camera-outline" size={26} color={COLORS.primaryGreen} />
-                <Text style={styles.photoText}>Add photo</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          {/* Master data order: Department > Category > Subcategory > Package Name > Brand > Manufacturer */}
+          <ProductStructureFields
+            part="hierarchy"
+            structure={structure}
+            showErrors={tried}
+            theme={{
+              accent: COLORS.primaryGreen,
+              inputStyle: styles.input,
+              dropdownStyle: styles.input,
+              labelStyle: styles.label,
+              fieldStyle: styles.structField,
+            }}
+          />
 
           <Text style={styles.label}>Package Name *</Text>
           <TextInput
@@ -424,6 +449,26 @@ export default function PackageFormScreen() {
             value={name}
             onChangeText={setName}
             placeholder="e.g. Living Room Rental Package"
+            placeholderTextColor="#9A9A9A"
+            maxLength={150}
+          />
+
+          <Text style={styles.label}>Brand</Text>
+          <TextInput
+            style={[styles.input, styles.inputText]}
+            value={brand}
+            onChangeText={setBrand}
+            placeholder="e.g. Godrej, Nilkamal"
+            placeholderTextColor="#9A9A9A"
+            maxLength={100}
+          />
+
+          <Text style={styles.label}>Manufacturer</Text>
+          <TextInput
+            style={[styles.input, styles.inputText]}
+            value={manufacturer}
+            onChangeText={setManufacturer}
+            placeholder="e.g. Godrej & Boyce Mfg. Co. Ltd."
             placeholderTextColor="#9A9A9A"
             maxLength={150}
           />
@@ -438,6 +483,18 @@ export default function PackageFormScreen() {
             multiline
             maxLength={1000}
           />
+
+          <Text style={styles.label}>Package Image *</Text>
+          <TouchableOpacity style={styles.photoBox} activeOpacity={0.8} onPress={askForImage}>
+            {image ? (
+              <Image source={{ uri: image }} style={styles.photo} />
+            ) : (
+              <View style={styles.photoEmpty}>
+                <Icon name="camera-outline" size={26} color={COLORS.primaryGreen} />
+                <Text style={styles.photoText}>Add photo</Text>
+              </View>
+            )}
+          </TouchableOpacity>
 
           {/* Add Products: existing products only */}
           <View style={styles.sectionHead}>
@@ -505,12 +562,14 @@ export default function PackageFormScreen() {
 
           {/* Rental Price + Rental Duration */}
           {rentEnabled && rentOn ? (
-            <RentalPricingFields
-              rows={planRows}
-              onChange={setPlanRows}
-              accent={COLORS.primaryGreen}
-              hint="Rental price for the whole package: add a row per duration (months) with its monthly rent and refundable security deposit. Customers pick a duration and pay the first month's rent + the deposit on delivery."
-            />
+            <View style={styles.rentalGap}>
+              <RentalPricingFields
+                rows={planRows}
+                onChange={setPlanRows}
+                accent={COLORS.primaryGreen}
+                hint="Rental price for the whole package: add a row per duration (months) with its monthly rent and refundable security deposit. Customers pick a duration and pay the first month's rent + the deposit on delivery."
+              />
+            </View>
           ) : null}
 
           <View style={styles.statusRow}>
@@ -577,6 +636,7 @@ const styles = StyleSheet.create({
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: COLORS.textDark },
   content: { paddingHorizontal: 16, paddingBottom: 32 },
   label: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, marginTop: 14, marginBottom: 6 },
+  structField: { marginBottom: 0 }, // the label above carries the spacing, as the other fields here
   input: {
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
@@ -605,6 +665,7 @@ const styles = StyleSheet.create({
   photoText: { marginTop: 4, color: COLORS.primaryGreen, fontWeight: '600', fontSize: 12 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, marginBottom: 8 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  rentalGap: { marginTop: 24 }, // space between Package Purchase Options and Rental Pricing
   optionRow: { flexDirection: 'row', gap: 12, marginTop: 10 },
   optionBox: {
     flex: 1,

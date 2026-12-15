@@ -491,6 +491,20 @@ export default function VendorProductFormScreen({ navigation, route }) {
       <FormScreen style={styles.body} keyboardVerticalOffset={0}>
         {!isEdit && !isDraft ? <SellerWebBanner vendorId={ownVendorId} /> : null}
         {isDraft && draft.id ? <DraftReviewBanner draft={draft} /> : null}
+        {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
+        <ProductStructureFields
+          part="hierarchy"
+          structure={structure}
+          showErrors={tried}
+          theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
+        />
+        {structure.categoryId && structure.subcategories.length === 0 ? (
+          <NoteCard
+            title="No subcategory available"
+            body="This category doesn't have subcategories set up yet — the product will still save under the general department."
+          />
+        ) : null}
+
         <TextField
           label="Product name"
           required
@@ -524,16 +538,11 @@ export default function VendorProductFormScreen({ navigation, route }) {
         />
 
         <ProductStructureFields
+          part="details"
           structure={structure}
           showErrors={tried}
           theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
         />
-        {structure.categoryId && structure.subcategories.length === 0 ? (
-          <NoteCard
-            title="No subcategory available"
-            body="This category doesn't have subcategories set up yet — the product will still save under the general department."
-          />
-        ) : null}
 
         {!colourMode && !optionMode ? (
         <>

@@ -866,6 +866,20 @@ export default function VendorAiProductScreen({ navigation }) {
                 </View>
                 <ScrollView contentContainerStyle={styles.editBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <>
+                {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
+                <ProductStructureFields
+                  part="hierarchy"
+                  structure={structure}
+                  showErrors={tried}
+                  theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
+                />
+                {structure.categoryId && structure.subcategories.length === 0 ? (
+                  <NoteCard
+                    title="No subcategory available"
+                    body="This category doesn't have subcategories set up yet — the product will still save under the general department."
+                  />
+                ) : null}
+
                 <TextField label="Product name" required value={name} onChangeText={setName} placeholder="e.g. Cotton Round-Neck T-Shirt" maxLength={100} />
                 <TextField label="Brand" value={brand} onChangeText={setBrand} placeholder="e.g. Raymond, Peter England" maxLength={100} />
                 <TextField
@@ -885,16 +899,11 @@ export default function VendorAiProductScreen({ navigation }) {
                 />
 
                 <ProductStructureFields
+                  part="details"
                   structure={structure}
                   showErrors={tried}
                   theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
                 />
-                {structure.categoryId && structure.subcategories.length === 0 ? (
-                  <NoteCard
-                    title="No subcategory available"
-                    body="This category doesn't have subcategories set up yet — the product will still save under the general department."
-                  />
-                ) : null}
 
                 {optionMode ? (
                   <FurnitureOptionRows

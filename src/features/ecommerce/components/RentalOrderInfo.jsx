@@ -94,6 +94,7 @@ export default function RentalOrderInfo({ orderIds, inline }) {
           <MaterialCommunityIcons name="calendar-month-outline" size={18} color={ECOM.primary} />
           <Text style={styles.title}>Rental Details</Text>
         </View>
+        {r.package_name ? <Text style={styles.name} numberOfLines={1}>Package: {r.package_name}</Text> : null}
         {rentals.length > 1 ? <Text style={styles.name} numberOfLines={2}>{rentalName(r)}</Text> : null}
         <View style={styles.statusRow}>
           <Text style={[styles.status, { color: rentalStatusColor(r) }]}>{rentalStatusText(r)}</Text>
@@ -106,7 +107,7 @@ export default function RentalOrderInfo({ orderIds, inline }) {
         <Row label="Return/Pickup Status" value={returnStatusText(r)} />
         <Row label="Remaining Rental Period" value={remaining || '—'} last />
         {/* Return / Cancel / Upgrade / Extend (2026-12-11): the same actions as the Rental Orders card. */}
-        <RentalActions rental={r} onChanged={load} style={styles.actions} />
+        <RentalActions rental={r} onChanged={load} style={styles.actions} showHistory />
       </View>
     );
   });
