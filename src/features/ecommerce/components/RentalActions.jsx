@@ -354,7 +354,12 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
     }
   };
 
-  const title = mode === 'cancel' ? 'Cancel Rental?' : mode === 'return' ? 'Return Rental' : 'Extend Rental';
+  // A rented package moves as one (backend `group`): the request covers every item, not just one.
+  const pkgCount = detail.group && detail.group.length > 1 ? detail.group.length : 0;
+  const pkgName = rental.package_name;
+  const title = pkgCount
+    ? mode === 'cancel' ? 'Cancel Rental Package?' : mode === 'return' ? 'Return Rental Package' : 'Extend Rental Package'
+    : mode === 'cancel' ? 'Cancel Rental?' : mode === 'return' ? 'Return Rental' : 'Extend Rental';
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={busy ? undefined : onClose}>
@@ -367,8 +372,9 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
           <View style={styles.flex}>
             <Text style={styles.sheetTitle}>{title}</Text>
             <Text style={styles.sheetSub} numberOfLines={2}>
-              {rental.product_name}
-              {rental.variant_name ? ` - ${rental.variant_name}` : ''} · #{rental.order_number}
+              {pkgCount
+                ? `${pkgName || 'Rental package'} · all ${pkgCount} items · #${rental.order_number}`
+                : `${rental.product_name}${rental.variant_name ? ` - ${rental.variant_name}` : ''} · #${rental.order_number}`}
             </Text>
           </View>
           <TouchableOpacity onPress={onClose} disabled={busy} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>

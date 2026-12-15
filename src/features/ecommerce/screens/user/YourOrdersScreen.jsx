@@ -140,9 +140,11 @@ export default function YourOrdersScreen({ navigation, route }) {
               {rentalName(x)}{x.qty > 1 ? ` × ${x.qty}` : ''}
             </Text>
             <Text style={styles.pkgItemStatus}>{rentalStatusText(x)}</Text>
-            <RentalActions rental={x} onChanged={loadRentals} />
           </View>
         ))}
+        {/* Cancel / Return / Extend belong to the PACKAGE, not to each item: one request on any row of
+            a package moves all of its rows (backend groupFor), so the active row stands for it. */}
+        <RentalActions rental={e.items.find((x) => x.status === 'active') || f} onChanged={loadRentals} />
         <TouchableOpacity style={styles.viewDetailsBtn} activeOpacity={0.7} onPress={() => openRental(f)}>
           <Text style={styles.viewDetailsText}>View details</Text>
           <MaterialIcons name="play-arrow" size={14} color={COLORS.badgeGreen} style={styles.detailsArrow} />
