@@ -23,6 +23,7 @@ import { MART_ORG_TYPE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
 import { resolveOrgLanding, landingFor } from '../../orgLanding';
 import { primeFashionFlag } from '../../fashionStore';
+import ExhibitionOrgsSection from './exhibition/ExhibitionOrgsSection';
 import { reopenLabel } from '../../storeStatus';
 
 const { width } = Dimensions.get('window');
@@ -443,6 +444,9 @@ export default function MyOrganizationsScreen({ navigation }) {
           </View>
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>
+
+        {/* Exhibitions this login created, sells in or joined (Exhibition Mode). */}
+        <ExhibitionOrgsSection navigation={navigation} />
 
         {/* Create Your Own Store -- shown again (client, 2026-11-03). Always opens the form: a
             login may create stores for others; the one-store-per-number rule is checked on the

@@ -48,8 +48,11 @@ const VegIcon = () => (
   </View>
 );
 
-export default function WishlistScreen({ navigation }) {
+export default function WishlistScreen({ navigation, route }) {
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  // Opened from an exhibition's profile: only saved products from that exhibition's stalls, opened in the
+  // exhibition's own product page (so adding to cart stays inside the exhibition).
+  const exhibitionId = route?.params?.exhibitionId || null;
   const [items, setItems] = useState(null); // null = loading
   const isFocused = useIsFocused();
   // Buyer location -> per-item delivery serviceability (2026-10-05).
@@ -63,13 +66,13 @@ export default function WishlistScreen({ navigation }) {
     useCallback(() => {
       const loc = locLat != null && locLng != null ? { lat: locLat, lng: locLng } : undefined;
       ecommerceApi
-        .listWishlist(activeOrgId, loc)
+        .listWishlist(activeOrgId, loc, exhibitionId)
         .then((res) => setItems(res.data.products))
         .catch((e) => {
           showToast(e.message);
           setItems((prev) => prev || []);
         });
-    }, [activeOrgId, locLat, locLng]),
+    }, [activeOrgId, locLat, locLng, exhibitionId]),
   );
 
   const toggleWishlist = async (id) => {
@@ -87,7 +90,9 @@ export default function WishlistScreen({ navigation }) {
     <TouchableOpacity
       style={styles.card}
       activeOpacity={0.9}
-      onPress={() => navigation.navigate('EcommerceProductDetail', { id: item.id })}
+      onPress={() => (exhibitionId && item.exhibition_stall_id
+        ? navigation.navigate('ExhibitionProduct', { id: item.id, exhibitionId, stallId: item.exhibition_stall_id })
+        : navigation.navigate('EcommerceProductDetail', { id: item.id }))}
     >
       <View style={styles.imageContainer}>
         <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />

@@ -50,7 +50,8 @@ export default function ContestSubmitScreen() {
         .listRequests()
         .then((r) => {
           const mine = (r.data.requests || []).filter(
-            (x) => Number(x.org_id) === Number(orgId) && Number(x.vendor_id) === Number(vendorId) && x.status !== 'cancelled',
+            // Exhibition contest: no store org (it spans several stalls), so the seller alone identifies the request.
+            (x) => (!orgId || Number(x.org_id) === Number(orgId)) && Number(x.vendor_id) === Number(vendorId) && x.status !== 'cancelled',
           );
           setRequests(mine);
           setRequestId((cur) => cur || (mine[0] ? mine[0].id : null));

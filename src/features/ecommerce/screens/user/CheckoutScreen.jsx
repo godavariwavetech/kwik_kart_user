@@ -166,6 +166,7 @@ export default function CheckoutScreen({ navigation, route }) {
   const [useWallet, setUseWallet] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [addressModalOpen, setAddressModalOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false); // "Place this order?" before it is actually placed
   // Set once an order is placed -- drives the success modal.
   const [placedOrder, setPlacedOrder] = useState(null);
 
@@ -762,7 +763,9 @@ export default function CheckoutScreen({ navigation, route }) {
     }
   };
 
-  const placeOrder = async () => {
+  // confirmed=false (the Place Order button): run every check, then ask "Place this order?".
+  // confirmed=true (the modal's Confirm): the same checks again, then actually place it.
+  const placeOrder = async (confirmed = false) => {
     if (placing) return;
     if (!cart.items.length) return showToast('Your cart is empty');
     if (!selectedAddressId) return setAddressModalOpen(true);
@@ -782,7 +785,7 @@ export default function CheckoutScreen({ navigation, route }) {
     }
     if (!slotSections) return showToast('Loading delivery slots, please wait…');
     if (slotsMissing) return showToast('Choose a delivery slot for each section');
-    if (!(await askConfirmOrder())) return;
+    if (confirmed !== true) return setConfirmOpen(true);
     setPlacing(true);
     try {
       const result = await placeEcommerceOrder({
@@ -1307,7 +1310,10 @@ export default function CheckoutScreen({ navigation, route }) {
         <TouchableOpacity
           style={styles.addMoreBtn}
           activeOpacity={0.7}
-          onPress={() => navigation.navigate('Ecommerce')}
+          // Opened from an exhibition: go back to that exhibition's home, not the store home.
+          onPress={() => (route?.params?.exhibitionId
+            ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
+            : navigation.navigate('Ecommerce'))}
         >
           <Icon name="add" size={16} color={COLORS.primaryGreen} />
           <Text style={styles.addMoreText}>Add More Items</Text>
@@ -1958,7 +1964,7 @@ export default function CheckoutScreen({ navigation, route }) {
         <TouchableOpacity
           style={[styles.placeOrderBtn, orderDisabled && { opacity: 0.6 }]}
           activeOpacity={0.8}
-          onPress={placeOrder}
+          onPress={() => placeOrder()}
           disabled={orderDisabled}
         >
           <View style={styles.placeOrderLeft}>
@@ -1974,6 +1980,35 @@ export default function CheckoutScreen({ navigation, route }) {
         </>
         )}
       </View>
+
+      {/* Confirm before placing -- nothing is charged or sent until "Confirm". */}
+      <Modal visible={confirmOpen} transparent animationType="fade" onRequestClose={() => setConfirmOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setConfirmOpen(false)}>
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <View style={styles.modalIconCircle}>
+              <Icon name="bag-check-outline" size={28} color={COLORS.primaryGreen} />
+            </View>
+            <Text style={styles.modalTitle}>Place this order?</Text>
+            <Text style={styles.modalMessage}>
+              {cart.items.length} item{cart.items.length === 1 ? '' : 's'} · ₹{toPay.toFixed(2)} ·{' '}
+              {paymentMethod === 'cod' ? 'Cash on Delivery' : 'Online payment'}
+            </Text>
+            <TouchableOpacity
+              style={styles.modalPrimaryBtn}
+              activeOpacity={0.8}
+              onPress={() => {
+                setConfirmOpen(false);
+                placeOrder(true);
+              }}
+            >
+              <Text style={styles.modalPrimaryText}>{paymentMethod === 'cod' ? 'Confirm Order' : 'Confirm & Pay'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={() => setConfirmOpen(false)}>
+              <Text style={styles.modalSecondaryText}>Cancel</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={addressModalOpen}

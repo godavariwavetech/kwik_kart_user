@@ -42,6 +42,9 @@ const GENERAL_MENU = [
   { id: '7', title: 'My video calls', icon: 'video-outline', type: 'mci', go: ['EcommerceVideoCalls'] },
 ];
 
+// Screens that can show one exhibition's data only (they read route.params.exhibitionId).
+const EXHIBITION_AWARE = ['EcommerceYourOrders', 'EcommerceWishlist'];
+
 const SUPPORT_MENU = [
   { id: '1', title: 'Help & Support', icon: 'face-agent', type: 'mci' },
   { id: '2', title: 'About Us', icon: 'information-outline', type: 'mci' },
@@ -51,10 +54,12 @@ const SUPPORT_MENU = [
   { id: '6', title: 'Settings', icon: 'cog', type: 'mci' },
 ];
 
-export default function ProfileScreen({ navigation }) {
+export default function ProfileScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
   const user = useSelector((st) => st.auth.user) || {};
+  // Set when this profile was opened from an exhibition's home (Store Mode's Profile tab has none).
+  const exhibitionId = route?.params?.exhibitionId || null;
   const contact = [user.mobile ? `+91 ${user.mobile}` : null, user.email || null]
     .filter(Boolean)
     .join('  |  ');
@@ -78,7 +83,12 @@ export default function ProfileScreen({ navigation }) {
       <TouchableOpacity
         style={styles.menuRow}
         activeOpacity={0.7}
-        onPress={() => item.go && navigation.navigate(...item.go)}
+        onPress={() => item.go && navigation.navigate(
+          item.go[0],
+          // From an exhibition, My Orders and Wishlist show only THAT exhibition's data (Wallet and Address
+          // belong to the person, not to a store, so they stay as they are).
+          exhibitionId && EXHIBITION_AWARE.includes(item.go[0]) ? { ...(item.go[1] || {}), exhibitionId } : item.go[1],
+        )}
       >
         <View style={styles.iconCol}>{renderIcon(item.icon, item.type)}</View>
         <Text style={styles.menuTitle}>{item.title}</Text>
@@ -95,6 +105,12 @@ export default function ProfileScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Curved Header */}
         <View style={[styles.headerContainer, { paddingTop: insets.top + 8 }]}>
+          {/* Opened from the exhibition home (not as a Store Mode tab): needs its own way back. */}
+          {route?.params?.showBack ? (
+            <TouchableOpacity style={{ alignSelf: 'flex-start', padding: 6, marginBottom: 6 }} activeOpacity={0.7} onPress={() => navigation.goBack()}>
+              <Icon name="chevron-back" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          ) : null}
           <View style={styles.profileRow}>
             <View style={styles.profileTextCol}>
               <Text style={styles.userName}>{user.name || 'Guest'}</Text>

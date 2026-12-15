@@ -8,8 +8,12 @@ import { store } from "../../store";
 //   startTrial(planId)   trial plan, once per user, no payment
 //   purchasePlan(planId) pending purchase + Razorpay order; confirm via payments.confirmPayment
 //   tryOn(...)           multipart; the server debits free -> plan -> purchased credits
-export const getPlans = (productId) =>
-  api.get("/my/ai/plans", { params: productId ? { product_id: productId } : {} });
+// exhibitionId (optional): the exhibition the customer joined, so only that exhibition's credit grants
+// are reported -- the server also re-checks they joined it and the product's stall is in it.
+export const getPlans = (productId, exhibitionId) =>
+  api.get("/my/ai/plans", {
+    params: { ...(productId ? { product_id: productId } : {}), ...(exhibitionId ? { exhibition_id: exhibitionId } : {}) },
+  });
 export const getBalance = () => api.get("/my/ai/balance");
 export const startTrial = (planId) => api.post(`/my/ai/plans/${planId}/trial`);
 export const purchasePlan = (planId) => api.post(`/my/ai/plans/${planId}/purchase`);
@@ -17,7 +21,7 @@ export const purchasePlan = (planId) => api.post(`/my/ai/plans/${planId}/purchas
 // photo: { uri, name, type } from react-native-image-picker. blob-util because RN's own
 // FormData upload fails on file:// paths (same reason as api/endpoints/productDrafts.js).
 // requestKey stays the same across retries of one user action so credits are never charged twice.
-export async function tryOn({ photo, productId, requestKey }) {
+export async function tryOn({ photo, productId, requestKey, exhibitionId }) {
   const token = store.getState()?.auth?.token;
   const res = await ReactNativeBlobUtil.config({ timeout: 180000 }).fetch(
     "POST",
@@ -32,6 +36,7 @@ export async function tryOn({ photo, productId, requestKey }) {
       },
       { name: "product_id", data: String(productId) },
       { name: "request_key", data: String(requestKey) },
+      ...(exhibitionId ? [{ name: "exhibition_id", data: String(exhibitionId) }] : []),
     ],
   );
   let body = null;

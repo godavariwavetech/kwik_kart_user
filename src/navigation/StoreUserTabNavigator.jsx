@@ -13,6 +13,7 @@ import FashionContestsScreen from "../features/ecommerce/screens/user/FashionCon
 import { CONTEST_PURPLE } from "../features/ecommerce/components/FashionContestCard";
 import { useIsFashionStore } from "../features/ecommerce/fashionStore";
 import { openVendorDashboard } from "../features/ecommerce/vendorFlow";
+import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
 import { useSupermartNotificationPrompt } from "../lib/push";
 import { useSupermartLocation } from "../features/ecommerce/location";
 import LocationGate from "../features/ecommerce/components/LocationGate";
@@ -118,19 +119,22 @@ export default function StoreUserTabNavigator({ route }) {
           initialParams={{ orgId, orgName }}
         />
         <Tab.Screen name="StoreOrders" component={YourOrdersScreen} options={{ title: "Orders" }} />
-        <Tab.Screen
-          name="StoreAdd"
-          component={Placeholder}
-          options={({ navigation }) => ({
-            title: "",
-            // Scoped to this tab navigator's own org — see openVendorDashboard's own comment
-            // (2026-09-30): an org_admin of this org who is ALSO a vendor of a different org must
-            // land on THIS org's registration state, not the other org's dashboard.
-            tabBarButton: () => (
-              <CenterButton onPress={() => openVendorDashboard(navigation, orgId)} />
-            ),
-          })}
-        />
+        {/* The centre "+" opens the seller module: hidden in a customer-only build (featureFlags.js). */}
+        {SHOW_SELLER_ADMIN_VIEW ? (
+          <Tab.Screen
+            name="StoreAdd"
+            component={Placeholder}
+            options={({ navigation }) => ({
+              title: "",
+              // Scoped to this tab navigator's own org — see openVendorDashboard's own comment
+              // (2026-09-30): an org_admin of this org who is ALSO a vendor of a different org must
+              // land on THIS org's registration state, not the other org's dashboard.
+              tabBarButton: () => (
+                <CenterButton onPress={() => openVendorDashboard(navigation, orgId)} />
+              ),
+            })}
+          />
+        ) : null}
         {fashion ? (
           <Tab.Screen
             name="StoreContests"
