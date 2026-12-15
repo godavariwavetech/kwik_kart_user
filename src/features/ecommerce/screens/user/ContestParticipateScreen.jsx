@@ -17,7 +17,8 @@ const METHODS = [
 export default function ContestParticipateScreen() {
   const navigation = useNavigation();
   const { orgId, id, title, prize, when, entries, virtualTryOn } = useRoute().params || {};
-  // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access).
+  // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access)
+  // (and, for an exhibition contest, the exhibition has it on too). Try & Buy is offered in both modes.
   const methods = METHODS.filter((m) => m.key !== 'virtual_tryon' || virtualTryOn !== false);
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);

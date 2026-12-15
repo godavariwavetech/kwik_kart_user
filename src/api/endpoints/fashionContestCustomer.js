@@ -7,7 +7,11 @@ import { store } from "../../store";
 // run from the admin side. `enabled` is false (and contests empty) unless this store (org) is a
 // Clothing store the user belongs to, so callers simply hide the feature. Everything is scoped to
 // the org id the caller passes, and the server only returns that store's contests and entries.
-export const listContests = (orgId) => api.get("/my/fashion-contests", { params: { org_id: orgId } });
+// Exhibition Mode: pass exhibitionId (orgId null) to get only that exhibition's contests. Every
+// per-contest call below needs no extra argument: with no org_id the server finds the exhibition from
+// the contest itself, so the same screens serve both modes.
+export const listContests = (orgId, exhibitionId) =>
+  api.get("/my/fashion-contests", { params: exhibitionId ? { exhibition_id: exhibitionId } : { org_id: orgId } });
 export const getContest = (id, orgId) => api.get(`/my/fashion-contests/${id}`, { params: { org_id: orgId } });
 
 // A shared contest link: makes the caller a regular member of the store running the contest.
@@ -32,11 +36,12 @@ export const voteEntry = (code) => api.post(`/my/fashion-contest/entries/${encod
 // photo: { uri, name, type } from react-native-image-picker.
 export async function submitEntry({ contestId, orgId, method, productId, caption, participantName, photo, sourceRefId, resultImageUrl }) {
   const token = store.getState()?.auth?.token;
+  // No org_id in Exhibition Mode: the server resolves the exhibition (and the stall's store) itself.
   const fields = [
-    { name: "org_id", data: String(orgId) },
     { name: "source_module", data: method },
     { name: "product_id", data: String(productId) },
   ];
+  if (orgId) fields.unshift({ name: "org_id", data: String(orgId) });
   if (caption) fields.push({ name: "caption", data: String(caption) });
   if (participantName) fields.push({ name: "participant_name", data: String(participantName) });
   if (sourceRefId) fields.push({ name: "source_ref_id", data: String(sourceRefId) });

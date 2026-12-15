@@ -22,7 +22,7 @@ export const baseURL = "http://localhost:2407/public_app";
 
 // Sent as a header on every request; the server replies with the minimum it still supports and
 // api/updateCheck.js raises the update prompt. Bump this with each store release.
-export const APP_VERSION_CODE = 12;
+export const APP_VERSION_CODE = 13;
 
 // This app's Play Store listing (2026-10-29). Used by the update prompt and by Super Mart invite
 // links / QR codes (lib/share.js martInviteUrl), which used to point at the Utsav app.
