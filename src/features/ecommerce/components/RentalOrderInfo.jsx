@@ -86,16 +86,25 @@ export default function RentalOrderInfo({ orderIds, inline }) {
       </View>
     );
   }
-  return rentals.map((r) => {
+  // A rented package is one row per item (same order + package_id from the backend): ONE card with
+  // its items and the package-level actions. Single rentals keep their own card, unchanged.
+  const entries = [];
+  rentals.forEach((r) => {
+    const g = r.package_id ? entries.find((e) => e.pkg && e.r.order_id === r.order_id && e.r.package_id === r.package_id) : null;
+    if (g) g.items.push(r);
+    else entries.push({ pkg: !!r.package_id, r, items: [r] });
+  });
+  return entries.map(({ pkg, r: first, items }) => {
+    const r = pkg ? items.find((x) => x.status === 'active') || first : first;
     const remaining = remainingText(r);
     return (
-      <View key={r.id} style={[styles.card, inline && styles.cardInline]}>
+      <View key={pkg ? `pk${first.order_id}-${first.package_id}` : r.id} style={[styles.card, inline && styles.cardInline]}>
         <View style={styles.head}>
           <MaterialCommunityIcons name="calendar-month-outline" size={18} color={ECOM.primary} />
           <Text style={styles.title}>Rental Details</Text>
         </View>
         {r.package_name ? <Text style={styles.name} numberOfLines={1}>Package: {r.package_name}</Text> : null}
-        {rentals.length > 1 ? <Text style={styles.name} numberOfLines={2}>{rentalName(r)}</Text> : null}
+        {!pkg && rentals.length > 1 ? <Text style={styles.name} numberOfLines={2}>{rentalName(r)}</Text> : null}
         <View style={styles.statusRow}>
           <Text style={[styles.status, { color: rentalStatusColor(r) }]}>{rentalStatusText(r)}</Text>
           {remaining ? <Text style={styles.remaining}>{remaining}</Text> : null}
@@ -105,7 +114,20 @@ export default function RentalOrderInfo({ orderIds, inline }) {
         <Row label="Rental End Date" value={fmtRentalDate(r.end_date) || `${tenureLabel(r.tenure_months)} after delivery`} />
         <Row label="Rental Status" value={rentalStatusText(r)} />
         <Row label="Return/Pickup Status" value={returnStatusText(r)} />
-        <Row label="Remaining Rental Period" value={remaining || '—'} last />
+        <Row label="Remaining Rental Period" value={remaining || '—'} last={!pkg} />
+        {pkg ? (
+          <View style={styles.pkgItems}>
+            <Text style={styles.name}>Included Items ({items.length})</Text>
+            {items.map((x) => (
+              <View key={x.id} style={styles.pkgItem}>
+                <Text style={styles.pkgItemName} numberOfLines={2}>
+                  {rentalName(x)}{x.qty > 1 ? ` × ${x.qty}` : ''}
+                </Text>
+                <Text style={styles.pkgItemStatus}>{rentalStatusText(x)}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
         {/* Return / Cancel / Upgrade / Extend (2026-12-11): the same actions as the Rental Orders card. */}
         <RentalActions rental={r} onChanged={load} style={styles.actions} showHistory />
       </View>
@@ -149,6 +171,10 @@ const styles = StyleSheet.create({
   },
   rowLast: { borderBottomWidth: 0 },
   actions: { marginTop: 10, marginBottom: 0 },
+  pkgItems: { marginTop: 10 },
+  pkgItem: { paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F2F2F2' },
+  pkgItemName: { fontSize: 12, color: '#1A1A1A' },
+  pkgItemStatus: { fontSize: 11, color: '#8A8A8A', marginTop: 1 },
   rowLabel: { fontSize: 12, color: '#8A8A8A', flexShrink: 0, marginRight: 12 },
   rowValue: { fontSize: 12, color: '#1A1A1A', fontWeight: '600', flex: 1, textAlign: 'right' },
 });
