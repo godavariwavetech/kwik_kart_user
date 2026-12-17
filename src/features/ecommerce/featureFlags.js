@@ -10,7 +10,9 @@
 //                              landing after login, the sidebar items, the "+" seller button and the
 //                              seller/admin push-notification taps. false = this app is customer
 //                              only; sellers and admins use the Admin/Vendor app.
+//   SHOW_PROFILE_TAB           Profile tab in the store bottom tab bar (StoreUserTabNavigator).
 export const SHOW_SELLER_ADMIN_VIEW = false;
+export const SHOW_PROFILE_TAB = true;
 export const SHOW_STORE_REOPEN = true;
 export const SHOW_ACROSS_INDIA = true;
 export const SHOW_DELIVERY_CHARGE_EDIT = true;

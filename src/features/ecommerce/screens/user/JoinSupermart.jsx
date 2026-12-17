@@ -21,7 +21,7 @@ import * as rolesApi from '../../../../api/endpoints/roles';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import { setActiveEvent } from '../../../../store/slices/authSlice';
 import { normalizeCode } from '../../../onboarding/screens/JoinUtsavScreen';
-import { MART_ORG_TYPE } from '../../../../config/config';
+import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
 import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
@@ -257,8 +257,9 @@ export default function JoinSupermartScreen({ navigation, route }) {
 
             {mode === 'exhibition' ? <ExhibitionModeSection navigation={navigation} /> : (
             <>
-            {/* Join an Organization */}
-
+            {/* Create Your Store card + OR divider: shown only when SHOW_CREATE_STORE is true (config.js). */}
+            {SHOW_CREATE_STORE && (
+            <>
             <View style={styles.createCard}>
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, { backgroundColor: THEME.orangeIconBg }]}>
@@ -314,6 +315,8 @@ export default function JoinSupermartScreen({ navigation, route }) {
               </View>
               <View style={styles.orLine} />
             </View>
+            </>
+            )}
             <View style={styles.joinCard}>
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, { backgroundColor: THEME.greenIconBg }]}>

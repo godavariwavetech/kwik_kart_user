@@ -19,7 +19,7 @@ import * as eventsApi from '../../../../api/endpoints/events';
 import { ORG_TYPES } from '../../../orgs/components/OrgCard';
 import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage, clearActiveOrg } from '../../../../store/slices/authSlice';
 import { showToast, confirm } from '../../toast';
-import { MART_ORG_TYPE } from '../../../../config/config';
+import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
 import { resolveOrgLanding, landingFor } from '../../orgLanding';
 import { primeFashionFlag } from '../../fashionStore';
@@ -122,7 +122,14 @@ export default function MyOrganizationsScreen({ navigation }) {
           // mart org type for an older backend that doesn't send module_keys.
           const isMart = (o) =>
             o.module_keys ? o.module_keys.includes('super_mart') : o.org_type === MART_ORG_TYPE;
-          const mine = (res.data.orgs || []).filter((o) => o.membership_status === 2 && isMart(o));
+          // Member-side orgs only (2026-12-15): stores where this login is Admin, Seller (vendor) or
+          // Staff are managed in the Admin/Vendor app, so they aren't listed here. Members and
+          // Try & Buy guests are.
+          const isSellerSideRole = (k) =>
+            k === 'org_admin' || k === 'vendor' || k === 'security_staff' || (k || '').startsWith('staff_');
+          const mine = (res.data.orgs || []).filter(
+            (o) => o.membership_status === 2 && isMart(o) && !isSellerSideRole(o.role_key),
+          );
           setOrgs(mine.map(toCardOrg));
         })
         .catch((e) => {
@@ -448,9 +455,24 @@ export default function MyOrganizationsScreen({ navigation }) {
         {/* Exhibitions this login created, sells in or joined (Exhibition Mode). */}
         <ExhibitionOrgsSection navigation={navigation} />
 
-        {/* Create Your Own Store -- shown again (client, 2026-11-03). Always opens the form: a
-            login may create stores for others; the one-store-per-number rule is checked on the
-            form's owner-details step. */}
+        {/* Join Exhibition with a Code (2026-12-15): replaces Create Your Own Store in the user app. */}
+        <TouchableOpacity
+          style={styles.actionTile}
+          activeOpacity={0.8}
+          onPress={() => navigation?.navigate('JoinExhibition')}
+        >
+          <View style={[styles.tileIconCircle, { backgroundColor: COLORS.circleGreenBg }]}>
+            <MaterialCommunityIcons name="calendar-star" size={18} color={COLORS.primaryGreen} />
+          </View>
+          <View style={styles.tileTextCol}>
+            <Text style={styles.tileTitle}>Join Exhibition with a Code</Text>
+            <Text style={styles.tileSubtitle}>Have an exhibition code? Enter it to join.</Text>
+          </View>
+          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+        </TouchableOpacity>
+
+        {/* Create Your Own Store tile: shown only when SHOW_CREATE_STORE is true (config.js). */}
+        {SHOW_CREATE_STORE && (
         <TouchableOpacity
           style={styles.actionTile}
           activeOpacity={0.8}
@@ -465,6 +487,7 @@ export default function MyOrganizationsScreen({ navigation }) {
           </View>
           <Icon name="chevron-forward" size={16} color="#A0AFA6" />
         </TouchableOpacity>
+        )}
 
         {/* Create a Temple / Utsav tile hidden (client, 2026-09-30).
         */}

@@ -13,7 +13,7 @@ import FashionContestsScreen from "../features/ecommerce/screens/user/FashionCon
 import { CONTEST_PURPLE } from "../features/ecommerce/components/FashionContestCard";
 import { useIsFashionStore } from "../features/ecommerce/fashionStore";
 import { openVendorDashboard } from "../features/ecommerce/vendorFlow";
-import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
+import { SHOW_SELLER_ADMIN_VIEW, SHOW_PROFILE_TAB } from "../features/ecommerce/featureFlags";
 import { useSupermartNotificationPrompt } from "../lib/push";
 import { useSupermartLocation } from "../features/ecommerce/location";
 import LocationGate from "../features/ecommerce/components/LocationGate";
@@ -163,7 +163,8 @@ export default function StoreUserTabNavigator({ route }) {
             options={{ title: "Wishlist" }}
           />
         ) : null}
-        {!fashion ? (
+        {/* Profile tab: shown on every store, fashion included, when SHOW_PROFILE_TAB is true. */}
+        {SHOW_PROFILE_TAB ? (
           <Tab.Screen
             name="StoreProfile"
             component={UserProfileScreen}
