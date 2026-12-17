@@ -35,7 +35,8 @@ const COLORS = {
 const GENERAL_MENU = [
   // { id: '1', title: 'My Account', icon: 'account', type: 'mci', go: ['Profile'] },
   { id: '2', title: 'My Orders', icon: 'cube-outline', type: 'mci', go: ['EcommerceYourOrders'] },
-  { id: '6', title: 'My Wallet', icon: 'wallet-outline', type: 'mci', go: ['EcommerceWallet'] },
+  // My Wallet hidden (2026-12-15). Uncomment to restore.
+  // { id: '6', title: 'My Wallet', icon: 'wallet-outline', type: 'mci', go: ['EcommerceWallet'] },
   // { id: '3', title: 'Saved Lists', icon: 'bookmark', type: 'mci' },
   { id: '4', title: 'Wishlist', icon: 'heart-outline', type: 'mci', go: ['EcommerceWishlist'] },
   { id: '5', title: 'Address', icon: 'map-marker', type: 'mci', go: ['EcommerceAddresses'] },

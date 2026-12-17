@@ -381,9 +381,11 @@ export default function EcommerceScreen({ navigation, route }) {
               <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('EcommerceWishlist')}>
                 <Icon name="heart-outline" size={20} color={ECOM.ink} />
               </TouchableOpacity>
+              {/* Profile icon hidden here (2026-12-15): Profile is now a bottom tab on every store. Uncomment to restore.
               <TouchableOpacity style={styles.iconBtn} activeOpacity={0.75} onPress={() => navigation.navigate('MartProfile')}>
                 <Icon name="person-outline" size={20} color={ECOM.ink} />
               </TouchableOpacity>
+              */}
             </>
           ) : null}
 
@@ -449,7 +451,7 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
-        {/* TEMP: preview entry for the Exhibition Mode UI (remove once it is wired into the real flow). */}
+        {/* Exhibition Mode (preview) card hidden (2026-12-15). Uncomment to restore.
         <View style={styles.section}>
           <TouchableOpacity
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF4E8', borderWidth: 1, borderColor: '#FBE3C8', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
@@ -461,6 +463,7 @@ export default function EcommerceScreen({ navigation, route }) {
             <Icon name="chevron-forward" size={18} color="#E0600F" />
           </TouchableOpacity>
         </View>
+        */}
 
         {/* Store switched Inactive (2026-11-30): when it opens again, right under its name. */}
         {storeClosed ? (
