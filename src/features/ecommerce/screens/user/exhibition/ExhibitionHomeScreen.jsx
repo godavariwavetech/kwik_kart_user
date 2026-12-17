@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
   ActivityIndicator,
   StatusBar,
   Dimensions,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -20,7 +21,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { fetchCart } from '../../../../../store/slices/ecommerceSlice';
 import { resolveImage } from '../../../imageUrl';
-import { fmtRange } from './exhibitionUi';
+import { showToast } from '../../../toast';
+import { fmtRange, APPROVAL } from './exhibitionUi';
 import ExhibitionHomeSkeleton from './ExhibitionSkeletons';
 
 const { width } = Dimensions.get('window');
@@ -49,6 +51,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const cartCount = useSelector((st) => st.ecommerce.cart?.items?.length || 0);
   const [data, setData] = useState(null); // { exhibition, stats, roles }
   const [stallRows, setStallRows] = useState(null);
+  const [myStallNames, setMyStallNames] = useState({}); // stall id -> the name my stall goes by (shop name for a pooled seller)
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -56,17 +59,43 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const [activeTab, setActiveTab] = useState('Stalls');
   const load = useCallback(async () => {
     try {
-      const [d, st] = await Promise.all([
+      const [d, st, mine] = await Promise.all([
         exhibitionsApi.getExhibition(exhibitionId),
         exhibitionsApi.listStalls(exhibitionId),
+        // Only for the right display name of my own requests; a failure here must not break the screen.
+        exhibitionsApi.myExhibitions().catch(() => null),
       ]);
+      const names = {};
+      const me = (mine?.data?.exhibitions || []).find((x) => String(x.id) === String(exhibitionId));
+      (me?.stalls || []).forEach((x) => { names[x.id] = x.org_name; });
+      setMyStallNames(names);
       setData(d.data);
       setStallRows(st.data.stalls);
       setError(null);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
     }
   }, [exhibitionId]);
+
+  // Pull-to-refresh: reloads the exhibition (venue address, dates, stats, my stall requests) and its stalls
+  // through the same load() as the first open. The ref blocks a second call while one is running; the
+  // spinner always stops (load() catches its own errors).
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshingRef = useRef(false);
+  const onRefresh = useCallback(async () => {
+    if (refreshingRef.current) return;
+    refreshingRef.current = true;
+    setRefreshing(true);
+    try {
+      const ok = await load();
+      if (!ok) showToast('Could not refresh. Please try again.');
+    } finally {
+      refreshingRef.current = false;
+      setRefreshing(false);
+    }
+  }, [load]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useFocusEffect(useCallback(() => { dispatch(fetchCart()); }, [dispatch]));
@@ -86,6 +115,11 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       cartCount: cartCount,
     };
   }, [data, cartCount]);
+
+  // Stalls this login has asked for in this exhibition (GET /exhibitions/:id -> my_stalls: pending / approved /
+  // rejected, newest data from the server).
+  const myRequests = data?.my_stalls || [];
+  const hasPendingRequest = myRequests.some((r) => r.status === 'pending');
 
   const stalls = useMemo(
     () => (stallRows || []).map((s) => ({
@@ -230,7 +264,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
               onPress={() => navigation?.navigate('ExhibitionAddStall', { exhibitionId: exhibition.id, title: exhibition.name })}
             >
               <Icon name="add-circle-outline" size={14} color="#FFFFFF" />
-              <Text style={styles.stallCountText}>Add my stall</Text>
+              <Text style={styles.stallCountText}>{hasPendingRequest ? 'Stall requested' : 'Add my stall'}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -251,6 +285,37 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           </Text>
         </View>
       )}
+
+      {/* Requested stalls: every stall this login has asked for here, with its status. */}
+      <View style={styles.reqWrap}>
+        <Text style={styles.sectionTitle}>Requested Stalls</Text>
+        {myRequests.length === 0 ? (
+          <Text style={styles.reqEmpty}>You have not requested a stall in this exhibition yet.</Text>
+        ) : myRequests.map((r) => {
+          const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#475569', bg: '#F1F5F9' };
+          return (
+            <View key={String(r.id)} style={styles.reqCard}>
+              <View style={styles.reqTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.reqName} numberOfLines={1}>{myStallNames[r.id] || r.org_name}</Text>
+                  <Text style={styles.reqSub} numberOfLines={1}>
+                    {exhibition.name}{r.stall_label ? ` \u2022 Stall ${r.stall_label}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.reqPill, { backgroundColor: st.bg }]}>
+                  <Text style={[styles.reqPillText, { color: st.color }]}>{st.label}</Text>
+                </View>
+              </View>
+              {r.status === 'pending' ? (
+                <Text style={styles.reqNote}>Request sent. The Exhibition Admin is reviewing it.</Text>
+              ) : null}
+              {r.status === 'rejected' && r.rejection_reason ? (
+                <Text style={[styles.reqNote, { color: '#B42318' }]}>Reason: {r.rejection_reason}</Text>
+              ) : null}
+            </View>
+          );
+        })}
+      </View>
 
       {/* Search Bar hidden for now. Uncomment to restore (the filtering by searchQuery is still wired up).
       <View style={styles.searchContainer}>
@@ -508,6 +573,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#F97316']} tintColor="#F97316" />}
         ListEmptyComponent={
           viewMode === 'PRODUCTS' ? (
             productRows === null ? (
@@ -759,6 +825,15 @@ const styles = StyleSheet.create({
     color: '#9A3412',
     fontWeight: '500',
   },
+  reqWrap: { marginBottom: 14 },
+  reqEmpty: { fontSize: 12.5, color: '#64748B', marginTop: 6 },
+  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', padding: 12, marginTop: 8 },
+  reqTop: { flexDirection: 'row', alignItems: 'center' },
+  reqName: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  reqSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 8 },
+  reqPillText: { fontSize: 11, fontWeight: '700' },
+  reqNote: { fontSize: 12, color: '#7A4B00', marginTop: 8, lineHeight: 17 },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',

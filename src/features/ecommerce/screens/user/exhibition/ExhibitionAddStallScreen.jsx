@@ -91,7 +91,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
   if (sent) {
     return (
       <Page navigation={navigation} title="Add my stall" subtitle={title}>
-        <View style={styles.sent}>
+        <ScrollView contentContainerStyle={styles.sent} showsVerticalScrollIndicator={false}>
           <View style={styles.sentIcon}><Icon name="hourglass-outline" size={34} color="#B7791F" /></View>
           <Text style={styles.sentTitle}>Request sent</Text>
           <Text style={styles.sentSub}>
@@ -99,8 +99,8 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
               ? 'The Exhibition Admin will review your request. Once it is approved your stall appears here, and you log in to the Seller app with this same mobile number to add your products and manage the stall.'
               : 'The Exhibition Admin will review your store. Once it is approved it appears here as a stall with all its products, and you manage it in the Admin/Vendor app (My Organizations, Exhibitions) with this same mobile number.'}
           </Text>
-          <Btn label="Done" color={X.orange} onPress={() => navigation.goBack()} />
-        </View>
+          <Btn label="Done" color={X.orange} style={styles.doneBtn} onPress={() => navigation.goBack()} />
+        </ScrollView>
       </Page>
     );
   }
@@ -255,7 +255,8 @@ const styles = StyleSheet.create({
   typeHint: { fontSize: 12, color: X.gray, marginTop: 6 },
   altLink: { alignItems: 'center', paddingVertical: 16 },
   altLinkText: { fontSize: 12.5, color: X.gray, textDecorationLine: 'underline' },
-  sent: { padding: 24, alignItems: 'center' },
+  sent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32 },
+  doneBtn: { alignSelf: 'stretch', marginTop: 12, paddingHorizontal: 16 },
   sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#FFF4D6', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   sentTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
   sentSub: { fontSize: 13, color: X.gray, textAlign: 'center', lineHeight: 19, marginVertical: 10 },

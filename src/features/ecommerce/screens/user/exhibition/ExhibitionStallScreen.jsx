@@ -127,7 +127,8 @@ const StallDetailsScreen = ({ navigation, route }) => {
   }, [stallLines]);
   const cartSummary = useMemo(() => ({
     totalItems: stallLines.reduce((n, it) => n + (Number(it.qty) || 0), 0),
-    totalPrice: stallLines.reduce((n, it) => n + (Number(it.price) || 0) * (Number(it.qty) || 0), 0),
+    // Cart rows carry product_price / variant_price (no `price`): same unit rule as the server and Checkout.
+    totalPrice: stallLines.reduce((n, it) => n + (Number(it.variant_id ? it.variant_price : it.product_price) || 0) * (Number(it.qty) || 0), 0),
   }), [stallLines]);
 
   // Add goes through the server with the exhibition + stall, which checks it is live and the product is in this stall.
