@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import * as orgsApi from "../api/endpoints/orgs";
 import * as vendorPortalApi from "../api/endpoints/vendorPortal";
 import * as exhibitionsApi from "../api/endpoints/exhibitions";
-import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
+import { setActiveOrg, clearActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
@@ -377,9 +377,23 @@ export default function RootNavigator() {
           // -> VendorHome, else the plain member Store view (homeRoute's default when null).
           const res = await orgsApi.myOrgs();
           const mine = (res.data.orgs || []).find(
-            (o) => o.id === orgId && o.membership_status === 2,
+            (o) =>
+              o.id === orgId &&
+              o.org_type === MART_ORG_TYPE &&
+              o.membership_status === 2 &&
+              o.module_keys?.includes("super_mart"),
           );
-          role = await resolveOrgLanding(orgId, mine?.role_key || null, dispatch);
+          if (mine) {
+            role = await resolveOrgLanding(orgId, mine.role_key || null, dispatch);
+          } else {
+            // The persisted store selection is no longer a store this login belongs to (left or
+            // removed from it, module revoked, or a leftover from an earlier session). Trusting
+            // it sent a login that is only an Exhibition Member to the Store Home. Drop it and
+            // resolve as "no store" -- the exhibition landing below, else MartHome -- exactly like
+            // a fresh login does.
+            orgId = null;
+            dispatch(clearActiveOrg());
+          }
         }
         // Learn whether this is a Fashion store while the splash is still up (capped at 2.5s), so the
         // store's bottom tabs are right from their first frame.
@@ -550,6 +564,14 @@ export default function RootNavigator() {
     // the next render — one tap of a link means one attempt.
     const { kind, code } = pendingInvite;
     setPendingInvite(null);
+    if (kind === "exhibition") {
+      // Exhibition link: open Join Super Mart in Exhibition Mode with the code filled in (prefill
+      // only -- the visitor taps Join Exhibition). The on-disk copy is deliberately KEPT: it carries
+      // the code through a closed app / failed attempt and is dropped by the join itself on
+      // success or on an invalid code (ExhibitionModeSection), or after a week (deepLink.js).
+      navRef.navigate("MartHome", { mode: "exhibition", exhibitionCode: code });
+      return;
+    }
     if (kind !== "mart") return;
     // `inviteCode` only PREFILLS MartHome — the user reviews it and taps Join themselves; a
     // link is never consent to join a store. Delivered now, so drop the on-disk copy that

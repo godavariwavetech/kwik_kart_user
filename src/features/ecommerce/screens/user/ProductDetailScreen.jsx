@@ -236,7 +236,9 @@ export default function ProductDetailScreen({ navigation, route }) {
   const [vtInfo, setVtInfo] = useState(null);
   const [vtPaywall, setVtPaywall] = useState(false); // "you've used your free try-ons" sheet
   const vtProductId = product?.id;
-  const vtEnabled = !!tryBuy && !!product?.images?.length;
+  // Shown purely from the store-type "Virtual Try-On (Customer)" switch (Feature Access ->
+  // product.virtual_try_on_available); not tied to Try & Buy or any other feature.
+  const vtEnabled = !!product?.virtual_try_on_available && !!product?.images?.length;
   const vtChip = vtChipModel(vtInfo);
   useFocusEffect(
     useCallback(() => {
@@ -552,8 +554,8 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {/* Virtual try-on (2026-11-20, test): opens its own screen, Try & Buy products only. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {/* Virtual try-on: opens its own screen; gated only by the store type's Virtual Try-On switch. */}
+          {vtEnabled ? (
             <TouchableOpacity
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
@@ -730,9 +732,9 @@ export default function ProductDetailScreen({ navigation, route }) {
             })}
           </View>
 
-          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, Try & Buy products only.
+          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, gated only by the store type's switch.
               Opens the same VirtualTryOnPreview screen as the hero "Try it on you" button. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {vtEnabled ? (
             <View style={styles.vtCard}>
               <View style={styles.vtTop}>
                 <View style={styles.vtIconCircle}>

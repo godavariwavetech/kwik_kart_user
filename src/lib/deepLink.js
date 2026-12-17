@@ -26,7 +26,9 @@ const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
 // trybuy (2026-11-17): a shared Try & Buy (lib/share.js tryBuyShareUrl).
 // contest (2026-12): a shared Fashion Contest entry -> its voting screen (lib/share.js contestShareUrl).
 // fcontest (2026-12): a shared Fashion Contest itself, code "C<contestId>O<orgId>" -> join the store, open the contest.
-const KINDS = { join: "join", mart: "mart", trybuy: "trybuy", contest: "contest", fcontest: "fcontest" };
+// exhibition (2026-12): an Exhibition join link (/invite/exhibition/<CODE>, utsav://exhibition/<CODE>, Play
+// referrer "exhibition_code=<CODE>") -> Join Super Mart in Exhibition Mode with the code filled in.
+const KINDS = { join: "join", mart: "mart", trybuy: "trybuy", contest: "contest", fcontest: "fcontest", exhibition: "exhibition" };
 
 // normalizeCode caps at 10 characters, which a C<contestId>O<orgId> code can outgrow.
 const normalizeFor = (kind, raw) =>
@@ -41,7 +43,7 @@ export function parseFContestCode(code) {
 // "trybuy_code=<CODE>" (shared Try & Buy, 2026-11-17).
 function referrerLink(referrer) {
   const r = String(referrer || "");
-  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"], ["contest_code", "contest"], ["fcontest_code", "fcontest"]]) {
+  for (const [param, kind] of [["mart_code", "mart"], ["trybuy_code", "trybuy"], ["contest_code", "contest"], ["fcontest_code", "fcontest"], ["exhibition_code", "exhibition"]]) {
     const m = r.match(new RegExp("(?:^|&)" + param + "=([^&]+)"));
     const code = m ? normalizeFor(kind, decodeURIComponent(m[1])) : null;
     if (code) return { kind, code };
@@ -128,7 +130,7 @@ const STORED_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // A shared Try & Buy link (2026-11-17) is held the same way, so it survives install + sign-in.
 async function storeInvite(link) {
-  if (!["mart", "trybuy", "contest", "fcontest"].includes(link.kind)) return;
+  if (!["mart", "trybuy", "contest", "fcontest", "exhibition"].includes(link.kind)) return;
   try {
     await AsyncStorage.setItem(STORED_INVITE_KEY, JSON.stringify({ kind: link.kind, code: link.code, at: Date.now() }));
   } catch (e) {}
@@ -139,7 +141,7 @@ async function storedInvite() {
     const raw = await AsyncStorage.getItem(STORED_INVITE_KEY);
     if (!raw) return null;
     const { kind, code, at } = JSON.parse(raw);
-    const k = ["trybuy", "contest", "fcontest"].includes(kind) ? kind : "mart";
+    const k = ["trybuy", "contest", "fcontest", "exhibition"].includes(kind) ? kind : "mart";
     const c = normalizeFor(k, code);
     if (c && Date.now() - Number(at) < STORED_INVITE_TTL_MS) return { kind: k, code: c };
     await AsyncStorage.removeItem(STORED_INVITE_KEY);

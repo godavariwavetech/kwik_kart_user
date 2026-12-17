@@ -78,6 +78,12 @@ export default function JoinSupermartScreen({ navigation, route }) {
   // 'store' = the usual Create / Join a store; 'exhibition' = Join an exhibition with a code.
   const [mode, setMode] = useState(route?.params?.mode === 'exhibition' ? 'exhibition' : 'store');
   const autoSubmitted = useRef(null);
+  // An Exhibition invite link (RootNavigator via lib/deepLink, incl. the Play install referrer) arrives
+  // while this screen may already be open in Store Mode: switch to Exhibition Mode, which shows the
+  // code input with the code filled in.
+  useEffect(() => {
+    if (route?.params?.exhibitionCode || route?.params?.mode === 'exhibition') setMode('exhibition');
+  }, [route?.params?.exhibitionCode, route?.params?.mode]);
   // As the landing screen there's nothing to go back to — offer the profile (account/logout)
   // instead, same as MyMarts does when it's the root.
   const isRoot = !navigation.canGoBack();
@@ -255,7 +261,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
               ))}
             </View>
 
-            {mode === 'exhibition' ? <ExhibitionModeSection navigation={navigation} /> : (
+            {mode === 'exhibition' ? <ExhibitionModeSection navigation={navigation} initialCode={route?.params?.exhibitionCode} /> : (
             <>
             {/* Create Your Store card + OR divider: shown only when SHOW_CREATE_STORE is true (config.js). */}
             {SHOW_CREATE_STORE && (
