@@ -20,6 +20,7 @@ import { shareAddClosed, SHARE_CUTOFF_MESSAGE } from '../sharedTryBuyUi';
 import * as ecommerceApi from '../../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../../api/endpoints/tryBuy';
 import * as aiCustomerApi from '../../../../../api/endpoints/aiCustomer';
+import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import {
   fetchCart,
   updateCartItemThunk,
@@ -214,7 +215,28 @@ export default function ExhibitionProductScreen({ navigation, route }) {
   const [vtInfo, setVtInfo] = useState(null);
   const [vtPaywall, setVtPaywall] = useState(false); // "you've used your free try-ons" sheet
   const vtProductId = product?.id;
-  const vtEnabled = !!tryBuy && !!product?.images?.length;
+  // Virtual Try-On here depends ONLY on: Exhibition VT on AND the stall's Store Type VT on. The server's
+  // stall list already answers both (virtual_try_on = exhibition.virtual_tryon_enabled AND the store
+  // type's 'virtual_try_on' flag). No product-level VT field and no Try & Buy check.
+  const [stallVt, setStallVt] = useState(false);
+  const vtExhibitionId = route?.params?.exhibitionId;
+  const vtStallId = route?.params?.stallId;
+  useEffect(() => {
+    let live = true;
+    setStallVt(false);
+    if (!vtExhibitionId || !vtStallId) return undefined;
+    exhibitionsApi
+      .listStalls(vtExhibitionId)
+      .then((r) => {
+        const s = (r.data?.stalls || []).find((x) => String(x.id) === String(vtStallId));
+        if (live) setStallVt(!!s?.virtual_try_on);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [vtExhibitionId, vtStallId]);
+  const vtEnabled = stallVt && !!product?.images?.length;
   const vtChip = vtChipModel(vtInfo);
   useFocusEffect(
     useCallback(() => {
@@ -517,8 +539,8 @@ export default function ExhibitionProductScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {/* Virtual try-on (2026-11-20, test): opens its own screen, Try & Buy products only. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {/* Virtual try-on: shown when Exhibition VT and the stall's Store Type VT are both on (vtEnabled). */}
+          {vtEnabled ? (
             <TouchableOpacity
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
@@ -686,9 +708,9 @@ export default function ExhibitionProductScreen({ navigation, route }) {
             })}
           </View>
 
-          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, Try & Buy products only.
+          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, gated by vtEnabled.
               Opens the same VirtualTryOnPreview screen as the hero "Try it on you" button. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {vtEnabled ? (
             <View style={styles.vtCard}>
               <View style={styles.vtTop}>
                 <View style={styles.vtIconCircle}>
