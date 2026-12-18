@@ -66,6 +66,8 @@ export const rentalDetail = (rentalId) => api.get(`/ecommerce/rentals/${rentalId
 // What it would cost, before confirming. Nothing is saved.
 // { type: 'cancel'|'return' } -> settlement (cancellation_adjustment, deposit_refund, net_collect, ...)
 // { type: 'extend', months } -> { months, extension_rent, deposit_due, current_end_date, new_end_date, pay_now, needs_approval }
+// { type: 'upgrade', target: { product_id, variant_id? } | { package_id } } -> settlement + { upgrade: { new_monthly_rent, new_deposit,
+//   deposit_carried, deposit_topup, deposit_return, collect_now, net_collect }, replacement: { name, ... }, remaining_months, group_count }
 export const rentalQuote = (rentalId, body) => api.post(`/ecommerce/rentals/${rentalId}/quote`, body);
 
 // { reason (required), reason_text? } -> { request, quote }. Codes: REASON_REQUIRED, CANCEL_NOT_ALLOWED, REQUEST_OPEN.
@@ -73,6 +75,13 @@ export const cancelRental = (rentalId, body) => api.post(`/ecommerce/rentals/${r
 
 // { reason?, reason_text? } -> { request, quote }; the rental becomes return_requested.
 export const returnRental = (rentalId, body) => api.post(`/ecommerce/rentals/${rentalId}/return`, body);
+
+// Upgrade (2026-12-31): swap the furniture on rent (a package swaps as a whole) for other furniture of the same seller.
+// upgradeOptions -> { kind: 'product', products: [{ product_id, name, image_url, options: [{ variant_id, variant_name, plan: { tenure_months,
+//   monthly_rent, deposit } }] }] } | { kind: 'package', packages: [{ package_id, name, item_count, plan }], skipped: [{ name, reason }] }
+// upgradeRental { target, reason?, reason_text?, comments? } -> { request (pending: the store approves), quote }. Codes: TARGET_*, REQUEST_OPEN, UPGRADE_NOT_ALLOWED.
+export const upgradeOptions = (rentalId) => api.get(`/ecommerce/rentals/${rentalId}/upgrade-options`);
+export const upgradeRental = (rentalId, body) => api.post(`/ecommerce/rentals/${rentalId}/upgrade`, body);
 
 // { months, payment_method: 'online'|'cod' } -> { request (pending = needs approval, else approved), quote }.
 export const extendRental = (rentalId, months, paymentMethod) =>

@@ -10,6 +10,7 @@ import {
   TextInput,
   Platform,
   KeyboardAvoidingView,
+  Alert,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,8 +25,8 @@ import { formatRupees, tenureLabel } from './RentSelectSheet';
 // Rental quick actions (2026-12-11): Return / Cancel / Upgrade / Extend on a Rental Orders card
 // and on Rental Details. Everything comes from the backend's rental lifecycle
 // (kwikkart_backend docs/specs/2026-12-23-rental-lifecycle.md):
-//   - which actions show = GET /ecommerce/rentals/:id -> actions (upgrade is always false there:
-//     Phase 2, not built, so it never shows);
+//   - which actions show = GET /ecommerce/rentals/:id -> actions (upgrade is true for a rental on rent with no open request, an
+//     item or a whole package: the customer asks, the store approves, POST /ecommerce/rentals/:id/upgrade);
 //   - every amount = POST /ecommerce/rentals/:id/quote, shown before the customer confirms;
 //   - a request (cancel / return / extend) is made with the rental's own id, then the card reloads.
 // Both screens use this one component, so the logic lives in one place.
@@ -56,6 +57,8 @@ const fmtDate = (v) => {
   const [y, m, d] = String(v).slice(0, 10).split('-').map(Number);
   return y && m && d ? `${d} ${MONTHS[m - 1]} ${y}` : String(v);
 };
+// A successful request / payment is a popup the customer has to acknowledge (errors stay toasts).
+const showSuccess = (title, message) => Alert.alert(title, message, [{ text: 'OK' }]);
 const money = (n) => formatRupees(Math.abs(Number(n) || 0));
 
 // A clean message for any failure: the server's own message for a 4xx (they are written for
@@ -68,7 +71,7 @@ const errorText = (e, fallback) => {
 
 // What an open request means for the customer, in place of the action buttons.
 function requestLine(req, pickupDate) {
-  const what = req.type === 'cancel' ? 'Cancellation' : req.type === 'return' ? 'Return' : 'Extension';
+  const what = req.type === 'cancel' ? 'Cancellation' : req.type === 'return' ? 'Return' : req.type === 'upgrade' ? 'Upgrade' : 'Extension';
   if (req.status === 'pending') return `${what} requested · waiting for the store`;
   if (req.type === 'extend' && req.payment_method === 'cod') {
     return `Extension approved · pay ${money(req.amount)} to the store`;
@@ -80,7 +83,7 @@ function requestLine(req, pickupDate) {
 export default function RentalActions({ rental, onChanged, style, showHistory }) {
   const [detail, setDetail] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [mode, setMode] = useState(null); // 'cancel' | 'return' | 'extend'
+  const [mode, setMode] = useState(null); // 'cancel' | 'return' | 'extend' | 'upgrade'
   const [paying, setPaying] = useState(false);
   const payingRef = useRef(false);
   const rentalId = rental?.id;
@@ -139,7 +142,10 @@ export default function RentalActions({ rental, onChanged, style, showHistory })
             razorpay_payment_id: paid.razorpay_payment_id,
             razorpay_signature: paid.razorpay_signature,
           })).data;
-          showToast(r.new_end_date ? `Rental extended. New end date: ${fmtDate(r.new_end_date)}` : 'Payment received. Rental extended.');
+          showSuccess(
+            'Rental extended',
+            r.new_end_date ? `Your rental is extended. New end date: ${fmtDate(r.new_end_date)}.` : 'Payment received. Your rental is extended.',
+          );
         } catch (e) {
           showToast(
             e?.status && e.status < 500
@@ -190,7 +196,7 @@ export default function RentalActions({ rental, onChanged, style, showHistory })
             : 'Extension is not available for this rental.'
         }`
       : null,
-    !detail.actions?.upgrade ? 'Upgrade: coming soon.' : null,
+    !detail.actions?.upgrade ? 'Upgrade: not available for this rental right now.' : null,
   ].filter(Boolean);
 
   return (
@@ -287,14 +293,27 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
   const [comments, setComments] = useState('');
   const busyRef = useRef(false);
   const seq = useRef(0);
+  // Upgrade only: what the rental can be swapped to (the server's list) and the pick -- { product_id, variant_id } or { package_id }.
+  const [upOptions, setUpOptions] = useState(null);
+  const [upError, setUpError] = useState(null);
+  const [target, setTarget] = useState(null);
 
   const options = (detail.extension_options || []).filter((o) => o.available);
   const reasons = (detail.reasons && detail.reasons[mode]) || [];
   const rental = detail.rental || {};
 
-  // Price it on the server: cancel / return on open, extend once a period is picked.
+  useEffect(() => {
+    if (mode !== 'upgrade') return;
+    rentalApi
+      .upgradeOptions(rentalId)
+      .then((r) => setUpOptions(r.data))
+      .catch((e) => setUpError(errorText(e, 'Could not load the upgrade options. Please try again.')));
+  }, [mode, rentalId]);
+
+  // Price it on the server: cancel / return on open, extend once a period is picked, upgrade once furniture is picked.
   useEffect(() => {
     if (mode === 'extend' && !months) return;
+    if (mode === 'upgrade' && !target) return;
     const s = ++seq.current;
     setQuote(null);
     setQuoteError(null);
@@ -303,11 +322,13 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
         rentalId,
         mode === 'extend'
           ? { type: 'extend', months }
-          : { type: mode, ...(mode === 'cancel' && availableFrom ? { available_from: ymd(availableFrom) } : {}) },
+          : mode === 'upgrade'
+            ? { type: 'upgrade', target }
+            : { type: mode, ...(mode === 'cancel' && availableFrom ? { available_from: ymd(availableFrom) } : {}) },
       )
       .then((r) => s === seq.current && setQuote(r.data))
       .catch((e) => s === seq.current && setQuoteError(errorText(e, 'Could not load the charges. Please try again.')));
-  }, [mode, months, rentalId, availableFrom]);
+  }, [mode, months, rentalId, availableFrom, target]);
 
   const reasonOk = mode === 'extend' || (mode === 'cancel' ? !!reason : true);
   const otherOk = reason !== 'other' || reasonText.trim().length > 0;
@@ -322,11 +343,21 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
         const r = (await rentalApi.extendRental(rentalId, months, method)).data;
         const req = r.request;
         if (req?.status === 'approved' && method === 'online') return onDone({ payRequest: req });
-        showToast(
+        showSuccess(
+          'Extension requested',
           req?.status === 'pending'
-            ? 'Extension requested. The store will review it.'
-            : 'Extension requested. Pay the store on collection to confirm it.',
+            ? 'Your extension request was sent. The store will review it.'
+            : 'Your extension request was sent. Pay the store on collection to confirm it.',
         );
+        return onDone();
+      }
+      if (mode === 'upgrade') {
+        // The reason is optional free text; the server records it as an "other" reason.
+        await rentalApi.upgradeRental(rentalId, {
+          target,
+          ...(reasonText.trim() ? { reason: 'other', reason_text: reasonText.trim() } : {}),
+        });
+        showSuccess('Upgrade requested', 'Your upgrade request was sent. The store will review it and schedule the swap.');
         return onDone();
       }
       const body = {
@@ -337,10 +368,11 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
       };
       if (mode === 'cancel') await rentalApi.cancelRental(rentalId, body);
       else await rentalApi.returnRental(rentalId, body);
-      showToast(
+      showSuccess(
+        mode === 'cancel' ? 'Cancellation requested' : 'Return requested',
         mode === 'cancel'
-          ? 'Cancellation requested. The store will schedule the pickup.'
-          : 'Return requested. The store will schedule the pickup.',
+          ? 'Your cancellation request was sent. The store will schedule the pickup.'
+          : 'Your return request was sent. The store will schedule the pickup.',
       );
       return onDone();
     } catch (e) {
@@ -358,11 +390,20 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
   const pkgCount = detail.group && detail.group.length > 1 ? detail.group.length : 0;
   const pkgName = rental.package_name;
   const title = pkgCount
-    ? mode === 'cancel' ? 'Cancel Rental Package?' : mode === 'return' ? 'Return Rental Package' : 'Extend Rental Package'
-    : mode === 'cancel' ? 'Cancel Rental?' : mode === 'return' ? 'Return Rental' : 'Extend Rental';
+    ? mode === 'cancel' ? 'Cancel Rental Package?' : mode === 'return' ? 'Return Rental Package' : mode === 'upgrade' ? 'Upgrade Rental Package' : 'Extend Rental Package'
+    : mode === 'cancel' ? 'Cancel Rental?' : mode === 'return' ? 'Return Rental' : mode === 'upgrade' ? 'Upgrade Rental' : 'Extend Rental';
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={busy ? undefined : onClose}>
+    // The sheet's window runs under the system bars (both flags are needed on Android): otherwise the
+    // strip under the button, where the nav bar is, shows the page behind the sheet undimmed.
+    <Modal
+      visible
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="slide"
+      onRequestClose={busy ? undefined : onClose}
+    >
       {/* Keyboard lifts the sheet; the bottom padding keeps the button clear of the system nav bar
           (a Modal can report no bottom inset on Android). */}
       <KeyboardAvoidingView style={styles.sheetWrap} behavior="padding">
@@ -407,11 +448,17 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
             </>
           ) : null}
 
+          {mode === 'upgrade' ? (
+            <UpgradePicker options={upOptions} error={upError} target={target} onPick={setTarget} pkg={!!rental.package_id} />
+          ) : null}
+
           {/* The charges -- all from the server's quote. */}
-          {mode === 'extend' && !months ? null : quoteError ? (
+          {(mode === 'extend' && !months) || (mode === 'upgrade' && !target) ? null : quoteError ? (
             <Text style={styles.error}>{quoteError}</Text>
           ) : !quote ? (
             <ActivityIndicator color={ECOM.primary} style={styles.loading} />
+          ) : mode === 'upgrade' ? (
+            <UpgradeSummary q={quote} />
           ) : mode === 'extend' ? (
             <View style={styles.box}>
               <Text style={styles.boxTitle}>Extension Summary</Text>
@@ -440,7 +487,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
             </>
           ) : null}
 
-          {mode !== 'extend' && reasons.length ? (
+          {mode !== 'extend' && mode !== 'upgrade' && reasons.length ? (
             <>
               <Text style={styles.section}>Reason{mode === 'return' ? ' (optional)' : ''}</Text>
               {reasons.map((c) => (
@@ -457,6 +504,20 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
                   multiline
                 />
               ) : null}
+            </>
+          ) : null}
+          {mode === 'upgrade' ? (
+            <>
+              <Text style={styles.section}>Reason (optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Tell us why you want to upgrade"
+                placeholderTextColor="#B0B0B0"
+                value={reasonText}
+                onChangeText={setReasonText}
+                maxLength={300}
+                multiline
+              />
             </>
           ) : null}
           {mode === 'cancel' ? (
@@ -517,9 +578,11 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
                   ? 'Cancel Rental'
                   : mode === 'return'
                     ? 'Request Return'
-                    : method === 'online'
-                      ? 'Continue to Payment'
-                      : 'Request Extension'}
+                    : mode === 'upgrade'
+                      ? 'Request Upgrade'
+                      : method === 'online'
+                        ? 'Continue to Payment'
+                        : 'Request Extension'}
               </Text>
             )}
           </TouchableOpacity>
@@ -527,6 +590,92 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
       </View>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+// Upgrade: what the rental (or the whole package) can be swapped to -- the server's list, same seller,
+// each priced on its plan for the booked tenure. Nothing is worked out here.
+function UpgradePicker({ options, error, target, onPick, pkg }) {
+  if (error) return <Text style={styles.error}>{error}</Text>;
+  if (!options) return <ActivityIndicator color={ECOM.primary} style={styles.loading} />;
+  const per = (p) => (p ? `${formatRupees(p.monthly_rent)}/month` : null);
+  if (options.kind === 'package') {
+    const list = options.packages || [];
+    return (
+      <>
+        <Text style={styles.section}>Choose the new package</Text>
+        {list.length ? (
+          list.map((p) => (
+            <Choice
+              key={p.package_id}
+              selected={target?.package_id === p.package_id}
+              onPress={() => onPick({ package_id: p.package_id })}
+              label={`${p.name}${p.item_count ? ` · ${p.item_count} items` : ''}`}
+              sub={per(p.plan)}
+            />
+          ))
+        ) : (
+          <Text style={styles.note}>
+            {(options.skipped || [])[0]?.reason || 'No other package is available to upgrade to right now.'}
+          </Text>
+        )}
+      </>
+    );
+  }
+  const rows = [];
+  (options.products || []).forEach((p) =>
+    (p.options || []).forEach((o) =>
+      rows.push({ key: `${p.product_id}-${o.variant_id || 0}`, product_id: p.product_id, variant_id: o.variant_id || null, label: `${p.name}${o.variant_name ? ` - ${o.variant_name}` : ''}`, plan: o.plan }),
+    ),
+  );
+  return (
+    <>
+      <Text style={styles.section}>{pkg ? 'Choose the new package' : 'Choose the new furniture'}</Text>
+      {rows.length ? (
+        rows.map((r) => (
+          <Choice
+            key={r.key}
+            selected={target?.product_id === r.product_id && (target?.variant_id || null) === r.variant_id}
+            onPress={() => onPick({ product_id: r.product_id, ...(r.variant_id ? { variant_id: r.variant_id } : {}) })}
+            label={r.label}
+            sub={per(r.plan)}
+          />
+        ))
+      ) : (
+        <Text style={styles.note}>No other furniture is available to upgrade to right now.</Text>
+      )}
+    </>
+  );
+}
+
+// The server's upgrade quote: the new rent / deposit, what carries over from the old deposit, and the net.
+function UpgradeSummary({ q }) {
+  const u = q.upgrade || {};
+  const net = Number(u.net_collect) || 0;
+  return (
+    <View style={styles.box}>
+      <Text style={styles.boxTitle}>Upgrade Summary</Text>
+      {q.replacement?.name ? <Line label="New furniture" value={q.replacement.name} /> : null}
+      <Line label="New monthly rent" value={formatRupees(u.new_monthly_rent)} />
+      {q.remaining_months != null ? (
+        <Line label="Remaining rental" value={tenureLabel(q.remaining_months)} />
+      ) : null}
+      <Line label="New security deposit" value={formatRupees(u.new_deposit)} />
+      <Line label="Deposit carried over" value={formatRupees(u.deposit_carried)} />
+      {Number(u.deposit_topup) > 0 ? <Line label="Deposit top-up" value={formatRupees(u.deposit_topup)} /> : null}
+      {Number(u.deposit_return) > 0 ? <Line label="Deposit refunded" value={formatRupees(u.deposit_return)} /> : null}
+      {Number(u.cancellation_adjustment) ? (
+        <Line label={u.cancellation_adjustment > 0 ? 'Rent adjustment you pay' : 'Rent adjustment refunded'} value={money(u.cancellation_adjustment)} />
+      ) : null}
+      <Line
+        label={net > 0 ? 'Settlement · you pay the store' : net < 0 ? 'Settlement · you receive' : 'Settlement'}
+        value={net ? money(net) : formatRupees(0)}
+        strong
+      />
+      <Text style={styles.note}>
+        The store approves the upgrade, collects the old furniture and delivers the new. This is settled with the store then.
+      </Text>
+    </View>
   );
 }
 
