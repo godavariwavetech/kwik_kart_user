@@ -5,6 +5,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { PHASE, fmtRange } from './exhibitionUi';
+import AccessBadge from '../../../components/AccessBadge';
 
 const GREEN = '#44A114';
 const DARK_GREEN = '#1E5B2E';
@@ -125,6 +126,7 @@ export default function JoinExhibitionScreen({ navigation, route }) {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.pName} numberOfLines={2}>{found.title}</Text>
                   <Text style={styles.pOrg}>by {found.organizer_name}</Text>
+                  <AccessBadge type={found.access_type} style={{ marginTop: 4 }} />
                 </View>
                 <View style={[styles.pill, { backgroundColor: st.bg }]}>
                   <View style={[styles.dot, { backgroundColor: st.color }]} />
