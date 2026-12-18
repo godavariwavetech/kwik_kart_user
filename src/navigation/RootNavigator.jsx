@@ -9,7 +9,14 @@ import * as exhibitionsApi from "../api/endpoints/exhibitions";
 import { setActiveOrg, clearActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
-import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
+import { SHOW_SELLER_ADMIN_VIEW, SHOW_DISCOVERY_HOME } from "../features/ecommerce/featureFlags";
+import DiscoveryHomeScreen from "../features/discover/screens/DiscoveryHomeScreen";
+import DiscoverExhibitionsScreen from "../features/discover/screens/DiscoverExhibitionsScreen";
+import DiscoverExhibitionDetailScreen from "../features/discover/screens/DiscoverExhibitionDetailScreen";
+import DiscoverContestsScreen from "../features/discover/screens/DiscoverContestsScreen";
+import DiscoverContestDetailScreen from "../features/discover/screens/DiscoverContestDetailScreen";
+import MyRequestsScreen from "../features/discover/screens/MyRequestsScreen";
+import DiscoverStoreDetailScreen from "../features/discover/screens/DiscoverStoreDetailScreen";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
@@ -222,7 +229,8 @@ const GUARDED = {
 // reach it deliberately.
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
-    ? "MartHome"
+    // No active org: Discovery Home is the visitor home (featureFlags SHOW_DISCOVERY_HOME); off = the old MartHome.
+    ? (SHOW_DISCOVERY_HOME ? "DiscoveryHome" : "MartHome")
     // SHOW_SELLER_ADMIN_VIEW off (featureFlags.js): this app is customer-only, so no admin/seller landing.
     : SHOW_SELLER_ADMIN_VIEW && (justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff")
       ? "EcommerceAdmin"
@@ -239,6 +247,8 @@ export default function RootNavigator() {
   const token = useSelector((s) => s.auth.token);
   const profileComplete = useSelector((s) => !!s.auth.user?.is_profile_complete);
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  // The user chose "Visitor Home" last time: reopen on Discovery Home rather than auto-picking a store.
+  const visitorMode = useSelector((s) => !!s.auth.visitorMode);
   const justCreatedStoreOrgId = useSelector((s) => s.auth.justCreatedStoreOrgId);
   const [booting, setBooting] = useState(true);
   // Set synchronously when resolution starts, so a re-render can't start a second pass;
@@ -315,7 +325,9 @@ export default function RootNavigator() {
       let orgId = activeOrgId;
       let role = null;
       try {
-        if (!orgId) {
+        if (!orgId && visitorMode && SHOW_DISCOVERY_HOME) {
+          // The user last chose Visitor Home (Switch Organizations): stay there, don't auto-pick a store.
+        } else if (!orgId) {
           const res = await orgsApi.myOrgs();
           // Module gate: only land on an org whose Super Admin-granted modules
           // (org_platform_modules_t) still include 'super_mart'. Additive to the org_type
@@ -401,7 +413,8 @@ export default function RootNavigator() {
         if (role) setActiveOrgRole(role);
         // No store: an approved, not-yet-ended exhibition is the next-best Home. A request still waiting
         // for approval (or none) leaves the usual MartHome; it shows under My Organizations.
-        if (!orgId) {
+        // (With Discovery Home on, a login with no store lands there instead -- exhibitions are on its rails.)
+        if (!orgId && !SHOW_DISCOVERY_HOME) {
           try {
             const ex = await exhibitionsApi.myExhibitions();
             const open = (ex.data.exhibitions || []).filter((x) => x.approval_status === "approved" && x.phase !== "COMPLETED");
@@ -686,6 +699,14 @@ export default function RootNavigator() {
                 store yet. MyMarts is the store switcher, reached from the Sidebar and from
                 MartHome. CreateYourStore/SuccessFullyJoined are reached from both. */}
             <Stack.Screen name="MartHome" component={MartHomeScreen} />
+            {/* Discovery Home (2026-12-29): the visitor home + its list / detail / requests screens. */}
+            <Stack.Screen name="DiscoveryHome" component={DiscoveryHomeScreen} />
+            <Stack.Screen name="DiscoverExhibitions" component={DiscoverExhibitionsScreen} />
+            <Stack.Screen name="DiscoverExhibitionDetail" component={DiscoverExhibitionDetailScreen} />
+            <Stack.Screen name="DiscoverContests" component={DiscoverContestsScreen} />
+            <Stack.Screen name="DiscoverContestDetail" component={DiscoverContestDetailScreen} />
+            <Stack.Screen name="MyRequests" component={MyRequestsScreen} />
+            <Stack.Screen name="DiscoverStoreDetail" component={DiscoverStoreDetailScreen} />
             <Stack.Screen name="MyMarts" component={MyMartsScreen} />
             <Stack.Screen
               name="JoinMart"

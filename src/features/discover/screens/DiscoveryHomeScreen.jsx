@@ -1,0 +1,267 @@
+import React, { useCallback, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, RefreshControl, StyleSheet, Image, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSelector, useDispatch } from 'react-redux';
+import Icon from 'react-native-vector-icons/Ionicons';
+import * as discoverApi from '../../../api/endpoints/discover';
+import { showToast } from '../../ecommerce/toast';
+import { C, Section, Rail, ItemCard, EmptyState, DiscoverNav, runItemAction, ActionButton, fmtRange } from '../DiscoverUi';
+import { DiscoverHomeSkeleton } from '../DiscoverSkeleton';
+import { resolveImage } from '../../ecommerce/imageUrl';
+
+const BANNER_W = Dimensions.get('window').width - 32;
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
+// Discovery Home (2026-12-29): the visitor home. Everything comes from GET /discover/home -- public,
+// private and invite-only stores / exhibitions / fashion contests, each with the right join action.
+export default function DiscoveryHomeScreen({ navigation }) {
+  const user = useSelector((s) => s.auth.user);
+  const dispatch = useDispatch();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [q, setQ] = useState('');
+  const [busyKey, setBusyKey] = useState(null);
+
+  // No dependency on `data`: this feeds useFocusEffect, which would otherwise re-run on every load.
+  // An error only shows while there is nothing to draw yet (see `error && !d` below).
+  const load = useCallback(async () => {
+    try {
+      const res = await discoverApi.home();
+      setData(res.data);
+      setError(null);
+    } catch (e) {
+      setError(e.message || 'Could not load');
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => { load(true); }, [load]));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load(false);
+    setRefreshing(false);
+  };
+
+  const act = async (kind, item) => {
+    const key = `${kind}${item.id}`;
+    setBusyKey(key);
+    const changed = await runItemAction({ kind, item, navigation, dispatch });
+    setBusyKey(null);
+    if (changed) load(true);
+  };
+
+  const rail = (kind, rows) => (
+    <Rail
+      data={rows}
+      renderItem={({ item }) => (
+        <ItemCard
+          kind={kind}
+          item={item}
+          busy={busyKey === `${kind}${item.id}`}
+          onPress={() => (kind === 'exhibition' ? navigation.navigate('DiscoverExhibitionDetail', { id: item.id })
+            : kind === 'contest' ? navigation.navigate('DiscoverContestDetail', { id: item.id }) : act(kind, item))}
+          onAction={() => act(kind, item)}
+        />
+      )}
+    />
+  );
+
+  const d = data;
+  const banners = [];
+  if (d?.featured) banners.push({ kind: 'exhibition', item: d.featured });
+  const seen = {};
+  [...(d?.contests?.public || []), ...(d?.contests?.private || []), ...(d?.trending_contests || [])].forEach((c) => {
+    if (c.banner_image && !seen[c.id]) { seen[c.id] = 1; banners.push({ kind: 'contest', item: c }); }
+  });
+  const nothing = d && !d.featured && !['public', 'private', 'invite_only'].some((k) => d.exhibitions[k].length || d.orgs[k].length)
+    && !d.contests.public.length && !d.contests.private.length;
+  const name = (user?.name || user?.first_name || '').split(' ')[0];
+
+  return (
+    <SafeAreaView style={styles.bg} edges={['top']}>
+      <StatusBar barStyle="dark-content" backgroundColor={C.white} />
+      <View style={styles.top}>
+        <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile')}>
+          <Text style={styles.avatarText}>{(name || 'U').slice(0, 1).toUpperCase()}</Text>
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.hello}>{greeting()}{name ? `, ${name}` : ''}</Text>
+          <Text style={styles.tag}>Discover fashion & events</Text>
+        </View>
+        <TouchableOpacity style={styles.switchBtn} onPress={() => navigation.navigate('MyMarts')} activeOpacity={0.8}>
+          <Icon name="swap-horizontal" size={16} color={C.deep} />
+          <Text style={styles.switchText}>Switch</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 24 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.orange} />}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.search}>
+          <Icon name="search-outline" size={18} color={C.slate} />
+          <TextInput
+            style={styles.searchInput}
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search exhibitions, contests, stores"
+            placeholderTextColor={C.slate}
+            returnKeyType="search"
+            onSubmitEditing={() => q.trim() && navigation.navigate('DiscoverExhibitions', { q: q.trim() })}
+          />
+        </View>
+
+        {/* Quick tiles under the search bar (Exhibitions / Contests / My Stores / Requests) -- commented out
+            for now; the bottom bar and Switch button reach the same places. Uncomment to restore.
+        <View style={styles.tiles}>
+          {[
+            ['Exhibitions', 'business-outline', C.deep, C.blush, () => navigation.navigate('DiscoverExhibitions')],
+            ['Contests', 'trophy-outline', C.teal, '#CCFBF1', () => navigation.navigate('DiscoverContests')],
+            ['My Stores', 'storefront-outline', C.ink, C.mist, () => navigation.navigate('MyMarts')],
+            ['Requests', 'time-outline', C.pending, '#FFF4D6', () => navigation.navigate('MyRequests'), d?.requests?.pending],
+          ].map(([label, icon, fg, bg, onPress, badge]) => (
+            <TouchableOpacity key={label} style={styles.tile} activeOpacity={0.85} onPress={onPress}>
+              <View style={[styles.tileIcon, { backgroundColor: bg }]}>
+                <Icon name={icon} size={20} color={fg} />
+                {badge ? <View style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View> : null}
+              </View>
+              <Text style={styles.tileText}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        */}
+
+        {!d && !error ? <DiscoverHomeSkeleton /> : null}
+        {error && !d ? (
+          <View>
+            <EmptyState icon="cloud-offline-outline" title="Couldn't load Discovery" text={error} />
+            <TouchableOpacity style={styles.retry} onPress={() => load(false)}><Text style={styles.retryText}>Try again</Text></TouchableOpacity>
+          </View>
+        ) : null}
+
+        {banners.length ? (
+          <ScrollView horizontal pagingEnabled={false} snapToInterval={BANNER_W + 12} decelerationRate="fast"
+            showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, marginTop: 18 }}>
+            {banners.map((b) => {
+              const src = resolveImage(b.item.banner_image);
+              const isContest = b.kind === 'contest';
+              return (
+                <TouchableOpacity key={b.kind + b.item.id} activeOpacity={0.9} style={[styles.featured, { width: BANNER_W }]}
+                  onPress={() => navigation.navigate(isContest ? 'DiscoverContestDetail' : 'DiscoverExhibitionDetail', { id: b.item.id })}>
+                  {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+                  {src ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,23,42,0.45)' }]} /> : null}
+                  <Text style={styles.featChip}>
+                    {isContest ? 'FASHION CONTEST' : `FEATURED · ${b.item.phase === 'LIVE' ? 'Live now' : 'Upcoming'}`}
+                  </Text>
+                  <Text style={styles.featTitle} numberOfLines={2}>{b.item.title}</Text>
+                  <Text style={styles.featMeta} numberOfLines={1}>
+                    {(isContest ? [b.item.exhibition_title && `Part of ${b.item.exhibition_title}`, fmtRange(b.item.start_date, b.item.end_date)]
+                      : [b.item.venue_address, fmtRange(b.item.start_date, b.item.end_date)]).filter(Boolean).join('  ·  ')}
+                  </Text>
+                  <ActionButton action={b.item.action} noun={b.kind} small onPress={() => act(b.kind, b.item)}
+                    style={{ alignSelf: 'flex-start', paddingHorizontal: 18, marginTop: 10 }} />
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
+        {nothing ? <EmptyState title="Nothing to discover yet" text="New exhibitions, contests and stores will appear here as soon as they are available." /> : null}
+
+        {d?.exhibitions.public.length ? (
+          <Section title="Public Exhibitions" subtitle="Open for everyone to join" onViewAll={() => navigation.navigate('DiscoverExhibitions', { access: 'public' })}>
+            {rail('exhibition', d.exhibitions.public)}
+          </Section>
+        ) : null}
+        {d?.contests.public.length ? (
+          <Section title="Public Fashion Contests" subtitle="Enter now and get discovered" onViewAll={() => navigation.navigate('DiscoverContests', { access: 'public' })}>
+            {rail('contest', d.contests.public)}
+          </Section>
+        ) : null}
+        {d?.exhibitions.private.length ? (
+          <Section title="Private Exhibitions" subtitle="Entry on organiser approval" onViewAll={() => navigation.navigate('DiscoverExhibitions', { access: 'private' })}>
+            {rail('exhibition', d.exhibitions.private)}
+          </Section>
+        ) : null}
+        {d?.contests.private.length ? (
+          <Section title="Private Fashion Contests" subtitle="Entry on organiser approval" onViewAll={() => navigation.navigate('DiscoverContests', { access: 'private' })}>
+            {rail('contest', d.contests.private)}
+          </Section>
+        ) : null}
+        {d?.exhibitions.invite_only.length ? (
+          <Section title="Invite-only Exhibitions" subtitle="You need the organiser's code" onViewAll={() => navigation.navigate('DiscoverExhibitions', { access: 'invite_only' })}>
+            {rail('exhibition', d.exhibitions.invite_only)}
+          </Section>
+        ) : null}
+
+        {d && (d.orgs.public.length || d.orgs.private.length || d.orgs.invite_only.length) ? (
+          <>
+            {d.orgs.public.length ? <Section title="Public Stores" subtitle="Join instantly">{rail('org', d.orgs.public)}</Section> : null}
+            {d.orgs.private.length ? <Section title="Private Stores" subtitle="Send a request, the store approves it">{rail('org', d.orgs.private)}</Section> : null}
+            {d.orgs.invite_only.length ? <Section title="Invite-only Stores" subtitle="Join with the store's code">{rail('org', d.orgs.invite_only)}</Section> : null}
+          </>
+        ) : null}
+
+        {d && (d.requests.pending || d.requests.approved || d.requests.rejected) ? (
+          <TouchableOpacity activeOpacity={0.9} style={styles.reqCard} onPress={() => navigation.navigate('MyRequests')}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.secTitle}>Your requests</Text>
+              <Text style={styles.reqSub}>Track every private-access request</Text>
+              <Text style={styles.reqCounts}>{d.requests.pending} pending · {d.requests.approved} approved · {d.requests.rejected} rejected</Text>
+            </View>
+            <Text style={styles.viewAll}>Track</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {d?.recommended.length ? (
+          <Section title="Recommended for you" subtitle="Exhibitions you haven't joined" onViewAll={() => navigation.navigate('DiscoverExhibitions')}>
+            {rail('exhibition', d.recommended)}
+          </Section>
+        ) : null}
+        {d?.trending_contests.length ? (
+          <Section title="Trending contests" subtitle="Most entries" onViewAll={() => navigation.navigate('DiscoverContests')}>
+            {rail('contest', d.trending_contests)}
+          </Section>
+        ) : null}
+      </ScrollView>
+      <DiscoverNav navigation={navigation} active="DiscoveryHome" />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  bg: { flex: 1, backgroundColor: C.surface },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white },
+  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.white, fontWeight: '800', fontSize: 16 },
+  hello: { fontSize: 16, fontWeight: '800', color: C.ink },
+  tag: { fontSize: 12, color: C.slate },
+  switchBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.blush, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99 },
+  switchText: { fontSize: 12, fontWeight: '700', color: C.deep },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 12 },
+  searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: C.ink },
+  tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 16 },
+  tile: { alignItems: 'center', width: '23%' },
+  tileIcon: { width: 52, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 },
+  badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.rejected, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badgeText: { color: C.white, fontSize: 10, fontWeight: '800' },
+  featured: { borderRadius: 22, padding: 18, backgroundColor: C.ink, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end' },
+  featChip: { alignSelf: 'flex-start', backgroundColor: C.orange, color: C.white, fontSize: 10, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' },
+  featTitle: { color: C.white, fontSize: 22, fontWeight: '800', marginTop: 10 },
+  featMeta: { color: '#CBD5E1', fontSize: 12, marginTop: 4 },
+  secTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+  viewAll: { fontSize: 13, fontWeight: '700', color: C.deep },
+  reqCard: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist },
+  reqSub: { fontSize: 12, color: C.slate, marginTop: 2 },
+  reqCounts: { fontSize: 12, fontWeight: '600', color: C.pending, marginTop: 6 },
+  retry: { alignSelf: 'center', backgroundColor: C.orange, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 },
+  retryText: { color: C.white, fontWeight: '700' },
+});

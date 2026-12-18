@@ -17,7 +17,8 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as eventsApi from '../../../../api/endpoints/events';
 import { ORG_TYPES } from '../../../orgs/components/OrgCard';
-import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage, clearActiveOrg } from '../../../../store/slices/authSlice';
+import { setActiveOrg, setActiveEvent, setAdminMode, setLastCanManage, clearActiveOrg, enterVisitorMode } from '../../../../store/slices/authSlice';
+import { SHOW_DISCOVERY_HOME } from '../../featureFlags';
 import { showToast, confirm } from '../../toast';
 import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
 import { MyOrgsSkeleton } from '../../components/StoreSkeletons';
@@ -245,6 +246,17 @@ export default function MyOrganizationsScreen({ navigation }) {
 
   const canClose = navigation.canGoBack();
 
+  // "Visitor Home" (2026-12-29): leave the current org for Discovery Home, and reopen there next time.
+  const goVisitorHome = () => {
+    dispatch(enterVisitorMode());
+    try {
+      navigation.reset({ index: 0, routes: [{ name: 'DiscoveryHome' }] });
+    } catch (e) {
+      // the navigator re-mounts on the activeOrgId change and lands on Discovery Home by itself
+    }
+  };
+  const onVisitorHome = !activeOrgId && !activeEventId; // already there
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
@@ -295,6 +307,23 @@ export default function MyOrganizationsScreen({ navigation }) {
           <MyOrgsSkeleton />
         ) : (
         <View style={styles.orgList}>
+          {SHOW_DISCOVERY_HOME ? (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={[styles.orgCard, styles.visitorCard, !activeOrgId && styles.activeOrgCard]}
+              onPress={goVisitorHome}
+              disabled={onVisitorHome}
+            >
+              <View style={[styles.orgLogoBox, styles.visitorIcon]}>
+                <Icon name="compass-outline" size={22} color="#FFFFFF" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.visitorTitle}>Visitor Home</Text>
+                <Text style={styles.visitorSub}>Discover stores, exhibitions and fashion contests</Text>
+              </View>
+              {!activeOrgId ? <Text style={styles.visitorCurrent}>Current</Text> : <Icon name="chevron-forward" size={18} color="#6B7280" />}
+            </TouchableOpacity>
+          ) : null}
           {orgs.map((org) => {
             // Mart: activeOrgId names the org directly. Everything else (Temple/Utsav) is
             // reached via its event, so it's compared against activeEventOrgId — the org
@@ -539,6 +568,12 @@ export default function MyOrganizationsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  // Visitor Home row (2026-12-29)
+  visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  visitorIcon: { backgroundColor: '#F97316', alignItems: 'center', justifyContent: 'center' },
+  visitorTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  visitorSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#C2410C' },
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,

@@ -11,6 +11,11 @@
 //                              seller/admin push-notification taps. false = this app is customer
 //                              only; sellers and admins use the Admin/Vendor app.
 //   SHOW_PROFILE_TAB           Profile tab in the store bottom tab bar (StoreUserTabNavigator).
+//   SHOW_DISCOVERY_HOME        Discovery Home (2026-12-29): the visitor home -- public / private / invite-only
+//                              stores, exhibitions and fashion contests with the right join action. It is
+//                              where a login with no active org lands, and the first row of Switch
+//                              Organizations ("Visitor Home"). false = the old MartHome / exhibition landing.
+export const SHOW_DISCOVERY_HOME = true;
 export const SHOW_SELLER_ADMIN_VIEW = false;
 export const SHOW_PROFILE_TAB = true;
 export const SHOW_STORE_REOPEN = true;
