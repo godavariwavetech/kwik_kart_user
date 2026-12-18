@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
 import useStoreAccess from '../hooks/useStoreAccess';
+import { SHOW_SELLER_ADMIN_VIEW } from '../features/ecommerce/featureFlags';
 
 // Opened off EcommerceScreen's hamburger icon, as a bottom sheet (user, 2026-09-25 — was a
 // left-slide panel; same scrim+sheet shape as JoinMartScreen/JoinUtsavScreen elsewhere in the
@@ -90,7 +91,7 @@ export default function SidebarScreen({ navigation, route }) {
             <Item icon="storefront-outline" mci label="Store" onPress={() => go('Ecommerce')} />
           ) : null}
 
-          {isOrgAdmin && from !== 'admin' ? (
+          {SHOW_SELLER_ADMIN_VIEW && isOrgAdmin && from !== 'admin' ? (
             <Item
               icon="view-dashboard-outline"
               mci
@@ -99,7 +100,7 @@ export default function SidebarScreen({ navigation, route }) {
             />
           ) : null}
 
-          {isVendor && from !== 'vendor' ? (
+          {SHOW_SELLER_ADMIN_VIEW && isVendor && from !== 'vendor' ? (
             // VendorHome is the Home tab of the vendor module's own footer nav
             // (VendorTabBar.jsx — plain Stack screens under the hood, no separate
             // Tab.Navigator; this app only has one of those, per that file's own comment).
@@ -118,7 +119,7 @@ export default function SidebarScreen({ navigation, route }) {
 
           {/* Store staff (2026-11-02): their role's modules live on the store dashboard -- the
               same EcommerceAdmin the owner uses, showing only what the role allows. */}
-          {staffDashboard && from !== 'admin' ? (
+          {SHOW_SELLER_ADMIN_VIEW && staffDashboard && from !== 'admin' ? (
             <Item
               icon="view-dashboard-outline"
               mci

@@ -5,9 +5,11 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useDispatch, useSelector } from "react-redux";
 import * as orgsApi from "../api/endpoints/orgs";
 import * as vendorPortalApi from "../api/endpoints/vendorPortal";
-import { setActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
+import * as exhibitionsApi from "../api/endpoints/exhibitions";
+import { setActiveOrg, clearActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
+import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
@@ -63,6 +65,13 @@ import JoinMartScreen from "../features/ecommerce/screens/user/JoinMartScreen";
 import MartProfileScreen from "../features/ecommerce/screens/user/UserProfile";
 import MartEditProfileScreen from "../features/ecommerce/screens/user/EditProfileScreen";
 import CreateYourStoreScreen from "../features/ecommerce/screens/user/CreateYourStore";
+import CreateExhibitionScreen from "../features/ecommerce/screens/user/exhibition/CreateExhibitionScreen";
+import JoinExhibitionScreen from "../features/ecommerce/screens/user/exhibition/JoinExhibitionScreen";
+import ExhibitionHomeScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionHomeScreen";
+import ExhibitionStallScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionStallScreen";
+import MyExhibitionsScreen from "../features/ecommerce/screens/user/exhibition/MyExhibitionsScreen";
+import ExhibitionAddStallScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionAddStallScreen";
+import ExhibitionProductScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionProductScreen";
 import SuccessfullyJoinedScreen from "../features/ecommerce/screens/user/SuccessFullyJoined";
 import ScanCodeScreen from "../features/onboarding/screens/ScanCodeScreen";
 import OrgSearchScreen from "../features/orgs/screens/OrgSearchScreen";
@@ -108,6 +117,13 @@ import VendorFormScreen from "../features/ecommerce/screens/vendor/VendorFormScr
 import StoreAdminTabNavigator from "./StoreAdminTabNavigator";
 import AdminVendorRegistrationFormScreen from "../features/ecommerce/screens/admin/AdminVendorRegistrationForm";
 import ManageProductsScreen from "../features/ecommerce/screens/admin/ManageProducts";
+// Furniture rental packages (2026-12-23): store admin + seller management, customer details.
+import PackagesManageScreen from "../features/ecommerce/screens/packages/PackagesManageScreen";
+import VendorRentalsScreen from "../features/ecommerce/screens/vendor/VendorRentalsScreen";
+import VideoCallsScreen from "../features/ecommerce/screens/user/VideoCallsScreen";
+import VendorRentalManageScreen from "../features/ecommerce/screens/vendor/VendorRentalManageScreen";
+import PackageFormScreen from "../features/ecommerce/screens/packages/PackageFormScreen";
+import PackageDetailScreen from "../features/ecommerce/screens/user/PackageDetailScreen";
 import EcommerceVendorDetailScreen from "../features/ecommerce/screens/admin/VendorDetails";
 import EcommerceAdminOrdersScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrdersScreen";
 import EcommerceAdminOrderDetailScreen from "../features/ecommerce/screens/admin/EcommerceAdminOrderDetailScreen";
@@ -207,9 +223,10 @@ const GUARDED = {
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
     ? "MartHome"
-    : justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff"
+    // SHOW_SELLER_ADMIN_VIEW off (featureFlags.js): this app is customer-only, so no admin/seller landing.
+    : SHOW_SELLER_ADMIN_VIEW && (justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff")
       ? "EcommerceAdmin"
-      : activeOrgRole === "vendor"
+      : SHOW_SELLER_ADMIN_VIEW && activeOrgRole === "vendor"
         ? "VendorHome"
         : activeOrgRole === "trybuy"
           ? "SharedTryBuyStore" // Try & Buy guest (2026-11-17): Try & Buy only in this store
@@ -228,6 +245,10 @@ export default function RootNavigator() {
   // martDone is what actually lifts the splash (set when it finishes).
   const martResolvedRef = useRef(null);
   const [martDone, setMartDone] = useState(false);
+  // Exhibition Mode: for a login with NO store, the approved exhibition to open on launch --
+  // { id } of the one to open (live first, else soonest upcoming), null otherwise. A store always
+  // wins; the rest is reachable from My Organizations.
+  const [exhibitionLanding, setExhibitionLanding] = useState(null);
   // Which dashboard the active Super Mart org lands this login on -- 'admin' (org_admin role,
   // the same check EcommerceScreen's Sidebar gates on) or 'vendor' (an approved vendors_t row
   // for this org, the same check vendorFlow.js's openVendorDashboard uses), resolved once per
@@ -269,6 +290,7 @@ export default function RootNavigator() {
     if (token) return;
     martResolvedRef.current = null;
     setMartDone(false);
+    setExhibitionLanding(null);
     setActiveOrgRole(null);
   }, [token]);
 
@@ -355,14 +377,42 @@ export default function RootNavigator() {
           // -> VendorHome, else the plain member Store view (homeRoute's default when null).
           const res = await orgsApi.myOrgs();
           const mine = (res.data.orgs || []).find(
-            (o) => o.id === orgId && o.membership_status === 2,
+            (o) =>
+              o.id === orgId &&
+              o.org_type === MART_ORG_TYPE &&
+              o.membership_status === 2 &&
+              o.module_keys?.includes("super_mart"),
           );
-          role = await resolveOrgLanding(orgId, mine?.role_key || null, dispatch);
+          if (mine) {
+            role = await resolveOrgLanding(orgId, mine.role_key || null, dispatch);
+          } else {
+            // The persisted store selection is no longer a store this login belongs to (left or
+            // removed from it, module revoked, or a leftover from an earlier session). Trusting
+            // it sent a login that is only an Exhibition Member to the Store Home. Drop it and
+            // resolve as "no store" -- the exhibition landing below, else MartHome -- exactly like
+            // a fresh login does.
+            orgId = null;
+            dispatch(clearActiveOrg());
+          }
         }
         // Learn whether this is a Fashion store while the splash is still up (capped at 2.5s), so the
         // store's bottom tabs are right from their first frame.
         if (orgId) await Promise.race([primeFashionFlag(orgId), new Promise((r) => setTimeout(r, 2500))]);
         if (role) setActiveOrgRole(role);
+        // No store: an approved, not-yet-ended exhibition is the next-best Home. A request still waiting
+        // for approval (or none) leaves the usual MartHome; it shows under My Organizations.
+        if (!orgId) {
+          try {
+            const ex = await exhibitionsApi.myExhibitions();
+            const open = (ex.data.exhibitions || []).filter((x) => x.approval_status === "approved" && x.phase !== "COMPLETED");
+            // Straight to one exhibition's Home (no list): the live one if any, else the soonest upcoming.
+            // The rest are under My Organizations.
+            open.sort((a, b) => (a.phase === "LIVE" ? 0 : 1) - (b.phase === "LIVE" ? 0 : 1) || new Date(a.start_date) - new Date(b.start_date));
+            if (open.length) setExhibitionLanding({ id: open[0].id });
+          } catch (e3) {
+            // exhibitions unavailable -- MartHome is the fallback.
+          }
+        }
       } catch (e) {
         // myOrgs failed and no active org — MartHome (join/create) is the fallback.
       } finally {
@@ -514,6 +564,14 @@ export default function RootNavigator() {
     // the next render — one tap of a link means one attempt.
     const { kind, code } = pendingInvite;
     setPendingInvite(null);
+    if (kind === "exhibition") {
+      // Exhibition link: open Join Super Mart in Exhibition Mode with the code filled in (prefill
+      // only -- the visitor taps Join Exhibition). The on-disk copy is deliberately KEPT: it carries
+      // the code through a closed app / failed attempt and is dropped by the join itself on
+      // success or on an invalid code (ExhibitionModeSection), or after a week (deepLink.js).
+      navRef.navigate("MartHome", { mode: "exhibition", exhibitionCode: code });
+      return;
+    }
     if (kind !== "mart") return;
     // `inviteCode` only PREFILLS MartHome — the user reviews it and taps Join themselves; a
     // link is never consent to join a store. Delivered now, so drop the on-disk copy that
@@ -547,7 +605,9 @@ export default function RootNavigator() {
                 ? "UserContestVote"
                 : pendingFContest && parseFContestCode(pendingFContest)
                   ? "UserFashionContestDetail"
-                  : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
+                  : !activeOrgId && exhibitionLanding
+                    ? "ExhibitionHome"
+                    : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }
       >
         {showSplash ? (
@@ -568,6 +628,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceSearch" component={SearchScreen} />
             <Stack.Screen name="EcommerceCategory" component={CategoryProductsScreen} />
             <Stack.Screen name="EcommerceProductDetail" component={ProductDetailScreen} />
+            <Stack.Screen name="EcommercePackageDetail" component={PackageDetailScreen} />
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
             <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
@@ -604,6 +665,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
             <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
             <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
+            <Stack.Screen name="EcommerceVideoCalls" component={VideoCallsScreen} />
             {/* Shared Try & Buy (2026-11-17) */}
             <Stack.Screen
               name="SharedTryBuyJoin"
@@ -632,6 +694,15 @@ export default function RootNavigator() {
             />
             <Stack.Screen name="ScanCode" component={ScanCodeScreen} />
             <Stack.Screen name="CreateYourStore" component={CreateYourStoreScreen} />
+            {/* Exhibition Mode (user side): reached from MartHome's Exhibition Mode switch. The Exhibition
+                Admin and Seller screens live in the Admin/Vendor app. */}
+            <Stack.Screen name="CreateExhibition" component={CreateExhibitionScreen} />
+            <Stack.Screen name="JoinExhibition" component={JoinExhibitionScreen} />
+            <Stack.Screen name="MyExhibitions" component={MyExhibitionsScreen} />
+            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} />
+            <Stack.Screen name="ExhibitionStall" component={ExhibitionStallScreen} />
+            <Stack.Screen name="ExhibitionAddStall" component={ExhibitionAddStallScreen} />
+            <Stack.Screen name="ExhibitionProduct" component={ExhibitionProductScreen} />
             <Stack.Screen name="SuccessFullyJoined" component={SuccessfullyJoinedScreen} />
             {/* Choose what you sell -- after CreateYourStore, and from the seller's Products screen. */}
             <Stack.Screen name="StoreCatalogSetup" component={StoreCatalogSetupScreen} />
@@ -684,6 +755,16 @@ export default function RootNavigator() {
             <Stack.Screen name="VendorHistory" component={VendorHistoryScreen} />
             <Stack.Screen name="VendorProducts" component={VendorProductsScreen} />
             <Stack.Screen name="VendorProductForm" component={VendorProductFormScreen} />
+            {/* Furniture rental packages (2026-12-23): one pair of screens for the store admin
+                (params { orgId }) and the seller (params { seller: true }). Not route-guarded, as
+                the seller has no store-staff role; the server scopes every call (store Products
+                permissions, or the seller's own record) and refuses non-Furniture stores. */}
+            <Stack.Screen name="PackagesManage" component={PackagesManageScreen} />
+            {/* Seller: customers' rental requests (2026-12-11) */}
+            <Stack.Screen name="VendorRentals" component={VendorRentalsScreen} />
+            <Stack.Screen name="VendorVideoCalls" component={VideoCallsScreen} initialParams={{ mode: 'seller' }} />
+            <Stack.Screen name="VendorRentalManage" component={VendorRentalManageScreen} />
+            <Stack.Screen name="PackageForm" component={PackageFormScreen} />
             {/* Seller AI credit packs + Razorpay purchase, opened from the product form's AI Photo Studio. */}
             <Stack.Screen name="VendorAiCredits" component={VendorAiCreditsScreen} />
             {/* Seller "Add Product with AI" (clothing stores): separate from the normal Add Product form. */}

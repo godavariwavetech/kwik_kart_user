@@ -1,6 +1,7 @@
 import * as vendorPortalApi from "../../api/endpoints/vendorPortal";
 import * as staffApi from "../../api/endpoints/staff";
 import { setAccess } from "../../store/slices/accessSlice";
+import { SHOW_SELLER_ADMIN_VIEW } from "./featureFlags";
 
 // Which dashboard this login gets in ONE Super Mart (2026-11-06, multi-store roles). A role is
 // per store (org_members_t.role_id), never per mobile number: the same login can be the admin of
@@ -18,6 +19,9 @@ import { setAccess } from "../../store/slices/accessSlice";
 // Cosmetic only: the backend checks every call itself.
 export async function resolveOrgLanding(orgId, roleKey, dispatch) {
   if (!orgId) return null;
+  // Customer-only build: no admin/staff/seller landing, everyone opens the storefront (a shared
+  // Try & Buy guest keeps their Try & Buy view). See featureFlags.js.
+  if (!SHOW_SELLER_ADMIN_VIEW) return roleKey === "try_buy_guest" ? "trybuy" : null;
 
   let access = null;
   try {

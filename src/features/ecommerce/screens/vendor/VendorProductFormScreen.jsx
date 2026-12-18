@@ -35,6 +35,22 @@ import ProductColourCards, {
   colourCardsError,
   colourPayload,
 } from '../../components/ProductColourCards';
+import FurnitureOptionRows from '../../components/FurnitureOptionRows';
+import RentalPricingFields from '../../components/RentalPricingFields';
+import * as rentalApi from '../../../../api/endpoints/rental';
+import {
+  isOptionRowsMode,
+  hasRentField,
+  RENT_ATTR_KEY,
+  OPTION_ROWS_ATTR_KEY,
+  optionFromVariant,
+  optionsPayload,
+  withRow1Attributes,
+  row1FromAttributes,
+  planFromServer,
+  plansPayload,
+} from '../../furnitureOptions';
+import { productPlaceholders } from '../../productPlaceholders';
 
 const MAX_IMAGES = 8;
 
@@ -80,6 +96,13 @@ export default function VendorProductFormScreen({ navigation, route }) {
   // Colour products this edit started with (the edited product + its style_group_id siblings),
   // so a card removed here is deleted on save.
   const [savedColourIds, setSavedColourIds] = useState([]);
+  // Furniture option rows (2026-12-19, ../../furnitureOptions): rows 2+, and row 1's own colour /
+  // dimensions (row 1's size / price / MRP / stock / photos are the product's own fields).
+  const [options, setOptions] = useState([]);
+  const [row1Extra, setRow1Extra] = useState({ color: '', dimensions: '' });
+  // Rental Pricing grid (shown when "Available on Rent" is ticked).
+  const [planRows, setPlanRows] = useState([]);
+  const [plansLoading, setPlansLoading] = useState(isEdit);
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
@@ -90,6 +113,8 @@ export default function VendorProductFormScreen({ navigation, route }) {
   // gets Pharmacy departments and composition/Rx fields, a Fashion store gets fabric/colours.
   // Edit mode seeds the saved values once the full record below has loaded.
   const [storeTypeId, setStoreTypeId] = useState(undefined);
+  // Store type name -- only picks the example text (placeholders) shown in the inputs below.
+  const [storeTypeName, setStoreTypeName] = useState(null);
   // The categories/subcategories this store chose on StoreCatalogSetup (null = never chosen).
   const [catalog, setCatalog] = useState(null);
   const structure = useProductStructure(
@@ -102,10 +127,17 @@ export default function VendorProductFormScreen({ navigation, route }) {
   // cards like the dashboard's. Every other department keeps the form as it was. Quick Add drafts
   // are single products and keep the plain form.
   const colourMode = !isDraft && structure.attributeDefs.some((def) => def.attr_key === COLOUR_ATTR_KEY);
+  // Furniture (Catalog Details include `dimensions`): the dashboard's option rows -- Colour | Photo |
+  // Size | Dimensions | Price | MRP | Stock -- and Dimensions moves out of Catalog Details into them.
+  const optionMode = !isDraft && !colourMode && isOptionRowsMode(structure.attributeDefs);
+  // "Available on Rent" ticked -> the Rental Pricing grid.
+  const rentMode = !isDraft && hasRentField(structure.attributeDefs) && !!structure.attributes[RENT_ATTR_KEY];
   const { setHiddenKeys } = structure;
+  // Store-type example text for the inputs (Furniture gets furniture examples; others unchanged).
+  const ph = productPlaceholders(storeTypeName, optionMode || hasRentField(structure.attributeDefs));
   useEffect(() => {
-    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : []);
-  }, [colourMode, setHiddenKeys]);
+    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : optionMode ? [OPTION_ROWS_ATTR_KEY] : []);
+  }, [colourMode, optionMode, setHiddenKeys]);
   // Convenience pre-fill for a new product (flat category mode only): if the vendor's own
   // registered category (vendors_t.category, free text) name-matches a platform category, pick
   // it. The dropdown stays fully editable -- this only saves a tap in the common case.
@@ -120,6 +152,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
         setVendorCategoryName(v.category || null);
         setOwnVendorId(v.id || null);
         setStoreTypeId(v.catalog_store_type_id ?? v.store_type_id ?? null);
+        setStoreTypeName(v.store_type_name || v.category || null);
         const ids = (raw) => {
           try {
             const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -180,8 +213,18 @@ export default function VendorProductFormScreen({ navigation, route }) {
           mrp: v.mrp != null ? String(v.mrp) : '',
           stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
         })));
+        setOptions((p.variants || []).map(optionFromVariant));
+        setRow1Extra(row1FromAttributes(p.attributes));
+        rentalApi
+          .getPlans(p.id)
+          .then((r) => setPlanRows((r.data.plans || []).map(planFromServer)))
+          .catch(() => {})
+          .finally(() => setPlansLoading(false));
       })
-      .catch((e) => showToast(e.message))
+      .catch((e) => {
+        showToast(e.message);
+        setPlansLoading(false);
+      })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -358,8 +401,13 @@ export default function VendorProductFormScreen({ navigation, route }) {
     if (otherMin.trim() && otherMax.trim() && Number(otherMin) > Number(otherMax)) {
       return showToast('Other apps price: "From" must not be more than "To"');
     }
+    // Furniture: rows 2+ carry colour / photo / dimensions; row 1's go into the Catalog Details.
+    const furniture = optionMode ? optionsPayload(options) : null;
+    if (furniture?.error) return showToast(furniture.error);
+    const rental = rentMode ? plansPayload(planRows) : null;
+    if (rental?.error) return showToast(rental.error);
     const cleanVariants = [];
-    for (const [index, variant] of variants.entries()) {
+    for (const [index, variant] of (optionMode ? [] : variants).entries()) {
       const variantName = variant.name.trim();
       const hasVariantValues = variantName || variant.price || variant.mrp || variant.stock_qty !== '0';
       if (!hasVariantValues) continue;
@@ -391,17 +439,27 @@ export default function VendorProductFormScreen({ navigation, route }) {
       description: description.trim(), weight_label: weightLabel.trim(), stock_qty: stockNum,
       other_price_min: otherMin.trim(), other_price_max: otherMax.trim(),
       images: images.map((uri) => ({ image_url: uri })),
-      variants: cleanVariants,
+      variants: optionMode ? furniture.variants : cleanVariants,
       category_id: structure.categoryId,
       subcategory_id: structure.subcategoryId,
-      attributes: structure.cleanAttributes(),
+      attributes: optionMode ? withRow1Attributes(structure.cleanAttributes(), row1Extra) : structure.cleanAttributes(),
     };
     try {
+      let productId = product?.id;
       if (isEdit) {
         await vendorPortalApi.updateProduct(product.id, payload);
       } else {
-        await vendorPortalApi.createProduct(payload);
+        const res = await vendorPortalApi.createProduct(payload);
+        productId = res.data?.id;
         showToast('Product added — waiting for approval');
+      }
+      // Rental Pricing is saved after the product (the server checks "Available on Rent" first).
+      if (rental && productId) {
+        try {
+          await rentalApi.savePlans(productId, rental.plans);
+        } catch (e) {
+          showToast(`Product saved, but rental pricing was not: ${e.message}`);
+        }
       }
       navigation.goBack();
     } catch (e) {
@@ -433,39 +491,9 @@ export default function VendorProductFormScreen({ navigation, route }) {
       <FormScreen style={styles.body} keyboardVerticalOffset={0}>
         {!isEdit && !isDraft ? <SellerWebBanner vendorId={ownVendorId} /> : null}
         {isDraft && draft.id ? <DraftReviewBanner draft={draft} /> : null}
-        <TextField
-          label="Product name"
-          required
-          hint={hint('name')}
-          value={name}
-          onChangeText={setName}
-          placeholder="e.g. Chicken Mughlai Biryani"
-          maxLength={100}
-        />
-        <TextField
-          label="Brand"
-          value={brand}
-          onChangeText={setBrand}
-          placeholder="e.g. Aashirvaad, Amul"
-          maxLength={100}
-        />
-        <TextField
-          label="Manufacturer"
-          value={manufacturer}
-          onChangeText={setManufacturer}
-          placeholder="e.g. Hindustan Unilever Limited"
-          maxLength={150}
-        />
-        <TextField
-          label="Description"
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Tell customers about this product"
-          multiline
-          maxLength={2000}
-        />
-
+        {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
         <ProductStructureFields
+          part="hierarchy"
           structure={structure}
           showErrors={tried}
           theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
@@ -477,7 +505,46 @@ export default function VendorProductFormScreen({ navigation, route }) {
           />
         ) : null}
 
-        {!colourMode ? (
+        <TextField
+          label="Product name"
+          required
+          hint={hint('name')}
+          value={name}
+          onChangeText={setName}
+          placeholder={ph.name}
+          maxLength={100}
+        />
+        <TextField
+          label="Brand"
+          value={brand}
+          onChangeText={setBrand}
+          placeholder={ph.brand}
+          maxLength={100}
+        />
+        <TextField
+          label="Manufacturer"
+          value={manufacturer}
+          onChangeText={setManufacturer}
+          placeholder={ph.manufacturer}
+          maxLength={150}
+        />
+        <TextField
+          label="Description"
+          value={description}
+          onChangeText={setDescription}
+          placeholder={ph.description}
+          multiline
+          maxLength={2000}
+        />
+
+        <ProductStructureFields
+          part="details"
+          structure={structure}
+          showErrors={tried}
+          theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
+        />
+
+        {!colourMode && !optionMode ? (
         <>
         <View style={styles.row2}>
           <TextField
@@ -486,7 +553,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
             hint={hint('weight_label')}
             value={weightLabel}
             onChangeText={setWeightLabel}
-            placeholder="e.g. 1 kg, 500 g"
+            placeholder={ph.weightLabel}
             maxLength={40}
           />
           <TextField
@@ -562,7 +629,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
           />
         ) : (
         <>
-        <Text style={styles.sectionLabel}>Product Images</Text>
+        <Text style={styles.sectionLabel}>{optionMode ? 'Product Photos (Option 1)' : 'Product Images'}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imagesRow}>
           {images.map((uri, i) => (
             <View key={uri + i} style={styles.imageTile}>
@@ -580,6 +647,26 @@ export default function VendorProductFormScreen({ navigation, route }) {
           ) : null}
         </ScrollView>
 
+        {optionMode ? (
+          <FurnitureOptionRows
+            row1={{ ...row1Extra, name: weightLabel, price, mrp, stock_qty: stockQty }}
+            onRow1={(patch) => {
+              if ('color' in patch || 'dimensions' in patch) setRow1Extra((cur) => ({ ...cur, ...patch }));
+              if ('name' in patch) setWeightLabel(patch.name);
+              if ('price' in patch) setPrice(patch.price);
+              if ('mrp' in patch) setMrp(patch.mrp);
+              if ('stock_qty' in patch) setStockQty(patch.stock_qty);
+            }}
+            row1Photo={images[0] || null}
+            onRow1Photo={addImage}
+            options={options}
+            onChange={setOptions}
+            onPickPhoto={(i, setUri) => askForImage(setUri)}
+            accent={VENDOR_GREEN}
+            showErrors={tried}
+          />
+        ) : (
+        <>
         <View style={styles.variantsHeaderRow}>
           <Text style={styles.sectionLabel}>Quantity-based Pricing</Text>
           <TouchableOpacity onPress={addVariant} activeOpacity={0.7}>
@@ -604,7 +691,7 @@ export default function VendorProductFormScreen({ navigation, route }) {
                 hint={hint(`variants.${i}.name`)}
                 value={v.name}
                 onChangeText={(text) => updateVariant(i, { name: text })}
-                placeholder="e.g. 1 kg"
+                placeholder={ph.variantName}
                 maxLength={40}
               />
               <TextField
@@ -643,6 +730,12 @@ export default function VendorProductFormScreen({ navigation, route }) {
         ))}
         </>
         )}
+        </>
+        )}
+
+        {rentMode ? (
+          <RentalPricingFields rows={planRows} onChange={setPlanRows} accent={VENDOR_GREEN} loading={plansLoading} />
+        ) : null}
 
         <View style={styles.activeRow}>
           <View style={styles.activeTextCol}>

@@ -38,6 +38,9 @@ import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../
 import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
+import RentSelectSheet, { RENT_LABEL, formatRupees } from '../../components/RentSelectSheet';
+import TryBuyVideoConferenceModal from '../../components/TryBuyVideoConferenceModal';
+import { vtChipModel, vtUsable } from '../../vtCredits';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
@@ -156,6 +159,13 @@ export default function ProductDetailScreen({ navigation, route }) {
     };
   }, [productId, locLat, locLng]);
 
+  // Picking an option swaps the hero photos (its own photo, or back to the product's) -- start at the first.
+  const selectedVariantId = selectedVariant?.id ?? null;
+  useEffect(() => {
+    setActiveImage(0);
+    heroListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [selectedVariantId]);
+
   const selectColour = (opt) => {
     if (!product || opt.product_id === product.id || switchingTo) return;
     setSwitchingTo(opt.product_id);
@@ -199,12 +209,37 @@ export default function ProductDetailScreen({ navigation, route }) {
   const tryBuy = product?.try_buy?.available ? product.try_buy : null;
   const tryLabel = tryBuy?.label || TRY_LABEL;
   const [trySheetOpen, setTrySheetOpen] = useState(false);
+  // Rent (2026-12-16, Furniture): shown only when the server says so (product.rent.available --
+  // Rent on for the store type in Feature Access, the product's "Available on Rent" tick, and at
+  // least one active rental plan). The sheet lists the plans; Rent Now opens the same checkout as
+  // Buy (EcommerceCheckout, rent mode). push, not navigate: always a fresh checkout for this item,
+  // never an existing cart checkout further down the stack.
+  const rent = product?.rent?.available && product.rent.plans?.length ? product.rent : null;
+  const rentLabel = rent?.label || RENT_LABEL;
+  const [rentSheetOpen, setRentSheetOpen] = useState(false);
+  // Furniture rental video call (same modal as Try & Buy's Video Conference, with a date / time picker).
+  const [rentCallOpen, setRentCallOpen] = useState(false);
+  const me = useSelector((st) => st.auth.user);
+  const fromMonthlyRent = rent ? Math.min(...rent.plans.map((p) => Number(p.monthly_rent))) : null;
+  const startRent = (plan) => {
+    setRentSheetOpen(false);
+    navigation.push('EcommerceCheckout', {
+      rent: {
+        productId: product.id,
+        variantId: selectedVariant?.id || null,
+        tenureMonths: plan.tenure_months,
+      },
+    });
+  };
   // Virtual Try-On credits for the card (free tries left / total), refreshed whenever this screen
   // regains focus (e.g. back from buying a plan). Silent on failure -- the card just omits the chip.
   const [vtInfo, setVtInfo] = useState(null);
   const [vtPaywall, setVtPaywall] = useState(false); // "you've used your free try-ons" sheet
   const vtProductId = product?.id;
-  const vtEnabled = !!tryBuy && !!product?.images?.length;
+  // Shown purely from the store-type "Virtual Try-On (Customer)" switch (Feature Access ->
+  // product.virtual_try_on_available); not tied to Try & Buy or any other feature.
+  const vtEnabled = !!product?.virtual_try_on_available && !!product?.images?.length;
+  const vtChip = vtChipModel(vtInfo);
   useFocusEffect(
     useCallback(() => {
       if (!vtEnabled || !vtProductId) return undefined;
@@ -236,6 +271,15 @@ export default function ProductDetailScreen({ navigation, route }) {
       navigation.setParams({ openTry: undefined });
     }
   }, [route?.params?.openTry, route?.params?.id, tryBuy, product?.id, navigation]);
+
+  // A list card's "Rent" (2026-12-10) opens this screen with openRent: the rental durations
+  // sheet opens once the product has loaded and the server says it can be rented.
+  useEffect(() => {
+    if (route?.params?.openRent && rent && product?.id === route.params.id) {
+      setRentSheetOpen(true);
+      navigation.setParams({ openRent: undefined });
+    }
+  }, [route?.params?.openRent, route?.params?.id, rent, product?.id, navigation]);
 
   // Adds ONLY to the Try & Buy list (tryAtHomeSlice) -- never to the normal cart. Each selection
   // is one line: that colour's own product id, the size's variant id (null = the colour's
@@ -402,7 +446,13 @@ export default function ProductDetailScreen({ navigation, route }) {
     : product.mrp;
   const off = discountPercent(displayPrice, displayMrp);
   const quantityLabel = selectedVariant ? selectedVariant.name : product.weight_label;
-  const images = product.images && product.images.length > 0 ? product.images : [{ id: 'none' }];
+  // A picked option with its own photo (Furniture option rows, 2026-12-19: variants[].image_url)
+  // shows that photo; otherwise the product's photos, as before.
+  const images = selectedVariant?.image_url
+    ? [{ id: `variant-${selectedVariant.id}`, image_url: selectedVariant.image_url }]
+    : product.images && product.images.length > 0
+      ? product.images
+      : [{ id: 'none' }];
   const expiry = formatExpiry(product.expiry_date);
   const notServiceable = isNotServiceable(product);
   // The seller's store is switched Inactive (2026-11-30). Older servers don't send it: open.
@@ -428,7 +478,7 @@ export default function ProductDetailScreen({ navigation, route }) {
   const chips = [defaultChip, ...product.variants];
   // Free try-ons used up and no credits left -> offer the credit packs before the try-on screen.
   const openVirtualTryOn = () => {
-    if (vtInfo?.free?.configured && !(vtInfo.balance?.total > 0)) return setVtPaywall(true);
+    if (vtInfo?.free?.configured && !(vtUsable(vtInfo) > 0)) return setVtPaywall(true);
     return navigation.navigate('VirtualTryOnPreview', {
       productId: product.id,
       productName: product.name,
@@ -504,8 +554,8 @@ export default function ProductDetailScreen({ navigation, route }) {
             </View>
           ) : null}
 
-          {/* Virtual try-on (2026-11-20, test): opens its own screen, Try & Buy products only. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {/* Virtual try-on: opens its own screen; gated only by the store type's Virtual Try-On switch. */}
+          {vtEnabled ? (
             <TouchableOpacity
               style={styles.heroTryOnBtn}
               activeOpacity={0.85}
@@ -606,6 +656,15 @@ export default function ProductDetailScreen({ navigation, route }) {
               </Text>
             </View>
           ) : null}
+          {rent ? (
+            <View style={styles.rentFromRow}>
+              <Icon name="calendar-outline" size={14} color={COLORS.primaryGreen} />
+              <Text style={styles.rentFromText}>
+                Also on {rentLabel.toLowerCase()} from{' '}
+                <Text style={styles.rentFromValue}>{formatRupees(fromMonthlyRent)}/month</Text>
+              </Text>
+            </View>
+          ) : null}
 
           {isOutOfStock(product) ? (
             <View style={[styles.deliveryRow, { backgroundColor: '#FDECEA' }]}>
@@ -673,9 +732,9 @@ export default function ProductDetailScreen({ navigation, route }) {
             })}
           </View>
 
-          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, Try & Buy products only.
+          {/* Virtual Try-On card (2026-11-25, design VT01): optional AI preview, gated only by the store type's switch.
               Opens the same VirtualTryOnPreview screen as the hero "Try it on you" button. */}
-          {tryBuy && product.virtual_try_on_available && product.images?.length ? (
+          {vtEnabled ? (
             <View style={styles.vtCard}>
               <View style={styles.vtTop}>
                 <View style={styles.vtIconCircle}>
@@ -693,23 +752,19 @@ export default function ProductDetailScreen({ navigation, route }) {
                   </Text>
                 </View>
               </View>
-              {vtInfo ? (
-                <View style={[styles.vtChip, vtInfo.balance.free > 0 ? styles.vtChipFree : styles.vtChipPlain]}>
-                  <Icon
-                    name={vtInfo.balance.free > 0 ? 'gift-outline' : 'sparkles-outline'}
-                    size={14}
-                    color={vtInfo.balance.free > 0 ? '#0F8A3C' : '#666666'}
-                  />
-                  <Text style={[styles.vtChipText, { color: vtInfo.balance.free > 0 ? '#0F8A3C' : '#444444' }]}>
-                    {vtInfo.balance.free > 0
-                      ? `FREE · ${vtInfo.balance.free}${
-                          vtInfo.free.configured && vtInfo.free.per_cycle ? ` of ${vtInfo.free.per_cycle}` : ''
-                        } ${vtInfo.balance.free === 1 ? 'try' : 'tries'} left`
-                      : vtInfo.balance.total > 0
-                        ? `${vtInfo.balance.total} try-on${vtInfo.balance.total === 1 ? '' : 's'} left`
-                        : 'No try-ons left · see plans'}
-                  </Text>
-                </View>
+              {vtChip ? (
+                <>
+                  <View style={[styles.vtChip, vtChip.free ? styles.vtChipFree : styles.vtChipPlain]}>
+                    <Icon
+                      name={vtChip.free ? 'gift-outline' : 'sparkles-outline'}
+                      size={14}
+                      color={vtChip.free ? '#0F8A3C' : '#666666'}
+                    />
+                    <Text style={[styles.vtChipText, { color: vtChip.free ? '#0F8A3C' : '#444444' }]}>{vtChip.text}</Text>
+                  </View>
+                  {/* Where grant credits come from (seller / store) and when they end. */}
+                  {vtChip.note ? <Text style={styles.vtChipNote}>{vtChip.note}</Text> : null}
+                </>
               ) : null}
               <TouchableOpacity style={styles.vtBtn} activeOpacity={0.9} onPress={openVirtualTryOn}>
                 <Icon name="sparkles" size={16} color="#FFFFFF" />
@@ -882,14 +937,32 @@ export default function ProductDetailScreen({ navigation, route }) {
                 </Text>
               </TouchableOpacity>
             ) : null}
+            {/* Rent (2026-12-16): outlined green next to the solid green Buy, rentable items only. */}
+            {rent ? (
+              <TouchableOpacity
+                style={styles.rentBtn}
+                activeOpacity={0.9}
+                onPress={() => setRentSheetOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={rentLabel}
+              >
+                <Text style={styles.rentBtnText} numberOfLines={1}>
+                  {rentLabel}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
-              style={[styles.addToCartBtn, tryBuy && styles.addToCartBtnCompact, isOutOfStock(product) && styles.addToCartBtnOff]}
+              style={[
+                styles.addToCartBtn,
+                (tryBuy || rent) && styles.addToCartBtnCompact,
+                isOutOfStock(product) && styles.addToCartBtnOff,
+              ]}
               activeOpacity={0.9}
               onPress={addToCart}
               disabled={adding || isOutOfStock(product)}
             >
               <Text style={styles.addToCartText}>
-                {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : 'Add to cart'}
+                {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : rent ? 'Buy' : 'Add to cart'}
               </Text>
             </TouchableOpacity>
           </>
@@ -905,6 +978,47 @@ export default function ProductDetailScreen({ navigation, route }) {
           navigation.navigate('VirtualTryOnPlans', { productId: product.id, productName: product.name, planId });
         }}
       />
+      {rentSheetOpen && rent ? (
+        <RentSelectSheet
+          product={product}
+          rent={rent}
+          imageUrl={product.images?.[0]?.image_url}
+          onClose={() => setRentSheetOpen(false)}
+          onContinue={startRent}
+          onVideoCall={
+            product?.vendor_id
+              ? () => {
+                  setRentSheetOpen(false);
+                  setRentCallOpen(true);
+                }
+              : undefined
+          }
+          onMyCalls={() => {
+            setRentSheetOpen(false);
+            navigation.navigate('EcommerceVideoCalls');
+          }}
+        />
+      ) : null}
+      {rent && product?.vendor_id ? (
+        <TryBuyVideoConferenceModal
+          visible={rentCallOpen}
+          onClose={() => setRentCallOpen(false)}
+          onViewCalls={() => {
+            setRentCallOpen(false);
+            navigation.navigate('EcommerceVideoCalls');
+          }}
+          vendorId={product.vendor_id}
+          sellerName={product.vendor_name || product.seller_name || 'the seller'}
+          productNames={product.name ? [product.name] : []}
+          email={me?.email}
+          bottomInset={insets.bottom}
+          pickTime
+          purpose="rental"
+          titlePrefix="Rental video call"
+          itemIcon="bed-outline"
+          itemsLabel="to see"
+        />
+      ) : null}
       {trySheetOpen && tryBuy ? (
         <TryBuySelectSheet
           product={product}
@@ -926,11 +1040,11 @@ const styles = StyleSheet.create({
 
   heroContainer: {
     width: '100%',
-    height: 320,
+    height: width, // square, full screen width (2026-12-10, was 320 high: grey bars beside the photo)
     backgroundColor: COLORS.imageBg,
     position: 'relative',
   },
-  heroImage: { width, height: 320, resizeMode: 'contain' },
+  heroImage: { width, height: width, resizeMode: 'cover' }, // fills the box edge to edge
   headerOverlay: {
     position: 'absolute',
     top: 0,
@@ -1217,6 +1331,21 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
+  rentBtn: {
+    borderWidth: 1.5,
+    borderColor: COLORS.primaryGreen,
+    backgroundColor: ECOM.primarySoft,
+    borderRadius: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 12.5,
+    marginLeft: 12,
+  },
+  rentBtnText: { color: ECOM.accentDark, fontWeight: '700', fontSize: 14 },
+  // Sits under the price row (its 18px bottom margin) and above the delivery row, whose -6 top
+  // margin would otherwise overlap this line.
+  rentFromRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: -8, marginBottom: 16 },
+  rentFromText: { fontSize: 13, color: COLORS.textLight },
+  rentFromValue: { fontWeight: '700', color: COLORS.primaryGreen },
   heroTryRibbon: {
     position: 'absolute',
     left: 0,
@@ -1281,6 +1410,7 @@ const styles = StyleSheet.create({
   vtChipFree: { backgroundColor: '#E8F6EC' },
   vtChipPlain: { backgroundColor: '#EEEEEE' },
   vtChipText: { fontSize: 12.5, fontWeight: '700' },
+  vtChipNote: { fontSize: 11.5, color: '#6B7280', marginTop: 6, marginBottom: 2, lineHeight: 16 },
   vtBtn: {
     marginTop: 14,
     backgroundColor: '#7B2FF7',

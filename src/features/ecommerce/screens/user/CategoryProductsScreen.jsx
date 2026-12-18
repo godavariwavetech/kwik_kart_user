@@ -288,7 +288,10 @@ export default function CategoryProductsScreen({ navigation, route }) {
     const oos = isOutOfStock(item);
     const plusOff = oos || (!multiPackQty && !!inCart && atStockLimit(item, inCart.qty));
     const off = discountPercent(item.price, item.mrp);
-    const compact = tryBuy; // the cart control shares the row with "Try at Home"
+    // Rent (2026-12-10): a rentable product (server's list tag item.rent.available) shows
+    // "Rent" next to Add to cart; it opens the product page with the rental durations sheet.
+    const rentable = !!item.rent?.available;
+    const compact = tryBuy || rentable; // the cart control shares the row with "Try at Home" / "Rent"
 
     const cartControl =
       loadingId === item.id ? (
@@ -424,6 +427,18 @@ export default function CategoryProductsScreen({ navigation, route }) {
             >
               <Icon name="home" size={14} color="#FFFFFF" />
               <Text style={styles.tryBtnText} numberOfLines={1}>Try at Home</Text>
+            </TouchableOpacity>
+          ) : null}
+          {rentable ? (
+            <TouchableOpacity
+              style={[styles.rentBtn, oos && styles.btnBlocked]}
+              activeOpacity={0.9}
+              disabled={oos}
+              onPress={() => navigation.navigate('EcommerceProductDetail', { id: item.id, openRent: true })}
+              accessibilityLabel={item.rent.label || 'Rent'}
+            >
+              <MaterialCommunityIcons name="calendar-month-outline" size={16} color={ECOM.accentDark} />
+              <Text style={styles.rentBtnText} numberOfLines={1}>{item.rent.label || 'Rent'}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -1074,6 +1089,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   tryBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF', flexShrink: 1 },
+  // Rent (2026-12-10): outlined green next to the solid green cart button, like the product page.
+  rentBtn: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    borderWidth: 1.5,
+    borderColor: ECOM.primary,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+  },
+  rentBtnText: { fontSize: 13, fontWeight: '700', color: ECOM.accentDark, flexShrink: 1 },
   btnBlocked: { backgroundColor: '#C9C9C9' },
   dimmed: { opacity: 0.4 },
   cartBar: {

@@ -90,8 +90,8 @@ android {
         applicationId "com.kwikkart.user"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 12
-        versionName "1.1.2"
+        versionCode 14
+        versionName "1.1.4"
     }
     packagingOptions {
         // react-native-reanimated and react-native-worklets both ship libworklets.so; the all-ABI release

@@ -16,6 +16,7 @@ import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
+import * as packagesApi from '../../../../api/endpoints/packages';
 import SubscriptionStatusCard from '../../components/SubscriptionStatusCard';
 import { showToast } from '../../toast';
 import { useSupermartNotificationPrompt } from '../../../../lib/push';
@@ -75,6 +76,16 @@ const STAT_CARDS = [
 // management is org-admin-level via EcommerceBannersScreen, not vendor-level) — see
 // QuickActionCard.route: undefined already toasted "Coming soon" for both. Add Product/Manage
 // Inventory now fill the row alone (flex: 1 each already stretches to fill).
+// Furniture sellers only (2026-12-23): rental packages made from their existing products. A row
+// of its own under the actions above, so every other store's home is unchanged.
+const PACKAGE_ACTIONS = [
+  { key: 'packages', label: 'Rental Packages', icon: 'albums', tint: '#F57C00', route: 'PackagesManage', params: { seller: true } },
+  // Customers' cancel / return / extend requests, pickups and settlements (2026-12-11).
+  { key: 'rentals', label: 'Rental Orders', icon: 'calendar', tint: '#1E88E5', route: 'VendorRentals' },
+  // Calls customers booked from a rentable item (Rent > Video call with seller).
+  { key: 'video_calls', label: 'Video Calls', icon: 'videocam', tint: '#6D3AE8', route: 'VendorVideoCalls' },
+];
+
 const QUICK_ACTIONS = [
   { key: 'add_product', label: 'Add Product', icon: 'cube', tint: VENDOR_GREEN, route: 'VendorProductForm' },
   { key: 'manage_inventory', label: 'Manage Products', icon: 'cube', tint: '#F57C00', route: 'VendorProducts' },
@@ -199,6 +210,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   const [vendor, setVendor] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [contestOn, setContestOn] = useState(false);
+  const [isFurniture, setIsFurniture] = useState(false); // packages (2026-12-23)
   const [stats, setStats] = useState(null);
   const [productCount, setProductCount] = useState(null);
   // "Add Product with AI" is offered only when the server says this store (clothing) may use AI.
@@ -249,6 +261,10 @@ export default function VendorHomeScreen({ navigation, route }) {
           .then((r) => setContestOn(!!r.data.enabled && (r.data.contests || []).length > 0))
           .catch(() => setContestOn(false));
         vendorsApi.analytics(v.id).then((r) => setStats(r.data)).catch((e) => showToast(e.message));
+        packagesApi
+          .manageContext({ seller: true })
+          .then((r) => setIsFurniture(!!r.data?.is_furniture))
+          .catch(() => setIsFurniture(false));
         tryBuyApi
           .getStoreSettings(v.id)
           .then((r) => setOffersTryBuy(supportedDepartments(r.data.departments).some((d) => d.enabled)))
@@ -290,7 +306,7 @@ export default function VendorHomeScreen({ navigation, route }) {
   const store = useStoreSwitch(vendor, setVendor);
 
   const runAction = (action) => {
-    if (action.route) navigation.navigate(action.route);
+    if (action.route) navigation.navigate(action.route, action.params);
     else showToast('Coming soon');
   };
 
@@ -501,6 +517,13 @@ export default function VendorHomeScreen({ navigation, route }) {
             <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
           ))}
         </View>
+        {isFurniture ? (
+          <View style={styles.qaRow}>
+            {PACKAGE_ACTIONS.map((action) => (
+              <QuickActionCard key={action.key} action={action} onPress={() => runAction(action)} />
+            ))}
+          </View>
+        ) : null}
         {contestOn ? (
           <TouchableOpacity
             style={styles.contestCard}
@@ -674,7 +697,7 @@ const styles = StyleSheet.create({
     borderColor: '#D9EFCB',
     borderRadius: 16,
     padding: 12,
-    marginTop: -14,
+    marginTop: 4, // 20 below the header with the scroll padding (2026-12-10, was -14: touching it)
     marginBottom: 20,
   },
   storeImageWrap: {

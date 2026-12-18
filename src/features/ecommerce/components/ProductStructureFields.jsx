@@ -180,7 +180,12 @@ function Label({ children, required, style }) {
 
 // Department / Category / Subcategory pickers + the category's Catalog Details fields.
 // theme: { accent, inputStyle, dropdownStyle, labelStyle, fieldStyle } so each form keeps its look.
-export default function ProductStructureFields({ structure: s, showErrors, theme = {} }) {
+// part (2026-12-25): 'all' (default, as before) | 'hierarchy' (Department / Category / Subcategory
+// only) | 'details' (Catalog Details only). The Add / Edit Product and Package forms render the
+// hierarchy first, then Product Name / Brand / Manufacturer, then the details.
+export default function ProductStructureFields({ structure: s, showErrors, theme = {}, part = 'all' }) {
+  const showHierarchy = part !== 'details';
+  const showDetails = part !== 'hierarchy';
   const accent = theme.accent || '#327C15';
   const err = (k) => showErrors && s.errors[k];
   const dd = (error) => ({
@@ -199,7 +204,7 @@ export default function ProductStructureFields({ structure: s, showErrors, theme
 
   return (
     <View>
-      {!s.flat ? (
+      {showHierarchy && !s.flat ? (
         <View style={field}>
           <Label required style={theme.labelStyle}>Department</Label>
           <Dropdown
@@ -212,6 +217,7 @@ export default function ProductStructureFields({ structure: s, showErrors, theme
         </View>
       ) : null}
 
+      {showHierarchy ? (
       <View style={field}>
         <Label required style={theme.labelStyle}>Category</Label>
         <Dropdown
@@ -223,8 +229,9 @@ export default function ProductStructureFields({ structure: s, showErrors, theme
           onChange={(item) => s.setCategoryId(item.value)}
         />
       </View>
+      ) : null}
 
-      {s.categoryId ? (
+      {showHierarchy && s.categoryId ? (
         <View style={field}>
           <Label required={s.subcategories.length > 0} style={theme.labelStyle}>Subcategory</Label>
           <Dropdown
@@ -238,7 +245,7 @@ export default function ProductStructureFields({ structure: s, showErrors, theme
         </View>
       ) : null}
 
-      {s.shownDefs.length ? (
+      {showDetails && s.shownDefs.length ? (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: accent }]}>Catalog Details</Text>
           {s.shownDefs.map((d) => (

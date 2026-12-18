@@ -27,7 +27,11 @@ export default function FashionContestsScreen() {
   const navigation = useNavigation();
   const params = useRoute().params || {};
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
-  const orgId = params.orgId ?? activeOrgId;
+  // Exhibition Mode: opened from an exhibition's home with its id. Then there is NO store org -- the
+  // server lists only that exhibition's contests, and every screen after this one carries orgId null
+  // (it finds the exhibition from the contest). Store Mode is unchanged.
+  const exhibitionId = params.exhibitionId || null;
+  const orgId = exhibitionId ? null : (params.orgId ?? activeOrgId);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('all');
   const [items, setItems] = useState(null);
@@ -38,7 +42,7 @@ export default function FashionContestsScreen() {
   const load = useCallback(
     () =>
       contestApi
-        .listContests(orgId)
+        .listContests(orgId, exhibitionId)
         .then((res) => {
           setEnabled(!!res.data.enabled);
           const list = res.data.contests || [];
@@ -54,7 +58,7 @@ export default function FashionContestsScreen() {
           showToast(e.message);
           setItems((prev) => prev || []);
         }),
-    [orgId],
+    [orgId, exhibitionId],
   );
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -122,9 +126,11 @@ export default function FashionContestsScreen() {
             ) : null}
           </View>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.shareBtn} activeOpacity={0.8} hitSlop={8} onPress={() => shareFashionContest(item, orgId)}>
-          <Icon name="share-social" size={18} color={PURPLE} />
-        </TouchableOpacity>
+        {exhibitionId ? null : (
+          <TouchableOpacity style={styles.shareBtn} activeOpacity={0.8} hitSlop={8} onPress={() => shareFashionContest(item, orgId)}>
+            <Icon name="share-social" size={18} color={PURPLE} />
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={open}>
           <Text style={styles.ctaText}>{!joined && item.status === 'active' ? 'Join Contest' : 'View Contest'}</Text>
         </TouchableOpacity>
@@ -165,9 +171,18 @@ export default function FashionContestsScreen() {
           items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
             <View style={styles.empty}>
               <Icon name="trophy-outline" size={40} color="#B5B5B5" />
-              <Text style={styles.emptyTitle}>{enabled ? (tab === 'mine' ? "You haven't joined a contest yet" : 'No contests here') : 'Not available'}</Text>
+              <Text style={styles.emptyTitle}>
+                {enabled
+                  ? (tab === 'mine' ? "You haven't joined a contest yet"
+                    : exhibitionId && (items || []).length === 0 ? 'No fashion contests yet' : 'No contests here')
+                  : 'Not available'}
+              </Text>
               <Text style={styles.emptyText}>
-                {enabled ? 'Check the other tabs, or come back soon for new contests.' : 'Fashion Contest is available for clothing stores.'}
+                {enabled
+                  ? (exhibitionId && (items || []).length === 0
+                    ? 'This exhibition has no fashion contests right now. Check back soon.'
+                    : 'Check the other tabs, or come back soon for new contests.')
+                  : (exhibitionId ? 'Fashion Contests are not enabled for this exhibition.' : 'Fashion Contest is available for clothing stores.')}
               </Text>
             </View>
           )

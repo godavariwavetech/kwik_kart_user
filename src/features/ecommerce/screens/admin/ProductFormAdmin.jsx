@@ -36,6 +36,21 @@ import ProductColourCards, {
   colourCardsError,
   colourPayload,
 } from '../../components/ProductColourCards';
+import FurnitureOptionRows from '../../components/FurnitureOptionRows';
+import RentalPricingFields from '../../components/RentalPricingFields';
+import * as rentalApi from '../../../../api/endpoints/rental';
+import {
+  isOptionRowsMode,
+  hasRentField,
+  RENT_ATTR_KEY,
+  OPTION_ROWS_ATTR_KEY,
+  optionFromVariant,
+  optionsPayload,
+  withRow1Attributes,
+  row1FromAttributes,
+  planFromServer,
+  plansPayload,
+} from '../../furnitureOptions';
 
 const COLORS = {
   green: '#327C15',
@@ -134,16 +149,23 @@ export default function ProductFormAdminScreen() {
   // the seller's VendorProductFormScreen -- one product per colour, linked by style_group_id.
   // Quick Add drafts are single products and keep the plain form.
   const colourMode = !isDraft && structure.attributeDefs.some((def) => def.attr_key === COLOUR_ATTR_KEY);
+  // Furniture (Catalog Details include `dimensions`): the dashboard's option rows -- Colour | Photo |
+  // Size | Dimensions | Price | MRP | Stock -- and Dimensions moves out of Catalog Details into them.
+  const optionMode = !isDraft && !colourMode && isOptionRowsMode(structure.attributeDefs);
+  // "Available on Rent" ticked -> the Rental Pricing grid.
+  const rentMode = !isDraft && hasRentField(structure.attributeDefs) && !!structure.attributes[RENT_ATTR_KEY];
   const { setHiddenKeys } = structure;
   useEffect(() => {
-    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : []);
-  }, [colourMode, setHiddenKeys]);
+    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : optionMode ? [OPTION_ROWS_ATTR_KEY] : []);
+  }, [colourMode, optionMode, setHiddenKeys]);
   const [colours, setColours] = useState([emptyColour()]);
   // Colour products this edit started with, so a card removed here is deleted on save.
   const [savedColourIds, setSavedColourIds] = useState([]);
   // Edit mode: the store the product belongs to, when route params don't carry orgId.
   const [productOrgId, setProductOrgId] = useState(orgId || null);
-  const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : null);
+  // route.params.vendorId (2026-12-11, optional): a new product for this seller, pre-chosen --
+  // Create Package's "+ New Product" sends the package's seller. Without it, unchanged.
+  const [vendorId, setVendorId] = useState(isDraft ? draft.vendor_id || null : route.params?.vendorId || null);
   // This admin's own seller record in this store (the store creator always has one) -- what
   // the "use the web version" banner opens. The web handoff only works for a vendor this login
   // owns, so it's this one, not whichever seller the picker below has selected.
@@ -175,6 +197,14 @@ export default function ProductFormAdminScreen() {
       stock_qty: v.stock_qty != null ? String(v.stock_qty) : isDraft ? '' : '0',
     })),
   );
+  // Furniture option rows (2026-12-19, ../../furnitureOptions): rows 2+, and row 1's own colour /
+  // dimensions (row 1's size / price / MRP / stock / photos are the product's own fields).
+  const [options, setOptions] = useState([]);
+  const [row1Extra, setRow1Extra] = useState({ color: '', dimensions: '' });
+  // Rental Pricing grid. The server saves it only for the login's own seller record, so here it is
+  // editable when the product belongs to this admin's own seller (the store creator always has one).
+  const [planRows, setPlanRows] = useState([]);
+  const [plansLoading, setPlansLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -210,6 +240,8 @@ export default function ProductFormAdminScreen() {
           mrp: v.mrp != null ? String(v.mrp) : '',
           stock_qty: v.stock_qty != null ? String(v.stock_qty) : '0',
         })));
+        setOptions((p.variants || []).map(optionFromVariant));
+        setRow1Extra(row1FromAttributes(p.attributes));
       })
       .catch((e) => { showToast(e.message); setStoreTypeId(null); })
       .finally(() => setLoading(false));
@@ -240,6 +272,29 @@ export default function ProductFormAdminScreen() {
       .then((res) => setOwnVendorId(res.data.vendor?.id || null))
       .catch(() => {});
   }, [isEdit, orgId]);
+
+  // Edit mode: this admin's own seller record too (create mode loads it above), for Rental Pricing.
+  useEffect(() => {
+    if (!isEdit || !productOrgId) return;
+    vendorPortalApi
+      .myVendor(productOrgId)
+      .then((res) => setOwnVendorId(res.data.vendor?.id || null))
+      .catch(() => {});
+  }, [isEdit, productOrgId]);
+  const ownProduct = !!ownVendorId && vendorId === ownVendorId;
+  // The saved plans of an existing product of this admin's own seller.
+  useEffect(() => {
+    if (!isEdit || !ownProduct) {
+      setPlansLoading(false);
+      return;
+    }
+    setPlansLoading(true);
+    rentalApi
+      .getPlans(initial.id, ownVendorId)
+      .then((r) => setPlanRows((r.data.plans || []).map(planFromServer)))
+      .catch(() => {})
+      .finally(() => setPlansLoading(false));
+  }, [isEdit, ownProduct, ownVendorId, initial?.id]);
 
   // A draft only needs a name to be saved back to the list -- seller, price and category may come
   // later (or from the Quick Add screen's defaults); approval checks them.
@@ -337,6 +392,16 @@ export default function ProductFormAdminScreen() {
   };
 
   const removeImage = (idx) => setImages((cur) => cur.filter((_, i) => i !== idx));
+
+  // Furniture option row 2+ photo: one picture, same pickers.
+  const pickOptionPhoto = (setUri) => {
+    const onUris = (uris) => uris[0] && setUri(uris[0]);
+    Alert.alert('Option Photo', undefined, [
+      { text: 'Take Photo', onPress: () => takePhoto(onUris) },
+      { text: 'Choose from Gallery', onPress: () => pickFromGallery(onUris) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   const addVariant = () => {
     if (variants.length >= 10) return showToast('You can add up to 10 quantity options');
@@ -457,8 +522,13 @@ export default function ProductFormAdminScreen() {
     if (invalid) {
       return showToast(Object.values(errors).some(Boolean) ? 'Please fill all required fields' : structureError);
     }
+    // Furniture: rows 2+ carry colour / photo / dimensions; row 1's go into the Catalog Details.
+    const furniture = optionMode ? optionsPayload(options) : null;
+    if (furniture?.error) return showToast(furniture.error);
+    const rental = rentMode && ownProduct ? plansPayload(planRows) : null;
+    if (rental?.error) return showToast(rental.error);
     const cleanVariants = [];
-    for (const v of variants) {
+    for (const v of optionMode ? [] : variants) {
       const hasValues = v.name.trim() || v.price !== '' || v.mrp !== '' || (v.stock_qty !== '' && Number(v.stock_qty) !== 0);
       if (!hasValues) continue;
       const optionPrice = Number(v.price);
@@ -492,7 +562,7 @@ export default function ProductFormAdminScreen() {
       description: description.trim() || null,
       category_id: structure.categoryId,
       subcategory_id: structure.subcategoryId || null,
-      attributes: structure.cleanAttributes(),
+      attributes: optionMode ? withRow1Attributes(structure.cleanAttributes(), row1Extra) : structure.cleanAttributes(),
       weight_label: weightLabel.trim() || null,
       price: Number(price),
       mrp: mrp.trim() === '' ? null : Number(mrp),
@@ -500,15 +570,25 @@ export default function ProductFormAdminScreen() {
       other_price_max: otherMax.trim(),
       stock_qty: parseInt(stockQty, 10) || 0,
       images,
-      variants: cleanVariants,
+      variants: optionMode ? furniture.variants : cleanVariants,
     };
     try {
+      let productId = initial?.id;
       if (isEdit) {
         await productsApi.update(initial.id, payload);
         showToast('Product updated');
       } else {
-        await productsApi.create(orgId, { ...payload, vendor_id: vendorId });
+        const res = await productsApi.create(orgId, { ...payload, vendor_id: vendorId });
+        productId = res.data?.id;
         showToast('Product added — waiting for approval');
+      }
+      // Rental Pricing is saved after the product (the server checks "Available on Rent" first).
+      if (rental && productId) {
+        try {
+          await rentalApi.savePlans(productId, rental.plans, ownVendorId);
+        } catch (e) {
+          showToast(`Product saved, but rental pricing was not: ${e.message}`);
+        }
       }
       navigation.goBack();
     } catch (e) {
@@ -578,6 +658,19 @@ export default function ProductFormAdminScreen() {
             </View>
           ) : null}
 
+          {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
+          <ProductStructureFields
+            part="hierarchy"
+            structure={structure}
+            showErrors={tried}
+            theme={{
+              accent: COLORS.green,
+              inputStyle: styles.input,
+              dropdownStyle: [styles.input, styles.dropdown],
+              labelStyle: styles.label,
+            }}
+          />
+
           <View style={styles.field}>
             <Label required>Product Name</Label>
             <TextInput
@@ -628,6 +721,7 @@ export default function ProductFormAdminScreen() {
           </View>
 
           <ProductStructureFields
+            part="details"
             structure={structure}
             showErrors={tried}
             theme={{
@@ -642,7 +736,7 @@ export default function ProductFormAdminScreen() {
           {!colourMode ? (
           <>
           <View style={styles.field}>
-            <Label>Product Images</Label>
+            <Label>{optionMode ? 'Product Photos (Option 1)' : 'Product Images'}</Label>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {images.map((uri, idx) => (
                 <View key={idx} style={styles.thumbWrap}>
@@ -658,6 +752,9 @@ export default function ProductFormAdminScreen() {
             </ScrollView>
           </View>
 
+          {/* Furniture: Size / Price / MRP live in Option 1 of the option rows below. */}
+          {!optionMode ? (
+          <>
           <View style={styles.field}>
             <Label>Unit / Weight</Label>
             <TextInput
@@ -702,6 +799,8 @@ export default function ProductFormAdminScreen() {
           </View>
           </>
           ) : null}
+          </>
+          ) : null}
 
           <View style={styles.field}>
             <Label>Price on Other Apps (optional)</Label>
@@ -741,6 +840,24 @@ export default function ProductFormAdminScreen() {
               onAddImage={addColourImage}
               onRemoveColour={removeColour}
               accent={COLORS.green}
+            />
+          ) : optionMode ? (
+            <FurnitureOptionRows
+              row1={{ ...row1Extra, name: weightLabel, price, mrp, stock_qty: stockQty }}
+              onRow1={(patch) => {
+                if ('color' in patch || 'dimensions' in patch) setRow1Extra((cur) => ({ ...cur, ...patch }));
+                if ('name' in patch) setWeightLabel(patch.name);
+                if ('price' in patch) setPrice(patch.price);
+                if ('mrp' in patch) setMrp(patch.mrp);
+                if ('stock_qty' in patch) setStockQty(patch.stock_qty);
+              }}
+              row1Photo={images[0] || null}
+              onRow1Photo={pickImage}
+              options={options}
+              onChange={setOptions}
+              onPickPhoto={(i, setUri) => pickOptionPhoto(setUri)}
+              accent={COLORS.green}
+              showErrors={tried}
             />
           ) : (
           <>
@@ -827,6 +944,22 @@ export default function ProductFormAdminScreen() {
           </View>
           </>
           )}
+
+          {rentMode ? (
+            <RentalPricingFields
+              rows={planRows}
+              onChange={setPlanRows}
+              accent={COLORS.green}
+              loading={plansLoading}
+              blockedText={
+                !isEdit && !vendorId
+                  ? 'Select the seller first.'
+                  : !ownProduct
+                    ? "Rental pricing for another seller's product is set by that seller in their Seller Dashboard, or from the Super Admin dashboard."
+                    : null
+              }
+            />
+          ) : null}
         </ScrollView>
 
         <View

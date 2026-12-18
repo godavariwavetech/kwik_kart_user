@@ -58,6 +58,18 @@ import ProductColourCards, {
   colourCardsError,
   colourPayload,
 } from '../../components/ProductColourCards';
+import FurnitureOptionRows from '../../components/FurnitureOptionRows';
+import RentalPricingFields from '../../components/RentalPricingFields';
+import * as rentalApi from '../../../../api/endpoints/rental';
+import {
+  isOptionRowsMode,
+  hasRentField,
+  RENT_ATTR_KEY,
+  OPTION_ROWS_ATTR_KEY,
+  optionsPayload,
+  withRow1Attributes,
+  plansPayload,
+} from '../../furnitureOptions';
 import AiCreditPopup from '../../components/aiStudio/AiCreditPopup';
 import AiConfirmSheet from '../../components/aiStudio/AiConfirmSheet';
 import { downloadImage, downloadAll, shareImage } from '../../components/AiImageActions';
@@ -107,10 +119,17 @@ export default function VendorAiProductScreen({ navigation }) {
   const [catalog, setCatalog] = useState(null);
   const structure = useProductStructure(storeTypeId, undefined, catalog);
   const colourMode = structure.attributeDefs.some((def) => def.attr_key === COLOUR_ATTR_KEY);
+  // Furniture (Catalog Details include `dimensions`): the normal form's option rows + Rental Pricing,
+  // same helpers as VendorProductFormScreen. Other departments are unchanged.
+  const optionMode = !colourMode && isOptionRowsMode(structure.attributeDefs);
+  const rentMode = hasRentField(structure.attributeDefs) && !!structure.attributes[RENT_ATTR_KEY];
+  const [options, setOptions] = useState([]);
+  const [row1Extra, setRow1Extra] = useState({ color: '', dimensions: '' });
+  const [planRows, setPlanRows] = useState([]);
   const { setHiddenKeys } = structure;
   useEffect(() => {
-    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : []);
-  }, [colourMode, setHiddenKeys]);
+    setHiddenKeys(colourMode ? [COLOUR_ATTR_KEY] : optionMode ? [OPTION_ROWS_ATTR_KEY] : []);
+  }, [colourMode, optionMode, setHiddenKeys]);
 
   useEffect(() => {
     vendorPortalApi
@@ -242,6 +261,7 @@ export default function VendorAiProductScreen({ navigation }) {
   const catalogCostOf = (list) => (list.length ? genCost ?? 0 : 0);
   const catalogCost = catalogCostOf(parts);
   const costKnown = genCost != null;
+  const furnitureAi = !!studio?.furniture; // Furniture store: AI writes the details only
   const totalCost = costKnown ? genCost : 0;
   const minPlanPrice = studio?.plans?.some((p) => !p.is_trial)
     ? Math.min(...studio.plans.filter((p) => !p.is_trial).map((p) => p.price))
@@ -261,6 +281,9 @@ export default function VendorAiProductScreen({ navigation }) {
       if (def.attr_key === COLOUR_ATTR_KEY || isEmpty(v)) return;
       structure.setAttribute(def.attr_key, def.data_type === 'number' ? String(v) : v);
     });
+    if (pendingFill.color && optionMode) {
+      setRow1Extra((cur) => (cur.color ? cur : { ...cur, color: pendingFill.color }));
+    }
     if (pendingFill.color) {
       setColours((cur) => cur.map((c, i) => (i === 0 && !c.name.trim() ? { ...c, name: pendingFill.color } : c)));
     }
@@ -379,7 +402,8 @@ export default function VendorAiProductScreen({ navigation }) {
     if (kind === 'all') {
       setManual(false);
       // Details first for the poster (it needs the name / category the AI reads); catalog images don't wait.
-      await Promise.allSettled([doDetails().then((fields) => doModels(false, fields)), doCatalog(parts, true)]);
+      if (furnitureAi) await doDetails(); // furniture: details only (the seller's own photos are the images)
+      else await Promise.allSettled([doDetails().then((fields) => doModels(false, fields)), doCatalog(parts, true)]);
     } else if (kind === 'model') await doModels(models.length > 0);
     else if (kind === 'catalog') await doCatalog(parts, true, catalogImgs.length > 0);
     else if (kind === 'catalogRetry') await doCatalog(missingParts, false);
@@ -411,6 +435,11 @@ export default function VendorAiProductScreen({ navigation }) {
         setOtherMin(f.otherMin || '');
         setOtherMax(f.otherMax || '');
         setActive(f.active !== false);
+        if (d.furniture) {
+          setOptions(d.furniture.options || []);
+          setRow1Extra(d.furniture.row1Extra || { color: '', dimensions: '' });
+          setPlanRows(d.furniture.planRows || []);
+        }
         if (d.colours?.length) setColours(d.colours);
         else if (d.colourNames?.length) setColours(d.colourNames.map((n) => ({ ...emptyColour(), name: n }))); // older drafts
         setGen({
@@ -463,6 +492,7 @@ export default function VendorAiProductScreen({ navigation }) {
       },
       // Whole colour cards: sizes, price, MRP, stock and the colour's photos (not just the names).
       colours,
+      furniture: { options, row1Extra, planRows },
     };
     latestDraft.current = payload; // so leaving the screen / backgrounding the app can save it right now
     const t = setTimeout(() => {
@@ -473,7 +503,7 @@ export default function VendorAiProductScreen({ navigation }) {
   }, [
     restored, front, back, side, models, catalogImgs, manual, gen, name, brand, manufacturer, description, weightLabel, price, mrp,
     stockQty, otherMin, otherMax, active, colours, structure.departmentId, structure.categoryId, structure.subcategoryId,
-    structure.attributes,
+    structure.attributes, options, row1Extra, planRows,
   ]);
 
   // The 800ms debounce above is cancelled when the screen closes, which dropped whatever was typed in
@@ -591,20 +621,33 @@ export default function VendorAiProductScreen({ navigation }) {
     if (otherMin.trim() && otherMax.trim() && Number(otherMin) > Number(otherMax)) {
       return invalid('Other apps price: "From" must not be more than "To"');
     }
+    // Furniture: rows 2+ carry colour / photo / dimensions; row 1's go into the Catalog Details.
+    const furniture = optionMode ? optionsPayload(options) : null;
+    if (furniture?.error) return invalid(furniture.error);
+    const rental = rentMode ? plansPayload(planRows) : null;
+    if (rental?.error) return invalid(rental.error);
     setSaving(true);
     const payload = {
       name: trimmedName, brand: brand.trim(), manufacturer: manufacturer.trim(), price: priceNum, mrp: mrpNum, is_available: active,
       description: description.trim(), weight_label: weightLabel.trim(), stock_qty: stockNum,
       other_price_min: otherMin.trim(), other_price_max: otherMax.trim(),
       images: images.map((uri) => ({ image_url: uri })),
-      variants: [],
+      variants: optionMode ? furniture.variants : [],
       category_id: structure.categoryId,
       subcategory_id: structure.subcategoryId,
-      attributes: structure.cleanAttributes(),
+      attributes: optionMode ? withRow1Attributes(structure.cleanAttributes(), row1Extra) : structure.cleanAttributes(),
     };
     try {
       const created = await vendorPortalApi.createProduct(payload);
       linkUsage(created?.data?.id);
+      // Rental Pricing is saved after the product (the server checks "Available on Rent" first).
+      if (rental && created?.data?.id) {
+        try {
+          await rentalApi.savePlans(created.data.id, rental.plans);
+        } catch (e) {
+          showToast(`Product saved, but rental pricing was not: ${e.message}`);
+        }
+      }
       showToast('Product added — waiting for approval');
       done();
     } catch (e) {
@@ -623,7 +666,7 @@ export default function VendorAiProductScreen({ navigation }) {
         <View style={styles.blocked}>
           <Icon name="sparkles-outline" size={40} color={AI_PURPLE} />
           <Text style={styles.blockedTitle}>AI is not available for your store</Text>
-          <Text style={styles.blockedSub}>Add Product with AI is available for clothing stores. You can add products the normal way.</Text>
+          <Text style={styles.blockedSub}>Add Product with AI is available for clothing and furniture stores. You can add products the normal way.</Text>
           <Button title="Go back" onPress={() => navigation.goBack()} style={styles.saveBtn} />
         </View>
       </View>
@@ -667,7 +710,9 @@ export default function VendorAiProductScreen({ navigation }) {
     details: 'AI reads your front photo again. It overwrites the name, category and description with the new result.',
   }[confirm];
   const confirmItems =
-    confirm === 'all'
+    confirm === 'all' && furnitureAi
+      ? ['Product details (name, description, category, features)']
+      : confirm === 'all'
       ? ['Product details', 'Product detailing image (1)', `Catalog images (${parts.length}: ${parts.map((p) => p.label.toLowerCase()).join(', ')})`]
       : null;
 
@@ -694,7 +739,11 @@ export default function VendorAiProductScreen({ navigation }) {
           </View>
           <View style={styles.flex1}>
             <Text style={styles.heroTitle}>List a product in minutes</Text>
-            <Text style={styles.heroSub}>Add your photos. AI writes the details and creates a product detailing image and clean catalog images.</Text>
+            <Text style={styles.heroSub}>
+              {furnitureAi
+                ? 'Add your photos. AI writes the product details and picks the category. You add the price, sizes and rent.'
+                : 'Add your photos. AI writes the details and creates a product detailing image and clean catalog images.'}
+            </Text>
           </View>
         </LinearGradient>
 
@@ -761,8 +810,8 @@ export default function VendorAiProductScreen({ navigation }) {
           <View style={styles.progressCard}>
             <Text style={styles.progressTitle}>{generating ? 'Creating your product — this can take a couple of minutes' : 'Some parts need another try'}</Text>
             <StatusRow label="Product details" status={gen.details} />
-            <StatusRow label="Detailing image" status={gen.model} />
-            <StatusRow label="Catalog image set" status={gen.catalog} />
+            {furnitureAi ? null : <StatusRow label="Detailing image" status={gen.model} />}
+            {furnitureAi ? null : <StatusRow label="Catalog image set" status={gen.catalog} />}
             {['details', 'model', 'catalog'].map((k) =>
               genErr[k] ? (
                 <Text key={k} style={styles.errText}>
@@ -817,6 +866,20 @@ export default function VendorAiProductScreen({ navigation }) {
                 </View>
                 <ScrollView contentContainerStyle={styles.editBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               <>
+                {/* Master data order: Department > Category > Subcategory > Product Name > Brand > Manufacturer */}
+                <ProductStructureFields
+                  part="hierarchy"
+                  structure={structure}
+                  showErrors={tried}
+                  theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
+                />
+                {structure.categoryId && structure.subcategories.length === 0 ? (
+                  <NoteCard
+                    title="No subcategory available"
+                    body="This category doesn't have subcategories set up yet — the product will still save under the general department."
+                  />
+                ) : null}
+
                 <TextField label="Product name" required value={name} onChangeText={setName} placeholder="e.g. Cotton Round-Neck T-Shirt" maxLength={100} />
                 <TextField label="Brand" value={brand} onChangeText={setBrand} placeholder="e.g. Raymond, Peter England" maxLength={100} />
                 <TextField
@@ -836,18 +899,35 @@ export default function VendorAiProductScreen({ navigation }) {
                 />
 
                 <ProductStructureFields
+                  part="details"
                   structure={structure}
                   showErrors={tried}
                   theme={{ accent: VENDOR_GREEN, dropdownStyle: styles.dropdown }}
                 />
-                {structure.categoryId && structure.subcategories.length === 0 ? (
-                  <NoteCard
-                    title="No subcategory available"
-                    body="This category doesn't have subcategories set up yet — the product will still save under the general department."
+
+                {optionMode ? (
+                  <FurnitureOptionRows
+                    row1={{ ...row1Extra, name: weightLabel, price, mrp, stock_qty: stockQty }}
+                    onRow1={(patch) => {
+                      if ('color' in patch || 'dimensions' in patch) setRow1Extra((cur) => ({ ...cur, ...patch }));
+                      if ('name' in patch) setWeightLabel(patch.name);
+                      if ('price' in patch) setPrice(patch.price);
+                      if ('mrp' in patch) setMrp(patch.mrp);
+                      if ('stock_qty' in patch) setStockQty(patch.stock_qty);
+                    }}
+                    row1Photo={images[0] || null}
+                    onRow1Photo={() =>
+                      askForImage('Add Product Image', (uri) => setImages((cur) => [...cur, uri].slice(0, MAX_IMAGES)))
+                    }
+                    options={options}
+                    onChange={setOptions}
+                    onPickPhoto={(i, setUri) => askForImage('Add photo', setUri)}
+                    accent={VENDOR_GREEN}
+                    showErrors={tried}
                   />
                 ) : null}
 
-                {!colourMode ? (
+                {!colourMode && !optionMode ? (
                   <>
                     <View style={styles.row2}>
                       <TextField
@@ -913,6 +993,10 @@ export default function VendorAiProductScreen({ navigation }) {
                 </View>
                 <Text style={styles.hintText}>What this product costs on other apps, e.g. ₹100 – ₹150. Customers see it next to your price.</Text>
 
+                {rentMode ? (
+                  <RentalPricingFields rows={planRows} onChange={setPlanRows} accent={VENDOR_GREEN} />
+                ) : null}
+
                 {colourMode ? (
                   <ProductColourCards
                     colours={colours}
@@ -940,7 +1024,8 @@ export default function VendorAiProductScreen({ navigation }) {
 
             </View>
 
-            {/* 4 -- model images */}
+            {/* 4 -- model images (clothing only) */}
+            {furnitureAi ? null : (
             <View style={styles.card}>
             <SectionHead
               title="3. Product detailing image"
@@ -1003,8 +1088,10 @@ export default function VendorAiProductScreen({ navigation }) {
             )}
 
             </View>
+            )}
 
-            {/* 5 -- catalog image set */}
+            {/* 5 -- catalog image set (clothing only) */}
+            {furnitureAi ? null : (
             <View style={styles.card}>
             <SectionHead
               title="4. Catalog images"
@@ -1076,6 +1163,7 @@ export default function VendorAiProductScreen({ navigation }) {
               </View>
             )}
             </View>
+            )}
           </>
         ) : null}
       </FormScreen>

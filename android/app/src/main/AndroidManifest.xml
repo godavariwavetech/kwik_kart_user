@@ -96,6 +96,13 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="utsav" android:host="fcontest" />
         </intent-filter>
+        <!-- Exhibition join link (2026-12): /invite/exhibition/<CODE> opens utsav://exhibition/<CODE> through intent:// (lib/deepLink.js, kind "exhibition"). -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="utsav" android:host="exhibition" />
+        </intent-filter>
 
       </activity>
     </application>

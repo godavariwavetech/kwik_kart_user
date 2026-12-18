@@ -6,6 +6,13 @@
 //   SHOW_ACROSS_INDIA          "Within Delivery Radius / Across India" choice on the store and
 //                              seller forms (forms keep the radius input only).
 //   SHOW_DELIVERY_CHARGE_EDIT  Seller's "Edit Delivery Charges" button.
+//   SHOW_SELLER_ADMIN_VIEW     Seller view and Admin (store dashboard) view in THIS (user) app: the
+//                              landing after login, the sidebar items, the "+" seller button and the
+//                              seller/admin push-notification taps. false = this app is customer
+//                              only; sellers and admins use the Admin/Vendor app.
+//   SHOW_PROFILE_TAB           Profile tab in the store bottom tab bar (StoreUserTabNavigator).
+export const SHOW_SELLER_ADMIN_VIEW = false;
+export const SHOW_PROFILE_TAB = true;
 export const SHOW_STORE_REOPEN = true;
 export const SHOW_ACROSS_INDIA = true;
 export const SHOW_DELIVERY_CHARGE_EDIT = true;

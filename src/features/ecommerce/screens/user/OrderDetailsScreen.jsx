@@ -25,6 +25,7 @@ import { downloadInvoice } from '../../invoice';
 import { ECOM } from '../../palette';
 import { TRY_COLORS, TRY_LABEL, isTryBuyOrder } from '../../components/TryAtHomeCard';
 import { shareTryBuyOrder } from './sharedTryBuyUi';
+import RentalOrderInfo from '../../components/RentalOrderInfo';
 
 import { resolveImage } from '../../imageUrl';
 import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '../../orderQty';
@@ -269,6 +270,8 @@ function ParentOrderView({ navigation, route }) {
               </Text>
             </TouchableOpacity>
           ))}
+          {/* Rent order (2026-12-10): start / end dates, status, pickup and days left. */}
+          {order.is_rental ? <RentalOrderInfo inline orderIds={vendorOrders.map((vo) => vo.id)} /> : null}
           <View style={styles.dividerFull} />
           <Text style={styles.itemsCountText}>
             {vendorOrders.length > 1 ? `Delivered by ${vendorOrders.length} stores` : 'Order Items'}
@@ -609,6 +612,8 @@ function SingleOrderView({ navigation, route }) {
               </TouchableOpacity>
             </>
           ) : null}
+          {/* Rent order (2026-12-10): start / end dates, status, pickup and days left. */}
+          {order.is_rental ? <RentalOrderInfo inline orderIds={[order.id]} /> : null}
           <View style={styles.dividerFull} />
           <Text style={styles.itemsCountText}>Order Items {order.items.length}</Text>
         </View>

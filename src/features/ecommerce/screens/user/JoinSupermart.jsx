@@ -21,7 +21,8 @@ import * as rolesApi from '../../../../api/endpoints/roles';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import { setActiveEvent } from '../../../../store/slices/authSlice';
 import { normalizeCode } from '../../../onboarding/screens/JoinUtsavScreen';
-import { MART_ORG_TYPE } from '../../../../config/config';
+import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
+import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
   primaryGreen: '#44A114',
@@ -74,7 +75,15 @@ export default function JoinSupermartScreen({ navigation, route }) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // 'store' = the usual Create / Join a store; 'exhibition' = Join an exhibition with a code.
+  const [mode, setMode] = useState(route?.params?.mode === 'exhibition' ? 'exhibition' : 'store');
   const autoSubmitted = useRef(null);
+  // An Exhibition invite link (RootNavigator via lib/deepLink, incl. the Play install referrer) arrives
+  // while this screen may already be open in Store Mode: switch to Exhibition Mode, which shows the
+  // code input with the code filled in.
+  useEffect(() => {
+    if (route?.params?.exhibitionCode || route?.params?.mode === 'exhibition') setMode('exhibition');
+  }, [route?.params?.exhibitionCode, route?.params?.mode]);
   // As the landing screen there's nothing to go back to — offer the profile (account/logout)
   // instead, same as MyMarts does when it's the root.
   const isRoot = !navigation.canGoBack();
@@ -234,8 +243,29 @@ export default function JoinSupermartScreen({ navigation, route }) {
 
           
 
-            {/* Join an Organization */}
+            {/* Store Mode / Exhibition Mode */}
+            <View style={styles.modeSwitch}>
+              {[
+                { key: 'store', label: 'Store Mode', icon: 'storefront-outline' },
+                { key: 'exhibition', label: 'Exhibition Mode', icon: 'calendar-star' },
+              ].map((m) => (
+                <TouchableOpacity
+                  key={m.key}
+                  style={[styles.modeBtn, mode === m.key && styles.modeBtnOn]}
+                  activeOpacity={0.85}
+                  onPress={() => setMode(m.key)}
+                >
+                  <MaterialCommunityIcons name={m.icon} size={18} color={mode === m.key ? '#FFFFFF' : THEME.greenText} />
+                  <Text style={[styles.modeText, mode === m.key && styles.modeTextOn]}>{m.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
+            {mode === 'exhibition' ? <ExhibitionModeSection navigation={navigation} initialCode={route?.params?.exhibitionCode} /> : (
+            <>
+            {/* Create Your Store card + OR divider: shown only when SHOW_CREATE_STORE is true (config.js). */}
+            {SHOW_CREATE_STORE && (
+            <>
             <View style={styles.createCard}>
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, { backgroundColor: THEME.orangeIconBg }]}>
@@ -291,6 +321,8 @@ export default function JoinSupermartScreen({ navigation, route }) {
               </View>
               <View style={styles.orLine} />
             </View>
+            </>
+            )}
             <View style={styles.joinCard}>
               <View style={styles.cardHeader}>
                 <View style={[styles.cardIcon, { backgroundColor: THEME.greenIconBg }]}>
@@ -395,6 +427,8 @@ export default function JoinSupermartScreen({ navigation, route }) {
               */}
             </View>
  
+            </>
+            )}
             {/* OR */}
             
 
@@ -485,6 +519,28 @@ const styles = StyleSheet.create({
     color: THEME.textDark,
     textAlign: 'center',
   },
+
+  // Store Mode / Exhibition Mode switch
+  modeSwitch: {
+    flexDirection: 'row',
+    backgroundColor: '#EEF3EA',
+    borderRadius: 14,
+    padding: 4,
+    marginTop: 8,
+    marginBottom: 16,
+  },
+  modeBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 42,
+    borderRadius: 11,
+  },
+  modeBtnOn: { backgroundColor: THEME.primaryGreen },
+  modeText: { fontSize: 13.5, fontWeight: '700', color: THEME.greenText },
+  modeTextOn: { color: '#FFFFFF' },
 
   // Cards (shared)
   cardHeader: {
