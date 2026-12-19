@@ -107,6 +107,8 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       id: e.id,
       name: e.title,
       code: e.code,
+      // Image the organiser uploaded while creating the exhibition; none -> the plain orange hero card.
+      banner: e.banner_image ? resolveImage(e.banner_image) : null,
       dates: fmtRange(e.start_date, e.end_date),
       venue: e.venue_address || 'Venue to be announced',
       status: e.phase,
@@ -232,7 +234,13 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const renderHeader = () => (
     <View>
       {/* Exhibition Hero Banner */}
-      <View style={styles.heroCard}>
+      <View style={[styles.heroCard, exhibition.banner ? styles.heroCardWithBanner : null]}>
+        {exhibition.banner ? (
+          <>
+            <Image source={{ uri: exhibition.banner }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <View style={[StyleSheet.absoluteFill, styles.heroScrim]} />
+          </>
+        ) : null}
         <View style={[styles.statusPill, { backgroundColor: statusInfo.bgColor }]}>
           <View style={[styles.statusDot, { backgroundColor: statusInfo.dotColor }]} />
           <Text style={styles.statusText}>{statusInfo.label}</Text>
@@ -748,6 +756,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
+  },
+  heroCardWithBanner: {
+    overflow: 'hidden',
+    minHeight: 190,
+    justifyContent: 'flex-end',
+  },
+  heroScrim: {
+    backgroundColor: 'rgba(0,0,0,0.38)',
   },
   statusPill: {
     alignSelf: 'flex-start',

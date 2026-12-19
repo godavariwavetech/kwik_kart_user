@@ -74,7 +74,12 @@ export default function DiscoveryHomeScreen({ navigation }) {
 
   const d = data;
   const banners = [];
-  if (d?.featured) banners.push({ kind: 'exhibition', item: d.featured });
+  const seenEx = {};
+  if (d?.featured) { seenEx[d.featured.id] = 1; banners.push({ kind: 'exhibition', item: d.featured }); }
+  // Every other exhibition that has an image shows up in the same scrolling strip, not just the featured one.
+  ['public', 'private', 'invite_only'].forEach((k) => (d?.exhibitions?.[k] || []).forEach((x) => {
+    if (x.banner_image && !seenEx[x.id]) { seenEx[x.id] = 1; banners.push({ kind: 'exhibition', item: x }); }
+  }));
   const seen = {};
   [...(d?.contests?.public || []), ...(d?.contests?.private || []), ...(d?.trending_contests || [])].forEach((c) => {
     if (c.banner_image && !seen[c.id]) { seen[c.id] = 1; banners.push({ kind: 'contest', item: c }); }

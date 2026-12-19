@@ -86,3 +86,12 @@ transform[stderr]: ◇ injected env (2) from .env
  BUNDLE  ./index.js 
  BUNDLE  ./index.js ░░░░░░░░░░░░░░░░ 0% (0/1)
  BUNDLE  ./index.js 
+ ERROR  [timeout] connection terminated with Device for app='com.kwikkart.user' on device='RMX3939 - 16 - API 36' after not responding for 60 seconds.
+warn No apps connected. Sending "reload" to all React Native apps failed. Make sure your app is running in the simulator or on a phone connected via USB.
+ ERROR  [timeout] connection terminated with Device for app='com.kwikkart.user' on device='RMX3939 - 16 - API 36' after not responding for 60 seconds.
+ BUNDLE  ./index.js ░░░░░░░░░░░░░░░░ 0% (0/1)
+ BUNDLE  ./index.js 
+ BUNDLE  ./index.js ░░░░░░░░░░░░░░░░ 0% (0/1)
+ BUNDLE  ./index.js 
+ BUNDLE  ./index.js ░░░░░░░░░░░░░░░░ 0% (0/1)
+ BUNDLE  ./index.js 
