@@ -28,7 +28,7 @@ export const fmtRange = (a, b) => {
 
 // What the button says for each `action` the server returns. `noun` words it for the item.
 export const ACTION = {
-  open: { label: (n) => (n === 'contest' ? 'Open Contest' : n === 'org' ? 'Open Store' : 'Open Exhibition'), tone: 'ok' },
+  open: { label: (n) => (n === 'contest' ? 'Open Contest' : '✓ Joined'), tone: 'ok' },
   join: { label: (n) => (n === 'org' ? 'Join Store' : n === 'contest' ? 'Join Contest' : 'Join Exhibition'), tone: 'orange' },
   request: { label: () => 'Request to Join', tone: 'ink' },
   pending: { label: () => 'Request Pending', tone: 'pending' },
@@ -83,6 +83,12 @@ export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.card, width ? { width } : null]}>
       <Cover uri={cover} access={item.access_type} height={kind === 'org' ? 84 : 110}>
         {item.phase === 'LIVE' ? <View style={styles.live}><Text style={styles.liveText}>Live now</Text></View> : null}
+        {kind === 'contest' && item.winner_declared ? (
+          <View style={[styles.live, { backgroundColor: '#FFF4D6', flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+            <Icon name="trophy" size={11} color="#B7791F" />
+            <Text style={[styles.liveText, { color: '#8A5A00' }]}>Winners declared</Text>
+          </View>
+        ) : null}
       </Cover>
       <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>
       {meta ? <Text style={styles.cardMeta} numberOfLines={1}>{meta}</Text> : null}

@@ -58,7 +58,8 @@ export default function ContestScoreboardScreen() {
                 r={r}
                 accent={PURPLE}
                 mine
-                onPress={() => navigation.navigate('UserContestVote', { code: r.entry_code })}
+                // Final Rankings: only your own entry opens; other people's looks aren't clickable once results are out.
+                onPress={done && !r.is_mine ? undefined : () => navigation.navigate('UserContestVote', { code: r.entry_code })}
                 extra={winnerRanks.has(r.entry_id) ? 'Winner' : null}
               />
             ))}

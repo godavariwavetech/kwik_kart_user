@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { showToast } from '../../toast';
+import OutfitPhotoModal from './OutfitPhotoModal';
 import { PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
 // Participate, step 1: pick HOW (Virtual Try-On / Shop Visit / Try & Buy). The products for the
@@ -19,13 +21,40 @@ export default function ContestParticipateScreen() {
   const { orgId, id, title, prize, when, entries, virtualTryOn } = useRoute().params || {};
   // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access)
   // (and, for an exhibition contest, the exhibition has it on too). Try & Buy is offered in both modes.
-  const methods = METHODS.filter((m) => m.key !== 'virtual_tryon' || virtualTryOn !== false);
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
+  const [outfitOpen, setOutfitOpen] = useState(false);
+  // How many products this store has for the contest. null = still loading, undefined = could not tell
+  // (then everything behaves as before). 0 = a store with no products: only Virtual Try-On is offered,
+  // using the customer's own outfit photo.
+  const [productCount, setProductCount] = useState(null);
+  useEffect(() => {
+    let live = true;
+    contestApi.listProducts(id, orgId)
+      .then((r) => { if (live) setProductCount((r.data?.products || []).length); })
+      .catch(() => { if (live) setProductCount(undefined); });
+    return () => { live = false; };
+  }, [id, orgId]);
+  const noProducts = productCount === 0;
+  const methods = METHODS.filter((m) => {
+    if (m.key === 'virtual_tryon' && virtualTryOn === false) return false;
+    return !noProducts || m.key === 'virtual_tryon';
+  });
+  useEffect(() => { if (noProducts && methods.length === 1) setMethod('virtual_tryon'); }, [noProducts, methods.length]);
 
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
+    if (noProducts && method === 'virtual_tryon') return setOutfitOpen(true);
     navigation.navigate('UserContestProducts', { orgId, id, title, method });
+  };
+  // Already made a look for this store before: go straight to the gallery of those images.
+  const onUseGallery = () => {
+    setOutfitOpen(false);
+    navigation.navigate('UserContestSubmit', { orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', outfitFlow: true, openGallery: true });
+  };
+  const onOutfitPhotos = ({ outfit, person }) => {
+    setOutfitOpen(false);
+    navigation.navigate('UserContestOutfitTryOn', { orgId, id, title, outfit, person });
   };
 
   const sub = [when, entries != null ? `${entries} ${entries === 1 ? 'entry' : 'entries'}` : null].filter(Boolean).join(' · ');
@@ -55,7 +84,11 @@ export default function ContestParticipateScreen() {
         </View>
 
         <Text style={styles.section}>Choose How You Want to Participate</Text>
-        {methods.map((m) => {
+        {productCount === null ? <ActivityIndicator color={PURPLE} style={{ marginTop: 24 }} /> : null}
+        {noProducts && !methods.length ? (
+          <Text style={styles.methodText}>Virtual Try-On is not available for this store right now.</Text>
+        ) : null}
+        {productCount === null ? null : methods.map((m) => {
           const on = method === m.key;
           return (
             <TouchableOpacity key={m.key} style={[styles.method, on && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>
@@ -73,10 +106,11 @@ export default function ContestParticipateScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity style={[styles.cta, !method && styles.ctaOff]} activeOpacity={0.9} onPress={next}>
+        <TouchableOpacity style={[styles.cta, (!method || productCount === null) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={productCount === null}>
           <Text style={styles.ctaText}>Continue</Text>
         </TouchableOpacity>
       </View>
+      <OutfitPhotoModal visible={outfitOpen} onClose={() => setOutfitOpen(false)} onContinue={onOutfitPhotos} onUseGallery={onUseGallery} />
     </View>
   );
 }

@@ -74,7 +74,11 @@ export default function FashionContestsScreen() {
   const renderItem = ({ item }) => {
     const img = item.banner_image ? resolveImage(item.banner_image) : null;
     const when = timeLine(item);
-    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#6B6B6B', bg: '#F0F0F0' };
+    // Once the organiser has declared the winners the card says so, so people open it to see who won.
+    const declared = !!item.winner_declared;
+    const st = declared
+      ? { label: 'Winners declared', color: '#B7791F', bg: '#FFF4D6' }
+      : CONTEST_STATUS[item.status] || { label: item.status, color: '#6B6B6B', bg: '#F0F0F0' };
     const joined = (mine[item.id] || []).length;
     const count = item.entries_count ?? item.participants_count;
     const open = () => navigation.navigate('UserFashionContestDetail', { orgId, id: item.id });
@@ -96,6 +100,12 @@ export default function FashionContestsScreen() {
           </View>
           <View style={styles.body}>
             <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+            {declared ? (
+              <View style={styles.winnerStrip}>
+                <Icon name="trophy" size={15} color="#B7791F" />
+                <Text style={styles.winnerStripText} numberOfLines={1}>Winners are out - open to see who won</Text>
+              </View>
+            ) : null}
             {item.description ? <Text style={styles.desc} numberOfLines={2}>{item.description}</Text> : null}
             <Text style={styles.tag} numberOfLines={1}>
               {item.hashtag ? `# ${String(item.hashtag).replace(/^#/, '')} · ` : ''}ID FC-{item.id}
@@ -132,7 +142,7 @@ export default function FashionContestsScreen() {
           </TouchableOpacity>
         )}
         <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={open}>
-          <Text style={styles.ctaText}>{!joined && item.status === 'active' ? 'Join Contest' : 'View Contest'}</Text>
+          <Text style={styles.ctaText}>{declared ? 'See Winners' : !joined && item.status === 'active' ? 'Join Contest' : 'View Contest'}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -142,7 +152,7 @@ export default function FashionContestsScreen() {
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        {params.tab ? null : (
+        {params.tab || exhibitionId ? null : (
           <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
             <Icon name="chevron-back" size={22} color="#1F2937" />
           </TouchableOpacity>
@@ -165,7 +175,7 @@ export default function FashionContestsScreen() {
         data={items === null ? [] : shown}
         keyExtractor={(c) => String(c.id)}
         renderItem={renderItem}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={[styles.list, { paddingBottom: (exhibitionId ? 24 : insets.bottom + 24) }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         ListEmptyComponent={
           items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
@@ -188,11 +198,31 @@ export default function FashionContestsScreen() {
           )
         }
       />
+      {exhibitionId ? (
+        <View style={[styles.exBar, { paddingBottom: insets.bottom }]}>
+          {[
+            ['Contests', 'trophy', 'trophy-outline', null],
+            ['Stalls', 'storefront', 'storefront-outline', () => navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true })],
+            ['Cart', 'cart', 'cart-outline', () => navigation.navigate('EcommerceCheckout', { exhibitionId })],
+            ['Orders', 'receipt', 'receipt-outline', () => navigation.navigate('EcommerceYourOrders', { exhibitionId })],
+            ['Profile', 'person', 'person-outline', () => navigation.navigate('MartProfile', { showBack: true, exhibitionId })],
+          ].map(([label, on, off, go]) => (
+            <TouchableOpacity key={label} style={styles.exTab} activeOpacity={0.8} onPress={go || undefined} disabled={!go}>
+              <Icon name={!go ? on : off} size={22} color={!go ? '#F97316' : '#64748B'} />
+              <Text style={[styles.exTabText, !go && styles.exTabTextOn]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  exBar: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
+  exTab: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
+  exTabText: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 3 },
+  exTabTextOn: { color: '#F97316', fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#F7F5FC' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -217,6 +247,8 @@ const styles = StyleSheet.create({
   tag: { fontSize: 12.5, fontWeight: '700', color: PURPLE, marginTop: 10 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   infoText: { flex: 1, fontSize: 12.5, color: '#4B5563' },
+  winnerStrip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4D6', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, marginTop: 6 },
+  winnerStripText: { fontSize: 12.5, fontWeight: '700', color: '#8A5A00', flexShrink: 1 },
   prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#FFF4D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   prizeText: { flexShrink: 1, fontSize: 13, fontWeight: '800', color: '#7A4B00' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 5 },

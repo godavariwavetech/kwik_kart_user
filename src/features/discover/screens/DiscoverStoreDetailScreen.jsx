@@ -11,6 +11,7 @@ import { resolveImage } from '../../ecommerce/imageUrl';
 import { showToast, confirm } from '../../ecommerce/toast';
 import { openStore } from '../openStore';
 import { C, ActionButton, EmptyState } from '../DiscoverUi';
+import CodeJoinModal from '../CodeJoinModal';
 
 // One store, in the Discovery design. Public: join at once. Private: send a request, wait, then open.
 // Invite only: enter the store's code. (Org membership status: 1 pending, 2 member, 3 not approved.)
@@ -21,6 +22,7 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false); // invite-only: the code popup, no other screen
 
   const load = useCallback(async () => {
     try {
@@ -44,7 +46,7 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
     try {
       await fn();
     } catch (err) {
-      if (err.payload?.code === 'invite_required') navigation.navigate('MartHome'); // it turned invite only meanwhile
+      if (err.payload?.code === 'invite_required') setCodeOpen(true); // it turned invite only meanwhile
       else showToast(err.message || 'Something went wrong');
       load();
     } finally {
@@ -55,7 +57,7 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
   const onPrimary = () => {
     if (!org) return null;
     if (action === 'open') return run(() => openStore(org.id, navigation, dispatch));
-    if (action === 'code') return navigation.navigate('MartHome');
+    if (action === 'code') return setCodeOpen(true);
     if (action === 'join') {
       return run(async () => {
         await orgsApi.joinOrg(org.id);
@@ -132,6 +134,7 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
         )}
         {foot ? <Text style={styles.foot}>{foot}</Text> : null}
       </View>
+      <CodeJoinModal target={codeOpen && org ? { kind: 'org', item: { id: org.id, org_name: org.org_name } } : null} onClose={() => setCodeOpen(false)} onJoined={load} />
     </SafeAreaView>
   );
 }

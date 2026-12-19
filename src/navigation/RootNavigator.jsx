@@ -46,6 +46,7 @@ import ContestVoteScreen from "../features/ecommerce/screens/user/ContestVoteScr
 import ContestResultScreen from "../features/ecommerce/screens/user/ContestResultScreen";
 import ContestSubmitScreen from "../features/ecommerce/screens/user/ContestSubmitScreen";
 import ContestScoreboardScreen from "../features/ecommerce/screens/user/ContestScoreboardScreen";
+import ContestOutfitTryOnScreen from "../features/ecommerce/screens/user/ContestOutfitTryOnScreen";
 import VendorContestsScreen from "../features/ecommerce/screens/vendor/VendorContestsScreen";
 import VendorContestDashboardScreen from "../features/ecommerce/screens/vendor/VendorContestDashboardScreen";
 import ContestDashboardScreen from "../features/ecommerce/screens/admin/ContestDashboardScreen";
@@ -658,6 +659,7 @@ export default function RootNavigator() {
             <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
             <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
             <Stack.Screen name="UserContestTryOn" component={ContestTryOnScreen} />
+            <Stack.Screen name="UserContestOutfitTryOn" component={ContestOutfitTryOnScreen} />
             <Stack.Screen name="UserContestSuccess" component={ContestResultScreen} />
             <Stack.Screen name="UserContestLeaderboard" component={ContestLeaderboardScreen} />
             <Stack.Screen name="UserContestScoreboard" component={ContestScoreboardScreen} />

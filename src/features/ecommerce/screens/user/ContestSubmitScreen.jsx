@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, TextInput, ActivityIndicator, Alert } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, TextInput, ActivityIndicator, Alert, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -30,7 +30,20 @@ const LABEL = { virtual_tryon: 'Virtual Try-On', shop_visit: 'Shop Visit', try_a
 export default function ContestSubmitScreen() {
   const navigation = useNavigation();
   const p = useRoute().params || {};
-  const { orgId, id, title, method, productId, productName, vendorId, photoUri, remaining, resumeEntryId } = p;
+  const { orgId, id, title, method, productId, productName, vendorId, photoUri, remaining, resumeEntryId, tryonResultId } = p;
+  // Virtual Try-On for a store with no products: the picture is one from the customer's own gallery (by id).
+  const outfitFlow = method === 'virtual_tryon' && !productId && (!!tryonResultId || !!p.outfitFlow);
+  const [picked, setPicked] = useState(tryonResultId ? { id: tryonResultId, url: photoUri } : null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [gallery, setGallery] = useState(null); // null = loading
+  const [galleryErr, setGalleryErr] = useState(null);
+  useEffect(() => { if (p.openGallery) openGallery(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const openGallery = () => {
+    setGalleryOpen(true);
+    setGallery(null);
+    setGalleryErr(null);
+    contestApi.tryOnGallery(id, orgId).then((r) => setGallery(r.data?.images || [])).catch((e) => { setGallery([]); setGalleryErr(e.message || 'Could not load your images'); });
+  };
   const isResume = !!resumeEntryId;
   const insets = useSafeAreaInsets();
   const [photo, setPhoto] = useState(null);
@@ -76,7 +89,7 @@ export default function ContestSubmitScreen() {
       { text: 'Cancel', style: 'cancel' },
     ]);
 
-  const shown = method === 'virtual_tryon' ? resolveImage(photoUri) : photo?.uri;
+  const shown = method === 'virtual_tryon' ? resolveImage(outfitFlow ? picked?.url : photoUri) : photo?.uri;
   const needsRequest = !isResume && method === 'try_and_buy';
   // try_and_buy's photo can be added later -- virtual_tryon already has one (shown is always
   // true for it) and shop_visit is photographed on the spot, so only try_and_buy is deferrable.
@@ -128,7 +141,8 @@ export default function ContestSubmitScreen() {
         participantName: fullName.trim(),
         photo: method === 'virtual_tryon' ? null : photo,
         sourceRefId: needsRequest ? requestId : null,
-        resultImageUrl: method === 'virtual_tryon' ? photoUri : null,
+        resultImageUrl: method === 'virtual_tryon' && !outfitFlow ? photoUri : null,
+        tryonResultId: outfitFlow ? picked?.id : null,
       });
       if (method === 'try_and_buy') removeBooking(requestId, productId);
       if (remaining?.length) {
@@ -172,6 +186,13 @@ export default function ContestSubmitScreen() {
             </View>
           </View>
 
+          {outfitFlow ? (
+            <TouchableOpacity style={styles.vGalleryBtn} activeOpacity={0.85} onPress={openGallery}>
+              <Icon name="images-outline" size={18} color={PURPLE} />
+              <Text style={styles.vGalleryText}>Upload Image · choose from my Try-Ons</Text>
+            </TouchableOpacity>
+          ) : null}
+
           <View style={styles.vInfo}>
             <View style={styles.vRow}>
               <Text style={styles.vLabel}>Customer name</Text>
@@ -214,6 +235,44 @@ export default function ContestSubmitScreen() {
             {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.ctaText}>Submit Entry</Text>}
           </TouchableOpacity>
         </View>
+
+        <Modal visible={galleryOpen} transparent animationType="slide" onRequestClose={() => setGalleryOpen(false)}>
+          <View style={styles.gBackdrop}>
+            <TouchableOpacity style={styles.gTap} activeOpacity={1} onPress={() => setGalleryOpen(false)} />
+            <View style={[styles.gSheet, { paddingBottom: insets.bottom + 14 }]}>
+              <View style={styles.gGrab} />
+              <Text style={styles.gTitle}>Your Virtual Try-Ons</Text>
+              <Text style={styles.gSub}>Only pictures made with Virtual Try-On for this store can be entered.</Text>
+              {gallery === null ? (
+                <ActivityIndicator color={PURPLE} style={{ marginVertical: 40 }} />
+              ) : gallery.length === 0 ? (
+                <View style={styles.gEmpty}>
+                  <Icon name="images-outline" size={34} color="#B5B5B5" />
+                  <Text style={styles.gEmptyText}>{galleryErr || 'No Virtual Try-On images for this store yet.'}</Text>
+                </View>
+              ) : (
+                <ScrollView contentContainerStyle={styles.gGrid} showsVerticalScrollIndicator={false}>
+                  {gallery.map((g) => {
+                    const on = picked?.id === g.id;
+                    return (
+                      <TouchableOpacity
+                        key={g.id}
+                        style={[styles.gCell, on && styles.gCellOn, g.used && { opacity: 0.45 }]}
+                        activeOpacity={0.85}
+                        disabled={g.used}
+                        onPress={() => { setPicked({ id: g.id, url: g.result_image_url }); setGalleryOpen(false); }}
+                      >
+                        <Image source={{ uri: resolveImage(g.result_image_url) }} style={styles.gImg} resizeMode="cover" />
+                        {on ? <View style={styles.gTick}><Icon name="checkmark" size={14} color="#FFFFFF" /></View> : null}
+                        {g.used ? <View style={styles.gUsed}><Text style={styles.gUsedText}>Entered</Text></View> : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -327,6 +386,23 @@ export default function ContestSubmitScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F5FC' },
   vContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  vGalleryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 12, marginTop: 12, backgroundColor: '#FFFFFF' },
+  vGalleryText: { color: PURPLE, fontSize: 13.5, fontWeight: '800' },
+  gBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  gTap: { flex: 1 },
+  gSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, maxHeight: '75%' },
+  gGrab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D8CFF2', marginBottom: 12 },
+  gTitle: { fontSize: 18, fontWeight: '800', color: '#111827' },
+  gSub: { fontSize: 12.5, color: '#6B7280', marginTop: 3, marginBottom: 12 },
+  gGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 8 },
+  gCell: { width: '31%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: '#EFE7FF' },
+  gCellOn: { borderColor: PURPLE },
+  gImg: { width: '100%', height: '100%' },
+  gTick: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
+  gUsed: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,24,39,0.65)', paddingVertical: 3, alignItems: 'center' },
+  gUsedText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  gEmpty: { alignItems: 'center', paddingVertical: 36, gap: 8 },
+  gEmptyText: { fontSize: 13, color: '#6B7280', textAlign: 'center' },
   vSummary: { flexDirection: 'row', gap: 12, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#ECE6FA' },
   vImg: { width: 78, height: 100, borderRadius: 10, backgroundColor: PURPLE_SOFT },
   vTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },

@@ -34,6 +34,7 @@ export default function FashionContestDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [mine, setMine] = useState([]); // the customer's own entries in this contest
   const [mineLoaded, setMineLoaded] = useState(false);
+  const [noProducts, setNoProducts] = useState(false);
   const [total, setTotal] = useState(null); // entries in this contest at the store
   const { pending, requests } = useTryBuyBookings(id, mine, orgId, c?.title);
 
@@ -49,6 +50,8 @@ export default function FashionContestDetailScreen() {
         showToast(e.message || 'Could not join this store');
       }
     }
+    // A store with no products can only run Virtual Try-On entries (outfit photo), so the types shown follow that.
+    contestApi.listProducts(id, orgId).then((r) => { const l = r.data?.products || r.data?.items || r.data; setNoProducts(Array.isArray(l) && l.length === 0); }).catch(() => {});
     contestApi.getLeaderboard(id, orgId).then((r) => { setMine(r.data.mine || []); setTotal(r.data.entries_count ?? null); setMineLoaded(true); }).catch(() => { setMineLoaded(true); });
     return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
   }, [id, orgId, joinFirst]);
@@ -212,7 +215,7 @@ export default function FashionContestDetailScreen() {
               <View style={styles.typeIcon}><Icon name="sparkles-outline" size={16} color={PURPLE} /></View>
               <View style={styles.flex}>
                 <Text style={styles.dateLabel}>Participation type</Text>
-                <Text style={styles.typeVal}>Virtual Try-On · Shop Visit · Try &amp; Buy</Text>
+                <Text style={styles.typeVal}>{noProducts ? 'Virtual Try-On' : 'Virtual Try-On · Shop Visit · Try & Buy'}</Text>
               </View>
             </View>
             {when ? <Text style={styles.when}>{when}</Text> : null}

@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, RefreshControl, StyleSheet, Image, Dimensions } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, StatusBar, RefreshControl, StyleSheet, Image, Dimensions, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
@@ -9,6 +9,7 @@ import { showToast } from '../../ecommerce/toast';
 import { C, Section, Rail, ItemCard, EmptyState, DiscoverNav, runItemAction, ActionButton, fmtRange } from '../DiscoverUi';
 import { DiscoverHomeSkeleton } from '../DiscoverSkeleton';
 import { resolveImage } from '../../ecommerce/imageUrl';
+import CodeJoinModal from '../CodeJoinModal';
 
 const BANNER_W = Dimensions.get('window').width - 32;
 
@@ -28,12 +29,45 @@ export default function DiscoveryHomeScreen({ navigation }) {
   const [q, setQ] = useState('');
   const [busyKey, setBusyKey] = useState(null);
 
+  // Keyboard: the whole screen must stay scrollable while it is open. If the window already resized
+  // (adjustResize) no extra space is needed; if not, pad the content by the part still covered.
+  const [kb, setKb] = useState(0);
+  const [kbExtra, setKbExtra] = useState(0);
+  const maxH = useRef(0);
+  const curH = useRef(0);
+  const kbRef = useRef(0);
+  const recalc = () => setKbExtra(kbRef.current ? Math.max(0, kbRef.current - (maxH.current - curH.current)) : 0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => { kbRef.current = e.endCoordinates.height; setKb(kbRef.current); setTimeout(recalc, 50); });
+    const hide = Keyboard.addListener('keyboardDidHide', () => { kbRef.current = 0; setKb(0); setKbExtra(0); });
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const onRootLayout = (e) => {
+    curH.current = e.nativeEvent.layout.height;
+    if (!kbRef.current) maxH.current = Math.max(maxH.current, curH.current);
+    recalc();
+  };
+
   // No dependency on `data`: this feeds useFocusEffect, which would otherwise re-run on every load.
   // An error only shows while there is nothing to draw yet (see `error && !d` below).
   const load = useCallback(async () => {
     try {
       const res = await discoverApi.home();
-      setData(res.data);
+      const next = res.data;
+      // /discover/home sends stores with only `membership_status` (1 pending, 2 member, 3 rejected) and no
+      // `action`, so work it out here: a member reads "Joined" instead of "Join Store".
+      if (next?.orgs) {
+        ['public', 'private', 'invite_only'].forEach((k) => {
+          next.orgs[k] = (next.orgs[k] || []).map((o) => {
+            if (o.action) return o;
+            const m = o.membership_status;
+            const action = m === 2 ? 'open' : m === 1 ? 'pending' : o.access_type === 'public' ? 'join'
+              : o.access_type === 'invite_only' ? 'code' : m === 3 ? 'rejected' : 'request';
+            return { ...o, action };
+          });
+        });
+      }
+      setData(next);
       setError(null);
     } catch (e) {
       setError(e.message || 'Could not load');
@@ -48,7 +82,10 @@ export default function DiscoveryHomeScreen({ navigation }) {
     setRefreshing(false);
   };
 
+  const [codeTarget, setCodeTarget] = useState(null); // invite-only item awaiting its code (modal, no navigation)
+
   const act = async (kind, item) => {
+    if (item.action === 'code' && kind !== 'contest') { setCodeTarget({ kind, item }); return; }
     const key = `${kind}${item.id}`;
     setBusyKey(key);
     const changed = await runItemAction({ kind, item, navigation, dispatch });
@@ -64,7 +101,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
           kind={kind}
           item={item}
           busy={busyKey === `${kind}${item.id}`}
-          onPress={() => (kind === 'exhibition' ? navigation.navigate('DiscoverExhibitionDetail', { id: item.id })
+          onPress={() => (kind === 'org' && item.action === 'code' ? navigation.navigate('DiscoverStoreDetail', { orgId: item.id }) : kind === 'exhibition' ? navigation.navigate('DiscoverExhibitionDetail', { id: item.id })
             : kind === 'contest' ? navigation.navigate('DiscoverContestDetail', { id: item.id }) : act(kind, item))}
           onAction={() => act(kind, item)}
         />
@@ -72,6 +109,17 @@ export default function DiscoveryHomeScreen({ navigation }) {
     />
   );
 
+  const needle = q.trim().toLowerCase();
+  const searching = needle.length > 0;
+  const hit = (v) => String(v || '').toLowerCase().includes(needle);
+  const dedupe = (rows) => { const m = {}; return rows.filter((r) => (m[r.id] ? false : (m[r.id] = 1))); };
+  // Global search: store name (org_name) + exhibition name (title), across every access type.
+  const exMatches = searching && data
+    ? dedupe([...['public', 'private', 'invite_only'].flatMap((k) => data.exhibitions?.[k] || []), ...(data.recommended || []), ...(data.featured ? [data.featured] : [])]).filter((x) => hit(x.title))
+    : [];
+  const orgMatches = searching && data
+    ? dedupe(['public', 'private', 'invite_only'].flatMap((k) => data.orgs?.[k] || [])).filter((o) => hit(o.org_name))
+    : [];
   const d = data;
   const banners = [];
   const seenEx = {};
@@ -89,7 +137,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
   const name = (user?.name || user?.first_name || '').split(' ')[0];
 
   return (
-    <SafeAreaView style={styles.bg} edges={['top']}>
+    <SafeAreaView style={styles.bg} edges={['top']} onLayout={onRootLayout}>
       <StatusBar barStyle="dark-content" backgroundColor={C.white} />
       <View style={styles.top}>
         <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile')}>
@@ -106,7 +154,8 @@ export default function DiscoveryHomeScreen({ navigation }) {
       </View>
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: 24 + kbExtra }}
+        keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.orange} />}
         keyboardShouldPersistTaps="handled"
       >
@@ -116,11 +165,15 @@ export default function DiscoveryHomeScreen({ navigation }) {
             style={styles.searchInput}
             value={q}
             onChangeText={setQ}
-            placeholder="Search exhibitions, contests, stores"
+            placeholder="Search store or exhibition name"
             placeholderTextColor={C.slate}
             returnKeyType="search"
-            onSubmitEditing={() => q.trim() && navigation.navigate('DiscoverExhibitions', { q: q.trim() })}
           />
+          {searching ? (
+            <TouchableOpacity onPress={() => setQ('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Icon name="close-circle" size={18} color={C.slate} />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Quick tiles under the search bar (Exhibitions / Contests / My Stores / Requests) -- commented out
@@ -151,7 +204,15 @@ export default function DiscoveryHomeScreen({ navigation }) {
           </View>
         ) : null}
 
-        {banners.length ? (
+        {searching && d ? (
+          <>
+            {exMatches.length ? <Section title="Exhibitions" subtitle={`${exMatches.length} found`}>{rail('exhibition', exMatches)}</Section> : null}
+            {orgMatches.length ? <Section title="Stores" subtitle={`${orgMatches.length} found`}>{rail('org', orgMatches)}</Section> : null}
+            {!exMatches.length && !orgMatches.length ? <EmptyState icon="search-outline" title="No results" text={`No store or exhibition matches "${q.trim()}".`} /> : null}
+          </>
+        ) : null}
+
+        {!searching && banners.length ? (
           <ScrollView horizontal pagingEnabled={false} snapToInterval={BANNER_W + 12} decelerationRate="fast"
             showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, marginTop: 18 }}>
             {banners.map((b) => {
@@ -178,6 +239,8 @@ export default function DiscoveryHomeScreen({ navigation }) {
           </ScrollView>
         ) : null}
 
+        {!searching ? (
+          <>
         {nothing ? <EmptyState title="Nothing to discover yet" text="New exhibitions, contests and stores will appear here as soon as they are available." /> : null}
 
         {d?.exhibitions.public.length ? (
@@ -235,8 +298,11 @@ export default function DiscoveryHomeScreen({ navigation }) {
             {rail('contest', d.trending_contests)}
           </Section>
         ) : null}
+          </>
+        ) : null}
       </ScrollView>
-      <DiscoverNav navigation={navigation} active="DiscoveryHome" />
+      <CodeJoinModal target={codeTarget} onClose={() => setCodeTarget(null)} onJoined={() => load(true)} />
+      {kb ? null : <DiscoverNav navigation={navigation} active="DiscoveryHome" />}
     </SafeAreaView>
   );
 }
