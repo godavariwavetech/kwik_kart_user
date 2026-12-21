@@ -69,13 +69,16 @@ export const voteEntry = (code) => api.post(`/my/fashion-contest/entries/${encod
 //   try_and_buy:   { sourceRefId, photo }    -- the caller's Try & Buy request at this store + a photo
 //   shop_visit:    { photo }                 -- a look photographed in the shop
 // photo: { uri, name, type } from react-native-image-picker.
-export async function submitEntry({ contestId, orgId, method, productId, caption, participantName, photo, sourceRefId, resultImageUrl, tryonResultId }) {
+export async function submitEntry({ contestId, orgId, method, productId, caption, participantName, photo, sourceRefId, resultImageUrl, tryonResultId, stallNumber, outfitName }) {
   const token = store.getState()?.auth?.token;
   // No org_id in Exhibition Mode: the server resolves the exhibition (and the stall's store) itself.
   const fields = [{ name: "source_module", data: method }];
   if (productId) fields.push({ name: "product_id", data: String(productId) });
   // Outfit Virtual Try-On (a store with no products): only the id of the caller's own gallery picture.
   if (tryonResultId) fields.push({ name: "tryon_result_id", data: String(tryonResultId) });
+  // ...and where that outfit is (stall number) and what it is called -- both required for that entry.
+  if (stallNumber) fields.push({ name: "stall_number", data: String(stallNumber) });
+  if (outfitName) fields.push({ name: "outfit_name", data: String(outfitName) });
   if (orgId) fields.unshift({ name: "org_id", data: String(orgId) });
   if (caption) fields.push({ name: "caption", data: String(caption) });
   if (participantName) fields.push({ name: "participant_name", data: String(participantName) });

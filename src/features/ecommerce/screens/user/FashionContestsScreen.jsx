@@ -102,7 +102,7 @@ export default function FashionContestsScreen() {
             <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
             {declared ? (
               <View style={styles.winnerStrip}>
-                <Icon name="trophy" size={15} color="#B7791F" />
+                <Icon name="trophy" size={15} color="#8C5A69" />
                 <Text style={styles.winnerStripText} numberOfLines={1}>Winners are out - open to see who won</Text>
               </View>
             ) : null}
@@ -208,7 +208,7 @@ export default function FashionContestsScreen() {
             ['Profile', 'person', 'person-outline', () => navigation.navigate('MartProfile', { showBack: true, exhibitionId })],
           ].map(([label, on, off, go]) => (
             <TouchableOpacity key={label} style={styles.exTab} activeOpacity={0.8} onPress={go || undefined} disabled={!go}>
-              <Icon name={!go ? on : off} size={22} color={!go ? '#F97316' : '#64748B'} />
+              <Icon name={!go ? on : off} size={22} color={!go ? '#641E32' : '#7D6F70'} />
               <Text style={[styles.exTabText, !go && styles.exTabTextOn]}>{label}</Text>
             </TouchableOpacity>
           ))}
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   exBar: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   exTab: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
   exTabText: { fontSize: 11, fontWeight: '600', color: '#7D6F70', marginTop: 3 },
-  exTabTextOn: { color: '#8C5A69', fontWeight: '700' },
+  exTabTextOn: { color: '#641E32', fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#F3E6EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },

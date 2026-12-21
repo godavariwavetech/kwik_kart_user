@@ -34,6 +34,11 @@ export default function ContestSubmitScreen() {
   // Virtual Try-On for a store with no products: the picture is one from the customer's own gallery (by id).
   const outfitFlow = method === 'virtual_tryon' && !productId && (!!tryonResultId || !!p.outfitFlow);
   const [picked, setPicked] = useState(tryonResultId ? { id: tryonResultId, url: photoUri } : null);
+  // Stall number + outfit name for that entry: they arrive from the outfit-photos screen; when the customer
+  // reuses an earlier try-on image from the gallery they are typed here. Both are required.
+  const [stallNumber, setStallNumber] = useState(p.stallNumber || '');
+  const [outfitName, setOutfitName] = useState(p.outfitName || '');
+  const outfitDetailsOk = !outfitFlow || (stallNumber.trim().length > 0 && outfitName.trim().length > 0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [gallery, setGallery] = useState(null); // null = loading
   const [galleryErr, setGalleryErr] = useState(null);
@@ -98,7 +103,7 @@ export default function ContestSubmitScreen() {
   const photoRequired = true;
   const ready = isResume
     ? (!!photo?.uri && !busy)
-    : (!photoRequired || !!shown) && fullName.trim().length >= 2 && terms && (!needsRequest || !!requestId) && !busy;
+    : (!photoRequired || !!shown) && fullName.trim().length >= 2 && terms && (!needsRequest || !!requestId) && outfitDetailsOk && !busy;
 
   // A duplicate 409 for a draft the customer already started (submit's own dup check) -- offer to
   // jump straight into finishing it instead of a dead-end "already entered" message.
@@ -128,6 +133,8 @@ export default function ContestSubmitScreen() {
     if (isResume) return submitPhotoOnly();
     if (photoRequired && !shown) return showToast(method === 'virtual_tryon' ? 'Make your try-on first' : 'Add a photo of your look');
     if (needsRequest && !requestId) return showToast('Pick your Try & Buy request');
+    if (outfitFlow && !stallNumber.trim()) return showToast('Enter the stall number');
+    if (outfitFlow && !outfitName.trim()) return showToast('Enter the outfit name');
     if (fullName.trim().length < 2) return showToast('Enter your name');
     if (!terms) return showToast('Please agree to the terms to enter');
     setBusy(true);
@@ -143,6 +150,8 @@ export default function ContestSubmitScreen() {
         sourceRefId: needsRequest ? requestId : null,
         resultImageUrl: method === 'virtual_tryon' && !outfitFlow ? photoUri : null,
         tryonResultId: outfitFlow ? picked?.id : null,
+        stallNumber: outfitFlow ? stallNumber.trim() : null,
+        outfitName: outfitFlow ? outfitName.trim() : null,
       });
       if (method === 'try_and_buy') removeBooking(requestId, productId);
       if (remaining?.length) {
@@ -191,6 +200,19 @@ export default function ContestSubmitScreen() {
               <Icon name="images-outline" size={18} color={PURPLE} />
               <Text style={styles.vGalleryText}>Upload Image · choose from my Try-Ons</Text>
             </TouchableOpacity>
+          ) : null}
+
+          {outfitFlow ? (
+            <View style={styles.vInfo}>
+              <View style={styles.vRow}>
+                <Text style={styles.vLabel}>Stall number <Text style={styles.req}>*</Text></Text>
+                <TextInput style={styles.vNameInput} value={stallNumber} onChangeText={setStallNumber} placeholder="e.g. A-12" placeholderTextColor="#B3A6A1" maxLength={30} autoCapitalize="characters" />
+              </View>
+              <View style={[styles.vRow, styles.vRowLast]}>
+                <Text style={styles.vLabel}>Outfit name <Text style={styles.req}>*</Text></Text>
+                <TextInput style={styles.vNameInput} value={outfitName} onChangeText={setOutfitName} placeholder="Outfit name" placeholderTextColor="#B3A6A1" maxLength={100} autoCapitalize="words" />
+              </View>
+            </View>
           ) : null}
 
           <View style={styles.vInfo}>
@@ -247,7 +269,7 @@ export default function ContestSubmitScreen() {
                 <ActivityIndicator color={PURPLE} style={{ marginVertical: 40 }} />
               ) : gallery.length === 0 ? (
                 <View style={styles.gEmpty}>
-                  <Icon name="images-outline" size={34} color="#B5B5B5" />
+                  <Icon name="images-outline" size={34} color="#B3A6A1" />
                   <Text style={styles.gEmptyText}>{galleryErr || 'No Virtual Try-On images for this store yet.'}</Text>
                 </View>
               ) : (
@@ -387,6 +409,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F3E6EA' },
   vContainer: { flex: 1, backgroundColor: '#F4ECDF' },
   vGalleryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 12, marginTop: 12, backgroundColor: '#FFFFFF' },
+  req: { color: '#B3402F' },
   vGalleryText: { color: PURPLE, fontSize: 13.5, fontWeight: '700' },
   gBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   gTap: { flex: 1 },

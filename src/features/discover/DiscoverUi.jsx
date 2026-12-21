@@ -90,9 +90,9 @@ export function ItemCard({ kind, item, width, onPress, onAction, busy, coverHeig
       <Cover uri={cover} access={item.access_type} height={coverHeight || (width === '100%' ? FULL_COVER_H : kind === 'org' ? 96 : 132)}>
         {item.phase === 'LIVE' ? <View style={styles.live}><Text style={styles.liveText}>Live now</Text></View> : null}
         {kind === 'contest' && item.winner_declared ? (
-          <View style={[styles.live, { backgroundColor: '#FFF4D6', flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-            <Icon name="trophy" size={11} color="#B7791F" />
-            <Text style={[styles.liveText, { color: '#8A5A00' }]}>Winners declared</Text>
+          <View style={[styles.live, { backgroundColor: '#F1E3E7', flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+            <Icon name="trophy" size={11} color="#8C5A69" />
+            <Text style={[styles.liveText, { color: '#8C5A69' }]}>Winners declared</Text>
           </View>
         ) : null}
       </Cover>

@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity, StatusBar, BackHandler } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useDispatch, useSelector } from 'react-redux';
+import { CommonActions, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
+import { setActiveOrg } from '../../../../store/slices/authSlice';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { ContestPageSkeleton } from '../../components/ContestSkeletons';
@@ -14,9 +16,18 @@ import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtRange, shareEntry } f
 // scoreboard). Opening it as someone who isn't in the entry's store yet joins them to that store as
 // a regular member first (POST .../join -- the membership the link is meant to give), then they can
 // vote. The server enforces every voting rule; this screen just shows its answer.
+//
+// Store vs Exhibition: the entry says which one it belongs to (exhibition_id). An exhibition entry's
+// "join" makes the voter a member of the EXHIBITION (never of the stall's store); a store entry's makes
+// them a member of the store. Opened from a shared link (params.fromLink), this is the first thing the
+// person sees, so leaving it (the header button or Android back) lands on the matching home: the
+// Exhibition Home for an exhibition entry, the Store Home for a store entry. Opened from inside the app
+// (the scoreboard) it just goes back to where they came from.
 export default function ContestVoteScreen() {
   const navigation = useNavigation();
-  const { code } = useRoute().params || {};
+  const dispatch = useDispatch();
+  const { code, fromLink } = useRoute().params || {};
+  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
   const insets = useSafeAreaInsets();
   const [e, setE] = useState(null);
   const [error, setError] = useState(null);
@@ -46,6 +57,36 @@ export default function ContestVoteScreen() {
   }, [code]);
   useEffect(() => { load(); }, [load]);
 
+  const exhibitionId = e?.exhibition_id || null;
+  const entryOrgId = e?.org_id || null;
+  const isMember = !!e?.is_member;
+  const leave = useCallback(() => {
+    if (!fromLink) {
+      if (navigation.canGoBack()) navigation.goBack();
+      return;
+    }
+    if (exhibitionId) {
+      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'ExhibitionHome', params: { exhibitionId } }] }));
+      return;
+    }
+    // Store entry: the store they just joined is their active store, and its home is where they land.
+    if (entryOrgId && isMember && Number(activeOrgId) !== Number(entryOrgId)) dispatch(setActiveOrg(entryOrgId));
+    try {
+      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Ecommerce' }] }));
+    } catch (err) {
+      // The navigator re-mounted onto the new active store's home by itself.
+    }
+  }, [fromLink, exhibitionId, entryOrgId, isMember, activeOrgId, dispatch, navigation]);
+
+  // Android hardware back follows the same rule as the header button -- but only for a link-opened screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!fromLink) return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
+      return () => sub.remove();
+    }, [fromLink, leave]),
+  );
+
   const vote = async () => {
     setVoting(true);
     try {
@@ -64,7 +105,7 @@ export default function ContestVoteScreen() {
     <View style={styles.container}>
       <View style={[styles.vHead, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        <TouchableOpacity style={styles.vTrophy} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.vTrophy} activeOpacity={0.8} onPress={leave}>
           <Icon name="trophy" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.vHeadText}>

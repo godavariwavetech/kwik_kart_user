@@ -17,7 +17,7 @@ const cr = (n) => `${n} Credit${n === 1 ? '' : 's'}`;
 
 export default function ContestOutfitTryOnScreen() {
   const navigation = useNavigation();
-  const { orgId, id, title, outfit, person } = useRoute().params || {};
+  const { orgId, id, title, outfit, person, stallNumber, outfitName } = useRoute().params || {};
   const insets = useSafeAreaInsets();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,8 @@ export default function ContestOutfitTryOnScreen() {
 
   const goSubmit = () =>
     navigation.navigate('UserContestSubmit', {
-      orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', tryonResultId: result.id, photoUri: result.url,
+      orgId, id, title, method: 'virtual_tryon', productName: outfitName || 'Store outfit', tryonResultId: result.id, photoUri: result.url,
+      stallNumber, outfitName,
       creditsUsed: result.used, creditsLeft: result.left,
     });
 
@@ -181,28 +182,28 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   flex: { flex: 1 },
   body: { padding: 16 },
-  lead: { fontSize: 14, color: '#4B5563', textAlign: 'center', marginTop: 4 },
+  lead: { fontSize: 14, color: '#7D6F70', textAlign: 'center', marginTop: 4 },
   pair: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 18 },
   pairCol: { flex: 1, alignItems: 'center' },
   pairImg: { width: '100%', aspectRatio: 0.75, borderRadius: 16, backgroundColor: PURPLE_SOFT },
-  pairLabel: { fontSize: 13, fontWeight: '800', color: '#1F2937', marginTop: 8 },
+  pairLabel: { fontSize: 13, fontWeight: '800', color: '#2B1A1F', marginTop: 8 },
   twoBtns: { flexDirection: 'row', gap: 10, marginTop: 14 },
   outBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 12, backgroundColor: '#FFFFFF' },
   outBtnText: { color: PURPLE, fontSize: 13.5, fontWeight: '800' },
-  resultBox: { backgroundColor: '#EFE7FF', borderRadius: 18 },
-  resultImg: { width: '100%', height: 380, borderRadius: 18, backgroundColor: '#EFE7FF' },
+  resultBox: { backgroundColor: '#F1E3E7', borderRadius: 18 },
+  resultImg: { width: '100%', height: 380, borderRadius: 18, backgroundColor: '#F1E3E7' },
   aiBadge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PURPLE, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
   aiBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  original: { position: 'absolute', right: 10, bottom: 10, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 4, alignItems: 'center', borderWidth: 1, borderColor: '#E2D8FA' },
+  original: { position: 'absolute', right: 10, bottom: 10, backgroundColor: '#FFFFFF', borderRadius: 10, padding: 4, alignItems: 'center', borderWidth: 1, borderColor: '#E6CFD6' },
   originalImg: { width: 52, height: 66, borderRadius: 6 },
   originalText: { fontSize: 10.5, fontWeight: '800', color: PURPLE, marginTop: 3 },
-  genCard: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, backgroundColor: '#F8F5FF', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#ECE6FA' },
-  genName: { fontSize: 16, fontWeight: '800', color: '#111827' },
-  genSub: { fontSize: 12, fontWeight: '700', color: '#2E7D32', marginTop: 4 },
+  genCard: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, backgroundColor: '#F3E6EA', borderRadius: 14, padding: 14, borderWidth: 1, borderColor: '#F3E6EA' },
+  genName: { fontSize: 16, fontWeight: '800', color: '#2B1A1F' },
+  genSub: { fontSize: 12, fontWeight: '700', color: '#4E7D5B', marginTop: 4 },
   remain: { alignItems: 'flex-end' },
-  remainLabel: { fontSize: 11, color: '#6B7280' },
-  remainNum: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 2 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
+  remainLabel: { fontSize: 11, color: '#7D6F70' },
+  remainNum: { fontSize: 16, fontWeight: '800', color: '#2B1A1F', marginTop: 2 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
   ctaOff: { opacity: 0.6 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
@@ -211,13 +212,13 @@ const styles = StyleSheet.create({
   backdropTap: { flex: 1 },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 18 },
   sheetIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: '#111827', textAlign: 'center', marginTop: 12 },
-  sheetSub: { fontSize: 13, color: '#6B7280', textAlign: 'center', marginTop: 6 },
-  sheetBox: { marginTop: 16, marginBottom: 16, backgroundColor: '#F8F5FF', borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', paddingHorizontal: 14 },
-  sheetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#ECE6FA' },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: '#2B1A1F', textAlign: 'center', marginTop: 12 },
+  sheetSub: { fontSize: 13, color: '#7D6F70', textAlign: 'center', marginTop: 6 },
+  sheetBox: { marginTop: 16, marginBottom: 16, backgroundColor: '#F3E6EA', borderRadius: 14, borderWidth: 1, borderColor: '#F3E6EA', paddingHorizontal: 14 },
+  sheetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },
   sheetLast: { borderBottomWidth: 0 },
-  sheetLabel: { fontSize: 14, color: '#4B5563' },
-  sheetVal: { fontSize: 14.5, fontWeight: '800', color: '#111827' },
+  sheetLabel: { fontSize: 14, color: '#7D6F70' },
+  sheetVal: { fontSize: 14.5, fontWeight: '800', color: '#2B1A1F' },
   sheetCancel: { alignItems: 'center', paddingVertical: 14 },
-  sheetCancelText: { fontSize: 14, fontWeight: '700', color: '#6B7280' },
+  sheetCancelText: { fontSize: 14, fontWeight: '700', color: '#7D6F70' },
 });

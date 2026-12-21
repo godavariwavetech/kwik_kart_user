@@ -5,7 +5,6 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { showToast } from '../../toast';
-import OutfitPhotoModal from './OutfitPhotoModal';
 import { PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
 // Participate, step 1: pick HOW (Virtual Try-On / Shop Visit / Try & Buy). The products for the
@@ -23,7 +22,6 @@ export default function ContestParticipateScreen() {
   // (and, for an exhibition contest, the exhibition has it on too). Try & Buy is offered in both modes.
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
-  const [outfitOpen, setOutfitOpen] = useState(false);
   // How many products this store has for the contest. null = still loading, undefined = could not tell
   // (then everything behaves as before). 0 = a store with no products: only Virtual Try-On is offered,
   // using the customer's own outfit photo.
@@ -44,17 +42,9 @@ export default function ContestParticipateScreen() {
 
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
-    if (noProducts && method === 'virtual_tryon') return setOutfitOpen(true);
+    // A store with no products: its own screen for the outfit photos + stall number and name.
+    if (noProducts && method === 'virtual_tryon') return navigation.navigate('UserContestOutfitPhotos', { orgId, id, title });
     navigation.navigate('UserContestProducts', { orgId, id, title, method });
-  };
-  // Already made a look for this store before: go straight to the gallery of those images.
-  const onUseGallery = () => {
-    setOutfitOpen(false);
-    navigation.navigate('UserContestSubmit', { orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', outfitFlow: true, openGallery: true });
-  };
-  const onOutfitPhotos = ({ outfit, person }) => {
-    setOutfitOpen(false);
-    navigation.navigate('UserContestOutfitTryOn', { orgId, id, title, outfit, person });
   };
 
   const sub = [when, entries != null ? `${entries} ${entries === 1 ? 'entry' : 'entries'}` : null].filter(Boolean).join(' · ');
@@ -110,7 +100,6 @@ export default function ContestParticipateScreen() {
           <Text style={styles.ctaText}>Continue</Text>
         </TouchableOpacity>
       </View>
-      <OutfitPhotoModal visible={outfitOpen} onClose={() => setOutfitOpen(false)} onContinue={onOutfitPhotos} onUseGallery={onUseGallery} />
     </View>
   );
 }
