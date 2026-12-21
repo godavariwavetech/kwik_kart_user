@@ -85,7 +85,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.bg} edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor={C.white} />
+      <StatusBar barStyle="dark-content" backgroundColor={C.surface} />
       <View style={styles.top}>
         <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile')}>
           <Text style={styles.avatarText}>{(name || 'U').slice(0, 1).toUpperCase()}</Text>
@@ -102,7 +102,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
 
       <ScrollView
         contentContainerStyle={{ paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.orange} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.deep} />}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.search}>
@@ -156,7 +156,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
                 <TouchableOpacity key={b.kind + b.item.id} activeOpacity={0.9} style={[styles.featured, { width: BANNER_W }]}
                   onPress={() => navigation.navigate(isContest ? 'DiscoverContestDetail' : 'DiscoverExhibitionDetail', { id: b.item.id })}>
                   {src ? <Image source={{ uri: src }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
-                  {src ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,23,42,0.45)' }]} /> : null}
+                  {src ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(43,26,31,0.5)' }]} /> : null}
                   <Text style={styles.featChip}>
                     {isContest ? 'FASHION CONTEST' : `FEATURED · ${b.item.phase === 'LIVE' ? 'Live now' : 'Upcoming'}`}
                   </Text>
@@ -238,30 +238,30 @@ export default function DiscoveryHomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: C.surface },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.orange, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: C.white, fontWeight: '700', fontSize: 16 },
-  hello: { fontSize: 16, fontWeight: '700', color: C.ink },
-  tag: { fontSize: 12, color: C.slate },
-  switchBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.blush, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99 },
-  switchText: { fontSize: 12, fontWeight: '700', color: C.deep },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 18, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 12 },
-  searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: C.ink },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: C.surface },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.orange, borderWidth: 2, borderColor: C.gold, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: C.gold, fontWeight: '700', fontSize: 18 },
+  hello: { fontSize: 19, fontWeight: '700', color: C.ink, letterSpacing: 0.1 },
+  tag: { fontSize: 11, color: '#8A6D3B', marginTop: 2, letterSpacing: 1, textTransform: 'uppercase', fontWeight: '600' },
+  switchBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99 },
+  switchText: { fontSize: 12, fontWeight: '600', color: C.deep, letterSpacing: 0.3 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderRadius: 99, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 10 },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 14, color: C.ink },
   tiles: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 16 },
   tile: { alignItems: 'center', width: '23%' },
   tileIcon: { width: 52, height: 52, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   tileText: { fontSize: 12, fontWeight: '600', color: C.ink, marginTop: 6 },
   badge: { position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: C.rejected, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
   badgeText: { color: C.white, fontSize: 10, fontWeight: '700' },
-  featured: { borderRadius: 22, padding: 18, backgroundColor: C.ink, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end' },
-  featChip: { alignSelf: 'flex-start', backgroundColor: C.orange, color: C.white, fontSize: 10, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' },
-  featTitle: { color: C.white, fontSize: 22, fontWeight: '700', marginTop: 10 },
-  featMeta: { color: '#B3A6A1', fontSize: 12, marginTop: 4 },
-  secTitle: { fontSize: 18, fontWeight: '700', color: C.ink },
-  viewAll: { fontSize: 13, fontWeight: '700', color: C.deep },
-  reqCard: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist },
+  featured: { borderRadius: 26, padding: 22, backgroundColor: C.orange, overflow: 'hidden', minHeight: 220, justifyContent: 'flex-end' },
+  featChip: { alignSelf: 'flex-start', backgroundColor: C.gold, color: '#2B1A1F', fontSize: 10, fontWeight: '700', letterSpacing: 1, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, overflow: 'hidden' },
+  featTitle: { color: '#FFFFFF', fontSize: 26, fontWeight: '700', marginTop: 12, letterSpacing: 0.2, lineHeight: 32 },
+  featMeta: { color: '#EADFD0', fontSize: 12.5, marginTop: 6 },
+  secTitle: { fontSize: 20, fontWeight: '700', color: C.ink, letterSpacing: 0.1 },
+  viewAll: { fontSize: 13, fontWeight: '600', color: C.deep, letterSpacing: 0.3 },
+  reqCard: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 26, padding: 18, borderRadius: 22, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist },
   reqSub: { fontSize: 12, color: C.slate, marginTop: 2 },
   reqCounts: { fontSize: 12, fontWeight: '600', color: C.pending, marginTop: 6 },
-  retry: { alignSelf: 'center', backgroundColor: C.orange, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 14 },
+  retry: { alignSelf: 'center', backgroundColor: C.orange, paddingHorizontal: 24, paddingVertical: 11, borderRadius: 99 },
   retryText: { color: C.white, fontWeight: '700' },
 });
