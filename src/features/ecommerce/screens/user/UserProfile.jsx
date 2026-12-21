@@ -78,7 +78,7 @@ export default function ProfileScreen({ navigation, route }) {
   };
 
   const renderIcon = (iconName, type) => {
-    return <MaterialCommunityIcons name={iconName} size={20} color={COLORS.primaryGreen} />;
+    return <MaterialCommunityIcons name={iconName} size={17} color={COLORS.primaryGreen} />;
   };
 
   const renderMenuItem = (item, index, array) => (
@@ -95,7 +95,7 @@ export default function ProfileScreen({ navigation, route }) {
       >
         <View style={styles.iconCol}>{renderIcon(item.icon, item.type)}</View>
         <Text style={styles.menuTitle}>{item.title}</Text>
-        <Icon name="chevron-forward" size={18} color={COLORS.chevron} />
+        <Icon name="chevron-forward" size={16} color={COLORS.chevron} />
       </TouchableOpacity>
       {index < array.length - 1 && <View style={styles.rowDivider} />}
     </View>
@@ -183,40 +183,40 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 40 },
 
   avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3E6EA' },
-  avatarInitial: { fontSize: 32, fontWeight: '700', color: ECOM.primary },
+  avatarInitial: { fontSize: 24, fontWeight: '700', color: ECOM.primary },
 
   // Header
   headerContainer: {
     backgroundColor: COLORS.primaryGreen,
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   backButton: { alignSelf: 'flex-start', marginBottom: 12 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 },
   profileTextCol: { flex: 1, paddingRight: 14 },
-  userName: { fontSize: 24, fontWeight: '700', color: '#F9F3EA', letterSpacing: 0.2, marginBottom: 8 },
-  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 3 },
-  contactInfo: { fontSize: 12.5, color: COLORS.textLight, flexShrink: 1 },
+  userName: { fontSize: 19, fontWeight: '700', color: '#F9F3EA', letterSpacing: 0.2, marginBottom: 5 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  contactInfo: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
   editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    marginTop: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    marginTop: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: 99,
     borderWidth: 1,
     borderColor: COLORS.gold,
   },
-  editProfileText: { fontSize: 12.5, color: COLORS.gold, fontWeight: '600', letterSpacing: 0.4 },
+  editProfileText: { fontSize: 11.5, color: COLORS.gold, fontWeight: '600', letterSpacing: 0.4 },
   avatarBorder: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 3,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 2,
     borderColor: COLORS.gold,
     overflow: 'hidden',
     backgroundColor: '#EADFD0',
@@ -224,44 +224,44 @@ const styles = StyleSheet.create({
   avatar: { width: '100%', height: '100%', resizeMode: 'cover' },
 
   // Body
-  bodyContent: { paddingHorizontal: 16, paddingTop: 22 },
-  sectionHeader: { fontSize: 11, fontWeight: '700', color: COLORS.goldDeep, letterSpacing: 1.6, marginBottom: 10, marginLeft: 4 },
+  bodyContent: { paddingHorizontal: 16, paddingTop: 16 },
+  sectionHeader: { fontSize: 11, fontWeight: '700', color: COLORS.goldDeep, letterSpacing: 1.4, marginBottom: 8, marginLeft: 4 },
   card: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
-    borderRadius: 22,
-    paddingHorizontal: 14,
-    marginBottom: 18,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    marginBottom: 14,
     shadowColor: '#2B1A1F',
     shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
   iconCol: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
     backgroundColor: COLORS.iconBg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
+    marginRight: 12,
   },
-  menuTitle: { flex: 1, fontSize: 15, fontWeight: '500', color: COLORS.textDark },
-  rowDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 52 },
+  menuTitle: { flex: 1, fontSize: 13.5, fontWeight: '500', color: COLORS.textDark },
+  rowDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 42 },
   logoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
+    paddingVertical: 10,
     borderWidth: 1,
     borderColor: '#E8C9C3',
     backgroundColor: '#FFFFFF',
     borderRadius: 99,
     marginBottom: 16,
   },
-  logoutText: { fontSize: 14, fontWeight: '600', color: COLORS.danger, letterSpacing: 0.3 },
+  logoutText: { fontSize: 13, fontWeight: '600', color: COLORS.danger, letterSpacing: 0.3 },
 });
