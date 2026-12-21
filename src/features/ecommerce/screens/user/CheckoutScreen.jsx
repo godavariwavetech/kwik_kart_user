@@ -59,11 +59,11 @@ const NOT_DELIVERABLE ='Not deliverable to the selected delivery address. Please
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#EEE4D6',
-  textDark: '#641E32',
+  lightGreenBg: '#F3E6EA',
+  textDark: '#2B1A1F',
   textLight: '#7D6F70',
   border: '#EADFD0',
-  background: '#FFFFFF',
+  background: '#F4ECDF',
   blueText: '#641E32',
   redBorder: '#B3402F',
 };
@@ -1148,6 +1148,49 @@ export default function CheckoutScreen({ navigation, route }) {
     );
   }
 
+  // Empty cart: while the first fetch is still running show the checkout skeleton, afterwards the empty
+  // state. (A placed order empties the cart too -- its success sheet below must still show, so skip then.)
+  if (!isRent && !placedOrder && cart.items.length === 0) {
+    const cartLoading = cartStatus !== 'succeeded' && cartStatus !== 'failed';
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
+            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Checkout</Text>
+        </View>
+        <CartTypeSwitch navigation={navigation} value="cart" />
+        {cartLoading ? (
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <CheckoutSkeleton />
+          </ScrollView>
+        ) : (
+          <View style={styles.emptyCartWrap}>
+            <View style={styles.emptyCartRingOuter}>
+              <View style={styles.emptyCartRingInner}>
+                <Icon name="cart-outline" size={42} color="#641E32" />
+              </View>
+            </View>
+            <Text style={styles.emptyCartTitle}>Your Cart is Empty</Text>
+            <Text style={styles.emptyCartSub}>Add something you love and it will show up here.</Text>
+            <TouchableOpacity
+              style={styles.emptyCartBtn}
+              activeOpacity={0.85}
+              // Same destination as "Add More Items": the exhibition's home when opened from one, else the store's products.
+              onPress={() => (route?.params?.exhibitionId
+                ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
+                : navigation.navigate('Ecommerce'))}
+            >
+              <Text style={styles.emptyCartBtnText}>Continue Shopping</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
@@ -2130,13 +2173,13 @@ const styles = StyleSheet.create({
   rentNote: { fontSize: 11, color: COLORS.textLight, marginTop: 8, lineHeight: 16 },
   // ---- seller sections + coupons (2026-11-19) ----
   sellerSection: { marginBottom: 14 },
-  sellerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, paddingHorizontal: 2 },
-  sellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  sellerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 4 },
+  sellerName: { flex: 1, fontSize: 15, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.1 },
   sellerClosedNotice: { marginBottom: 8 },
   cartListClosed: { opacity: 0.6 },
   sellerCouponRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLORS.border, borderStyle: 'dashed',
-    borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, backgroundColor: '#FFFFFF',
+    borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginTop: 8, backgroundColor: '#FFFFFF',
   },
   sellerCouponOk: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg, borderStyle: 'solid' },
   sellerCouponBad: { borderColor: '#BD96A1', backgroundColor: '#F1E3E7', borderStyle: 'solid' },
@@ -2150,7 +2193,7 @@ const styles = StyleSheet.create({
   itemCouponNote: { fontSize: 11, color: COLORS.primaryGreen, fontWeight: '600', marginTop: 2 },
   billRowLeftShrink: { flex: 1, paddingRight: 8 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 16, maxHeight: '80%' },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 18, maxHeight: '80%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sheetTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: COLORS.textDark },
   sheetNote: { fontSize: 12, color: COLORS.textLight, marginTop: 4, marginBottom: 12 },
@@ -2205,26 +2248,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingBottom: 12,
   },
   backBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 21,
+    fontWeight: '700',
     color: COLORS.textDark,
+    letterSpacing: 0.2,
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingTop: 6,
+    paddingBottom: 28,
   },
 
   cartList: {
@@ -2233,11 +2279,17 @@ const styles = StyleSheet.create({
   cartItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 22,
+    padding: 14,
     marginBottom: 12,
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
   },
   // Furniture rental package lines (2026-12-23)
   pkgCard: { flexDirection: 'column', alignItems: 'stretch' },
@@ -2256,11 +2308,11 @@ const styles = StyleSheet.create({
   pkgLineName: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },
   pkgReplaced: { fontSize: 11, color: '#8C5A69', marginTop: 2 },
   itemImageContainer: {
-    width: 60,
-    height: 60,
-    backgroundColor: '#EADFD0',
-    borderRadius: 8,
-    marginRight: 12,
+    width: 76,
+    height: 76,
+    backgroundColor: '#EEE4D6',
+    borderRadius: 16,
+    marginRight: 14,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -2275,16 +2327,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemTitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
     color: COLORS.textDark,
     marginBottom: 4,
-    lineHeight: 16,
+    lineHeight: 18,
   },
-  itemWeight: {
-    fontSize: 11,
-    color: COLORS.textLight,
-  },
+  itemWeight: { fontSize: 11.5, color: COLORS.textLight },
   removeItemBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2306,28 +2355,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 6,
+    borderRadius: 999,
     height: 34,
-    width: 92,
+    width: 96,
     justifyContent: 'space-between',
     paddingHorizontal: 4,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   qtyBtn: {
     paddingHorizontal: 8,
     height: '100%',
     justifyContent: 'center',
   },
-  qtyBtnText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  qtyText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
+  qtyBtnText: { color: '#F4ECDF', fontSize: 18, fontWeight: '600' },
+  qtyText: { color: '#F4ECDF', fontSize: 14.5, fontWeight: '700' },
   priceContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2335,43 +2376,29 @@ const styles = StyleSheet.create({
   couponPriceCol: {
     alignItems: 'flex-end',
   },
-  mrpText: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    textDecorationLine: 'line-through',
-    marginRight: 4,
-  },
-  priceText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  mrpText: { fontSize: 11, color: COLORS.textLight, textDecorationLine: 'line-through', marginRight: 5 },
+  priceText: { fontSize: 15, fontWeight: '700', color: '#641E32' },
 
   addMoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.primaryGreen,
-    borderStyle: 'dashed',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: COLORS.lightGreenBg,
-    marginBottom: 20,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 22,
   },
-  addMoreText: {
-    fontSize: 12,
-    color: COLORS.primaryGreen,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
+  addMoreText: { fontSize: 12.5, color: COLORS.primaryGreen, fontWeight: '600', marginLeft: 4, letterSpacing: 0.3 },
 
   deliverySlotCard: {
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 22,
+    padding: 16,
     marginBottom: 16,
   },
   slotHeader: {
@@ -2444,15 +2471,16 @@ const styles = StyleSheet.create({
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 22,
+    padding: 14,
     marginBottom: 16,
   },
   iconCircleBg: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: 18,
     backgroundColor: COLORS.lightGreenBg,
     alignItems: 'center',
@@ -2483,25 +2511,31 @@ const styles = StyleSheet.create({
   instructionCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 14,
-    padding: 8,
+    borderRadius: 22,
+    padding: 10,
     marginBottom: 16,
   },
   instructionInput: {
     flex: 1,
-    height: 36,
+    height: 40,
     backgroundColor: '#F4ECDF',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    fontSize: 12,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    fontSize: 12.5,
     color: COLORS.textDark,
     marginRight: 8,
   },
 
   billDetailsCard: {
     marginTop: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 22,
+    padding: 18,
   },
   billHeader: {
     flexDirection: 'row',
@@ -2509,11 +2543,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  billTitle: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  billTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.1 },
   billRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2564,24 +2594,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  grandTotalLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
-  grandTotalValue: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  grandTotalLabel: { fontSize: 15, fontWeight: '700', color: COLORS.textDark },
+  grandTotalValue: { fontSize: 17, fontWeight: '700', color: '#641E32' },
 
   footer: {
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingTop: 16,
     paddingBottom: 24,
-    borderTopWidth: 1,
-    borderColor: COLORS.border,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 10,
   },
   paymentToggleRow: {
     flexDirection: 'row',
@@ -2632,56 +2659,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.redBorder,
-    borderRadius: 12,
-    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: 999,
+    paddingVertical: 11,
+    backgroundColor: '#FFFFFF',
   },
   paymentOptionActive: {
     backgroundColor: COLORS.primaryGreen,
     borderColor: COLORS.primaryGreen,
   },
-  paymentOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textDark,
-  },
-  paymentOptionTextActive: {
-    color: '#FFFFFF',
-  },
+  paymentOptionText: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, letterSpacing: 0.2 },
+  paymentOptionTextActive: { color: '#F4ECDF' },
   placeOrderBtn: {
     flexDirection: 'row',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 8,
+    borderRadius: 999,
     overflow: 'hidden',
+    minHeight: 54,
   },
   placeOrderLeft: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
     paddingVertical: 8,
     justifyContent: 'center',
     borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: 'rgba(244,236,223,0.3)',
   },
-  placeOrderTotal: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
-  placeOrderTotalLabel: {
-    fontSize: 10,
-    color: '#FFFFFF',
-  },
+  placeOrderTotal: { fontSize: 16, fontWeight: '700', color: '#F4ECDF' },
+  placeOrderTotalLabel: { fontSize: 10.5, color: '#EADFD0' },
   placeOrderRight: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  placeOrderText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
+  placeOrderText: { fontSize: 14.5, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
 
   modalBackdrop: {
     flex: 1,
@@ -2693,9 +2705,9 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 340,
-    backgroundColor: COLORS.background,
-    borderRadius: 18,
-    padding: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    padding: 24,
     alignItems: 'center',
   },
   modalIconCircle: {
@@ -2723,15 +2735,11 @@ const styles = StyleSheet.create({
   modalPrimaryBtn: {
     width: '100%',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 8,
-    paddingVertical: 12,
+    borderRadius: 999,
+    paddingVertical: 14,
     alignItems: 'center',
   },
-  modalPrimaryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
+  modalPrimaryText: { fontSize: 14.5, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
   modalSecondaryBtn: {
     width: '100%',
     paddingVertical: 12,
@@ -2826,4 +2834,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textDark,
   },
+  // ---- empty cart ----
+  emptyCartWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 80 },
+  emptyCartRingOuter: { width: 132, height: 132, borderRadius: 66, backgroundColor: '#F3E6EA', alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
+  emptyCartRingInner: { width: 92, height: 92, borderRadius: 46, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5CBD2', alignItems: 'center', justifyContent: 'center' },
+  emptyCartTitle: { fontSize: 24, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.2, textAlign: 'center' },
+  emptyCartSub: { fontSize: 14, color: COLORS.textLight, textAlign: 'center', lineHeight: 21, marginTop: 8 },
+  emptyCartBtn: { marginTop: 28, backgroundColor: COLORS.primaryGreen, borderRadius: 999, paddingVertical: 15, paddingHorizontal: 40, minWidth: 220, alignItems: 'center' },
+  emptyCartBtnText: { fontSize: 15, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.4 },
 });
