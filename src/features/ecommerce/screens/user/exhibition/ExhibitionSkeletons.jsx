@@ -94,6 +94,35 @@ export function StallPageSkeleton() {
   );
 }
 
+// Product detail inside a stall: hero photo, title, price, size chips, text lines and the footer bar.
+export function ExhibitionProductSkeleton({ bottomInset = 0 }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#F4ECDF' }}>
+      <Skeleton width="100%" height={400} radius={0} style={[TONE, { borderBottomLeftRadius: 32, borderBottomRightRadius: 32 }]} />
+      <View style={{ paddingHorizontal: 20, paddingTop: 24 }}>
+        <Skeleton width="80%" height={24} radius={6} style={TONE} />
+        <Skeleton width="45%" height={13} radius={5} style={[TONE, { marginTop: 12 }]} />
+        <Skeleton width={150} height={30} radius={6} style={[TONE, { marginTop: 18 }]} />
+        <View style={[styles.chips, { marginTop: 22 }]}>
+          <Skeleton width={84} height={40} radius={20} style={TONE} />
+          <Skeleton width={84} height={40} radius={20} style={TONE} />
+          <Skeleton width={84} height={40} radius={20} style={TONE} />
+        </View>
+        <Skeleton width="100%" height={13} radius={5} style={[TONE, { marginTop: 24 }]} />
+        <Skeleton width="94%" height={13} radius={5} style={[TONE, { marginTop: 10 }]} />
+        <Skeleton width="68%" height={13} radius={5} style={[TONE, { marginTop: 10 }]} />
+      </View>
+      <View style={[styles.productFooter, { paddingBottom: Math.max(bottomInset, 16) }]}>
+        <View style={{ flex: 1 }}>
+          <Skeleton width={90} height={20} radius={6} style={TONE} />
+          <Skeleton width={120} height={10} radius={4} style={[TONE, { marginTop: 8 }]} />
+        </View>
+        <Skeleton width={150} height={48} radius={24} style={TONE} />
+      </View>
+    </View>
+  );
+}
+
 // My exhibitions: stacked exhibition cards (title + status pill, dates, role chips).
 export function ExhibitionCardsSkeleton({ count = 3 }) {
   return (
@@ -142,6 +171,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: GAP },
   card: { width: CARD_W, backgroundColor: '#FFFFFF', borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: '#EADFD0' },
   cardBody: { padding: 12 },
+  productFooter: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 14, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   gapSm: { marginTop: 8 },
   gapMd: { marginTop: 12 },
 });
