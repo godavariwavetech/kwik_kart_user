@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   },
   mapBtnText: { fontSize: 13, fontWeight: "600", color: ECOM.primary },
   mapHint: { fontSize: 12, color: colors.textMuted, marginTop: -spacing.s, marginBottom: spacing.m },
-  sectionTitle: { fontSize: 14, fontWeight: "800", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
   fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.text, marginBottom: 6 },
   req: { color: "#B3402F" },
   input: {
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   toggleThumb: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: "#FFFFFF",
     elevation: 2,
     shadowColor: "#262522",

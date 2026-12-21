@@ -200,14 +200,14 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK, flex: 1 },
   testTag: { backgroundColor: PURPLE_SOFT, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  testTagText: { fontSize: 11, fontWeight: '800', color: PURPLE },
+  testTagText: { fontSize: 11, fontWeight: '700', color: PURPLE },
   body: { padding: 16, paddingBottom: 40 },
   productName: { fontSize: 15, fontWeight: '600', color: DARK, marginBottom: 6 },
   colour: { fontWeight: '400', color: LIGHT },
   section: { fontSize: 15, fontWeight: '700', color: DARK, marginTop: 14, marginBottom: 8 },
   personBox: {
     height: 300,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: PURPLE,
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   cta: {
     marginTop: 20,
     backgroundColor: PURPLE,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -236,6 +236,6 @@ const styles = StyleSheet.create({
   ctaDisabled: { opacity: 0.6 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   resultBox: { marginTop: 10 },
-  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 12, backgroundColor: '#F3F3F1' },
+  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#F3F3F1' },
   note: { fontSize: 12, color: LIGHT, marginTop: 8, textAlign: 'center' },
 });

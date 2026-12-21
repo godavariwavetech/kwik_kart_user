@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     gap: spacing.s,
   },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontSize: 20, fontWeight: "800", color: colors.text },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.text },
   searchPill: {
     flexDirection: "row",
     alignItems: "center",

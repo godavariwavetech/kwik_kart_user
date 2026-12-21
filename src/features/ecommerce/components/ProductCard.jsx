@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.hairline,
-    borderRadius: radius.m,
+    borderRadius: radius.l,
     padding: 8,
     ...elevation.soft,
   },
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     right: 6,
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.bg,
     alignItems: "center",
     justifyContent: "center",
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   addBtn: {
     width: ADD_W,
     borderWidth: 1,
-    borderColor: colors.success,
+    borderColor: colors.primary,
     backgroundColor: colors.bg,
     borderRadius: radius.s,
     paddingVertical: 6,
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...elevation.low,
   },
-  addBtnText: { fontSize: 12, fontWeight: "700", color: colors.success, letterSpacing: 0.3 },
+  addBtnText: { fontSize: 12, fontWeight: "700", color: colors.primary, letterSpacing: 0.3 },
   addBtnDisabled: { borderColor: "#A8A39B", backgroundColor: "#F3F3F1" },
   addBtnTextDisabled: { color: "#A8A39B" },
   notServiceable: { marginTop: 4, marginBottom: 0 },
@@ -215,8 +215,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.success,
-    backgroundColor: colors.success,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: radius.s,
     paddingVertical: 4,
     paddingHorizontal: 6,
@@ -226,8 +226,8 @@ const styles = StyleSheet.create({
   stepperBtn: { paddingHorizontal: 2 },
   // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
   stepperBtnDisabled: { opacity: 0.35 },
-  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#F4ECDD", lineHeight: 16 },
-  stepperQty: { fontSize: 12, fontWeight: "700", color: "#F4ECDD" },
+  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#F7F4EF", lineHeight: 16 },
+  stepperQty: { fontSize: 12, fontWeight: "700", color: "#F7F4EF" },
 
   weightRow: {
     flexDirection: "row",
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   // product name on the bulk-order and category-grid cards.
   tagWrap: {
     alignSelf: "flex-start",
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     borderRadius: radius.s,
     paddingHorizontal: 8,
     paddingVertical: 3,

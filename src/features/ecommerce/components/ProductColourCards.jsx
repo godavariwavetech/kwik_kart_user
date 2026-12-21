@@ -262,9 +262,9 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
 
 const styles = StyleSheet.create({
   sectionLabel: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 8, marginTop: 4 },
-  card: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 10, padding: 12, marginBottom: 12 },
+  card: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 12, padding: 12, marginBottom: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  cardTitle: { fontSize: 13, fontWeight: '800', color: '#262522' },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: '#262522' },
   removeColour: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     right: -6,
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: '#B3402F',
     alignItems: 'center',
     justifyContent: 'center',
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   optionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  optionTag: { fontSize: 10, fontWeight: '800', color: '#77736D', letterSpacing: 0.5 },
+  optionTag: { fontSize: 10, fontWeight: '700', color: '#77736D', letterSpacing: 0.5 },
   addColour: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 12 },
   addSize: {
     flexDirection: 'row',

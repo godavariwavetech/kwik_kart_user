@@ -375,12 +375,12 @@ const styles = StyleSheet.create({
   section: {
     borderWidth: 1,
     borderColor: '#EAEAEA',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
     paddingBottom: 0,
     marginBottom: 16,
   },
-  sectionTitle: { fontSize: 13, fontWeight: '800', marginBottom: 12, letterSpacing: 0.3 },
+  sectionTitle: { fontSize: 13, fontWeight: '700', marginBottom: 12, letterSpacing: 0.3 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: '#D9D9D9',
     backgroundColor: '#FFFFFF',

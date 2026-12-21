@@ -454,7 +454,7 @@ export default function EcommerceScreen({ navigation, route }) {
         {/* Exhibition Mode (preview) card hidden (2026-12-15). Uncomment to restore.
         <View style={styles.section}>
           <TouchableOpacity
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F4ECDD', borderWidth: 1, borderColor: '#F4ECDD', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F4ECDD', borderWidth: 1, borderColor: '#F4ECDD', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
             activeOpacity={0.85}
             onPress={() => navigation.navigate('MartHome', { mode: 'exhibition' })}
           >
@@ -587,23 +587,23 @@ export default function EcommerceScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: colors.cream },
   section: { paddingHorizontal: spacing.m, marginTop: spacing.l },
 
   // ---- Products | Packages (Furniture rental packages, 2026-12-23) ----
   storeTabs: { flexDirection: "row", gap: 10 },
   storeTab: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 22,
+    paddingVertical: 11,
+    borderRadius: 24,
     alignItems: "center",
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#EAE3D8",
   },
   storeTabActive: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
-  storeTabText: { fontSize: 14, fontWeight: "700", color: ECOM.ink },
-  storeTabTextActive: { color: "#FFFFFF" },
+  storeTabText: { fontSize: 14, fontWeight: "600", color: ECOM.ink, letterSpacing: 0.3 },
+  storeTabTextActive: { color: "#F7F4EF" },
 
   // ---- welcome row ----
   welcomeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -614,11 +614,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   avatarImg: { width: "100%", height: "100%" },
-  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EAF1EA" },
-  avatarInitial: { fontSize: 16, fontWeight: "800", color: ECOM.primary },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EAE3D8" },
+  avatarInitial: { fontSize: 16, fontWeight: "700", color: ECOM.primary },
   welcomeTextCol: { flex: 1 },
   welcomeLabel: { fontSize: 12, color: "#77736D" },
-  welcomeName: { fontSize: 15, fontWeight: "800", color: ECOM.ink, marginTop: 1 },
+  welcomeName: { fontSize: 15, fontWeight: "700", color: ECOM.ink, marginTop: 1 },
   iconBtn: {
     width: 38,
     height: 38,
@@ -641,16 +641,16 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: "#FFFFFF",
   },
-  cartBadgeText: { fontSize: 9, fontWeight: "800", color: "#FFFFFF" },
+  cartBadgeText: { fontSize: 9, fontWeight: "700", color: "#FFFFFF" },
 
   // ---- active organization card ----
   orgCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EAF1EA",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#EAF1EA",
-    borderRadius: radius.m,
+    borderColor: "#EAE3D8",
+    borderRadius: radius.l,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 10,
@@ -658,15 +658,15 @@ const styles = StyleSheet.create({
   orgLogoBox: {
     width: 32,
     height: 32,
-    borderRadius: 8,
-    backgroundColor: ECOM.accent,
+    borderRadius: 12,
+    backgroundColor: ECOM.primary,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
   },
   orgLogoImg: { width: "100%", height: "100%" },
   orgTextCol: { flex: 1 },
-  orgCardName: { fontSize: 14, fontWeight: "800", color: ECOM.ink },
+  orgCardName: { fontSize: 14, fontWeight: "700", color: ECOM.ink },
   orgLocationRow: { flexDirection: "row", alignItems: "center", marginTop: 2, gap: 3 },
   orgCardLocation: { fontSize: 11, color: "#77736D" },
 
@@ -675,7 +675,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    backgroundColor: "#F3F3F1",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#EAE3D8",
     borderRadius: radius.pill,
     paddingHorizontal: 20,
     paddingVertical: 5,
@@ -683,7 +685,7 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 15, color: "#77736D", paddingVertical: 6 },
 
   // ---- section headings ----
-  sectionHeading: { fontSize: 17, fontWeight: "800", color: ECOM.ink },
+  sectionHeading: { fontSize: 19, fontWeight: "700", color: ECOM.ink, letterSpacing: 0.2 },
 
   // ---- empty categories ----
   emptyWrap: { alignItems: "center", paddingTop: spacing.s, paddingHorizontal: spacing.s },
@@ -694,11 +696,11 @@ const styles = StyleSheet.create({
     width: "78%",
     aspectRatio: 1,
     borderRadius: 999,
-    backgroundColor: "#EAF1EA",
+    backgroundColor: "#EAE3D8",
   },
   emptyArtImg: { width: "88%", height: "88%" },
-  emptyTitle: { fontSize: 24, fontWeight: "800", color: ECOM.ink, textAlign: "center", marginTop: spacing.m },
-  emptyTitleAccent: { color: ECOM.accent },
+  emptyTitle: { fontSize: 24, fontWeight: "700", color: ECOM.ink, textAlign: "center", marginTop: spacing.m },
+  emptyTitleAccent: { color: "#B69562" },
   emptySub: {
     fontSize: 14,
     lineHeight: 20,
@@ -712,13 +714,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: ECOM.accent,
-    borderRadius: radius.m,
-    paddingVertical: 13,
+    backgroundColor: ECOM.primary,
+    borderRadius: radius.pill,
+    paddingVertical: 14,
     paddingHorizontal: 48,
     marginTop: spacing.l,
   },
-  emptyBtnText: { fontSize: 15, fontWeight: "700", color: "#FFFFFF" },
+  emptyBtnText: { fontSize: 15, fontWeight: "600", color: "#F7F4EF", letterSpacing: 0.3 },
 
   // ---- floating cart bar ----
   cartBar: { position: "absolute", left: spacing.l, right: spacing.l, alignItems: "center" },

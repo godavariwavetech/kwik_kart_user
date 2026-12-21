@@ -23,7 +23,7 @@ export const DISABLED_OPACITY = 0.4;
 const styles = StyleSheet.create({
   pill: {
     backgroundColor: "#EAE3D8",
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 3,
     alignSelf: "flex-start",

@@ -36,10 +36,10 @@ export default function ExhibitionStallsAdminScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, padding: 12 },
-  no: { width: 44, height: 44, borderRadius: 12, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
-  noText: { fontSize: 16, fontWeight: '800', color: X.orange },
-  name: { fontSize: 15, fontWeight: '800', color: X.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 12 },
+  no: { width: 44, height: 44, borderRadius: 14, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
+  noText: { fontSize: 16, fontWeight: '700', color: X.orange },
+  name: { fontSize: 15, fontWeight: '700', color: X.ink },
   sub: { fontSize: 12, color: X.gray, marginTop: 2 },
   hint: { fontSize: 12, color: X.gray, textAlign: 'center', marginTop: 8 },
 });

@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
     marginLeft: 6,
   },
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   modeBadgeBelow: {
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     backgroundColor: '#B69562',
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
     marginBottom: 14,
     elevation: 3,
@@ -767,12 +767,12 @@ const styles = StyleSheet.create({
   statusText: {
     color: '#FFFFFF',
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   heroTitle: {
     fontSize: 21,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 6,
   },
@@ -802,7 +802,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   stallCountText: {
     color: '#FFFFFF',
@@ -814,7 +814,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F4ECDD',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 10,
     marginBottom: 12,
   },
@@ -827,9 +827,9 @@ const styles = StyleSheet.create({
   },
   reqWrap: { marginBottom: 14 },
   reqEmpty: { fontSize: 12.5, color: '#77736D', marginTop: 6 },
-  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#EAE3D8', padding: 12, marginTop: 8 },
+  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EAE3D8', padding: 12, marginTop: 8 },
   reqTop: { flexDirection: 'row', alignItems: 'center' },
-  reqName: { fontSize: 14, fontWeight: '800', color: '#262522' },
+  reqName: { fontSize: 14, fontWeight: '700', color: '#262522' },
   reqSub: { fontSize: 12, color: '#77736D', marginTop: 2 },
   reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 8 },
   reqPillText: { fontSize: 11, fontWeight: '700' },
@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#EAE3D8',
     paddingHorizontal: 12,
@@ -895,7 +895,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4ECDD',
     borderWidth: 1,
     borderColor: '#B69562',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,
@@ -939,13 +939,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   segmentedControl: {
     flexDirection: 'row',
     backgroundColor: '#EAE3D8',
-    borderRadius: 10,
+    borderRadius: 12,
     padding: 2,
   },
   segmentBtn: {
@@ -972,7 +972,7 @@ const styles = StyleSheet.create({
   stallCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#EAE3D8',
@@ -1003,7 +1003,7 @@ const styles = StyleSheet.create({
   },
   stallNumberText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   cardBody: {
@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   productPrice: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#B69562',
   },
   stallCategory: {

@@ -74,7 +74,7 @@ const progressStyles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', width: '100%' },
   line: { flex: 1, height: 3, borderRadius: 2 },
   none: { opacity: 0 },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 20, height: 20, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, textAlign: 'center', marginTop: 5, paddingHorizontal: 2 },
 });
 
@@ -159,9 +159,9 @@ const styles = StyleSheet.create({
   titleCol: { flex: 1 },
   lhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EAE3D8', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  lTitle: { fontSize: 18, fontWeight: '800', color: '#262522' },
+  lTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
   lSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
-  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   headerSub: { color: '#F3E6EA', fontSize: 12, marginTop: 2 },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },

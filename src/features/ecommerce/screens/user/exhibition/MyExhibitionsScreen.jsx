@@ -100,9 +100,9 @@ export default function MyExhibitionsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   list: { padding: 16, paddingBottom: 32, gap: 12 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: X.border, padding: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { flex: 1, fontSize: 16, fontWeight: '800', color: X.ink },
+  title: { flex: 1, fontSize: 16, fontWeight: '700', color: X.ink },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
@@ -111,11 +111,11 @@ const styles = StyleSheet.create({
   role: { backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   roleText: { fontSize: 11, fontWeight: '700', color: X.darkGreen },
   note: { fontSize: 12, color: '#8A6D3B', marginTop: 10, lineHeight: 17 },
-  sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 10, height: 40, marginTop: 10 },
-  sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 12, height: 40, marginTop: 10 },
+  sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: 60 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: '#262522', marginTop: 12 },
   emptySub: { fontSize: 13, color: X.gray, marginTop: 4 },
-  joinBtn: { backgroundColor: X.green, borderRadius: 12, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  joinText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  joinBtn: { backgroundColor: X.green, borderRadius: 14, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  joinText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 });

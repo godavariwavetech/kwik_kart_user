@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#262522' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
   section: { paddingHorizontal: 16, paddingBottom: 16, gap: 2 },
   item: {
     flexDirection: 'row',
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   itemIconCircle: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: '#F8E9E6',
     alignItems: 'center',
     justifyContent: 'center',
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1.2,
     borderColor: '#B3402F',
-    borderRadius: 10,
+    borderRadius: 12,
     marginTop: 8,
     marginBottom: 8,
   },

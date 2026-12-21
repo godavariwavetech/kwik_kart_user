@@ -52,7 +52,7 @@ export default function ExhibitionAddProductScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
-  photo: { height: 150, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#4E7D5B', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  photo: { height: 150, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#4E7D5B', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   photoText: { fontSize: 13, color: X.gray, marginTop: 4 },
   err: { borderColor: '#B3402F' },
 });

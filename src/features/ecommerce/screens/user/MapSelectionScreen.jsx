@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
   searchInput: {
     backgroundColor: '#FFFFFF',
     height: 50,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: '#EAF1EA',
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   suggestionList: {
     backgroundColor: '#FFFFFF',
     marginTop: 6,
-    borderRadius: 10,
+    borderRadius: 12,
     maxHeight: 220,
     borderWidth: 1,
     borderColor: '#EAE3D8',
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   confirmButton: {
     backgroundColor: THEME_COLOR,
     paddingVertical: 14,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
   },
   disabledButton: {

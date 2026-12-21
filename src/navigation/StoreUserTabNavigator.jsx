@@ -180,7 +180,7 @@ export default function StoreUserTabNavigator({ route }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   contestLabel: { fontSize: 11, fontWeight: "600", color: CONTEST_PURPLE },
-  contestLabelOn: { fontWeight: "800" },
+  contestLabelOn: { fontWeight: "700" },
   centerWrap: { flex: 1, alignItems: "center" },
   centerBtn: {
     top: -22,

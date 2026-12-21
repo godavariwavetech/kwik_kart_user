@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
   loader: { marginTop: 40 },
   balanceCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.borderColor,
     padding: 16,
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   balanceLabel: { fontSize: 12, color: COLORS.textGray },
-  balanceCoins: { fontSize: 32, fontWeight: '800', color: COLORS.primary, marginTop: 4 },
+  balanceCoins: { fontSize: 32, fontWeight: '700', color: COLORS.primary, marginTop: 4 },
   balanceValue: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, marginTop: 2 },
   balanceHint: { fontSize: 11, color: COLORS.textGray, marginTop: 8, textAlign: 'center' },
   txnRow: {

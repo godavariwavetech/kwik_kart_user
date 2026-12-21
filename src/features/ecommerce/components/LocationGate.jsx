@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 20,
   },
-  title: { fontSize: 20, fontWeight: "800", color: ECOM.ink, textAlign: "center" },
+  title: { fontSize: 20, fontWeight: "700", color: ECOM.ink, textAlign: "center" },
   body: {
     fontSize: 14,
     lineHeight: 20,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   btn: {
     alignSelf: "stretch",
     backgroundColor: ECOM.accent,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 15,
     alignItems: "center",
   },

@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   },
   stallTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   stallSubtitle: {
@@ -584,13 +584,13 @@ const styles = StyleSheet.create({
   bannerCard: {
     width: '100%',
     height: 146,
-    borderRadius: 16,
+    borderRadius: 18,
     overflow: 'hidden',
     marginBottom: 12,
     backgroundColor: '#262522',
   },
   bannerImageStyle: {
-    borderRadius: 16,
+    borderRadius: 18,
   },
   bannerOverlay: {
     flex: 1,
@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
   },
   stallNumberPillText: {
     fontSize: 11.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   livePill: {
@@ -630,13 +630,13 @@ const styles = StyleSheet.create({
   livePillText: {
     color: '#FFFFFF',
     fontSize: 10.5,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   bannerExhibitionTitle: {
     color: '#FFFFFF',
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: 6,
   },
   bannerBottomRow: {
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F4ECDD',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 10,
     marginBottom: 12,
   },
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#EAE3D8',
     paddingHorizontal: 12,
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
   productCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#EAE3D8',
@@ -803,7 +803,7 @@ const styles = StyleSheet.create({
   },
   productPrice: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#262522',
   },
   stockBadge: {
@@ -847,7 +847,7 @@ const styles = StyleSheet.create({
   stepperQty: {
     color: '#FFFFFF',
     fontSize: 13.5,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   disabledActionBtn: {
     height: 34,
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
   },
   stickyCartBar: {
     backgroundColor: '#262522',
-    borderRadius: 16,
+    borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -901,7 +901,7 @@ const styles = StyleSheet.create({
   stickyCartSummary: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   stickyCartSub: {
     color: '#A8A39B',
@@ -915,7 +915,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#B69562',
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   viewCartBtnText: {
     color: '#FFFFFF',

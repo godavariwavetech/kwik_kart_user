@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   empty: { textAlign: 'center', color: '#77736D', marginVertical: 32, fontSize: 13 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 18,
     marginBottom: 14,
     overflow: 'hidden',
     borderWidth: 1,
@@ -75,9 +75,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: '700', color: ECOM.ink },
   includes: { fontSize: 12, color: '#77736D', marginTop: 4 },
   footer: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
-  price: { fontSize: 16, fontWeight: '800', color: ECOM.accentDark },
+  price: { fontSize: 16, fontWeight: '700', color: ECOM.accentDark },
   perMonth: { fontSize: 12, fontWeight: '600', color: '#77736D' },
   from: { fontSize: 11, color: '#A8A39B' },
-  viewBtn: { backgroundColor: ECOM.primary, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14 },
+  viewBtn: { backgroundColor: ECOM.primary, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 14 },
   viewText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });

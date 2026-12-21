@@ -140,9 +140,9 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: C.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 28 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   clear: { color: C.deep, fontWeight: '700', fontSize: 13 },
-  label: { fontSize: 11, fontWeight: '800', color: C.slate, letterSpacing: 1, marginTop: 14, marginBottom: 8 },
+  label: { fontSize: 11, fontWeight: '700', color: C.slate, letterSpacing: 1, marginTop: 14, marginBottom: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cityInput: { borderWidth: 1, borderColor: C.mist, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: C.ink },
-  apply: { backgroundColor: C.orange, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  applyText: { color: C.white, fontWeight: '800', fontSize: 15 },
+  cityInput: { borderWidth: 1, borderColor: C.mist, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: C.ink },
+  apply: { backgroundColor: C.orange, borderRadius: 16, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+  applyText: { color: C.white, fontWeight: '700', fontSize: 15 },
 });

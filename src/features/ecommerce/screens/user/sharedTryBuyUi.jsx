@@ -121,7 +121,7 @@ export async function shareTryBuyOrder({ vendorOrder, ownerName }) {
 
 const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  avatarText: { color: '#FFFFFF', fontWeight: '800' },
+  avatarText: { color: '#FFFFFF', fontWeight: '700' },
   stack: { flexDirection: 'row', alignItems: 'center' },
   stackItem: {},
 });

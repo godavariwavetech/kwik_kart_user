@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1.2,
     borderColor: COLORS.cardBorder,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     marginBottom: 16,
   },
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderWidth: 1.2,
     borderColor: COLORS.danger,
-    borderRadius: 10,
+    borderRadius: 12,
     marginBottom: 16,
   },
   logoutText: {

@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#F3E6EA', padding: 10 },
   body: { paddingHorizontal: 6, paddingTop: 14, paddingBottom: 6, gap: 10 },
   page: { padding: 16, gap: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12 },
 });

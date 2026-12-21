@@ -35,7 +35,7 @@ export const display = { section: 17, amount: 40, prefix: 22 };
 // no fontFamily lets each OS use its own UI face: SF Pro on iOS, Roboto on Android.
 export const serifBold = { fontWeight: "700" };
 
-export const radius = { s: 8, m: 12, l: 16, xl: 24, pill: 999 };
+export const radius = { s: 10, m: 14, l: 18, xl: 26, pill: 999 };
 
 // Shadow tint: a very dark maroon, not black. On the cream body a pure-black shadow
 // greys the warm palette; #2B0409 keeps the shade inside the brand hue. Android only

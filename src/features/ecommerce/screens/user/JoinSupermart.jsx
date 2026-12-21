@@ -26,10 +26,10 @@ import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
   primaryGreen: '#262522',
-  darkGreen: '#4E7D5B',
-  greenText: '#4E7D5B',
+  darkGreen: '#B69562',
+  greenText: '#B69562',
   greenCardBg: 'rgba(234, 245, 228, 0.92)',
-  greenIconBg: '#EAF1EA',
+  greenIconBg: '#F3F3F1',
   orange: '#B69562',
   orangeCardBg: 'rgba(255, 244, 232, 0.95)',
   orangeBorder: '#F4ECDD',
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -478,13 +478,13 @@ const styles = StyleSheet.create({
   heroText: { flex: 1 },
   kicker: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 2,
     color: THEME.greenText,
   },
   heroTitle: {
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '700',
     color: THEME.textDark,
     marginTop: 2,
   },
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   modeSwitch: {
     flexDirection: 'row',
     backgroundColor: '#EAF1EA',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 4,
     marginTop: 8,
     marginBottom: 16,
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   cardIcon: {
     width: 46,
     height: 46,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -577,14 +577,14 @@ const styles = StyleSheet.create({
   // Join card
   joinCard: {
     backgroundColor: THEME.greenCardBg,
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: THEME.border,
     paddingHorizontal: 12,
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: THEME.darkGreen,
     marginBottom: 14,
   },
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: THEME.border,
     paddingHorizontal: 12,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   // Create card
   createCard: {
     backgroundColor: THEME.orangeCardBg,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: THEME.orangeBorder,
     padding: 16,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: THEME.orange,
   },
 });

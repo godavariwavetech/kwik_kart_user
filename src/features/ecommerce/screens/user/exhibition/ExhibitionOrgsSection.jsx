@@ -54,10 +54,10 @@ export default function ExhibitionOrgsSection({ navigation }) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 14 },
-  heading: { fontSize: 13, fontWeight: '800', color: '#262522', marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.orangeBorder, padding: 12, marginBottom: 10 },
-  icon: { width: 42, height: 42, borderRadius: 12, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 13.5, fontWeight: '800', color: '#262522' },
+  heading: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.orangeBorder, padding: 12, marginBottom: 10 },
+  icon: { width: 42, height: 42, borderRadius: 14, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 13.5, fontWeight: '700', color: '#262522' },
   sub: { fontSize: 11, color: '#77736D', marginTop: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },

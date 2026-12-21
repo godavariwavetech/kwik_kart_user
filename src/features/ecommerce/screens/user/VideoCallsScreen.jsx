@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     padding: 4,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EAE3D8',
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   empty: { textAlign: 'center', color: '#77736D', marginTop: 40, fontSize: 13, lineHeight: 19, paddingHorizontal: 24 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#EAE3D8',
     padding: 12,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   joinBtn: {
     marginTop: 12,
     height: 42,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: TRY_COLORS.main,
     alignItems: 'center',
     justifyContent: 'center',

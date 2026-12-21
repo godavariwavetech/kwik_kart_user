@@ -21,11 +21,11 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   primaryGreen: '#262522',
-  brightGreen: '#4E7D5B',
+  brightGreen: '#B69562',
   textDark: '#262522',
   textSecondary: '#77736D',
   textMuted: '#77736D',
-  cardGreenBg: '#EAF1EA',
+  cardGreenBg: '#F3F3F1',
   cardBorder: '#EAF1EA',
   actionCircleBg: '#EAF1EA',
   white: '#FFFFFF',
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   mainTitle: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     letterSpacing: -0.3,
     marginBottom: 4,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.cardGreenBg,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     paddingHorizontal: 12,
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   },
   logoNameText: {
     fontSize: 9,
-    fontWeight: '900',
+    fontWeight: '700',
     color: COLORS.primaryGreen,
     marginTop: 1,
   },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   },
   storeHeading: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 2,
   },
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   actionsCard: {
     width: '100%',
     backgroundColor: COLORS.cardGreenBg,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     paddingHorizontal: 14,
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   },
   actionsCardHeading: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 12,
   },
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 52,
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 10,
+    borderRadius: 12,
     elevation: 3,
     shadowColor: COLORS.primaryGreen,
     shadowOffset: { width: 0, height: 3 },

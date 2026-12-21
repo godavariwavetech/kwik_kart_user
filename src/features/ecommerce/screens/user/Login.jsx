@@ -9,7 +9,6 @@ import {
   Platform,
   ScrollView,
   StatusBar,
-  ImageBackground,
   Image,
   Keyboard,
 } from 'react-native';
@@ -23,14 +22,14 @@ import * as authApi from '../../../../api/endpoints/auth';
 import { verifyOtp } from '../../../../store/slices/authSlice';
 
 const COLORS = {
-  primaryGreen: '#4E7D5B',
+  primaryGreen: '#262522',
   textDark: '#262522',
   textMuted: '#77736D',
   border: '#EAE3D8',
   inputBg: '#FFFFFF',
   cardShadow: '#262522',
-  linkGreen: '#4E7D5B',
-  iconBgGreen: '#EAF1EA',
+  linkGreen: '#8A6D3B',
+  iconBgGreen: '#F3F3F1',
 };
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -121,11 +120,7 @@ export default function LoginScreen({ navigation }) {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
-      <ImageBackground
-        source={require('../../../../assets/loginbg.png')}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      >
+      <View style={styles.backgroundImage}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
           <KeyboardAvoidingView
             style={styles.keyboardView}
@@ -294,7 +289,7 @@ export default function LoginScreen({ navigation }) {
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
@@ -383,7 +378,7 @@ const styles = StyleSheet.create({
   },
   mainHeading: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 6,
   },
@@ -411,7 +406,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#EAF1EA',
+    borderColor: '#EAE3D8',
     elevation: 2,
     shadowColor: COLORS.cardShadow,
     shadowOffset: { width: 0, height: 2 },
@@ -432,7 +427,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 52,
     backgroundColor: COLORS.inputBg,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -549,7 +544,7 @@ const styles = StyleSheet.create({
   otpCell: {
     width: 55,
     height: 52,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',

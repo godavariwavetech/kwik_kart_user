@@ -127,8 +127,8 @@ const GAP = spacing.s + 2;
 const styles = StyleSheet.create({
   section: { marginBottom: spacing.l },
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 20,
+    fontWeight: "700",
     color: ECOM.ink,
     marginBottom: spacing.m,
   },

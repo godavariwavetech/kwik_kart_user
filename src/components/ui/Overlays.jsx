@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   dialogStacked: {
     maxWidth: 361, // BOARD: the dialog is a fixed 361 wide
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 16,
     // BOARD nests a title+body block (gap 14) inside the dialog (gap 24). This column is flat,

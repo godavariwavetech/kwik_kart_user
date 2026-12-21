@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   // Same card as OrderDetailsScreen's styles.card.
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#EAE3D8',
     marginHorizontal: 16,

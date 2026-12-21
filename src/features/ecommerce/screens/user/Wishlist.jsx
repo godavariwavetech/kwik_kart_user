@@ -27,7 +27,7 @@ const COLORS = {
   textDark: '#262522',
   textLight: '#77736D',
   border: '#EAE3D8',
-  vegGreen: '#4E7D5B',
+  vegGreen: '#B69562',
   starYellow: '#B69562',
   heartRed: '#B3402F',
 };
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     height: CARD_WIDTH * 0.9,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: '#EAE3D8',
     position: 'relative',
     overflow: 'hidden',

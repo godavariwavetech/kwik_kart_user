@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",

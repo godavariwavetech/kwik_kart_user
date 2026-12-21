@@ -31,9 +31,9 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   primaryGreen: '#262522',
-  activeGreen: '#4E7D5B',
-  lightGreenCardBg: '#EAF1EA',
-  lightGreenBorder: '#EAF1EA',
+  activeGreen: '#B69562',
+  lightGreenCardBg: '#F3F3F1',
+  lightGreenBorder: '#F3F3F1',
   activeBadgeBg: '#EAF1EA',
   activeBadgeText: '#4E7D5B',
   switchBorder: '#4E7D5B',
@@ -44,7 +44,7 @@ const COLORS = {
   textSecondary: '#77736D',
   textMuted: '#77736D',
   border: '#F3F3F1',
-  circleGreenBg: '#EAF1EA',
+  circleGreenBg: '#F3F3F1',
   circleBlueBg: '#F4ECDD',
 };
 
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   // Visitor Home row (2026-12-29)
   visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   visitorIcon: { backgroundColor: '#B69562', alignItems: 'center', justifyContent: 'center' },
-  visitorTitle: { fontSize: 15, fontWeight: '800', color: '#262522' },
+  visitorTitle: { fontSize: 15, fontWeight: '700', color: '#262522' },
   visitorSub: { fontSize: 12, color: '#77736D', marginTop: 2 },
   visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
   safeArea: {
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 4,
   },
@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.cardBg,
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -666,7 +666,7 @@ const styles = StyleSheet.create({
   },
   leafLogoBrand: {
     fontSize: 8.5,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 1,
   },
   leafLogoSub: {
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.circleBlueBg,
     paddingVertical: 3,
     paddingHorizontal: 8,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   roleBadgeText: {
     fontSize: 9.5,
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.activeBadgeBg,
     paddingVertical: 5,
     paddingHorizontal: 10,
-    borderRadius: 14,
+    borderRadius: 16,
   },
   activeBadgeText: {
     fontSize: 11,
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.lightGreenCardBg,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 14,
     marginBottom: 10,
@@ -763,7 +763,7 @@ const styles = StyleSheet.create({
   tileIconCircle: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -791,7 +791,7 @@ const styles = StyleSheet.create({
   },
   manageLabel: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textMuted,
     letterSpacing: 0.8,
     marginBottom: 8,
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.cardBg,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     borderWidth: 1,
@@ -821,13 +821,13 @@ const styles = StyleSheet.create({
   },
   bannerHeadline: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     lineHeight: 21,
   },
   bannerHeadlineGreen: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.primaryGreen,
     lineHeight: 21,
   },

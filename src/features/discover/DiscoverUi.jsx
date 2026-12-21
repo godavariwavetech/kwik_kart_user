@@ -198,10 +198,10 @@ export function useBusyId() {
 }
 
 const styles = StyleSheet.create({
-  btn: { borderRadius: 14, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { paddingVertical: 8, borderRadius: 12 },
+  btn: { borderRadius: 16, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { paddingVertical: 8, borderRadius: 14 },
   btnText: { fontSize: 14, fontWeight: '700' },
-  cover: { borderRadius: 14, overflow: 'hidden', backgroundColor: C.mist, justifyContent: 'flex-end' },
+  cover: { borderRadius: 16, overflow: 'hidden', backgroundColor: C.mist, justifyContent: 'flex-end' },
   coverBadge: { position: 'absolute', left: 8, top: 8 },
   live: { position: 'absolute', right: 8, top: 8, backgroundColor: C.ok, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 },
   liveText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 10 },
   cardMeta: { fontSize: 12, color: C.slate, marginTop: 2 },
   secHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  secTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
+  secTitle: { fontSize: 18, fontWeight: '700', color: C.ink },
   secSub: { fontSize: 12, color: C.slate, marginTop: 2 },
   viewAll: { fontSize: 13, fontWeight: '700', color: C.deep },
   empty: { alignItems: 'center', padding: 32, gap: 6 },
@@ -224,10 +224,10 @@ const styles = StyleSheet.create({
 export const screenStyles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: C.surface },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white },
-  back: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '800', color: C.ink },
+  back: { width: 36, height: 36, borderRadius: 20, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 20, fontWeight: '700', color: C.ink },
   sub: { fontSize: 12, color: C.slate },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 10 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 18, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 10 },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: C.ink },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99, borderWidth: 1, borderColor: C.mist, backgroundColor: C.white },

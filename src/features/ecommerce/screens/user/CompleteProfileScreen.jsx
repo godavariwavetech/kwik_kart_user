@@ -27,7 +27,7 @@ import { pickAndUploadPhoto } from "../../../../utils/profilePhoto";
 // removed, in case a Temple/Utsav-only build still needs it back.
 const COLORS = {
   primaryGreen: ECOM.primary,
-  greenSoft: "#EAF1EA",
+  greenSoft: "#F3F3F1",
   textDark: "#262522",
   textLight: "#77736D",
   background: "#FFFFFF",

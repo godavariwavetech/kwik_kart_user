@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.l,
     overflow: "hidden",
   },
-  avatarText: { fontSize: 36, fontWeight: "800", color: "#FFFFFF" },
+  avatarText: { fontSize: 36, fontWeight: "700", color: "#FFFFFF" },
   avatarPhoto: { width: "100%", height: "100%" },
   cameraBadge: {
     position: "absolute",

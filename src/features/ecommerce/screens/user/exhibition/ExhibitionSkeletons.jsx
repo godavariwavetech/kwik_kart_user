@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, marginTop: 12 },
   title: { marginTop: 18, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: GAP },
-  card: { width: CARD_W, backgroundColor: '#FFFFFF', borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#EAE3D8' },
+  card: { width: CARD_W, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#EAE3D8' },
   cardBody: { padding: 10 },
   gapSm: { marginTop: 8 },
   gapMd: { marginTop: 12 },
