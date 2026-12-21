@@ -19,6 +19,8 @@ export const C = {
 
 // Banner height of a full-width card (the Exhibitions / Contests lists); rail cards use a shorter one.
 export const FULL_COVER_H = 188;
+// Contest banners are fashion imagery, so they get a taller (closer to 4:3) frame.
+export const CONTEST_COVER_H = 224;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const d2 = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? null : d; };
@@ -76,7 +78,7 @@ function Cover({ uri, access, height, children }) {
 }
 
 // kind: 'exhibition' | 'contest' | 'org'. onAction runs the join / request / open logic; onPress opens the detail.
-export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
+export function ItemCard({ kind, item, width, onPress, onAction, busy, coverHeight }) {
   const title = kind === 'org' ? item.org_name : item.title;
   const meta = kind === 'org'
     ? [item.city, item.state].filter(Boolean).join(', ')
@@ -85,7 +87,7 @@ export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
   const cover = kind === 'org' ? (item.banner_image || item.logo) : item.banner_image;
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.card, width ? { width } : null]}>
-      <Cover uri={cover} access={item.access_type} height={width === '100%' ? FULL_COVER_H : kind === 'org' ? 96 : 132}>
+      <Cover uri={cover} access={item.access_type} height={coverHeight || (width === '100%' ? FULL_COVER_H : kind === 'org' ? 96 : 132)}>
         {item.phase === 'LIVE' ? <View style={styles.live}><Text style={styles.liveText}>Live now</Text></View> : null}
       </Cover>
       <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>

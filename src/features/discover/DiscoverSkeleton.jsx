@@ -18,10 +18,10 @@ export function CardSkeleton({ width = 236, coverHeight = 132 }) {
 }
 
 // Exhibitions / Contests list while it loads: full-width cards at the real card's size.
-export function ListSkeleton({ count = 3 }) {
+export function ListSkeleton({ count = 3, coverHeight = FULL_COVER_H }) {
   return (
     <View style={{ flex: 1, padding: 16, gap: 14 }}>
-      {Array.from({ length: count }).map((_, i) => <CardSkeleton key={i} width="100%" coverHeight={FULL_COVER_H} />)}
+      {Array.from({ length: count }).map((_, i) => <CardSkeleton key={i} width="100%" coverHeight={coverHeight} />)}
     </View>
   );
 }
