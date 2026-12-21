@@ -23,6 +23,7 @@ import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { fetchCart, updateCartItemThunk } from '../../../../../store/slices/ecommerceSlice';
 import { addToCartWithStoreCheck } from '../../../addToCart';
 import { resolveImage } from '../../../imageUrl';
+import { StallGridSkeleton } from './ExhibitionSkeletons';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -471,7 +472,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? <ActivityIndicator color="#C2A266" style={{ marginVertical: 14 }} /> : null}
-        ListEmptyComponent={loading ? <ActivityIndicator color="#C2A266" style={{ marginTop: 40 }} /> : (
+        ListEmptyComponent={loading ? <StallGridSkeleton imageHeight={148} /> : (
           <View style={styles.emptyState}>
             <Icon name="pricetag-outline" size={34} color="#B3A6A1" />
             <Text style={styles.emptyTitle}>No products found</Text>
@@ -514,7 +515,7 @@ export default StallDetailsScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F9F3EA',
   },
   topBar: {
     flexDirection: 'row',
@@ -522,9 +523,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: HORIZONTAL_PADDING - 4,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F6EBD6',
+    backgroundColor: '#F9F3EA',
   },
   topLeft: {
     flexDirection: 'row',
@@ -540,7 +539,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   stallTitle: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '700',
     color: '#2B1A1F',
   },
@@ -583,19 +582,19 @@ const styles = StyleSheet.create({
   },
   bannerCard: {
     width: '100%',
-    height: 146,
-    borderRadius: 18,
+    height: 170,
+    borderRadius: 26,
     overflow: 'hidden',
-    marginBottom: 12,
+    marginBottom: 14,
     backgroundColor: '#641E32',
   },
   bannerImageStyle: {
-    borderRadius: 18,
+    borderRadius: 26,
   },
   bannerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.48)',
-    padding: 12,
+    backgroundColor: 'rgba(43, 26, 31, 0.5)',
+    padding: 16,
     justifyContent: 'space-between',
   },
   bannerTopRow: {
@@ -747,7 +746,7 @@ const styles = StyleSheet.create({
   productCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: '#EADFD0',
@@ -816,23 +815,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   addToCartBtn: {
-    height: 34,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: '#B3A6A1',
+    height: 36,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#641E32',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   addToCartText: {
     fontSize: 12.5,
-    fontWeight: '700',
-    color: '#2B1A1F',
+    fontWeight: '600',
+    color: '#641E32',
   },
   stepperContainer: {
-    height: 34,
-    borderRadius: 9,
-    backgroundColor: '#C2A266',
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: '#641E32',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -850,8 +849,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   disabledActionBtn: {
-    height: 34,
-    borderRadius: 9,
+    height: 36,
+    borderRadius: 999,
     backgroundColor: '#F6EBD6',
     alignItems: 'center',
     justifyContent: 'center',
@@ -886,7 +885,7 @@ const styles = StyleSheet.create({
   },
   stickyCartBar: {
     backgroundColor: '#641E32',
-    borderRadius: 18,
+    borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 12,
     flexDirection: 'row',

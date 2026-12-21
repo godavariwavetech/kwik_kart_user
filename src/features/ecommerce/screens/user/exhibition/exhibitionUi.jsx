@@ -5,15 +5,15 @@ import Icon from 'react-native-vector-icons/Ionicons';
 
 export const X = {
   green: '#641E32',
-  darkGreen: '#C2A266',
+  darkGreen: '#641E32',
   orange: '#C2A266',
   orangeBg: '#F6EBD6',
   orangeBorder: '#F6EBD6',
   purple: '#641E32',
-  ink: '#641E32',
+  ink: '#2B1A1F',
   gray: '#7D6F70',
   border: '#EADFD0',
-  bg: '#EAF1EA',
+  bg: '#F9F3EA',
 };
 
 // Live / upcoming / ended, from the server's `phase` (decided from the exhibition's dates).
@@ -39,7 +39,7 @@ export const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 export function Page({ navigation, title, subtitle, right, children }) {
   return (
     <SafeAreaView style={styles.bg} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F9F3EA" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} activeOpacity={0.7} onPress={() => navigation.goBack()}>
           <Icon name="chevron-back" size={20} color="#2B1A1F" />
@@ -126,18 +126,18 @@ export const inputStyle = {
   backgroundColor: '#FFFFFF',
   borderWidth: 1,
   borderColor: X.border,
-  borderRadius: 14,
-  paddingHorizontal: 12,
-  height: 48,
+  borderRadius: 16,
+  paddingHorizontal: 14,
+  height: 50,
   fontSize: 14,
   color: '#2B1A1F',
 };
 
 const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: X.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  back: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#2B1A1F', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  title: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#F9F3EA' },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 19, fontWeight: '700', color: '#2B1A1F', letterSpacing: 0.2 },
   sub: { fontSize: 11.5, color: X.gray, marginTop: 1 },
   roleWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingBottom: 10 },
   roleLabel: { fontSize: 12, fontWeight: '700', color: X.gray },
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, alignSelf: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 48, borderRadius: 14 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 50, borderRadius: 999 },
   btnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
   fLabel: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
   fErr: { fontSize: 12, color: '#B3402F', marginTop: 4 },

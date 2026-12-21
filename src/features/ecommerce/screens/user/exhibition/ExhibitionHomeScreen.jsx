@@ -9,7 +9,6 @@ import {
   Image,
   ScrollView,
   Share,
-  ActivityIndicator,
   StatusBar,
   Dimensions,
   RefreshControl,
@@ -23,7 +22,7 @@ import { fetchCart } from '../../../../../store/slices/ecommerceSlice';
 import { resolveImage } from '../../../imageUrl';
 import { showToast } from '../../../toast';
 import { fmtRange, APPROVAL } from './exhibitionUi';
-import ExhibitionHomeSkeleton from './ExhibitionSkeletons';
+import ExhibitionHomeSkeleton, { StallGridSkeleton } from './ExhibitionSkeletons';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -40,7 +39,7 @@ const shortName = (name) => {
 };
 
 const STATUS_META = {
-  LIVE: { label: 'LIVE NOW', dotColor: '#4E7D5B', bgColor: 'rgba(100, 30, 50, 0.92)' },
+  LIVE: { label: 'LIVE NOW', dotColor: '#6FCF8A', bgColor: '#641E32' },
   UPCOMING: { label: 'UPCOMING', dotColor: '#C2A266', bgColor: 'rgba(182, 149, 98, 0.92)' },
   COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
@@ -229,11 +228,18 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   // exhibitionId lets the cart's "Add More Items" come back here instead of the store home.
   const openCart = () => navigation?.navigate('EcommerceCheckout', { exhibitionId });
 
+  const heroImg = resolveImage(data?.exhibition?.banner_image);
+
   const renderHeader = () => (
     <View>
-      {/* Exhibition Hero Banner */}
+      {/* Exhibition hero: the banner (when the organiser set one) under a burgundy wash, else plain burgundy. */}
       <View style={styles.heroCard}>
-        <View style={[styles.statusPill, { backgroundColor: statusInfo.bgColor }]}>
+        {heroImg ? <Image source={{ uri: heroImg }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: heroImg ? 'rgba(100,30,50,0.82)' : '#641E32' }]} />
+        <View style={styles.heroRing} />
+        <View style={styles.heroRingSm} />
+
+        <View style={[styles.statusPill, { backgroundColor: 'rgba(249,243,234,0.14)' }]}>
           <View style={[styles.statusDot, { backgroundColor: statusInfo.dotColor }]} />
           <Text style={styles.statusText}>{statusInfo.label}</Text>
         </View>
@@ -241,30 +247,27 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         <Text style={styles.heroTitle}>{exhibition.name}</Text>
 
         <View style={styles.heroMetaRow}>
-          <Icon name="calendar-outline" size={14} color="#F6EBD6" />
+          <Icon name="calendar-outline" size={15} color="#C2A266" />
           <Text style={styles.heroMetaText}>{exhibition.dates}</Text>
-          <Text style={styles.heroMetaDot}>•</Text>
-          <Icon name="location-outline" size={14} color="#F6EBD6" />
-          <Text style={styles.heroMetaText} numberOfLines={1}>
-            {exhibition.venue}
-          </Text>
+        </View>
+        <View style={styles.heroMetaRow}>
+          <Icon name="location-outline" size={15} color="#C2A266" />
+          <Text style={styles.heroMetaText} numberOfLines={2}>{exhibition.venue}</Text>
         </View>
 
         <View style={styles.heroFooterRow}>
           <View style={styles.stallCountChip}>
-            <Icon name="storefront-outline" size={14} color="#FFFFFF" />
-            <Text style={styles.stallCountText}>
-              {exhibition.totalStalls} Participating Stalls
-            </Text>
+            <Icon name="storefront-outline" size={14} color="#C2A266" />
+            <Text style={styles.stallCountText}>{exhibition.totalStalls} Participating Stalls</Text>
           </View>
           {!isCompleted ? (
             <TouchableOpacity
-              style={[styles.stallCountChip, { marginLeft: 8 }]}
+              style={styles.addStallBtn}
               activeOpacity={0.85}
               onPress={() => navigation?.navigate('ExhibitionAddStall', { exhibitionId: exhibition.id, title: exhibition.name })}
             >
-              <Icon name="add-circle-outline" size={14} color="#FFFFFF" />
-              <Text style={styles.stallCountText}>{hasPendingRequest ? 'Stall requested' : 'Add my stall'}</Text>
+              <Icon name="add-circle-outline" size={15} color="#2B1A1F" />
+              <Text style={styles.addStallText}>{hasPendingRequest ? 'Stall requested' : 'Add my stall'}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -273,11 +276,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       {/* Lifecycle Info Notice for Upcoming or Completed */}
       {(isUpcoming || isCompleted) && (
         <View style={styles.lifecycleNotice}>
-          <Icon
-            name={isUpcoming ? 'time-outline' : 'archive-outline'}
-            size={16}
-            color="#8A6D3B"
-          />
+          <Icon name={isUpcoming ? 'time-outline' : 'archive-outline'} size={18} color="#8A6D3B" />
           <Text style={styles.lifecycleNoticeText}>
             {isUpcoming
               ? 'This exhibition is upcoming. Preview stalls now and shop when it goes live.'
@@ -289,12 +288,14 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       {/* Requested stalls: every stall this login has asked for here, with its status. */}
       <View style={styles.reqWrap}>
         <Text style={styles.sectionTitle}>Requested Stalls</Text>
+        <View style={styles.titleBar} />
         {myRequests.length === 0 ? (
           <Text style={styles.reqEmpty}>You have not requested a stall in this exhibition yet.</Text>
         ) : myRequests.map((r) => {
           const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#7D6F70', bg: '#F6EBD6' };
           return (
             <View key={String(r.id)} style={styles.reqCard}>
+              <View style={[styles.reqAccent, { backgroundColor: st.color }]} />
               <View style={styles.reqTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.reqName} numberOfLines={1}>{myStallNames[r.id] || r.org_name}</Text>
@@ -337,11 +338,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       */}
 
       {/* Category Filter Chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsScroll}
-      >
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
           return (
@@ -349,59 +346,20 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
               key={cat.id}
               activeOpacity={0.8}
               onPress={() => setSelectedCategory(cat.id)}
-              style={[
-                styles.chip,
-                cat.isTryOn && !isSelected && styles.tryOnChip,
-                isSelected && styles.chipActive,
-              ]}
+              style={[styles.chip, isSelected && styles.chipActive]}
             >
-              {cat.icon && (
-                <Icon
-                  name={cat.icon}
-                  size={14}
-                  color={isSelected ? '#FFFFFF' : cat.isTryOn ? '#8A6D3B' : '#7D6F70'}
-                  style={styles.chipIcon}
-                />
-              )}
-              <Text
-                style={[
-                  styles.chipText,
-                  cat.isTryOn && !isSelected && styles.tryOnChipText,
-                  isSelected && styles.chipTextActive,
-                ]}
-              >
-                {cat.label}
-              </Text>
+              <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>{cat.label}</Text>
             </TouchableOpacity>
           );
         })}
       </ScrollView>
 
-      {/* Virtual Try-On banner hidden for now ("Try eligible items live with Virtual Try-On") -- uncomment to restore.
-      <TouchableOpacity
-        activeOpacity={0.85}
-        style={styles.tryOnBanner}
-        onPress={() => setSelectedCategory('tryon')}
-      >
-        <View style={styles.tryOnBannerLeft}>
-          <View style={styles.tryOnIconBox}>
-            <Icon name="camera-outline" size={18} color="#C2A266" />
-          </View>
-          <Text style={styles.tryOnBannerText}>
-            Try eligible items live with Virtual Try-On
-          </Text>
-        </View>
-        <View style={styles.tryOnAction}>
-          <Text style={styles.tryOnActionText}>Try Now</Text>
-          <Icon name="arrow-forward" size={14} color="#C2A266" />
-        </View>
-      </TouchableOpacity>
-
-      */}
-
       {/* Section Header + Stalls / Products Segmented Toggle */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{viewMode === 'PRODUCTS' ? 'All Products' : 'Participating Stalls'}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sectionTitle}>{viewMode === 'PRODUCTS' ? 'All Products' : 'Participating Stalls'}</Text>
+          <View style={styles.titleBar} />
+        </View>
         <View style={styles.segmentedControl}>
           {['STALLS', 'PRODUCTS'].map((mode) => {
             const active = viewMode === mode;
@@ -449,11 +407,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   );
 
   const renderStallCard = ({ item }) => (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      style={styles.stallCard}
-      onPress={() => handleEnterStall(item)}
-    >
+    <TouchableOpacity activeOpacity={0.9} style={styles.stallCard} onPress={() => handleEnterStall(item)}>
       <View style={styles.imageWrapper}>
         {item.image ? (
           <Image source={{ uri: resolveImage(item.image) }} style={styles.stallImage} resizeMode="cover" />
@@ -468,28 +422,19 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       </View>
 
       <View style={styles.cardBody}>
-        <Text style={styles.stallName} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={styles.stallCategory} numberOfLines={1}>
-          {item.subCategory} • {item.productCount} items
-        </Text>
+        <Text style={styles.stallName} numberOfLines={1}>{item.name}</Text>
+        <Text style={styles.stallCategory} numberOfLines={1}>{item.subCategory} • {item.productCount} items</Text>
 
         {item.virtualTryOnEnabled ? (
           <View style={styles.tryOnTag}>
             <Icon name="camera-outline" size={11} color="#8A6D3B" />
             <Text style={styles.tryOnTagText}>Virtual Try-On</Text>
           </View>
-        ) : null /* was an empty spacer (tryOnSpacer) that made every card taller; the button now sits at the bottom instead */}
+        ) : null /* was an empty spacer that made every card taller; the button now sits at the bottom instead */}
 
-        <TouchableOpacity
-          style={styles.enterStallBtn}
-          onPress={() => handleEnterStall(item)}
-        >
-          <Text style={styles.enterStallBtnText}>
-            {isCompleted ? 'View History' : 'Enter Stall'}
-          </Text>
-          <Icon name="arrow-forward" size={13} color="#2B1A1F" />
+        <TouchableOpacity style={styles.enterStallBtn} onPress={() => handleEnterStall(item)}>
+          <Text style={styles.enterStallBtnText}>{isCompleted ? 'View History' : 'Enter Stall'}</Text>
+          <Icon name="arrow-forward" size={13} color="#F9F3EA" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -497,69 +442,30 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6EBD6" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F9F3EA" />
 
       {/* Top App Header */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
-          {/* Header cart icon hidden. Uncomment to restore.
-          <Icon name="cart" size={22} color="#C2A266" />
-          */}
-          {/* "KwikKart" name hidden -- the exhibition name is shown instead. Uncomment to restore.
-          <Text style={styles.brandTitle}>KwikKart</Text>
-          */}
-          {/* Menu icon at the left, vertically centred against the name + badge block: opens Switch Organization (MyMarts). */}
+          {/* Menu icon: opens Switch Organization (MyMarts). */}
           <TouchableOpacity
-            style={styles.menuBtn}
+            style={styles.roundBtn}
             onPress={() => navigation?.navigate('MyMarts')}
             accessibilityLabel="Switch organization"
             hitSlop={8}
           >
-            <Icon name="menu" size={22} color="#2B1A1F" />
+            <Icon name="menu" size={20} color="#2B1A1F" />
           </TouchableOpacity>
-          <View>
-            {/* First two words of the exhibition name when it is long, with the mode badge below it. */}
+          <View style={{ marginLeft: 12 }}>
+            {/* First two words of the exhibition name when it is long. */}
             <Text style={styles.headerTitle} numberOfLines={1}>{shortName(exhibition.name)}</Text>
-            <View style={[styles.modeBadge, styles.modeBadgeBelow]}>
-              <Text style={styles.modeBadgeText}>Exhibition Mode</Text>
-            </View>
+            <Text style={styles.modeLabel}>EXHIBITION MODE</Text>
           </View>
         </View>
 
-        <View style={styles.topActions}>
-          {/* Switch icon hidden (the menu icon beside the exhibition name opens Switch Organization). Uncomment to restore.
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={() => navigation?.navigate('MyMarts')}
-            accessibilityLabel="My Organizations"
-          >
-            <Icon name="swap-horizontal" size={22} color="#2B1A1F" />
-          </TouchableOpacity>
-          */}
-
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={handleShareExhibition}
-            accessibilityLabel="Share exhibition link"
-          >
-            <Icon name="share-social-outline" size={21} color="#2B1A1F" />
-          </TouchableOpacity>
-
-          {/* Header cart icon hidden (the bottom Cart tab still opens the cart). Uncomment to restore.
-          <TouchableOpacity
-            style={styles.iconBtn}
-            onPress={openCart}
-            accessibilityLabel="Open cart"
-          >
-            <Icon name="cart-outline" size={22} color="#2B1A1F" />
-            {exhibition.cartCount > 0 && !isCompleted && (
-              <View style={styles.cartBadge}>
-                <Text style={styles.cartBadgeText}>{exhibition.cartCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-          */}
-        </View>
+        <TouchableOpacity style={styles.roundBtn} onPress={handleShareExhibition} accessibilityLabel="Share exhibition link">
+          <Icon name="share-social-outline" size={19} color="#2B1A1F" />
+        </TouchableOpacity>
       </View>
 
       {/* Main Scrollable Stalls Grid */}
@@ -573,14 +479,11 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#C2A266']} tintColor="#C2A266" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#641E32']} tintColor="#641E32" />}
         ListEmptyComponent={
           viewMode === 'PRODUCTS' ? (
             productRows === null ? (
-              <View style={styles.emptyState}>
-                <ActivityIndicator color="#C2A266" />
-                <Text style={styles.emptySubtitle}>Loading products…</Text>
-              </View>
+              <StallGridSkeleton />
             ) : (
               <View style={styles.emptyState}>
                 <Icon name="cube-outline" size={36} color="#B3A6A1" />
@@ -632,14 +535,9 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
                   if (tab.key === 'Stalls') setSelectedCategory('all');
                 }}
               >
-                <Icon
-                  name={isActive ? tab.icon : tab.inactiveIcon}
-                  size={22}
-                  color={isActive ? '#C2A266' : '#7D6F70'}
-                />
-                <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
-                  {tab.key}
-                </Text>
+                <Icon name={isActive ? tab.icon : tab.inactiveIcon} size={22} color={isActive ? '#641E32' : '#7D6F70'} />
+                <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{tab.key}</Text>
+                {isActive ? <View style={styles.tabDot} /> : <View style={styles.tabDotOff} />}
               </TouchableOpacity>
             );
           })}
@@ -651,463 +549,142 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
 export default ExhibitionHomeScreen;
 
+const INK = '#2B1A1F';
+const BUR = '#641E32';
+const GOLD = '#C2A266';
+const LINE = '#EADFD0';
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#F6EBD6',
-  },
+  safeArea: { flex: 1, backgroundColor: '#F9F3EA' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: HORIZONTAL_PADDING,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F6EBD6',
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  brandTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#2B1A1F',
-    marginLeft: 6,
-  },
-  modeBadge: {
-    marginLeft: 8,
-    backgroundColor: '#F6EBD6',
-    borderWidth: 1,
-    borderColor: '#C2A266',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  menuBtn: {
-    marginRight: 10,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#2B1A1F',
-  },
-  modeBadgeBelow: {
-    marginLeft: 0, // the icon is now beside the whole name+badge block, so the badge already starts under the name
-    marginTop: 4,
-    alignSelf: 'flex-start',
-  },
-  modeBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#8A6D3B',
-  },
-  topActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    padding: 6,
-    marginLeft: 8,
-    position: 'relative',
-  },
-  cartBadge: {
-    position: 'absolute',
-    top: 1,
-    right: 1,
-    backgroundColor: '#B3402F',
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  cartBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  listContent: {
-    paddingHorizontal: HORIZONTAL_PADDING,
-    paddingTop: 14,
-    paddingBottom: 24,
-  },
-  heroCard: {
-    backgroundColor: '#C2A266',
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
-    elevation: 3,
-    shadowColor: '#C2A266',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-  },
-  statusPill: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: 10,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  statusText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-  },
-  heroTitle: {
-    fontSize: 21,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 6,
-  },
-  heroMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  heroMetaText: {
-    color: '#F6EBD6',
-    fontSize: 12.5,
-    fontWeight: '500',
-    marginLeft: 4,
-    flexShrink: 1,
-  },
-  heroMetaDot: {
-    color: '#F6EBD6',
-    marginHorizontal: 6,
-  },
-  heroFooterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  stallCountChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  stallCountText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-    marginLeft: 6,
-  },
-  lifecycleNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F6EBD6',
-    borderRadius: 14,
-    padding: 10,
-    marginBottom: 12,
-  },
-  lifecycleNoticeText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 12,
-    color: '#8A6D3B',
-    fontWeight: '500',
-  },
-  reqWrap: { marginBottom: 14 },
-  reqEmpty: { fontSize: 12.5, color: '#7D6F70', marginTop: 6 },
-  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0', padding: 12, marginTop: 8 },
-  reqTop: { flexDirection: 'row', alignItems: 'center' },
-  reqName: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
-  reqSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
-  reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 8 },
-  reqPillText: { fontSize: 11, fontWeight: '700' },
-  reqNote: { fontSize: 12, color: '#8A6D3B', marginTop: 8, lineHeight: 17 },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#EADFD0',
-    paddingHorizontal: 12,
-    height: 44,
-    marginBottom: 12,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13.5,
-    color: '#2B1A1F',
-    paddingVertical: 0,
-  },
-  chipsScroll: {
+    paddingTop: 8,
     paddingBottom: 12,
+    backgroundColor: '#F9F3EA',
   },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  brandRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  roundBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EADFD0',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    marginRight: 8,
-  },
-  tryOnChip: {
-    backgroundColor: '#F6EBD6',
-    borderColor: '#C2A266',
-  },
-  chipActive: {
-    backgroundColor: '#641E32',
-    borderColor: '#641E32',
-  },
-  chipIcon: {
-    marginRight: 5,
-  },
-  chipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#2B1A1F',
-  },
-  tryOnChipText: {
-    color: '#8A6D3B',
-  },
-  chipTextActive: {
-    color: '#FFFFFF',
-  },
-  tryOnBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F6EBD6',
-    borderWidth: 1,
-    borderColor: '#C2A266',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  tryOnBannerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 8,
-  },
-  tryOnIconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    backgroundColor: '#F6EBD6',
+    borderColor: LINE,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 8,
   },
-  tryOnBannerText: {
-    flex: 1,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: '#2B1A1F',
+  headerTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.2 },
+  modeLabel: { fontSize: 10, fontWeight: '700', color: '#8A6D3B', letterSpacing: 1.6, marginTop: 2 },
+
+  listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 28 },
+
+  heroCard: {
+    backgroundColor: BUR,
+    borderRadius: 28,
+    padding: 20,
+    marginBottom: 16,
+    overflow: 'hidden',
+    elevation: 4,
+    shadowColor: BUR,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
   },
-  tryOnAction: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tryOnActionText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#C2A266',
-    marginRight: 3,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#2B1A1F',
-  },
-  segmentedControl: {
-    flexDirection: 'row',
-    backgroundColor: '#EADFD0',
-    borderRadius: 12,
-    padding: 2,
-  },
-  segmentBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  segmentBtnActive: {
-    backgroundColor: '#FFFFFF',
-  },
-  segmentText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#7D6F70',
-  },
-  segmentTextActive: {
-    color: '#2B1A1F',
-    fontWeight: '700',
-  },
-  columnWrapper: {
-    justifyContent: 'space-between',
-    marginBottom: CARD_GAP,
-  },
+  heroRing: { position: 'absolute', right: -50, top: -50, width: 170, height: 170, borderRadius: 85, borderWidth: 1, borderColor: 'rgba(194,162,102,0.35)' },
+  heroRingSm: { position: 'absolute', right: -20, top: -20, width: 100, height: 100, borderRadius: 50, borderWidth: 1, borderColor: 'rgba(194,162,102,0.25)' },
+  statusPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, marginBottom: 14 },
+  statusDot: { width: 7, height: 7, borderRadius: 4, marginRight: 7 },
+  statusText: { color: '#F9F3EA', fontSize: 10.5, fontWeight: '700', letterSpacing: 1.2 },
+  heroTitle: { fontSize: 26, fontWeight: '700', color: '#FFFFFF', lineHeight: 33, letterSpacing: 0.2, marginBottom: 12 },
+  heroMetaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 5 },
+  heroMetaText: { color: '#EADFD0', fontSize: 13, fontWeight: '500', flexShrink: 1, lineHeight: 18 },
+  heroFooterRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 18 },
+  stallCountChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(249,243,234,0.12)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
+  stallCountText: { color: '#F9F3EA', fontSize: 12, fontWeight: '600', letterSpacing: 0.2 },
+  addStallBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GOLD, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
+  addStallText: { color: INK, fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
+
+  lifecycleNotice: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F6EBD6', borderRadius: 18, padding: 14, marginBottom: 16 },
+  lifecycleNoticeText: { flex: 1, marginLeft: 10, fontSize: 12.5, color: '#8A6D3B', fontWeight: '600', lineHeight: 18 },
+
+  reqWrap: { marginBottom: 18 },
+  reqEmpty: { fontSize: 13, color: '#7D6F70', marginTop: 12 },
+  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: LINE, padding: 14, paddingLeft: 18, marginTop: 12, overflow: 'hidden' },
+  reqAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  reqTop: { flexDirection: 'row', alignItems: 'center' },
+  reqName: { fontSize: 14.5, fontWeight: '700', color: INK },
+  reqSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
+  reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
+  reqPillText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
+  reqNote: { fontSize: 12, color: '#8A6D3B', marginTop: 8, lineHeight: 17 },
+
+  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 999, borderWidth: 1, borderColor: LINE, paddingHorizontal: 16, height: 46, marginBottom: 12 },
+  searchInput: { flex: 1, marginLeft: 8, fontSize: 13.5, color: INK, paddingVertical: 0 },
+
+  chipsScroll: { paddingBottom: 16 },
+  chip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: LINE, paddingHorizontal: 15, paddingVertical: 8, borderRadius: 999, marginRight: 8 },
+  chipActive: { backgroundColor: BUR, borderColor: BUR },
+  chipText: { fontSize: 12.5, fontWeight: '600', color: INK, letterSpacing: 0.2 },
+  chipTextActive: { color: '#F9F3EA' },
+
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+  sectionTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.1 },
+  titleBar: { width: 28, height: 3, borderRadius: 2, backgroundColor: GOLD, marginTop: 6 },
+  segmentedControl: { flexDirection: 'row', backgroundColor: LINE, borderRadius: 999, padding: 3 },
+  segmentBtn: { paddingHorizontal: 13, paddingVertical: 6, borderRadius: 999 },
+  segmentBtnActive: { backgroundColor: '#FFFFFF' },
+  segmentText: { fontSize: 12, fontWeight: '600', color: '#7D6F70' },
+  segmentTextActive: { color: BUR, fontWeight: '700' },
+
+  columnWrapper: { justifyContent: 'space-between', marginBottom: CARD_GAP },
   stallCard: {
     width: CARD_WIDTH,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#EADFD0',
+    borderColor: LINE,
     elevation: 2,
-    shadowColor: '#2B1A1F',
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: INK,
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
-    shadowRadius: 5,
+    shadowRadius: 10,
   },
-  imageWrapper: {
-    position: 'relative',
-    width: '100%',
-    height: 112,
-    backgroundColor: '#F6EBD6',
-  },
-  stallImage: {
-    width: '100%',
-    height: '100%',
-  },
-  stallNumberBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  stallNumberText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#2B1A1F',
-  },
-  cardBody: {
-    padding: 10,
-    flex: 1, // fills the card, so the Enter Stall button can sit at the bottom
-  },
-  stallName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#2B1A1F',
-  },
-  productPrice: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#C2A266',
-  },
-  stallCategory: {
-    fontSize: 11.5,
-    color: '#7D6F70',
-    marginTop: 2,
-    marginBottom: 8,
-  },
-  tryOnTag: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F6EBD6',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 10,
-  },
-  tryOnTagText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#8A6D3B',
-    marginLeft: 4,
-  },
-  tryOnSpacer: {
-    height: 22,
-    marginBottom: 10,
-  },
+  imageWrapper: { position: 'relative', width: '100%', height: 128, backgroundColor: '#F4EDE4' },
+  stallImage: { width: '100%', height: '100%' },
+  stallNumberBadge: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(249,243,234,0.95)', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
+  stallNumberText: { fontSize: 10.5, fontWeight: '700', color: BUR, letterSpacing: 0.3 },
+  cardBody: { padding: 12, flex: 1 },
+  stallName: { fontSize: 14, fontWeight: '700', color: INK, lineHeight: 19 },
+  productPrice: { fontSize: 14.5, fontWeight: '700', color: BUR, marginTop: 2 },
+  stallCategory: { fontSize: 11.5, color: '#7D6F70', marginTop: 3, marginBottom: 8 },
+  tryOnTag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: '#F6EBD6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginBottom: 10 },
+  tryOnTagText: { fontSize: 10.5, fontWeight: '700', color: '#8A6D3B', marginLeft: 4 },
   enterStallBtn: {
     marginTop: 'auto', // pinned to the bottom: cards in one row share a height, buttons stay level
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#B3A6A1',
-    borderRadius: 9,
-    paddingVertical: 7,
-    backgroundColor: '#F6EBD6',
+    gap: 5,
+    borderRadius: 999,
+    paddingVertical: 9,
+    backgroundColor: BUR,
   },
-  enterStallBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#2B1A1F',
-    marginRight: 4,
-  },
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#2B1A1F',
-    marginTop: 10,
-  },
-  retry: {
-    color: '#C2A266',
-    fontWeight: '700',
-    marginTop: 12,
-  },
-  emptySubtitle: {
-    fontSize: 12.5,
-    color: '#7D6F70',
-    textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 24,
-  },
-  bottomBarSafe: {
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#EADFD0',
-  },
-  bottomBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 8,
-  },
-  tabItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 64,
-  },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#7D6F70',
-    marginTop: 3,
-  },
-  tabLabelActive: {
-    color: '#C2A266',
-    fontWeight: '700',
-  },
+  enterStallBtnText: { fontSize: 12, fontWeight: '600', color: '#F9F3EA', letterSpacing: 0.3 },
+
+  emptyState: { alignItems: 'center', paddingVertical: 40 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: INK, marginTop: 10 },
+  retry: { color: BUR, fontWeight: '700', marginTop: 12 },
+  emptySubtitle: { fontSize: 12.5, color: '#7D6F70', textAlign: 'center', marginTop: 4, paddingHorizontal: 24 },
+
+  bottomBarSafe: { backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: LINE },
+  bottomBar: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8, paddingBottom: 4 },
+  tabItem: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
+  tabLabel: { fontSize: 11, fontWeight: '600', color: '#7D6F70', marginTop: 3, letterSpacing: 0.2 },
+  tabLabelActive: { color: BUR, fontWeight: '700' },
+  tabDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: GOLD, marginTop: 3 },
+  tabDotOff: { width: 4, height: 4, marginTop: 3 },
 });

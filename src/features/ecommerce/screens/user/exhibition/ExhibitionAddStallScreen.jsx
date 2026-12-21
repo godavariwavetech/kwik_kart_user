@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useSelector } from 'react-redux';
 import { Dropdown } from 'react-native-element-dropdown';
@@ -10,6 +10,7 @@ import * as vendorsApi from '../../../../../api/endpoints/vendors';
 import * as ecommerceApi from '../../../../../api/endpoints/ecommerce';
 import { MART_ORG_TYPE } from '../../../../../config/config';
 import { Btn, Field, Page, X, inputStyle } from './exhibitionUi';
+import { StoreChoicesSkeleton } from './ExhibitionSkeletons';
 
 // Add my stall: a store admin asks the Exhibition Admin to put their EXISTING store in this exhibition.
 // All the store's products (or one seller's) then appear in the stall by themselves, so nothing is
@@ -116,7 +117,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
     <Page navigation={navigation} title="Add my stall" subtitle={title}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          {stores === null ? <ActivityIndicator color={X.orange} style={{ marginTop: 30 }} /> : !stores.length ? (
+          {stores === null ? <StoreChoicesSkeleton /> : !stores.length ? (
             <>
               <View style={styles.info}>
                 <Text style={styles.infoText}>
