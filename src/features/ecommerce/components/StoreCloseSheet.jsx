@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D9D9D9', marginBottom: 14 },
-  title: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
+  title: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
   sub: { fontSize: 13, color: '#6B7280', marginTop: 4, lineHeight: 18 },
 
   label: { fontSize: 12, fontWeight: '700', color: '#555555', marginTop: 16, marginBottom: 8 },
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: '#E3E3E3',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   preview: {
     flexDirection: 'row',
     backgroundColor: '#F6F7F9',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
     marginTop: 16,
   },
@@ -279,14 +279,14 @@ const styles = StyleSheet.create({
   cancelBtn: {
     flex: 1,
     height: 46,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E3E3E3',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelText: { fontSize: 14, fontWeight: '700', color: '#555555' },
-  confirmBtn: { flex: 1.4, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  confirmBtn: { flex: 1.4, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   confirmText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   dim: { opacity: 0.5 },
 });

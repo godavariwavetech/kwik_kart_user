@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#ECEEF2',
     marginBottom: 8,
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   diffUp: { color: '#D97706' },
   diffDown: { color: ECOM.accentDark },
   diffSame: { color: '#6B7280' },
-  confirmBtn: { backgroundColor: ECOM.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
+  confirmBtn: { backgroundColor: ECOM.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   disabled: { opacity: 0.5 },
   confirmText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });

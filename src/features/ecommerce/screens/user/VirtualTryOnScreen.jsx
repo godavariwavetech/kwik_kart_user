@@ -25,11 +25,11 @@ import AiImageActions from '../../components/AiImageActions';
 import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_SOFT = '#F3ECFF';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
-const BORDER = '#DADADA';
+const PURPLE = '#641E32';
+const PURPLE_SOFT = '#F1E3E7';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
+const BORDER = '#EADFD0';
 
 const PICK_OPTS = { mediaType: 'photo', includeBase64: true, maxWidth: 1600, maxHeight: 1600, quality: 0.8 };
 const OK_MIME = /^image\/(jpeg|jpg|png|webp)$/;
@@ -107,7 +107,7 @@ export default function VirtualTryOnScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10}>
           <Icon name="arrow-back" size={24} color={DARK} />
@@ -170,7 +170,7 @@ export default function VirtualTryOnScreen({ navigation, route }) {
           activeOpacity={0.85}
           disabled={busy}
         >
-          {busy ? <ActivityIndicator color="#fff" /> : <Icon name="sparkles" size={18} color="#fff" />}
+          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="sparkles" size={18} color="#FFFFFF" />}
           <Text style={styles.ctaText}>{busy ? 'Creating your look… (30-60 s)' : 'Try it on me'}</Text>
         </TouchableOpacity>
 
@@ -188,7 +188,7 @@ export default function VirtualTryOnScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -196,18 +196,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
+    borderBottomColor: '#EADFD0',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK, flex: 1 },
   testTag: { backgroundColor: PURPLE_SOFT, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  testTagText: { fontSize: 11, fontWeight: '800', color: PURPLE },
+  testTagText: { fontSize: 11, fontWeight: '700', color: PURPLE },
   body: { padding: 16, paddingBottom: 40 },
   productName: { fontSize: 15, fontWeight: '600', color: DARK, marginBottom: 6 },
   colour: { fontWeight: '400', color: LIGHT },
   section: { fontSize: 15, fontWeight: '700', color: DARK, marginTop: 14, marginBottom: 8 },
   personBox: {
     height: 300,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: PURPLE,
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   cta: {
     marginTop: 20,
     backgroundColor: PURPLE,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   ctaDisabled: { opacity: 0.6 },
-  ctaText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   resultBox: { marginTop: 10 },
-  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 12, backgroundColor: '#F5F5F5' },
+  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#EEE4D6' },
   note: { fontSize: 12, color: LIGHT, marginTop: 8, textAlign: 'center' },
 });

@@ -140,7 +140,7 @@ export default function ModeHeader({ navigation, orgId, mode, isOrgAdmin, isVend
             {MODES.map((m) => (
               <TouchableOpacity key={m.key} style={styles.pickerRow} activeOpacity={0.75} onPress={() => switchTo(m)}>
                 <Text style={styles.pickerLabel}>{MODE_LABEL[m.key]}</Text>
-                <Icon name="chevron-forward" size={16} color="#B9B2A8" />
+                <Icon name="chevron-forward" size={16} color="#B3A6A1" />
               </TouchableOpacity>
             ))}
           </View>
@@ -156,21 +156,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 14,
-    backgroundColor: ECOM.accent,
+    backgroundColor: ECOM.primary,
     gap: 10,
   },
   avatarCircle: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.25)',
+    backgroundColor: 'rgba(182,149,98,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   avatarImg: { width: '100%', height: '100%' },
   textCol: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  name: { fontSize: 17, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2 },
   modePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     alignSelf: 'flex-start',
   },
-  modeText: { fontSize: 12, fontWeight: '600', color: '#FFFFFF' },
+  modeText: { fontSize: 12, fontWeight: '600', color: '#BD96A1', letterSpacing: 0.4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   iconBtn: { padding: 2 },
   // The source PNG is black line art -- tinted white for the green header.
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 320,
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    borderRadius: 22,
     paddingHorizontal: 20,
     paddingTop: 24,
     paddingBottom: 18,
@@ -211,13 +211,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   popupIcon: { width: 28, height: 28, tintColor: ECOM.primary },
-  popupTitle: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
-  popupText: { fontSize: 14, lineHeight: 20, color: '#6B6B6B', marginTop: 6, textAlign: 'center' },
+  popupTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  popupText: { fontSize: 14, lineHeight: 20, color: '#7D6F70', marginTop: 6, textAlign: 'center' },
   popupBtn: {
     marginTop: 18,
     alignSelf: 'stretch',
     backgroundColor: ECOM.primary,
-    borderRadius: 10,
+    borderRadius: 16,
     paddingVertical: 11,
     alignItems: 'center',
   },
@@ -229,21 +229,21 @@ const styles = StyleSheet.create({
     minWidth: 15,
     height: 15,
     borderRadius: 8,
-    backgroundColor: '#E53935',
+    backgroundColor: '#B3402F',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 2,
   },
-  badgeText: { fontSize: 9, fontWeight: '800', color: '#FFFFFF' },
+  badgeText: { fontSize: 9, fontWeight: '700', color: '#FFFFFF' },
 
   pickerScrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.3)' },
   pickerSheet: {
     marginHorizontal: 16,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 4,
     elevation: 8,
-    shadowColor: '#000',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: '#EEE4D6',
   },
-  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
 });

@@ -97,7 +97,7 @@ export default function RentalPricingFields({ rows, onChange, accent = '#327C15'
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 16, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#E3E3E3', backgroundColor: '#FFFFFF' },
+  wrap: { marginBottom: 16, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E3E3E3', backgroundColor: '#FFFFFF' },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
   addText: { fontSize: 12, fontWeight: '700' },

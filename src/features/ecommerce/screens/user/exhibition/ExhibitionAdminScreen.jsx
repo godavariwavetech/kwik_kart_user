@@ -41,7 +41,7 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
               <Text style={styles.reqName}>{r.shop}</Text>
               <Text style={styles.reqSub}>{r.type} · {r.owner}</Text>
             </View>
-            <Pill label="Pending" color="#B7791F" bg="#FFF4D6" />
+            <Pill label="Pending" color="#8C5A69" bg="#F1E3E7" />
           </TouchableOpacity>
         ))}
 
@@ -50,12 +50,12 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
           <Icon name="checkmark-done-outline" size={20} color={X.orange} />
           <Text style={styles.menuText}>Approvals</Text>
           <View style={styles.badge}><Text style={styles.badgeText}>{ADMIN_STATS.pending}</Text></View>
-          <Icon name="chevron-forward" size={18} color="#9AA4B2" />
+          <Icon name="chevron-forward" size={18} color="#B3A6A1" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.menu} activeOpacity={0.85} onPress={() => navigation.navigate('ExhibitionStallsAdmin', { exhibitionId: exhibition.id })}>
           <Icon name="grid-outline" size={20} color={X.orange} />
           <Text style={styles.menuText}>Registered stalls</Text>
-          <Icon name="chevron-forward" size={18} color="#9AA4B2" />
+          <Icon name="chevron-forward" size={18} color="#B3A6A1" />
         </TouchableOpacity>
 
         <Btn label="Share exhibition link" icon="share-social-outline" color={X.orange} style={{ marginTop: 16 }} onPress={() => navigation.navigate('ExhibitionShare', { exhibitionId: exhibition.id })} />
@@ -67,19 +67,19 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   tiles: { flexDirection: 'row', gap: 10 },
-  tile: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, alignItems: 'center', paddingVertical: 16 },
+  tile: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, alignItems: 'center', paddingVertical: 16 },
   tileHot: { backgroundColor: X.orangeBg, borderColor: X.orangeBorder },
-  tileValue: { fontSize: 24, fontWeight: '800' },
+  tileValue: { fontSize: 24, fontWeight: '700' },
   tileLabel: { fontSize: 12, color: X.gray, marginTop: 2 },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { fontSize: 14, fontWeight: '800', color: '#1A1A1A', marginTop: 20, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 20, marginBottom: 8 },
   link: { fontSize: 12.5, fontWeight: '700', color: X.orange, marginTop: 12 },
-  req: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, padding: 12, marginBottom: 8 },
-  reqIcon: { width: 40, height: 40, borderRadius: 10, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
-  reqName: { fontSize: 14.5, fontWeight: '800', color: X.ink },
+  req: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 12, marginBottom: 8 },
+  reqIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
+  reqName: { fontSize: 14.5, fontWeight: '700', color: X.ink },
   reqSub: { fontSize: 12, color: X.gray, marginTop: 1 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, padding: 14, marginBottom: 8 },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14, marginBottom: 8 },
   menuText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: X.ink },
   badge: { backgroundColor: X.orange, borderRadius: 999, minWidth: 22, height: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  badgeText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+  badgeText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '700' },
 });

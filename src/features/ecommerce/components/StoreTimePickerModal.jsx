@@ -120,23 +120,23 @@ export default function StoreTimePickerModal({ visible, value, title, onSelect, 
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
-  card: { width: 300, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 16 },
+  card: { width: 300, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16 },
   title: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', textAlign: 'center' },
-  display: { fontSize: 30, fontWeight: '800', textAlign: 'center', marginVertical: 10 },
+  display: { fontSize: 30, fontWeight: '700', textAlign: 'center', marginVertical: 10 },
 
   columnsRow: { flexDirection: 'row', alignItems: 'center', height: ITEM_H * 5 },
   column: { flex: 1, height: ITEM_H * 5 },
   colon: { fontSize: 20, fontWeight: '700', color: '#1A1A1A', marginHorizontal: 4 },
-  item: { height: ITEM_H, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
+  item: { height: ITEM_H, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginHorizontal: 4 },
   itemText: { fontSize: 16, color: '#1A1A1A' },
   itemTextActive: { color: '#FFFFFF', fontWeight: '700' },
 
   periodCol: { marginLeft: 10, gap: 10 },
-  periodBtn: { width: 56, height: ITEM_H, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  periodBtn: { width: 56, height: ITEM_H, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   periodText: { fontSize: 14, fontWeight: '700' },
 
   actions: { flexDirection: 'row', gap: 10, marginTop: 16 },
-  actionBtn: { flex: 1, height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  actionBtn: { flex: 1, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   cancelText: { fontSize: 14, fontWeight: '700', color: '#7D8E82' },
   setText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 });

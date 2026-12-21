@@ -178,7 +178,7 @@ export default function ContestSubmitScreen() {
               <Text style={styles.vOutfit} numberOfLines={1}>Outfit: {productName}</Text>
               {p.creditsUsed != null ? (
                 <View style={styles.vPill}>
-                  <Icon name="logo-bitcoin" size={12} color="#B7791F" />
+                  <Icon name="logo-bitcoin" size={12} color="#8C5A69" />
                   <Text style={styles.vPillText}>{p.creditsUsed} Credit{p.creditsUsed === 1 ? '' : 's'} Used</Text>
                 </View>
               ) : null}
@@ -199,10 +199,10 @@ export default function ContestSubmitScreen() {
               {named ? (
                 <View style={styles.vLocked}>
                   <Text style={styles.vVal}>{user.name.trim()}</Text>
-                  <Icon name="lock-closed-outline" size={12} color="#9CA3AF" />
+                  <Icon name="lock-closed-outline" size={12} color="#B3A6A1" />
                 </View>
               ) : (
-                <TextInput style={styles.vNameInput} value={fullName} onChangeText={setFullName} placeholder="Your name" placeholderTextColor="#9CA3AF" maxLength={100} />
+                <TextInput style={styles.vNameInput} value={fullName} onChangeText={setFullName} placeholder="Your name" placeholderTextColor="#B3A6A1" maxLength={100} />
               )}
             </View>
             <View style={[styles.vRow, styles.vRowLast]}>
@@ -218,7 +218,7 @@ export default function ContestSubmitScreen() {
               value={caption}
               onChangeText={setCaption}
               placeholder="Say something about your look"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#B3A6A1"
               maxLength={150}
               multiline
             />
@@ -343,7 +343,7 @@ export default function ContestSubmitScreen() {
               value={fullName}
               onChangeText={setFullName}
               placeholder="Full name"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#B3A6A1"
               maxLength={100}
               autoCapitalize="words"
             />
@@ -355,7 +355,7 @@ export default function ContestSubmitScreen() {
               value={caption}
               onChangeText={setCaption}
               placeholder="Say something about your look"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#B3A6A1"
               maxLength={300}
               multiline
             />
@@ -384,68 +384,68 @@ export default function ContestSubmitScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F5FC' },
-  vContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F3E6EA' },
+  vContainer: { flex: 1, backgroundColor: '#F4ECDF' },
   vGalleryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 12, marginTop: 12, backgroundColor: '#FFFFFF' },
-  vGalleryText: { color: PURPLE, fontSize: 13.5, fontWeight: '800' },
+  vGalleryText: { color: PURPLE, fontSize: 13.5, fontWeight: '700' },
   gBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   gTap: { flex: 1 },
   gSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, maxHeight: '75%' },
-  gGrab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D8CFF2', marginBottom: 12 },
-  gTitle: { fontSize: 18, fontWeight: '800', color: '#111827' },
-  gSub: { fontSize: 12.5, color: '#6B7280', marginTop: 3, marginBottom: 12 },
+  gGrab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#F3E6EA', marginBottom: 12 },
+  gTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  gSub: { fontSize: 12.5, color: '#7D6F70', marginTop: 3, marginBottom: 12 },
   gGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 8 },
-  gCell: { width: '31%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: '#EFE7FF' },
+  gCell: { width: '31%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent', backgroundColor: PURPLE_SOFT },
   gCellOn: { borderColor: PURPLE },
   gImg: { width: '100%', height: '100%' },
   gTick: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
-  gUsed: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(17,24,39,0.65)', paddingVertical: 3, alignItems: 'center' },
-  gUsedText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '800' },
+  gUsed: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(43,26,31,0.65)', paddingVertical: 3, alignItems: 'center' },
+  gUsedText: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '700' },
   gEmpty: { alignItems: 'center', paddingVertical: 36, gap: 8 },
-  gEmptyText: { fontSize: 13, color: '#6B7280', textAlign: 'center' },
-  vSummary: { flexDirection: 'row', gap: 12, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#ECE6FA' },
-  vImg: { width: 78, height: 100, borderRadius: 10, backgroundColor: PURPLE_SOFT },
-  vTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
-  vOutfit: { fontSize: 12.5, color: '#6B7280', marginTop: 4 },
-  vPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#FFF1BF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: 8 },
-  vPillText: { fontSize: 11.5, fontWeight: '800', color: '#7A4B00' },
-  vLeft: { fontSize: 12, color: '#6B7280', marginTop: 6 },
-  vInfo: { marginTop: 14, borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', backgroundColor: '#FFFFFF', paddingHorizontal: 14 },
-  vRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F0ECFA' },
+  gEmptyText: { fontSize: 13, color: '#7D6F70', textAlign: 'center' },
+  vSummary: { flexDirection: 'row', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
+  vImg: { width: 78, height: 100, borderRadius: 12, backgroundColor: PURPLE_SOFT },
+  vTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  vOutfit: { fontSize: 12.5, color: '#7D6F70', marginTop: 4 },
+  vPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: 8 },
+  vPillText: { fontSize: 11.5, fontWeight: '700', color: '#8C5A69' },
+  vLeft: { fontSize: 12, color: '#7D6F70', marginTop: 6 },
+  vInfo: { marginTop: 14, borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', backgroundColor: '#FFFFFF', paddingHorizontal: 14 },
+  vRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },
   vRowLast: { borderBottomWidth: 0 },
-  vLabel: { fontSize: 13, color: '#6B7280' },
-  vVal: { fontSize: 14, fontWeight: '800', color: '#111827' },
+  vLabel: { fontSize: 13, color: '#7D6F70' },
+  vVal: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   vLocked: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  vNameInput: { minWidth: 140, textAlign: 'right', fontSize: 14, fontWeight: '800', color: '#111827', padding: 0 },
-  vSection: { fontSize: 15, fontWeight: '800', color: '#111827', marginTop: 18, marginBottom: 8 },
-  vCaption: { borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, padding: 12, minHeight: 96 },
-  vCaptionInput: { fontSize: 14, color: '#111827', minHeight: 56, textAlignVertical: 'top', padding: 0 },
-  vCount: { textAlign: 'right', fontSize: 11.5, color: '#6B7280', marginTop: 4 },
-  vAgree: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#F1EBFF', borderRadius: 12, padding: 12, marginTop: 14 },
+  vNameInput: { minWidth: 140, textAlign: 'right', fontSize: 14, fontWeight: '700', color: '#2B1A1F', padding: 0 },
+  vSection: { fontSize: 15, fontWeight: '700', color: '#2B1A1F', marginTop: 18, marginBottom: 8 },
+  vCaption: { borderWidth: 1.5, borderColor: PURPLE, borderRadius: 16, padding: 12, minHeight: 96 },
+  vCaptionInput: { fontSize: 14, color: '#2B1A1F', minHeight: 56, textAlignVertical: 'top', padding: 0 },
+  vCount: { textAlign: 'right', fontSize: 11.5, color: '#7D6F70', marginTop: 4 },
+  vAgree: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: '#F3E6EA', borderRadius: 14, padding: 12, marginTop: 14 },
   body: { padding: 16 },
   badge: { alignSelf: 'flex-start', backgroundColor: PURPLE_SOFT, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  badgeText: { color: PURPLE, fontWeight: '800', fontSize: 12.5 },
+  badgeText: { color: PURPLE, fontWeight: '700', fontSize: 12.5 },
   flex1: { flex: 1 },
-  nameInput: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECE6FA', padding: 12, color: '#1F2937', fontSize: 14, marginBottom: 6 },
-  explain: { flexDirection: 'row', gap: 12, backgroundColor: PURPLE_SOFT, borderRadius: 14, padding: 14, marginTop: 16 },
-  explainTitle: { fontSize: 14.5, fontWeight: '800', color: '#1F2937' },
-  explainText: { fontSize: 13, color: '#4B5563', lineHeight: 20, marginTop: 6 },
-  section: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 16, marginBottom: 8 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#ECE6FA' },
-  muted: { fontSize: 13, color: '#6B7280', lineHeight: 19 },
-  outline: { marginTop: 12, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 11, alignItems: 'center' },
-  outlineText: { color: PURPLE, fontWeight: '800', fontSize: 14 },
+  nameInput: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#F3E6EA', padding: 12, color: '#2B1A1F', fontSize: 14, marginBottom: 6 },
+  explain: { flexDirection: 'row', gap: 12, backgroundColor: PURPLE_SOFT, borderRadius: 16, padding: 14, marginTop: 16 },
+  explainTitle: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F' },
+  explainText: { fontSize: 13, color: '#7D6F70', lineHeight: 20, marginTop: 6 },
+  section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 16, marginBottom: 8 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
+  muted: { fontSize: 13, color: '#7D6F70', lineHeight: 19 },
+  outline: { marginTop: 12, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 11, alignItems: 'center' },
+  outlineText: { color: PURPLE, fontWeight: '700', fontSize: 14 },
   reqRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  reqText: { fontSize: 14, color: '#1F2937', fontWeight: '600' },
-  photo: { height: 300, borderRadius: 16, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: '#DDD1FA', borderStyle: 'dashed' },
+  reqText: { fontSize: 14, color: '#2B1A1F', fontWeight: '600' },
+  photo: { height: 300, borderRadius: 18, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: '#F3E6EA', borderStyle: 'dashed' },
   photoImg: { width: '100%', height: '100%' },
   photoText: { color: PURPLE, fontWeight: '700', marginTop: 8 },
-  change: { color: PURPLE, fontWeight: '800', fontSize: 13, textAlign: 'center', marginTop: 10 },
-  input: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECE6FA', padding: 12, minHeight: 70, textAlignVertical: 'top', color: '#1F2937', fontSize: 14 },
+  change: { color: PURPLE, fontWeight: '700', fontSize: 13, textAlign: 'center', marginTop: 10 },
+  input: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#F3E6EA', padding: 12, minHeight: 70, textAlignVertical: 'top', color: '#2B1A1F', fontSize: 14 },
   check: { flexDirection: 'row', gap: 10, marginTop: 18, alignItems: 'flex-start' },
-  checkText: { flex: 1, fontSize: 12.5, color: '#4B5563', lineHeight: 18 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15 },
+  checkText: { flex: 1, fontSize: 12.5, color: '#7D6F70', lineHeight: 18 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 15 },
   ctaOff: { opacity: 0.5 },
-  ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
+  ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '700' },
 });

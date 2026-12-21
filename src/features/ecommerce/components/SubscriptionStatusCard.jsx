@@ -106,7 +106,7 @@ export default function SubscriptionStatusCard({ status, onPress, compact = fals
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 12,
     marginBottom: 14,
   },
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

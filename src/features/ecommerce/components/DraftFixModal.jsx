@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   ddPlaceholder: { fontSize: 14, color: '#9A9A9A' },
   ddText: { fontSize: 14, color: '#1A1A1A' },
   catBox: { marginBottom: 6 },
-  variant: { borderWidth: 1, borderColor: '#EEEEEE', borderRadius: 10, padding: 10, marginBottom: 10 },
+  variant: { borderWidth: 1, borderColor: '#EEEEEE', borderRadius: 12, padding: 10, marginBottom: 10 },
   variantTitle: { fontSize: 13, fontWeight: '700', color: '#1A1A1A', marginBottom: 8 },
   ask: { padding: 8, borderRadius: 8, backgroundColor: REVIEW.amberSoft, marginBottom: 10 },
   askText: { fontSize: 12, fontWeight: '600', color: REVIEW.amber },
@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
   askBtnText: { fontSize: 12, fontWeight: '700', color: '#1A1A1A' },
   fullForm: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12 },
   fullFormText: { fontSize: 13, fontWeight: '600', color: GREEN },
-  saveBtn: { height: 48, borderRadius: 10, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  saveBtn: { height: 48, borderRadius: 12, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   saveText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   dim: { opacity: 0.6 },
 });

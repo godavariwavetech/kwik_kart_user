@@ -19,14 +19,14 @@ import { ECOM } from '../../palette';
 
 const COLORS = {
   background: '#FFFFFF',
-  textDark: '#1A1A1A',
-  textGray: '#555555',
-  border: '#EAEAEA',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  border: '#EADFD0',
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#EAF7EB',
-  greenBorder: '#8CCB6B',
-  deleteRed: '#E53935',
-  actionCircleBg: '#EAF7EB',
+  lightGreenBg: '#EEE4D6',
+  greenBorder: '#BD96A1',
+  deleteRed: '#B3402F',
+  actionCircleBg: '#EAF1EA',
 };
 
 // Address book — list / add / edit / delete. Opened from the profile (plain list) or from
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 14,
     overflow: 'hidden',
   },

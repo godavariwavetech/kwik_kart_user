@@ -67,7 +67,7 @@ export default function ProductCard({
           <Icon
             name={inWishlist ? "heart" : "heart-outline"}
             size={14}
-            color={inWishlist ? colors.primary : "#8C8C8C"}
+            color={inWishlist ? colors.primary : "#7D6F70"}
           />
         </Press>
 
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.hairline,
-    borderRadius: radius.m,
+    borderRadius: radius.l,
     padding: 8,
     ...elevation.soft,
   },
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  badgeText: { fontSize: 9, fontWeight: "700", color: "#FEF9F3", textTransform: "capitalize" },
+  badgeText: { fontSize: 9, fontWeight: "700", color: "#F1E3E7", textTransform: "capitalize" },
 
   wishlist: {
     position: "absolute",
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     right: 6,
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: colors.bg,
     alignItems: "center",
     justifyContent: "center",
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   addBtn: {
     width: ADD_W,
     borderWidth: 1,
-    borderColor: colors.success,
+    borderColor: colors.primary,
     backgroundColor: colors.bg,
     borderRadius: radius.s,
     paddingVertical: 6,
@@ -204,19 +204,19 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...elevation.low,
   },
-  addBtnText: { fontSize: 12, fontWeight: "700", color: colors.success, letterSpacing: 0.3 },
-  addBtnDisabled: { borderColor: "#D0D0D0", backgroundColor: "#F4F4F4" },
-  addBtnTextDisabled: { color: "#A0A0A0" },
+  addBtnText: { fontSize: 12, fontWeight: "700", color: colors.primary, letterSpacing: 0.3 },
+  addBtnDisabled: { borderColor: "#B3A6A1", backgroundColor: "#EEE4D6" },
+  addBtnTextDisabled: { color: "#B3A6A1" },
   notServiceable: { marginTop: 4, marginBottom: 0 },
-  outOfStock: { marginTop: 4, fontSize: 11, fontWeight: "700", color: "#C62828" },
+  outOfStock: { marginTop: 4, fontSize: 11, fontWeight: "700", color: "#B3402F" },
   stepper: {
     width: ADD_W,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1,
-    borderColor: colors.success,
-    backgroundColor: colors.success,
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: radius.s,
     paddingVertical: 4,
     paddingHorizontal: 6,
@@ -226,8 +226,8 @@ const styles = StyleSheet.create({
   stepperBtn: { paddingHorizontal: 2 },
   // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
   stepperBtnDisabled: { opacity: 0.35 },
-  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#FEF9F3", lineHeight: 16 },
-  stepperQty: { fontSize: 12, fontWeight: "700", color: "#FEF9F3" },
+  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#F4ECDF", lineHeight: 16 },
+  stepperQty: { fontSize: 12, fontWeight: "700", color: "#F4ECDF" },
 
   weightRow: {
     flexDirection: "row",
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   // product name on the bulk-order and category-grid cards.
   tagWrap: {
     alignSelf: "flex-start",
-    backgroundColor: colors.success,
+    backgroundColor: colors.primary,
     borderRadius: radius.s,
     paddingHorizontal: 8,
     paddingVertical: 3,

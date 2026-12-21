@@ -14,11 +14,11 @@ export default function Input({ label, icon, right, style, onFocus, onBlur, ...p
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <View style={[styles.box, focused && styles.boxFocused]}>
         {icon ? (
-          <Icon name={icon} size={16} color={focused ? colors.primary : "#1f1f1f"} />
+          <Icon name={icon} size={16} color={focused ? colors.primary : "#641E32"} />
         ) : null}
         <TextInput
           style={[styles.input, style]}
-          placeholderTextColor="#7b7b7b"
+          placeholderTextColor="#7D6F70"
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -37,17 +37,17 @@ export default function Input({ label, icon, right, style, onFocus, onBlur, ...p
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.m },
-  label: { fontSize: 14, fontWeight: "700", color: "#1f1f1f", marginBottom: spacing.s },
+  label: { fontSize: 14, fontWeight: "700", color: "#2B1A1F", marginBottom: spacing.s },
   box: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#B3A6A1",
     borderRadius: radius.m,
     paddingHorizontal: 12,
     backgroundColor: colors.bg,
   },
-  boxFocused: { borderColor: colors.primary, backgroundColor: "#FFFBFB" },
-  input: { flex: 1, fontSize: 14, color: "#1f1f1f", paddingVertical: 14 },
+  boxFocused: { borderColor: colors.primary, backgroundColor: "#F8E9E6" },
+  input: { flex: 1, fontSize: 14, color: "#2B1A1F", paddingVertical: 14 },
 });

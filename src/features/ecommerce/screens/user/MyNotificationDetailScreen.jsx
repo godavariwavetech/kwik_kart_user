@@ -87,17 +87,17 @@ export default function MyNotificationDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: ECOM.ink },
   scroll: { padding: 16 },
-  image: { width: '100%', height: 220, borderRadius: 14, backgroundColor: '#F1F3F5', marginBottom: 16 },
+  image: { width: '100%', height: 220, borderRadius: 16, backgroundColor: '#EEE4D6', marginBottom: 16 },
   store: { fontSize: 12, fontWeight: '700', color: ECOM.accentDark },
-  title: { fontSize: 20, fontWeight: '800', color: ECOM.ink, marginTop: 4 },
-  date: { fontSize: 12, color: '#9CA3AF', marginTop: 6 },
-  body: { fontSize: 15, color: '#374151', marginTop: 14, lineHeight: 22 },
-  missing: { textAlign: 'center', color: '#6B7280', marginTop: 60, paddingHorizontal: 32 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F1F3F5' },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ECOM.primary, borderRadius: 12, paddingVertical: 14 },
-  ctaText: { color: '#FFFFFF', fontWeight: '800', fontSize: 15 },
+  title: { fontSize: 20, fontWeight: '700', color: ECOM.ink, marginTop: 4 },
+  date: { fontSize: 12, color: '#B3A6A1', marginTop: 6 },
+  body: { fontSize: 15, color: '#2B1A1F', marginTop: 14, lineHeight: 22 },
+  missing: { textAlign: 'center', color: '#7D6F70', marginTop: 60, paddingHorizontal: 32 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#EEE4D6' },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: ECOM.primary, borderRadius: 14, paddingVertical: 14 },
+  ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
 });

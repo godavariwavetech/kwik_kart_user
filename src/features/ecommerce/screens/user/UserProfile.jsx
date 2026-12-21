@@ -19,13 +19,17 @@ import { logout } from '../../../../store/slices/authSlice';
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  textDark: '#1A1A1A',
-  textLight: '#E8F5E9',
-  border: '#F0F0F0',
-  cardBorder: ECOM.primary,
-  background: '#FFFFFF',
-  chevron: ECOM.primary,
-  danger: '#DC2626',
+  textDark: '#2B1A1F',
+  textMuted: '#7D6F70',
+  textLight: '#EADFD0',
+  gold: '#BD96A1',
+  goldDeep: '#8C5A69',
+  border: '#F1E8DC',
+  cardBorder: '#EADFD0',
+  background: '#F4ECDF',
+  iconBg: '#F3E6EA',
+  chevron: '#BD96A1',
+  danger: '#B3402F',
 };
 
 // Top-level (RootNavigator) route names, not the StoreUserTabNavigator tab names — navigate()
@@ -61,9 +65,7 @@ export default function ProfileScreen({ navigation, route }) {
   const user = useSelector((st) => st.auth.user) || {};
   // Set when this profile was opened from an exhibition's home (Store Mode's Profile tab has none).
   const exhibitionId = route?.params?.exhibitionId || null;
-  const contact = [user.mobile ? `+91 ${user.mobile}` : null, user.email || null]
-    .filter(Boolean)
-    .join('  |  ');
+  const mobile = user.mobile ? `+91 ${user.mobile}` : null;
 
   // Same confirm() + logout() action as the main app's ProfileScreen -- this store-tab
   // profile had no way to sign out at all before (client, 2026-09-23).
@@ -76,7 +78,7 @@ export default function ProfileScreen({ navigation, route }) {
   };
 
   const renderIcon = (iconName, type) => {
-    return <MaterialCommunityIcons name={iconName} size={22} color={COLORS.primaryGreen} />;
+    return <MaterialCommunityIcons name={iconName} size={17} color={COLORS.primaryGreen} />;
   };
 
   const renderMenuItem = (item, index, array) => (
@@ -93,7 +95,7 @@ export default function ProfileScreen({ navigation, route }) {
       >
         <View style={styles.iconCol}>{renderIcon(item.icon, item.type)}</View>
         <Text style={styles.menuTitle}>{item.title}</Text>
-        <Icon name="chevron-forward" size={18} color={COLORS.chevron} />
+        <Icon name="chevron-forward" size={16} color={COLORS.chevron} />
       </TouchableOpacity>
       {index < array.length - 1 && <View style={styles.rowDivider} />}
     </View>
@@ -114,15 +116,26 @@ export default function ProfileScreen({ navigation, route }) {
           ) : null}
           <View style={styles.profileRow}>
             <View style={styles.profileTextCol}>
-              <Text style={styles.userName}>{user.name || 'Guest'}</Text>
-              {contact ? <Text style={styles.contactInfo}>{contact}</Text> : null}
+              <Text style={styles.userName} numberOfLines={2}>{user.name || 'Guest'}</Text>
+              {mobile ? (
+                <View style={styles.contactRow}>
+                  <Icon name="call-outline" size={13} color={COLORS.gold} />
+                  <Text style={styles.contactInfo}>{mobile}</Text>
+                </View>
+              ) : null}
+              {user.email ? (
+                <View style={styles.contactRow}>
+                  <Icon name="mail-outline" size={13} color={COLORS.gold} />
+                  <Text style={styles.contactInfo} numberOfLines={1}>{user.email}</Text>
+                </View>
+              ) : null}
               <TouchableOpacity
                 style={styles.editProfileBtn}
                 activeOpacity={0.7}
                 onPress={() => navigation.navigate('MartEditProfile')}
               >
+                <Icon name="create-outline" size={14} color={COLORS.gold} />
                 <Text style={styles.editProfileText}>Edit Profile</Text>
-                <Icon name="chevron-forward" size={12} color="#FFFFFF" style={{ marginLeft: 2 }} />
               </TouchableOpacity>
             </View>
 
@@ -143,7 +156,7 @@ export default function ProfileScreen({ navigation, route }) {
         {/* Content Section */}
         <View style={styles.bodyContent}>
           {/* General Section */}
-          <Text style={styles.sectionHeader}>General</Text>
+          <Text style={styles.sectionHeader}>GENERAL</Text>
           <View style={styles.card}>
             {GENERAL_MENU.map((item, index) => renderMenuItem(item, index, GENERAL_MENU))}
           </View>
@@ -156,7 +169,7 @@ export default function ProfileScreen({ navigation, route }) {
           */}
 
           <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
-            <Icon name="log-out-outline" size={20} color={COLORS.danger} />
+            <Icon name="log-out-outline" size={19} color={COLORS.danger} />
             <Text style={styles.logoutText}>{t("auth.logout")}</Text>
           </TouchableOpacity>
         </View>
@@ -166,127 +179,89 @@ export default function ProfileScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    paddingBottom: 32,
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  scrollContent: { paddingBottom: 40 },
 
-  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F5E9' },
-  avatarInitial: { fontSize: 28, fontWeight: '700', color: ECOM.primary },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3E6EA' },
+  avatarInitial: { fontSize: 24, fontWeight: '700', color: ECOM.primary },
 
-  // Header Styles
+  // Header
   headerContainer: {
     backgroundColor: COLORS.primaryGreen,
     paddingHorizontal: 16,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    paddingBottom: 20,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginBottom: 12,
-  },
-  profileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  profileTextCol: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  userName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  contactInfo: {
-    fontSize: 11,
-    color: COLORS.textLight,
-    marginBottom: 8,
-  },
+  backButton: { alignSelf: 'flex-start', marginBottom: 12 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 },
+  profileTextCol: { flex: 1, paddingRight: 14 },
+  userName: { fontSize: 19, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2, marginBottom: 5 },
+  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  contactInfo: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
   editProfileBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    marginTop: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 99,
+    borderWidth: 1,
+    borderColor: COLORS.gold,
   },
-  editProfileText: {
-    fontSize: 12,
-    color: '#FFFFFF',
-    fontWeight: '500',
-  },
+  editProfileText: { fontSize: 11.5, color: COLORS.gold, fontWeight: '600', letterSpacing: 0.4 },
   avatarBorder: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 2,
+    borderColor: COLORS.gold,
     overflow: 'hidden',
-    backgroundColor: '#EAEAEA',
+    backgroundColor: '#EADFD0',
   },
-  avatar: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
+  avatar: { width: '100%', height: '100%', resizeMode: 'cover' },
 
-  // Body Content
-  bodyContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  sectionHeader: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.textDark,
-    marginBottom: 10,
-    marginTop: 6,
-  },
+  // Body
+  bodyContent: { paddingHorizontal: 16, paddingTop: 16 },
+  sectionHeader: { fontSize: 11, fontWeight: '700', color: COLORS.goldDeep, letterSpacing: 1.4, marginBottom: 8, marginLeft: 4 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderColor: COLORS.cardBorder,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    marginBottom: 16,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
   },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
   iconCol: {
-    width: 32,
-    alignItems: 'flex-start',
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.iconBg,
+    alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 12,
   },
-  menuTitle: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '500',
-    color: COLORS.textDark,
-  },
-  rowDivider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-  },
+  menuTitle: { flex: 1, fontSize: 13.5, fontWeight: '500', color: COLORS.textDark },
+  rowDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 42 },
   logoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
-    borderWidth: 1.2,
-    borderColor: COLORS.danger,
-    borderRadius: 10,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E8C9C3',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 99,
     marginBottom: 16,
   },
-  logoutText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.danger,
-  },
+  logoutText: { fontSize: 13, fontWeight: '600', color: COLORS.danger, letterSpacing: 0.3 },
 });

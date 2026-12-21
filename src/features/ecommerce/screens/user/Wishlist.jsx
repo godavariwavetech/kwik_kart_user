@@ -24,12 +24,12 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   background: '#FFFFFF',
-  textDark: '#1A1A1A',
-  textLight: '#777777',
-  border: '#EAEAEA',
-  vegGreen: '#007817',
-  starYellow: '#F5A623',
-  heartRed: '#E53935',
+  textDark: '#641E32',
+  textLight: '#7D6F70',
+  border: '#EADFD0',
+  vegGreen: '#BD96A1',
+  starYellow: '#BD96A1',
+  heartRed: '#B3402F',
 };
 
 // Same formula as ProductDetailScreen's discountPercent -- computed from price/mrp here rather
@@ -124,7 +124,7 @@ export default function WishlistScreen({ navigation, route }) {
                 key={star}
                 name="star"
                 size={12}
-                color={star <= Math.round(item.rating_avg) ? COLORS.starYellow : '#E0E0E0'}
+                color={star <= Math.round(item.rating_avg) ? COLORS.starYellow : '#EADFD0'}
               />
             ))}
           </View>
@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     height: CARD_WIDTH * 0.9,
-    borderRadius: 12,
-    backgroundColor: '#EEEEEE',
+    borderRadius: 14,
+    backgroundColor: '#EADFD0',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 2,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.vegGreen,
   },
   weightBadge: {
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#EEE4D6',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,

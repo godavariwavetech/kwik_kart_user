@@ -67,7 +67,7 @@ export default function SidebarScreen({ navigation, route }) {
         )}
       </View>
       <Text style={styles.itemLabel}>{label}</Text>
-      <Icon name="chevron-forward" size={16} color="#B9B2A8" />
+      <Icon name="chevron-forward" size={16} color="#B3A6A1" />
     </TouchableOpacity>
   );
 
@@ -82,7 +82,7 @@ export default function SidebarScreen({ navigation, route }) {
             onPress={() => navigation.goBack()}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Icon name="close" size={22} color="#1A1A1A" />
+            <Icon name="close" size={22} color="#2B1A1F" />
           </TouchableOpacity>
         </View>
 
@@ -138,7 +138,7 @@ export default function SidebarScreen({ navigation, route }) {
 
         <View style={styles.logoutSection}>
           <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
-            <Icon name="log-out-outline" size={20} color="#DC2626" />
+            <Icon name="log-out-outline" size={20} color="#B3402F" />
             <Text style={styles.logoutText}>{t('auth.logout')}</Text>
           </TouchableOpacity>
         </View>
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 10,
     elevation: 12,
-    shadowColor: '#000',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#D9D9D9',
+    backgroundColor: '#EADFD0',
     marginBottom: 8,
   },
   header: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
   section: { paddingHorizontal: 16, paddingBottom: 16, gap: 2 },
   item: {
     flexDirection: 'row',
@@ -187,17 +187,17 @@ const styles = StyleSheet.create({
   itemIconCircle: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F3E7E8',
+    borderRadius: 20,
+    backgroundColor: '#F8E9E6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  itemLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
   logoutSection: {
     paddingHorizontal: 16,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+    borderTopColor: '#EEE4D6',
   },
   logoutRow: {
     flexDirection: 'row',
@@ -206,10 +206,10 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 14,
     borderWidth: 1.2,
-    borderColor: '#DC2626',
-    borderRadius: 10,
+    borderColor: '#B3402F',
+    borderRadius: 12,
     marginTop: 8,
     marginBottom: 8,
   },
-  logoutText: { fontSize: 14, fontWeight: '700', color: '#DC2626' },
+  logoutText: { fontSize: 14, fontWeight: '700', color: '#B3402F' },
 });

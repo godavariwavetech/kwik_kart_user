@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   },
   dialogStacked: {
     maxWidth: 361, // BOARD: the dialog is a fixed 361 wide
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 16,
     // BOARD nests a title+body block (gap 14) inside the dialog (gap 24). This column is flat,
@@ -238,13 +238,13 @@ const styles = StyleSheet.create({
     gap: 14,
     alignItems: "center",
   },
-  dialogTitleStacked: { fontSize: 20, color: "#000000", textAlign: "center", width: "100%" },
+  dialogTitleStacked: { fontSize: 20, color: "#2B1A1F", textAlign: "center", width: "100%" },
   // BOARD: 14 regular #848484, centred, on a 17 line. The default dialog sets lineHeight 20,
   // which on three lines alone put the modal 18 over the drawn height.
   dialogMsgStacked: {
     fontSize: 14,
     lineHeight: 17,
-    color: "#848484",
+    color: "#7D6F70",
     textAlign: "center",
     width: "100%",
   },
@@ -264,11 +264,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  cancelStacked: { backgroundColor: "#F0F0F0" }, // BOARD 2703:14406 — a grey slab, not a bare link
+  cancelStacked: { backgroundColor: "#EEE4D6" }, // BOARD 2703:14406 — a grey slab, not a bare link
   // lineHeight pinned so the button is the board's 33 (py8 + 17) rather than whatever Roboto's
   // natural 14px line box makes it.
   btnTextStacked: { fontSize: 14, lineHeight: 17, fontWeight: "500" },
-  cancelTextStacked: { color: "#000000" },
+  cancelTextStacked: { color: "#2B1A1F" },
   // Dark maroon pill rather than the OS's grey slab — reads as ours, and stays legible over
   // both the cream body and the maroon headers.
   toast: {
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     // and ink (#3B0A0F) over primary (#870B18) is two dark maroons with nothing between them.
     // The rim gives it an edge on any background without turning it into a second colour.
     borderWidth: 1,
-    borderColor: "rgba(243,224,190,0.30)",
+    borderColor: "rgba(189, 150, 161, 0.30)",
     // `high`, not `low`: this floats above every screen, and the recipe reserves the shallow
     // shades for content cards. It needs to read as detached, not as part of the page.
     ...elevation.high,
