@@ -1,6 +1,6 @@
-import { Linking } from "react-native";
+import { Linking, Platform } from "react-native";
 import { confirm } from "../components/ui/Overlays";
-import { APP_VERSION_CODE, PLAY_PACKAGE, PLAY_STORE_URL } from "../config/config";
+import { APP_STORE_ID, APP_VERSION_CODE, PLAY_PACKAGE, PLAY_STORE_URL } from "../config/config";
 import { t } from "../i18n";
 
 // Update prompt, driven by the X-App-Min-Version / X-App-Latest-Version headers the backend
@@ -38,6 +38,15 @@ export function checkAppVersion(headers) {
   }).then((ok) => {
     showing = false;
     if (ok) {
+      // iOS: the App Store, by id. Without an id (app not listed yet) there is nowhere to send them.
+      if (Platform.OS === "ios") {
+        if (APP_STORE_ID) {
+          Linking.openURL(`itms-apps://apps.apple.com/app/id${APP_STORE_ID}`).catch(() =>
+            Linking.openURL(`https://apps.apple.com/app/id${APP_STORE_ID}`).catch(() => {}),
+          );
+        }
+        return;
+      }
       // market:// opens the Play app directly; the https URL is the fallback when it is
       // missing (emulators, sideloaded devices).
       Linking.openURL(`market://details?id=${PLAY_PACKAGE}`).catch(() =>

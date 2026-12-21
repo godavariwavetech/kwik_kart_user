@@ -30,6 +30,11 @@ export const APP_VERSION_CODE = 14;
 export const PLAY_PACKAGE = "com.kwikkart.user";
 export const PLAY_STORE_URL = `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}`;
 
+// iOS App Store listing id (the digits after "id" in the App Store URL), used by the update prompt
+// (api/updateCheck.js). Empty until the app exists in App Store Connect; with no id the prompt on
+// iOS has nothing to open.
+export const APP_STORE_ID = "";
+
 // "Add products on the web" (features/ecommerce/sellerWeb.js) — opens the seller site with a
 // one-time handoff token.
 // 2026-11-07: was https://sellers.utsavz.com/go (the old Utsav Vendor site).

@@ -65,10 +65,12 @@ export default function LocationGate() {
     if (reason === "blocked") Linking.openSettings().catch(() => {});
     else refreshUserLocation(dispatch);
   };
+  // Android has a screen for the system-wide location switch; iOS has none a third-party app may
+  // open, so Settings (this app's page) is the closest.
   const openLocationSettings = () =>
-    Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() =>
-      Linking.openSettings(),
-    );
+    Platform.OS === "android"
+      ? Linking.sendIntent("android.settings.LOCATION_SOURCE_SETTINGS").catch(() => Linking.openSettings())
+      : Linking.openSettings().catch(() => {});
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
@@ -91,7 +93,7 @@ export default function LocationGate() {
         )}
       </TouchableOpacity>
 
-      {reason === "gps_off" && Platform.OS === "android" ? (
+      {reason === "gps_off" ? (
         <TouchableOpacity style={styles.link} onPress={openLocationSettings} hitSlop={8}>
           <Text style={styles.linkText}>Open location settings</Text>
         </TouchableOpacity>

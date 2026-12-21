@@ -51,6 +51,10 @@ export default function CodeInput({
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         autoCorrect={false}
+        // iOS offers the code from an incoming SMS above the keyboard (Android reads it through
+        // react-native-otp-verify instead, OtpVerifyScreen).
+        textContentType="oneTimeCode"
+        autoComplete="sms-otp"
         maxLength={length}
         autoFocus={autoFocus}
         caretHidden

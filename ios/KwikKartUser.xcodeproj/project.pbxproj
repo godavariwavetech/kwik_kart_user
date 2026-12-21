@@ -16,6 +16,7 @@
 		7E11A0020000000000000003 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7E11A0010000000000000003 /* Inter-SemiBold.ttf */; };
 		7E11A0020000000000000004 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7E11A0010000000000000004 /* Inter-Bold.ttf */; };
 		7E11A0020000000000000005 /* Inter-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7E11A0010000000000000005 /* Inter-ExtraBold.ttf */; };
+		7E11A0020000000000000006 /* order_buzzer.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7E11A0010000000000000006 /* order_buzzer.wav */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,6 +35,8 @@
 		7E11A0010000000000000003 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-SemiBold.ttf"; path = "../assets/fonts/Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		7E11A0010000000000000004 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-Bold.ttf"; path = "../assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		7E11A0010000000000000005 /* Inter-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Inter-ExtraBold.ttf"; path = "../assets/fonts/Inter-ExtraBold.ttf"; sourceTree = "<group>"; };
+		7E11A0010000000000000006 /* order_buzzer.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = "order_buzzer.wav"; path = "KwikKartUser/order_buzzer.wav"; sourceTree = "<group>"; };
+		7E11A0010000000000000007 /* KwikKartUser.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "KwikKartUser.entitlements"; path = "KwikKartUser/KwikKartUser.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,6 +64,8 @@
 				7E11A0010000000000000003 /* Inter-SemiBold.ttf */,
 				7E11A0010000000000000004 /* Inter-Bold.ttf */,
 				7E11A0010000000000000005 /* Inter-ExtraBold.ttf */,
+				7E11A0010000000000000006 /* order_buzzer.wav */,
+				7E11A0010000000000000007 /* KwikKartUser.entitlements */,
 			);
 			name = KwikKartUser;
 			sourceTree = "<group>";
@@ -179,6 +184,7 @@
 				7E11A0020000000000000003 /* Inter-SemiBold.ttf in Resources */,
 				7E11A0020000000000000004 /* Inter-Bold.ttf in Resources */,
 				7E11A0020000000000000005 /* Inter-ExtraBold.ttf in Resources */,
+				7E11A0020000000000000006 /* order_buzzer.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +284,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = KwikKartUser/KwikKartUser.entitlements;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = KwikKartUser/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -306,6 +313,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				CODE_SIGN_ENTITLEMENTS = KwikKartUser/KwikKartUser.entitlements;
 				INFOPLIST_FILE = KwikKartUser/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (

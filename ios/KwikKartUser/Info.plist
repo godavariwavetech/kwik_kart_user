@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>KwikKartUser</string>
+	<string>Kwik Kart</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,6 +24,55 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Deep links (src/lib/deepLink.js). `utsav://mart|trybuy|contest|fcontest|exhibition/<CODE>`
+	     mirrors the Android intent filters. The bundle id is also registered as a scheme: Razorpay
+	     uses it to return from a UPI app to this app. https://utsavz.com/mart/... opens through
+	     Universal Links instead (Associated Domains, KwikKartUser.entitlements). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>utsav</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>utsav</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.kwikkart.user</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.kwikkart.user</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<!-- "Share on WhatsApp" (react-native-share / Linking). -->
+		<string>whatsapp</string>
+		<!-- UPI apps Razorpay Checkout offers for intent payments. -->
+		<string>tez</string>
+		<string>gpay</string>
+		<string>phonepe</string>
+		<string>paytmmp</string>
+		<string>credpay</string>
+		<string>mobikwik</string>
+		<string>in.fampay.app</string>
+		<string>bhim</string>
+		<string>amazonpay</string>
+		<string>navi</string>
+		<string>kiwi</string>
+		<string>payzapp</string>
+		<string>ppe</string>
+		<string>upi</string>
+		<string>popclubapp</string>
+		<string>sbiyonosbi</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
@@ -34,8 +83,22 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Usage descriptions: iOS terminates the app the first time the matching API is touched
+	     without one, and App Review rejects an empty or vague string. -->
+	<key>NSCameraUsageDescription</key>
+	<string>Kwik Kart uses the camera to scan store QR codes and to take photos for virtual try-on, product listings and your profile.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Kwik Kart uses the microphone for voice search.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kwik Kart needs access to your photos so you can choose pictures for virtual try-on, product listings, contests and your profile.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kwik Kart saves generated images to your photo library when you choose to save them.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Kwik Kart uses your location to show stores that deliver to you and to pin your delivery address on the map.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
@@ -50,6 +113,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<!-- Inter = theme font (assets/fonts). The four vector-icon fonts MUST be listed too: their
+	     files are copied into the bundle by the RNVectorIcons pod, but iOS only registers fonts
+	     named here, so without them every <Icon> renders as "?". -->
 	<key>UIAppFonts</key>
 	<array>
 		<string>Inter-Regular.ttf</string>
@@ -57,6 +123,10 @@
 		<string>Inter-SemiBold.ttf</string>
 		<string>Inter-Bold.ttf</string>
 		<string>Inter-ExtraBold.ttf</string>
+		<string>Ionicons.ttf</string>
+		<string>MaterialCommunityIcons.ttf</string>
+		<string>MaterialIcons.ttf</string>
+		<string>Feather.ttf</string>
 	</array>
 </dict>
 </plist>

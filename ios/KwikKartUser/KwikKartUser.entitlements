@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push (FCM over APNs). Xcode swaps this to "production" when archiving for distribution. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<!-- Universal Links for https://utsavz.com/mart/<CODE> (src/lib/deepLink.js). Needs
+	     https://utsavz.com/.well-known/apple-app-site-association to list this app's
+	     <TeamID>.com.kwikkart.user; until then the utsav:// scheme still works. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:utsavz.com</string>
+		<string>applinks:www.utsavz.com</string>
+	</array>
+</dict>
+</plist>

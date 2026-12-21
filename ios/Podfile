@@ -8,6 +8,12 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# @react-native-firebase/messaging pulls in Firebase 11, whose Swift pods (FirebaseCoreInternal, ...)
+# depend on Objective-C pods; with static-library linking CocoaPods needs those to expose module
+# maps or `pod install` fails with "does not define modules". This is the setting the
+# react-native-firebase docs call for when Frameworks are not used.
+use_modular_headers!
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green

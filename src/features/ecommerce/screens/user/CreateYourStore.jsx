@@ -1216,7 +1216,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           {formData.deliveryLatitude != null ? (
             <MapView
               style={StyleSheet.absoluteFill}
-              provider={PROVIDER_GOOGLE}
+              provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
               region={{
                 latitude: formData.deliveryLatitude,
                 longitude: formData.deliveryLongitude,
