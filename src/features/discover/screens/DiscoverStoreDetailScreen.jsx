@@ -98,13 +98,13 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
           <MetaRow icon="location-outline" text={place} />
 
           {access === 'private' && action !== 'open' ? (
-            <Notice icon="lock-closed-outline" color={C.ink} bg="#F6EBD6">Private store. Send a request and the store decides who joins.</Notice>
+            <Notice icon="lock-closed-outline" color={C.ink} bg="#F1E3E7">Private store. Send a request and the store decides who joins.</Notice>
           ) : null}
           {access === 'invite_only' && action !== 'open' ? (
             <Notice icon="key-outline" color={C.invite} bg={C.inviteBg}>Invite only. You need the store's join code to get in.</Notice>
           ) : null}
           {action === 'pending' ? (
-            <Notice icon="time-outline" color={C.pending} bg="#F6EBD6">Request pending. Waiting for the store to review it.</Notice>
+            <Notice icon="time-outline" color={C.pending} bg="#F1E3E7">Request pending. Waiting for the store to review it.</Notice>
           ) : null}
           {action === 'rejected' ? (
             <Notice icon="close-circle-outline" color={C.rejected} bg="#F8E9E6">Request not approved. You can send a new one.</Notice>

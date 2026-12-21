@@ -22,13 +22,13 @@ const COLORS = {
   textDark: '#2B1A1F',
   textMuted: '#7D6F70',
   textLight: '#EADFD0',
-  gold: '#C2A266',
-  goldDeep: '#8A6D3B',
+  gold: '#BD96A1',
+  goldDeep: '#8C5A69',
   border: '#F1E8DC',
   cardBorder: '#EADFD0',
-  background: '#F9F3EA',
+  background: '#F4ECDF',
   iconBg: '#F3E6EA',
-  chevron: '#C2A266',
+  chevron: '#BD96A1',
   danger: '#B3402F',
 };
 
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   backButton: { alignSelf: 'flex-start', marginBottom: 12 },
   profileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 },
   profileTextCol: { flex: 1, paddingRight: 14 },
-  userName: { fontSize: 19, fontWeight: '700', color: '#F9F3EA', letterSpacing: 0.2, marginBottom: 5 },
+  userName: { fontSize: 19, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2, marginBottom: 5 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   contactInfo: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
   editProfileBtn: {

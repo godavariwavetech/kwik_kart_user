@@ -114,7 +114,7 @@ export function StoreChoicesSkeleton({ count = 3 }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F9F3EA' },
+  root: { flex: 1, backgroundColor: '#F4ECDF' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, paddingTop: 8, paddingBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center' },
   body: { paddingHorizontal: PAD, paddingTop: 4 },

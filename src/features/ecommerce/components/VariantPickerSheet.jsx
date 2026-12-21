@@ -171,7 +171,7 @@ export default function VariantPickerSheet({ product, onClose }) {
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
   sheet: {
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     maxHeight: '75%',

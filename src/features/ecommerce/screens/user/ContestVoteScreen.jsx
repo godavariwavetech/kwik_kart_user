@@ -149,7 +149,7 @@ export default function ContestVoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flexOne: { flex: 1 },
   vHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   vTrophy: { width: 40, height: 40, borderRadius: 14, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   vCount: { fontSize: 24, fontWeight: '700', color: '#2B1A1F' },
   vCountLabel: { fontSize: 12, color: '#7D6F70' },
   vLive: { backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  vLiveOff: { backgroundColor: '#F4EDE4' },
+  vLiveOff: { backgroundColor: '#EEE4D6' },
   vLiveText: { fontSize: 12, fontWeight: '700', color: '#4E7D5B' },
   vLiveTextOff: { color: '#7D6F70' },
   vQuote: { fontSize: 16, fontStyle: 'italic', color: '#2B1A1F', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },

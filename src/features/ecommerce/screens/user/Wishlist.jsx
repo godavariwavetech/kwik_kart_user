@@ -27,8 +27,8 @@ const COLORS = {
   textDark: '#641E32',
   textLight: '#7D6F70',
   border: '#EADFD0',
-  vegGreen: '#C2A266',
-  starYellow: '#C2A266',
+  vegGreen: '#BD96A1',
+  starYellow: '#BD96A1',
   heartRed: '#B3402F',
 };
 
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.vegGreen,
   },
   weightBadge: {
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,

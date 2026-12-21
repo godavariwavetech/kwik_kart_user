@@ -368,7 +368,7 @@ function PriceRow({ label, value, strong, note }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F9F3EA' },
+  root: { flex: 1, backgroundColor: '#F4ECDF' },
   center: { alignItems: 'center', justifyContent: 'center', padding: 24 },
   flex: { flex: 1 },
   hero: { width: '100%', height: 280, backgroundColor: ECOM.primarySoft },
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   itemInfo: { flex: 1, marginLeft: 10 },
   itemName: { fontSize: 14, fontWeight: '700', color: ECOM.ink },
   itemMeta: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
-  replacedText: { fontSize: 11, color: '#8A6D3B', marginTop: 3, fontWeight: '600' },
+  replacedText: { fontSize: 11, color: '#8C5A69', marginTop: 3, fontWeight: '600' },
   itemActions: { alignItems: 'center', marginLeft: 8 },
   replaceBtn: {
     borderWidth: 1,
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   removeText: { color: '#B3402F', fontWeight: '700', fontSize: 12 },
   itemCardRemoved: { opacity: 0.55, borderStyle: 'dashed' },
   removedText: { fontSize: 11, color: '#B3402F', marginTop: 3, fontWeight: '600' },
-  priceCard: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: '#F9F3EA', borderWidth: 1, borderColor: '#EADFD0' },
+  priceCard: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: '#F4ECDF', borderWidth: 1, borderColor: '#EADFD0' },
   priceRow: { flexDirection: 'row', alignItems: 'flex-start', marginVertical: 4 },
   priceLabel: { fontSize: 13, color: '#7D6F70' },
   priceValue: { fontSize: 13, color: ECOM.ink, fontWeight: '600' },

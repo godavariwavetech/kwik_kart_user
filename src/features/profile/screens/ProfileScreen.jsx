@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#F6EBD6",
+    borderColor: "#F1E3E7",
     borderRadius: radius.l,
     paddingHorizontal: spacing.m,
     ...elevation.soft,
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.m, paddingVertical: spacing.m - 2, borderBottomWidth: 1, borderBottomColor: "#F6EBD6" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.m, paddingVertical: spacing.m - 2, borderBottomWidth: 1, borderBottomColor: "#F1E3E7" },
   rowLast: { borderBottomWidth: 0 },
   rowLabel: { color: colors.textMuted, fontSize: type.body },
   rowValue: { color: colors.text, fontSize: type.body, fontWeight: "600", flexShrink: 1, textAlign: "right" },

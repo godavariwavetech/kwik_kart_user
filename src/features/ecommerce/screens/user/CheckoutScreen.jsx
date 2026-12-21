@@ -59,7 +59,7 @@ const NOT_DELIVERABLE ='Not deliverable to the selected delivery address. Please
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#F4EDE4',
+  lightGreenBg: '#EEE4D6',
   textDark: '#641E32',
   textLight: '#7D6F70',
   border: '#EADFD0',
@@ -986,7 +986,7 @@ export default function CheckoutScreen({ navigation, route }) {
       const ok = !pending && c.applied;
       return (
         <View style={[styles.sellerCouponRow, ok ? styles.sellerCouponOk : !pending && styles.sellerCouponBad]}>
-          <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={ok ? COLORS.primaryGreen : pending ? COLORS.textLight : '#8A6D3B'} />
+          <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={ok ? COLORS.primaryGreen : pending ? COLORS.textLight : '#8C5A69'} />
           <View style={styles.sellerCouponTextCol}>
             <Text style={styles.sellerCouponTitle}>
               {chosen}
@@ -1840,7 +1840,7 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
         ) : storeClosedBlocked ? (
           <View style={styles.serviceBanner}>
-            <Icon name="time-outline" size={18} color="#8A6D3B" />
+            <Icon name="time-outline" size={18} color="#8C5A69" />
             <View style={styles.serviceBannerBody}>
               <Text style={styles.serviceBannerText}>{storeClosedNote}</Text>
             </View>
@@ -2139,12 +2139,12 @@ const styles = StyleSheet.create({
     borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, backgroundColor: '#FFFFFF',
   },
   sellerCouponOk: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg, borderStyle: 'solid' },
-  sellerCouponBad: { borderColor: '#C2A266', backgroundColor: '#F6EBD6', borderStyle: 'solid' },
+  sellerCouponBad: { borderColor: '#BD96A1', backgroundColor: '#F1E3E7', borderStyle: 'solid' },
   sellerCouponTextCol: { flex: 1 },
   sellerCouponTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
   sellerCouponApply: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
   sellerCouponSub: { fontSize: 11, color: COLORS.textLight, marginTop: 2 },
-  sellerCouponReason: { fontSize: 11, color: '#8A6D3B', marginTop: 2 },
+  sellerCouponReason: { fontSize: 11, color: '#8C5A69', marginTop: 2 },
   sellerCouponSave: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
   sellerCouponRemove: { fontSize: 12, fontWeight: '700', color: '#B3402F' },
   itemCouponNote: { fontSize: 11, color: COLORS.primaryGreen, fontWeight: '600', marginTop: 2 },
@@ -2162,7 +2162,7 @@ const styles = StyleSheet.create({
   sheetList: { flexGrow: 0 },
   sheetEmpty: { fontSize: 13, color: COLORS.textLight, textAlign: 'center', marginVertical: 20 },
   couponCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 12, marginBottom: 10 },
-  couponCardOff: { backgroundColor: '#F9F3EA' },
+  couponCardOff: { backgroundColor: '#F4ECDF' },
   couponCardTop: { flexDirection: 'row', alignItems: 'center' },
   couponCodeBox: {
     borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primaryGreen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3,
@@ -2173,7 +2173,7 @@ const styles = StyleSheet.create({
   couponOffer: { fontSize: 12, color: '#2B1A1F', marginTop: 2 },
   couponDesc: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
   couponSave: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, marginTop: 6 },
-  couponWhy: { fontSize: 12, color: '#8A6D3B', marginTop: 6 },
+  couponWhy: { fontSize: 12, color: '#8C5A69', marginTop: 6 },
 
   container: {
     flex: 1,
@@ -2254,7 +2254,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pkgLineName: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },
-  pkgReplaced: { fontSize: 11, color: '#8A6D3B', marginTop: 2 },
+  pkgReplaced: { fontSize: 11, color: '#8C5A69', marginTop: 2 },
   itemImageContainer: {
     width: 60,
     height: 60,
@@ -2419,7 +2419,7 @@ const styles = StyleSheet.create({
   // Seller delivery slot sections (2026-11-24).
   slotLoading: { marginVertical: 8 },
   slotSection: {},
-  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F4EDE4' },
+  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EEE4D6' },
   slotSectionTitle: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark, marginBottom: 2 },
   slotSectionItems: { fontSize: 11.5, color: COLORS.textLight, marginBottom: 8 },
   slotPickRow: {
@@ -2492,7 +2492,7 @@ const styles = StyleSheet.create({
   instructionInput: {
     flex: 1,
     height: 36,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
     borderRadius: 6,
     paddingHorizontal: 12,
     fontSize: 12,
@@ -2775,7 +2775,7 @@ const styles = StyleSheet.create({
   checkingText: { fontSize: 12, color: COLORS.textLight },
   // Stock (2026-10-09): red when the item blocks the order, softer when it's just at the limit.
   stockNote: { fontSize: 11, color: '#B3402F', fontWeight: '600', marginTop: 4 },
-  stockNoteSoft: { color: '#8A6D3B', fontWeight: '500' },
+  stockNoteSoft: { color: '#8C5A69', fontWeight: '500' },
 
   successRing: {
     width: 92,
@@ -2803,7 +2803,7 @@ const styles = StyleSheet.create({
   },
   successDetails: {
     width: '100%',
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,

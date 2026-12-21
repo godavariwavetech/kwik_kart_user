@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F4EDE4',
+    borderTopColor: '#EEE4D6',
   },
   logoutRow: {
     flexDirection: 'row',

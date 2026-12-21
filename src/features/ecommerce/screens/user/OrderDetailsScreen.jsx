@@ -39,9 +39,9 @@ const COLORS = {
   background: '#FFFFFF',
   cardBg: '#FFFFFF',
   priceGreen: ECOM.primary,
-  starGold: '#C2A266',
+  starGold: '#BD96A1',
   starGray: '#EADFD0',
-  inputBg: '#F9F3EA',
+  inputBg: '#F4ECDF',
 };
 
 // Discount lines for an order (2026-11-19): each seller's own coupon on its own line, then any
@@ -974,7 +974,7 @@ const styles = StyleSheet.create({
   },
   qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginLeft: 6 },
   qtyOld: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through', marginLeft: 6 },
-  revisedNote: { fontSize: 11, color: '#C2A266', marginTop: 4 },
+  revisedNote: { fontSize: 11, color: '#BD96A1', marginTop: 4 },
   struck: { textDecorationLine: 'line-through', color: COLORS.textLight },
   priceRow: {
     flexDirection: 'row',

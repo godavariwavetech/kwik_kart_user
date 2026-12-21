@@ -102,7 +102,7 @@ export default function WalletScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
     backgroundColor: COLORS.primary,
     flexDirection: 'row',

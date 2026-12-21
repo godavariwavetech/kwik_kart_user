@@ -733,7 +733,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         {groups.length > 1 ? (
           <View style={[styles.oneSellerBox, styles.cBannerGap]}>
             <View style={styles.oneSellerHead}>
-              <Icon name="storefront-outline" size={16} color="#8A6D3B" />
+              <Icon name="storefront-outline" size={16} color="#8C5A69" />
               <Text style={styles.oneSellerText}>
                 {label} works with one seller at a time. Choose which seller's
                 products to keep.
@@ -1512,7 +1512,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -1650,7 +1650,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F4EDE4',
+    borderTopColor: '#EEE4D6',
   },
   editorLabel: {
     fontSize: 12,
@@ -1717,7 +1717,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EAF1EA',
   },
   windowText: { fontSize: 14, color: '#2B1A1F', fontWeight: '600' },
-  windowRowOff: { backgroundColor: '#F4EDE4', borderColor: '#EADFD0' },
+  windowRowOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   windowTextOff: { color: '#B3A6A1' },
   slotHead: {
     flexDirection: 'row',
@@ -1769,7 +1769,7 @@ const styles = StyleSheet.create({
   sheetSub: { fontSize: 12, color: '#7D6F70', marginTop: 3 },
   sheetScroll: { flexGrow: 0, marginTop: 6 },
   slotLeft: { fontSize: 12, fontWeight: '600', color: SLOT_GREEN },
-  slotLeftLow: { color: '#8A6D3B' },
+  slotLeftLow: { color: '#8C5A69' },
   slotLeftOff: { color: '#B3A6A1', fontWeight: '500' },
   slotsLabel: {
     fontSize: 14,
@@ -1790,7 +1790,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   dayCardOn: { borderColor: SLOT_GREEN, backgroundColor: SLOT_GREEN },
-  dayCardOff: { backgroundColor: '#F4EDE4', borderColor: '#EADFD0' },
+  dayCardOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   dayCardTop: { fontSize: 12, color: '#7D6F70' },
   dayCardBottom: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
   dayCardTextOn: { color: '#FFFFFF' },
@@ -1804,9 +1804,9 @@ const styles = StyleSheet.create({
   },
   slotConfirmText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   oneSellerBox: {
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
     borderWidth: 1,
-    borderColor: '#C2A266',
+    borderColor: '#BD96A1',
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
@@ -1816,20 +1816,20 @@ const styles = StyleSheet.create({
   oneSellerText: {
     flex: 1,
     fontSize: 12.5,
-    color: '#8A6D3B',
+    color: '#8C5A69',
     fontWeight: '600',
     lineHeight: 17,
   },
   oneSellerBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   keepBtn: {
     borderWidth: 1,
-    borderColor: '#8A6D3B',
+    borderColor: '#8C5A69',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
     maxWidth: '100%',
   },
-  keepBtnText: { fontSize: 12.5, fontWeight: '700', color: '#8A6D3B' },
+  keepBtnText: { fontSize: 12.5, fontWeight: '700', color: '#8C5A69' },
   noteInput: {
     borderWidth: 1,
     borderColor: '#EADFD0',
@@ -1853,7 +1853,7 @@ const styles = StyleSheet.create({
   sumValue: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   sumTotal: {
     borderTopWidth: 1,
-    borderTopColor: '#F4EDE4',
+    borderTopColor: '#EEE4D6',
     marginTop: 6,
     paddingTop: 10,
   },
@@ -1876,7 +1876,7 @@ const styles = StyleSheet.create({
   blockerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#8A6D3B',
+    color: '#8C5A69',
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -1911,7 +1911,7 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 
   // Try & Buy cart layout (client mock, 2026-11-17).
-  cScroll: { paddingBottom: 140, backgroundColor: '#F4EDE4' },
+  cScroll: { paddingBottom: 140, backgroundColor: '#EEE4D6' },
   cBannerGap: { marginHorizontal: 12, marginTop: 10, marginBottom: 0 },
   cSection: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 14, marginTop: 8 },
   cSellerHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10 },
@@ -1931,7 +1931,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderRadius: 5,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -2027,7 +2027,7 @@ const styles = StyleSheet.create({
   cInfo: {
     flexDirection: 'row',
     gap: 6,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderRadius: 8,
     padding: 10,
     marginTop: 10,

@@ -93,7 +93,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
     return (
       <Page navigation={navigation} title="Add my stall" subtitle={title}>
         <ScrollView contentContainerStyle={styles.sent} showsVerticalScrollIndicator={false}>
-          <View style={styles.sentIcon}><Icon name="hourglass-outline" size={34} color="#8A6D3B" /></View>
+          <View style={styles.sentIcon}><Icon name="hourglass-outline" size={34} color="#8C5A69" /></View>
           <Text style={styles.sentTitle}>Request sent</Text>
           <Text style={styles.sentSub}>
             {sentOwn
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   choiceOn: { borderColor: X.orange, backgroundColor: X.orangeBg },
   choiceText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
   info: { backgroundColor: X.orangeBg, borderRadius: 14, padding: 12, marginBottom: 16 },
-  infoText: { fontSize: 12.5, color: '#8A6D3B', lineHeight: 18 },
+  infoText: { fontSize: 12.5, color: '#8C5A69', lineHeight: 18 },
   dropdown: { justifyContent: 'center', paddingHorizontal: 12 },
   dropdownText: { fontSize: 14, color: '#2B1A1F' },
   dropdownPlaceholder: { fontSize: 14, color: '#B3A6A1' },
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   altLinkText: { fontSize: 12.5, color: X.gray, textDecorationLine: 'underline' },
   sent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32 },
   doneBtn: { alignSelf: 'stretch', marginTop: 12, paddingHorizontal: 16 },
-  sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F6EBD6', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F1E3E7', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   sentTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
   sentSub: { fontSize: 13, color: X.gray, textAlign: 'center', lineHeight: 19, marginVertical: 10 },
 });

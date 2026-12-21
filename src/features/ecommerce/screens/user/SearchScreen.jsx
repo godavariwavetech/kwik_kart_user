@@ -481,7 +481,7 @@ export default function SearchScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#F9F3EA" },
+  root: { flex: 1, backgroundColor: "#F4ECDF" },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: ECOM.accent,
-    backgroundColor: "#F4EDE4",
+    backgroundColor: "#EEE4D6",
   },
   input: { flex: 1, fontSize: 15, color: "#2B1A1F", marginLeft: 8, paddingVertical: 0 },
   mic: { marginLeft: 10 },
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F8E9E6",
   },
   voiceText: { fontSize: 14, fontWeight: "600", color: "#2B1A1F" },
-  voiceResult: { margin: 12, padding: 10, borderRadius: 8, backgroundColor: "#F6EBD6" },
+  voiceResult: { margin: 12, padding: 10, borderRadius: 8, backgroundColor: "#F1E3E7" },
   voiceResultTitle: { fontSize: 12, fontWeight: "700", color: "#7D6F70", marginBottom: 4 },
   voiceResultBody: { fontSize: 12, fontFamily: "monospace", color: "#2B1A1F" },
   vpTable: { borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF" },
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#EADFD0",
   },
-  vpHead: { backgroundColor: "#F4EDE4" },
+  vpHead: { backgroundColor: "#EEE4D6" },
   vpHeadText: { fontWeight: "700", fontSize: 12, color: "#7D6F70" },
   vpCell: { flex: 1, fontSize: 14, color: "#2B1A1F" },
   vpName: { flex: 2 },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     aspectRatio: 2 / 3,
     borderRadius: 14,
     marginTop: 12,
-    backgroundColor: "#F4EDE4",
+    backgroundColor: "#EEE4D6",
   },
   lookAiNote: { fontSize: 11, color: "#7D6F70", marginTop: 4, textAlign: "right" },
   lookChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 16,
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
   },
   lookChipText: { fontSize: 12, fontWeight: "600", color: "#2B1A1F" },
   lookBody: { fontSize: 14, lineHeight: 20, color: "#2B1A1F", marginTop: 12 },
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
     margin: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
   },
   vpHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionHead: {

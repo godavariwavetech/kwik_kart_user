@@ -12,7 +12,7 @@ import { RequestsSkeleton, StatsSkeleton } from '../DiscoverSkeleton';
 
 const TABS = [['', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
 const PILL = {
-  pending: { fg: C.pending, bg: '#F6EBD6', label: 'Pending' },
+  pending: { fg: C.pending, bg: '#F1E3E7', label: 'Pending' },
   approved: { fg: C.ok, bg: '#EAF1EA', label: 'Approved' },
   rejected: { fg: C.rejected, bg: '#F8E9E6', label: 'Rejected' },
 };
@@ -78,7 +78,7 @@ export default function MyRequestsScreen({ navigation }) {
 
       {data ? (
         <View style={styles.stats}>
-          {[['Pending', counts.pending, C.pending, '#F6EBD6'], ['Approved', counts.approved, C.ok, '#EAF1EA'], ['Rejected', counts.rejected, C.rejected, '#F8E9E6']].map(([l, n, fg, bg]) => (
+          {[['Pending', counts.pending, C.pending, '#F1E3E7'], ['Approved', counts.approved, C.ok, '#EAF1EA'], ['Rejected', counts.rejected, C.rejected, '#F8E9E6']].map(([l, n, fg, bg]) => (
             <View key={l} style={styles.stat}>
               <View style={[styles.statDot, { backgroundColor: bg }]}><View style={[styles.statDotIn, { backgroundColor: fg }]} /></View>
               <Text style={styles.statNum}>{n}</Text>

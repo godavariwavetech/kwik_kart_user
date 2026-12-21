@@ -11,8 +11,8 @@ import { PURPLE, shareEntry } from './fashionContestUserUi';
 // { id, entry_code, status, photo_url, submitted_at? }.
 const STATUS = {
   approved: { label: 'Approved', color: '#4E7D5B', bg: '#EAF1EA' },
-  pending: { label: 'Pending Review', color: '#8A6D3B', bg: '#C2A266' },
-  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F6EBD6' },
+  pending: { label: 'Pending Review', color: '#8C5A69', bg: '#BD96A1' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F1E3E7' },
   rejected: { label: 'Not Approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 
@@ -110,7 +110,7 @@ export default function ContestResultScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   body: { alignItems: 'center', paddingHorizontal: 16 },
   halo: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
   doneIcon: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#641E32', alignItems: 'center', justifyContent: 'center' },

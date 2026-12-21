@@ -141,7 +141,7 @@ export default function ContestTryOnScreen() {
               <View style={styles.remain}>
                 <Text style={styles.remainLabel}>Remaining</Text>
                 <View style={styles.remainRow}>
-                  <Icon name="logo-bitcoin" size={13} color="#8A6D3B" />
+                  <Icon name="logo-bitcoin" size={13} color="#8C5A69" />
                   <Text style={styles.remainNum}>{result.left}</Text>
                 </View>
               </View>
@@ -177,7 +177,7 @@ export default function ContestTryOnScreen() {
             <Text style={styles.selName} numberOfLines={1}>{productName}</Text>
           </View>
           <View style={styles.pill}>
-            <Icon name="logo-bitcoin" size={13} color="#8A6D3B" />
+            <Icon name="logo-bitcoin" size={13} color="#8C5A69" />
             <Text style={styles.pillText}>{cr(perTry)}</Text>
           </View>
         </View>
@@ -260,7 +260,7 @@ export default function ContestTryOnScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16 },
@@ -268,8 +268,8 @@ const styles = StyleSheet.create({
   outfitImg: { width: 44, height: 54, borderRadius: 8, backgroundColor: PURPLE_SOFT },
   selLabel: { fontSize: 11.5, color: '#7D6F70' },
   selName: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#C2A266', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
-  pillText: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  pillText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
   drop: { marginTop: 14, height: 190, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#641E32', backgroundColor: '#F3E6EA', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   dropImg: { width: '100%', height: '100%' },
   upIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },

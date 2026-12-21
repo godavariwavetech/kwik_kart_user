@@ -454,13 +454,13 @@ export default function EcommerceScreen({ navigation, route }) {
         {/* Exhibition Mode (preview) card hidden (2026-12-15). Uncomment to restore.
         <View style={styles.section}>
           <TouchableOpacity
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F6EBD6', borderWidth: 1, borderColor: '#F6EBD6', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F1E3E7', borderWidth: 1, borderColor: '#F1E3E7', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
             activeOpacity={0.85}
             onPress={() => navigation.navigate('MartHome', { mode: 'exhibition' })}
           >
-            <MaterialCommunityIcons name="calendar-star" size={22} color="#C2A266" />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: '#8A6D3B' }}>Exhibition Mode (preview)</Text>
-            <Icon name="chevron-forward" size={18} color="#C2A266" />
+            <MaterialCommunityIcons name="calendar-star" size={22} color="#BD96A1" />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: '#8C5A69' }}>Exhibition Mode (preview)</Text>
+            <Icon name="chevron-forward" size={18} color="#BD96A1" />
           </TouchableOpacity>
         </View>
         */}
@@ -603,7 +603,7 @@ const styles = StyleSheet.create({
   },
   storeTabActive: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
   storeTabText: { fontSize: 14, fontWeight: "600", color: ECOM.ink, letterSpacing: 0.3 },
-  storeTabTextActive: { color: "#F9F3EA" },
+  storeTabTextActive: { color: "#F4ECDF" },
 
   // ---- welcome row ----
   welcomeRow: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F4EDE4",
+    backgroundColor: "#EEE4D6",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   },
   emptyArtImg: { width: "88%", height: "88%" },
   emptyTitle: { fontSize: 24, fontWeight: "700", color: ECOM.ink, textAlign: "center", marginTop: spacing.m },
-  emptyTitleAccent: { color: "#C2A266" },
+  emptyTitleAccent: { color: "#BD96A1" },
   emptySub: {
     fontSize: 14,
     lineHeight: 20,
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 48,
     marginTop: spacing.l,
   },
-  emptyBtnText: { fontSize: 15, fontWeight: "600", color: "#F9F3EA", letterSpacing: 0.3 },
+  emptyBtnText: { fontSize: 15, fontWeight: "600", color: "#F4ECDF", letterSpacing: 0.3 },
 
   // ---- floating cart bar ----
   cartBar: { position: "absolute", left: spacing.l, right: spacing.l, alignItems: "center" },

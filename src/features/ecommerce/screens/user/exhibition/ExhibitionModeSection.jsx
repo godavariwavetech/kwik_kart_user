@@ -5,7 +5,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { clearStoredInvite } from '../../../../../lib/deepLink';
 
-const ORANGE = '#C2A266';
+const ORANGE = '#BD96A1';
 const GREEN = '#4E7D5B';
 
 // Exhibition Mode on the Join Store screen: customers only join an existing exhibition with a code.
@@ -129,7 +129,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 20, padding: 16 },
-  createCard: { backgroundColor: 'rgba(255, 244, 232, 0.95)', borderWidth: 1, borderColor: '#F6EBD6' },
+  createCard: { backgroundColor: 'rgba(255, 244, 232, 0.95)', borderWidth: 1, borderColor: '#F1E3E7' },
   joinCard: { backgroundColor: 'rgba(234, 245, 228, 0.92)' },
   head: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
   icon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   linkHint: { fontSize: 12, color: '#4E7D5B', marginTop: 6 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 14, marginTop: 14 },
   btnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  note: { fontSize: 11.5, color: '#8A6D3B', textAlign: 'center', marginTop: 10 },
+  note: { fontSize: 11.5, color: '#8C5A69', textAlign: 'center', marginTop: 10 },
   orRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 14, gap: 10 },
   orLine: { flex: 1, height: 1, backgroundColor: '#EADFD0' },
   orText: { fontSize: 12, fontWeight: '700', color: '#B3A6A1' },

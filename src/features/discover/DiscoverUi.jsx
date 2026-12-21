@@ -13,8 +13,8 @@ import { openStore } from './openStore';
 // champagne gold for highlights and invite-only, cream ground, white cards.
 export const C = {
   orange: '#641E32', deep: '#641E32', blush: '#F3E6EA', ink: '#2B1A1F', slate: '#7D6F70', mist: '#EADFD0',
-  ok: '#4E7D5B', pending: '#8A6D3B', rejected: '#B3402F', teal: '#641E32', surface: '#F9F3EA', white: '#FFFFFF',
-  invite: '#8A6D3B', inviteBg: '#F6EBD6', gold: '#C2A266',
+  ok: '#4E7D5B', pending: '#8C5A69', rejected: '#B3402F', teal: '#641E32', surface: '#F4ECDF', white: '#FFFFFF',
+  invite: '#8C5A69', inviteBg: '#F1E3E7', gold: '#BD96A1',
 };
 
 // Banner height of a full-width card (the Exhibitions / Contests lists); rail cards use a shorter one.
@@ -43,7 +43,7 @@ export const ACTION = {
 };
 const TONE = {
   orange: { bg: C.orange, fg: C.white }, ink: { bg: '#4A1424', fg: C.white }, invite: { bg: C.invite, fg: C.white },
-  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F6EBD6', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
+  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F1E3E7', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
 };
 
 export function ActionButton({ action, noun, onPress, busy, small, style }) {

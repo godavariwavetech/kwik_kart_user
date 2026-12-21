@@ -59,7 +59,7 @@ export function NoteCard({ icon, title, body, tone = "info" }) {
   return (
     <View style={[styles.note, warn && styles.noteWarn]}>
       <View style={[styles.noteBadge, warn && styles.noteBadgeWarn]}>
-        <Icon name={icon} size={18} color={warn ? "#8A6D3B" : colors.primary} />
+        <Icon name={icon} size={18} color={warn ? "#8C5A69" : colors.primary} />
       </View>
       <View style={styles.noteBody}>
         <Text style={[styles.noteTitle, warn && styles.noteTitleWarn]}>{title}</Text>
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.s,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
     overflow: "hidden",
   },
   pillText: { fontSize: 12, fontWeight: "500", color: colors.ink },
@@ -122,12 +122,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.m,
     padding: 12,
   },
-  noteWarn: { backgroundColor: "#F6EBD6" },
+  noteWarn: { backgroundColor: "#F1E3E7" },
   noteBadge: { backgroundColor: "#F8E9E6", borderRadius: radius.pill, padding: 6, alignSelf: "flex-start" },
-  noteBadgeWarn: { backgroundColor: "#F6EBD6" },
+  noteBadgeWarn: { backgroundColor: "#F1E3E7" },
   noteBody: { flex: 1, gap: 3 },
   noteTitle: { fontSize: 14, fontWeight: "700", color: colors.primary },
-  noteTitleWarn: { color: "#8A6D3B" },
+  noteTitleWarn: { color: "#8C5A69" },
   noteText: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
 
   reviewRow: {

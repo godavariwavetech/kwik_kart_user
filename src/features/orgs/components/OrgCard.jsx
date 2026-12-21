@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     gap: spacing.m,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#F6EBD6",
+    borderColor: "#F1E3E7",
     borderRadius: radius.m,
     padding: 12,
     marginBottom: spacing.m,
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginTop: 2,
   },
-  badgePending: { backgroundColor: "#F6EBD6" },
+  badgePending: { backgroundColor: "#F1E3E7" },
   badgeText: { fontSize: 10, fontWeight: "700", color: colors.primary },
-  badgeTextPending: { color: "#8A6D3B" },
+  badgeTextPending: { color: "#8C5A69" },
 });

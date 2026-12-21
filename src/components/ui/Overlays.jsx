@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  cancelStacked: { backgroundColor: "#F4EDE4" }, // BOARD 2703:14406 — a grey slab, not a bare link
+  cancelStacked: { backgroundColor: "#EEE4D6" }, // BOARD 2703:14406 — a grey slab, not a bare link
   // lineHeight pinned so the button is the board's 33 (py8 + 17) rather than whatever Roboto's
   // natural 14px line box makes it.
   btnTextStacked: { fontSize: 14, lineHeight: 17, fontWeight: "500" },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     // and ink (#3B0A0F) over primary (#870B18) is two dark maroons with nothing between them.
     // The rim gives it an edge on any background without turning it into a second colour.
     borderWidth: 1,
-    borderColor: "rgba(182, 149, 98, 0.30)",
+    borderColor: "rgba(189, 150, 161, 0.30)",
     // `high`, not `low`: this floats above every screen, and the recipe reserves the shallow
     // shades for content cards. It needs to read as detached, not as part of the page.
     ...elevation.high,

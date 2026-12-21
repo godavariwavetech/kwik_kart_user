@@ -373,7 +373,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
 
         {otherSeller ? (
           <View style={styles.notice}>
-            <Icon name="information-circle-outline" size={16} color="#8A6D3B" />
+            <Icon name="information-circle-outline" size={16} color="#8C5A69" />
             <Text style={styles.noticeText}>
               Your {label} list has items from {otherSeller}. Adding this replaces them ({label} takes one seller at a
               time).
@@ -384,7 +384,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
 
         <TouchableOpacity activeOpacity={0.9} onPress={confirm} style={styles.ctaWrap}>
           <LinearGradient
-            colors={['#B3402F', '#C2A266']}
+            colors={['#B3402F', '#BD96A1']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.cta, !offered && styles.ctaOff]}
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
     borderWidth: 1,
     borderColor: '#641E32',
     borderRadius: 14,
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
   },
   destBannerShared: { backgroundColor: '#EAF1EA' },
   destText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#EADFD0',
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -509,11 +509,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   sizeChipOn: { backgroundColor: GREEN, borderColor: GREEN },
-  sizeChipOff: { backgroundColor: '#F4EDE4', borderColor: '#EADFD0' },
+  sizeChipOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   sizeText: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   sizeTextOn: { color: '#FFFFFF' },
   sizeTextOff: { color: '#B3A6A1', textDecorationLine: 'line-through' },
-  sizeLeft: { fontSize: 11, fontWeight: '600', color: '#8A6D3B', marginTop: 4 },
+  sizeLeft: { fontSize: 11, fontWeight: '600', color: '#8C5A69', marginTop: 4 },
 
   qtyRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
   qtyTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   stepOff: { opacity: 0.45 },
   stepQty: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', minWidth: 22, textAlign: 'center' },
 
-  payBox: { backgroundColor: '#F4EDE4', borderRadius: 12, padding: 12, marginTop: 16 },
+  payBox: { backgroundColor: '#EEE4D6', borderRadius: 12, padding: 12, marginTop: 16 },
   payRow: { flexDirection: 'row', alignItems: 'center' },
   payRowGap: { marginTop: 10 },
   payTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
   },
   noticeText: { flex: 1, fontSize: 12, color: '#2B1A1F', lineHeight: 17 },
   error: { fontSize: 12.5, fontWeight: '700', color: '#B3402F', marginHorizontal: 18, marginTop: 6 },

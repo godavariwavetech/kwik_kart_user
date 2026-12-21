@@ -176,7 +176,7 @@ export default function OtpVerifyScreen({ route }) {
 const styles = StyleSheet.create({
   // Metrics from Figma frame 2430:1159 (header 2430:1163, intro 2430:1168, card 2430:1177).
   page: { backgroundColor: "transparent", paddingHorizontal: spacing.m, paddingBottom: spacing.m },
-  topPanel: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#F6EBD6" },
+  topPanel: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#F1E3E7" },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.l,
     borderWidth: 1,
     borderColor: colors.primary,
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
   },
   helpText: { fontSize: 12, fontWeight: "500", color: "#2B1A1F" },
   introRow: {

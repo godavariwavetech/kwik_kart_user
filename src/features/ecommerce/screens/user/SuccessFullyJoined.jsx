@@ -21,11 +21,11 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   primaryGreen: '#641E32',
-  brightGreen: '#C2A266',
+  brightGreen: '#BD96A1',
   textDark: '#641E32',
   textSecondary: '#7D6F70',
   textMuted: '#7D6F70',
-  cardGreenBg: '#F4EDE4',
+  cardGreenBg: '#EEE4D6',
   cardBorder: '#EAF1EA',
   actionCircleBg: '#EAF1EA',
   white: '#FFFFFF',

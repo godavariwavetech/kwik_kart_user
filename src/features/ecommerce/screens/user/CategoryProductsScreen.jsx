@@ -379,7 +379,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                   key={star}
                   name="star"
                   size={12}
-                  color={star <= Math.round(item.rating_avg) ? '#C2A266' : '#EADFD0'}
+                  color={star <= Math.round(item.rating_avg) ? '#BD96A1' : '#EADFD0'}
                 />
               ))}
             </View>
@@ -410,7 +410,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
         {/* Delivery ETA line -- hidden for now (2026-11-17), to be used later with real data.
         {!blocked ? (
           <View style={styles.deliveryRow}>
-            <Icon name="flash" size={15} color="#C2A266" />
+            <Icon name="flash" size={15} color="#BD96A1" />
             <Text style={styles.deliveryText} numberOfLines={1}>{DELIVERY_ETA_TEXT}</Text>
           </View>
         ) : null}
@@ -555,7 +555,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                 onPress={() => setFilter({ minRating: minRating != null ? null : 4 })}
                 accessibilityState={{ selected: minRating != null }}
               >
-                <Icon name="star" size={12} color={minRating != null ? '#FFFFFF' : '#C2A266'} />
+                <Icon name="star" size={12} color={minRating != null ? '#FFFFFF' : '#BD96A1'} />
                 <Text style={[styles.filterChipText, minRating != null && styles.filterChipTextOn]}>4 & above</Text>
               </TouchableOpacity>
             ) : null}
@@ -751,7 +751,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
 
   header: {
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderRadius: 20,
     paddingHorizontal: 12,
     height: 36,
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     marginBottom: 6,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -849,7 +849,7 @@ const styles = StyleSheet.create({
 
   contentArea: {
     flex: 1,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   emptyWrap: { padding: 24, alignItems: 'center' },
   emptyText: { fontSize: 13, color: '#7D6F70', textAlign: 'center', marginTop: 24 },
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   productCard: {
     flex: 1,
     maxWidth: '48.5%',
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
     marginBottom: 20,
     marginHorizontal: 4,
   },
@@ -966,7 +966,7 @@ const styles = StyleSheet.create({
   productImageContainer: {
     width: '100%',
     aspectRatio: 0.92,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
     borderRadius: 16,
     marginBottom: 10,
     overflow: 'hidden',

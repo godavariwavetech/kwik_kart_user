@@ -22,7 +22,7 @@ export const rentalStatusText = (r) => STATUS_TEXT[r.status] || r.status_label |
 
 // Status colours, in the app's own palette.
 export const rentalStatusColor = (r) =>
-  r.status === 'cancelled' ? '#B3402F' : r.status === 'returned' ? '#7D6F70' : r.status === 'requested' ? '#8A6D3B' : ECOM.primary;
+  r.status === 'cancelled' ? '#B3402F' : r.status === 'returned' ? '#7D6F70' : r.status === 'requested' ? '#8C5A69' : ECOM.primary;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // "2026-12-10" -> "10 Dec 2026"; anything with a time part (a timestamp) uses its date.
@@ -167,12 +167,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F4EDE4',
+    borderBottomColor: '#EEE4D6',
   },
   rowLast: { borderBottomWidth: 0 },
   actions: { marginTop: 10, marginBottom: 0 },
   pkgItems: { marginTop: 10 },
-  pkgItem: { paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F4EDE4' },
+  pkgItem: { paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#EEE4D6' },
   pkgItemName: { fontSize: 12, color: '#2B1A1F' },
   pkgItemStatus: { fontSize: 11, color: '#7D6F70', marginTop: 1 },
   rowLabel: { fontSize: 12, color: '#7D6F70', flexShrink: 0, marginRight: 12 },

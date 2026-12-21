@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   optionBox: {
     borderWidth: 1,
     borderColor: '#EADFD0',
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
     borderRadius: 8,
     padding: 10,
     paddingBottom: 0,

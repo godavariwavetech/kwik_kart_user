@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
   role: { backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   roleText: { fontSize: 11, fontWeight: '700', color: X.darkGreen },
-  note: { fontSize: 12, color: '#8A6D3B', marginTop: 10, lineHeight: 17 },
+  note: { fontSize: 12, color: '#8C5A69', marginTop: 10, lineHeight: 17 },
   sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 999, height: 42, marginTop: 12 },
   sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: 60 },

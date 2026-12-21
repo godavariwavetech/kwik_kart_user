@@ -13,7 +13,7 @@ export const DEFAULT_ACCESS = ACCESS_PUBLIC;
 export const ACCESS_META = {
   [ACCESS_PUBLIC]: { label: 'Public', cta: 'Join', icon: 'earth-outline', fg: '#641E32', bg: '#F3E6EA' },
   [ACCESS_PRIVATE]: { label: 'Private', cta: 'Request to Join', icon: 'lock-closed-outline', fg: '#641E32', bg: '#EADFD0' },
-  [ACCESS_INVITE]: { label: 'Invite only', cta: 'Enter Code', icon: 'key-outline', fg: '#8A6D3B', bg: '#F6EBD6' },
+  [ACCESS_INVITE]: { label: 'Invite only', cta: 'Enter Code', icon: 'key-outline', fg: '#8C5A69', bg: '#F1E3E7' },
 };
 
 export const normalizeAccess = (v) => (ACCESS_META[v] ? v : DEFAULT_ACCESS);

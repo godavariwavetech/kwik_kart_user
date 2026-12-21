@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#F4EDE4",
+    borderColor: "#EEE4D6",
     gap: 12,
   },
   orgInfo: { flex: 1, gap: 6 },

@@ -91,13 +91,13 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
           ]} />
 
           {e.access_type === 'private' && e.action !== 'open' ? (
-            <Notice icon="lock-closed-outline" color={C.ink} bg="#F6EBD6">Private exhibition. Access is granted by the organiser after reviewing your request.</Notice>
+            <Notice icon="lock-closed-outline" color={C.ink} bg="#F1E3E7">Private exhibition. Access is granted by the organiser after reviewing your request.</Notice>
           ) : null}
           {e.access_type === 'invite_only' && e.action !== 'open' ? (
             <Notice icon="key-outline" color={C.invite} bg={C.inviteBg}>Invite only. You need the organiser's join code to get in.</Notice>
           ) : null}
           {e.action === 'pending' ? (
-            <Notice icon="time-outline" color={C.pending} bg="#F6EBD6">Request pending. Waiting for the organiser to review it.</Notice>
+            <Notice icon="time-outline" color={C.pending} bg="#F1E3E7">Request pending. Waiting for the organiser to review it.</Notice>
           ) : null}
           {e.action === 'rejected' ? (
             <Notice icon="close-circle-outline" color={C.rejected} bg="#F8E9E6">{`Request not approved.${e.decision_note ? `\n"${e.decision_note}"` : ''}`}</Notice>

@@ -8,14 +8,14 @@ import { CONTEST_PURPLE } from './FashionContestCard';
 // dashboard) so they all look like the user app's purple score board: a hero stats card, a podium
 // for the top three, and ranked participant cards.
 export const PURPLE = CONTEST_PURPLE;
-export const MEDAL = { 1: '#C2A266', 2: '#B3A6A1', 3: '#C2A266' };
+export const MEDAL = { 1: '#BD96A1', 2: '#B3A6A1', 3: '#BD96A1' };
 export const ord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 
 export function StatusBadge({ status, onDark }) {
   const m = {
     completed: ['Completed', '#641E32', '#F3E6EA'], active: ['Ongoing', '#4E7D5B', '#EAF1EA'],
-    upcoming: ['Upcoming', '#641E32', '#F6EBD6'], voting_closed: ['Voting closed', '#C2A266', '#F6EBD6'],
-  }[status] || [status, '#7D6F70', '#F4EDE4'];
+    upcoming: ['Upcoming', '#641E32', '#F1E3E7'], voting_closed: ['Voting closed', '#BD96A1', '#F1E3E7'],
+  }[status] || [status, '#7D6F70', '#EEE4D6'];
   return (
     <View style={[s.badge, { backgroundColor: onDark ? '#FFFFFF' : m[2] }]}>
       <Text style={[s.badgeText, { color: m[1] }]}>{m[0]}</Text>
@@ -174,7 +174,7 @@ const s = StyleSheet.create({
   slotStore: { fontSize: 10.5, color: '#7D6F70', maxWidth: '96%', marginBottom: 6 },
   slotBase: { width: '100%', borderTopLeftRadius: 12, borderTopRightRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   slotVotes: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  winCard: { backgroundColor: '#F6EBD6', borderRadius: 20, borderWidth: 1.5, borderColor: '#C2A266', padding: 16, marginTop: 14 },
+  winCard: { backgroundColor: '#F1E3E7', borderRadius: 20, borderWidth: 1.5, borderColor: '#BD96A1', padding: 16, marginTop: 14 },
   winHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   winTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   winSub: { fontSize: 12.5, color: '#7D6F70', textAlign: 'center', marginTop: 4 },
@@ -182,7 +182,7 @@ const s = StyleSheet.create({
   miniMedal: { width: 20, height: 20, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   prizeText: { flex: 1, fontSize: 12.5, color: '#7D6F70', fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 14, marginBottom: 2 },
-  rowTop: { backgroundColor: '#F6EBD6' },
+  rowTop: { backgroundColor: '#F1E3E7' },
   rowMine: { backgroundColor: '#F3E6EA' },
   rank: { width: 28, height: 28, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   rankText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },

@@ -164,7 +164,7 @@ export default function ContestSubmitScreen() {
               <Text style={styles.vOutfit} numberOfLines={1}>Outfit: {productName}</Text>
               {p.creditsUsed != null ? (
                 <View style={styles.vPill}>
-                  <Icon name="logo-bitcoin" size={12} color="#8A6D3B" />
+                  <Icon name="logo-bitcoin" size={12} color="#8C5A69" />
                   <Text style={styles.vPillText}>{p.creditsUsed} Credit{p.creditsUsed === 1 ? '' : 's'} Used</Text>
                 </View>
               ) : null}
@@ -326,13 +326,13 @@ export default function ContestSubmitScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F3E6EA' },
-  vContainer: { flex: 1, backgroundColor: '#F9F3EA' },
+  vContainer: { flex: 1, backgroundColor: '#F4ECDF' },
   vSummary: { flexDirection: 'row', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   vImg: { width: 78, height: 100, borderRadius: 12, backgroundColor: PURPLE_SOFT },
   vTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   vOutfit: { fontSize: 12.5, color: '#7D6F70', marginTop: 4 },
-  vPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#C2A266', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: 8 },
-  vPillText: { fontSize: 11.5, fontWeight: '700', color: '#8A6D3B' },
+  vPill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: 8 },
+  vPillText: { fontSize: 11.5, fontWeight: '700', color: '#8C5A69' },
   vLeft: { fontSize: 12, color: '#7D6F70', marginTop: 6 },
   vInfo: { marginTop: 14, borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', backgroundColor: '#FFFFFF', paddingHorizontal: 14 },
   vRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },

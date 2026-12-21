@@ -52,7 +52,7 @@ const { width } = Dimensions.get('window');
 const COLORS = {
   primaryGreen: '#641E32',
   darkGreenBtn: '#641E32',
-  lightGreenBg: '#F4EDE4',
+  lightGreenBg: '#EEE4D6',
   stepCompletedGreen: '#641E32',
   border: '#EADFD0',
   inputBg: '#FFFFFF',

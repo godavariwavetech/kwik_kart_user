@@ -25,10 +25,10 @@ export function useClothingStore(orgId) {
 }
 
 export const CONTEST_STATUS = {
-  draft: { label: "Draft", color: "#7D6F70", bg: "#F4EDE4" },
-  upcoming: { label: "Upcoming", color: "#2B1A1F", bg: "#F6EBD6" },
+  draft: { label: "Draft", color: "#7D6F70", bg: "#EEE4D6" },
+  upcoming: { label: "Upcoming", color: "#2B1A1F", bg: "#F1E3E7" },
   active: { label: "Ongoing", color: "#4E7D5B", bg: "#EAF1EA" },
-  voting_closed: { label: "Voting closed", color: "#C2A266", bg: "#F6EBD6" },
+  voting_closed: { label: "Voting closed", color: "#BD96A1", bg: "#F1E3E7" },
   completed: { label: "Completed", color: "#641E32", bg: "#F3E6EA" },
   cancelled: { label: "Cancelled", color: "#B3402F", bg: "#F8E9E6" },
 };
@@ -36,7 +36,7 @@ export const CONTEST_STATUS = {
 // Super Admin review of a contest (fashion_contests_t.approval_status). Only "approved" contests reach
 // customers; an edit by the store admin sends the contest back to "pending".
 export const APPROVAL_STATUS = {
-  pending: { label: "Pending Review", color: "#C2A266", bg: "#F6EBD6" },
+  pending: { label: "Pending Review", color: "#BD96A1", bg: "#F1E3E7" },
   approved: { label: "Approved", color: "#4E7D5B", bg: "#EAF1EA" },
   rejected: { label: "Rejected", color: "#B3402F", bg: "#F8E9E6" },
 };
@@ -45,7 +45,7 @@ export const ENTRY_STATUS = {
   // Try & Buy entry saved before the product arrived -- no photo yet, not in front of the store
   // for moderation (fashionContestEntriesCtrl.submit/addPhoto).
   awaiting_photo: { label: "Awaiting your photo", color: "#641E32", bg: "#F3E6EA" },
-  pending: { label: "Pending", color: "#C2A266", bg: "#F6EBD6" },
+  pending: { label: "Pending", color: "#BD96A1", bg: "#F1E3E7" },
   approved: { label: "Approved", color: "#4E7D5B", bg: "#EAF1EA" },
   rejected: { label: "Rejected", color: "#B3402F", bg: "#F8E9E6" },
 };

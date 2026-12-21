@@ -39,7 +39,7 @@ const PAGE = 20;
 
 const STATUS_META = {
   LIVE: { label: 'LIVE', dotColor: '#4E7D5B', bgColor: 'rgba(100, 30, 50, 0.92)' },
-  UPCOMING: { label: 'UPCOMING', dotColor: '#C2A266', bgColor: 'rgba(182, 149, 98, 0.92)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#BD96A1', bgColor: 'rgba(189, 150, 161, 0.92)' },
   COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
@@ -179,7 +179,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
       return { label: 'Out of Stock', bg: '#F8E9E6', text: '#B3402F' };
     }
     if (stockCount <= 3) {
-      return { label: `Only ${stockCount} left`, bg: '#F6EBD6', text: '#8A6D3B' };
+      return { label: `Only ${stockCount} left`, bg: '#F1E3E7', text: '#8C5A69' };
     }
     return { label: 'In Stock', bg: '#EAF1EA', text: '#4E7D5B' };
   };
@@ -209,7 +209,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             </Text>
             <View style={styles.bannerBottomRow}>
               <View style={styles.physicalRow}>
-                <Icon name="location-outline" size={13} color="#F6EBD6" />
+                <Icon name="location-outline" size={13} color="#F1E3E7" />
                 <Text style={styles.physicalText} numberOfLines={1}>
                   {stall.physicalLocation || `Visit Physical Stall ${stall.stallNumber}`}
                 </Text>
@@ -232,7 +232,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
           <Icon
             name={isUpcoming ? 'time-outline' : 'archive-outline'}
             size={16}
-            color="#8A6D3B"
+            color="#8C5A69"
           />
           <Text style={styles.lifecycleNoticeText}>
             {isUpcoming
@@ -284,7 +284,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
                 <Icon
                   name={chip.icon}
                   size={13}
-                  color={active ? '#FFFFFF' : '#8A6D3B'}
+                  color={active ? '#FFFFFF' : '#8C5A69'}
                   style={styles.chipIcon}
                 />
               )}
@@ -349,7 +349,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
               style={styles.tryOnPill}
               onPress={() => handleOpenTryOn(item)}
             >
-              <Icon name="camera-outline" size={12} color="#8A6D3B" />
+              <Icon name="camera-outline" size={12} color="#8C5A69" />
               <Text style={styles.tryOnPillText}>Try On</Text>
             </TouchableOpacity>
           )}
@@ -471,7 +471,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
         keyboardShouldPersistTaps="handled"
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color="#C2A266" style={{ marginVertical: 14 }} /> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color="#BD96A1" style={{ marginVertical: 14 }} /> : null}
         ListEmptyComponent={loading ? <StallGridSkeleton imageHeight={148} /> : (
           <View style={styles.emptyState}>
             <Icon name="pricetag-outline" size={34} color="#B3A6A1" />
@@ -515,7 +515,7 @@ export default StallDetailsScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   topBar: {
     flexDirection: 'row',
@@ -523,7 +523,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: HORIZONTAL_PADDING - 4,
     paddingVertical: 10,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   topLeft: {
     flexDirection: 'row',
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   physicalText: {
-    color: '#F6EBD6',
+    color: '#F1E3E7',
     fontSize: 12,
     fontWeight: '600',
     marginLeft: 4,
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
   tryOnHeroBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#C2A266',
+    backgroundColor: '#BD96A1',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
   lifecycleNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
     borderRadius: 14,
     padding: 10,
     marginBottom: 12,
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
     fontSize: 12,
-    color: '#8A6D3B',
+    color: '#8C5A69',
     fontWeight: '500',
   },
   searchContainer: {
@@ -718,8 +718,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   tryOnChip: {
-    backgroundColor: '#F6EBD6',
-    borderColor: '#C2A266',
+    backgroundColor: '#F1E3E7',
+    borderColor: '#BD96A1',
   },
   chipActive: {
     backgroundColor: '#641E32',
@@ -734,7 +734,7 @@ const styles = StyleSheet.create({
     color: '#2B1A1F',
   },
   tryOnChipText: {
-    color: '#8A6D3B',
+    color: '#8C5A69',
   },
   chipTextActive: {
     color: '#FFFFFF',
@@ -760,7 +760,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 148,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
   },
   productImage: {
     width: '100%',
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(255, 247, 237, 0.95)',
     borderWidth: 1,
-    borderColor: '#C2A266',
+    borderColor: '#BD96A1',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
   tryOnPillText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#8A6D3B',
+    color: '#8C5A69',
     marginLeft: 4,
   },
   cardBody: {
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
   disabledActionBtn: {
     height: 36,
     borderRadius: 999,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -911,7 +911,7 @@ const styles = StyleSheet.create({
   viewCartBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#C2A266',
+    backgroundColor: '#BD96A1',
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,

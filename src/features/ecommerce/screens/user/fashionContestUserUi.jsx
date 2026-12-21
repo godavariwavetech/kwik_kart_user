@@ -114,7 +114,7 @@ export function LightHeader({ title, subtitle, onBack }) {
 }
 
 export function StatusChip({ status }) {
-  const s = CONTEST_STATUS[status] || { label: status, color: '#7D6F70', bg: '#F4EDE4' };
+  const s = CONTEST_STATUS[status] || { label: status, color: '#7D6F70', bg: '#EEE4D6' };
   return (
     <View style={[styles.chip, { backgroundColor: s.bg }]}>
       <Text style={[styles.chipText, { color: s.color }]}>{s.label}</Text>

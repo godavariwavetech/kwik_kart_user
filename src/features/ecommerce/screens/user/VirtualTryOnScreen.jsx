@@ -26,7 +26,7 @@ import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 
 const PURPLE = '#641E32';
-const PURPLE_SOFT = '#F6EBD6';
+const PURPLE_SOFT = '#F1E3E7';
 const DARK = '#641E32';
 const LIGHT = '#7D6F70';
 const BORDER = '#EADFD0';
@@ -188,7 +188,7 @@ export default function VirtualTryOnScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -236,6 +236,6 @@ const styles = StyleSheet.create({
   ctaDisabled: { opacity: 0.6 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   resultBox: { marginTop: 10 },
-  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#F4EDE4' },
+  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#EEE4D6' },
   note: { fontSize: 12, color: LIGHT, marginTop: 8, textAlign: 'center' },
 });

@@ -31,7 +31,7 @@ function CenterButton({ onPress }) {
   return (
     <View style={styles.centerWrap} pointerEvents="box-none">
       <TouchableOpacity style={styles.centerBtn} activeOpacity={0.85} onPress={onPress}>
-        <Icon name="add" size={34} color="#C2A266" />
+        <Icon name="add" size={34} color="#BD96A1" />
       </TouchableOpacity>
     </View>
   );

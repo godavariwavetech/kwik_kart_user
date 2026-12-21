@@ -3,15 +3,15 @@
 // maroon/gold theme in `src/theme`. Scoped to this module rather than added to the shared
 // theme so it doesn't leak an unrelated brand into the rest of the app.
 export const ECOM = {
-  bg: "#F9F3EA",
+  bg: "#F4ECDF",
   // One brand colour across the app: burgundy for buttons / active states, gold as accent.
   primary: "#641E32",
-  accent: "#C2A266",
-  accentDark: "#8A6D3B",
-  primarySoft: "#F4EDE4",
-  lime: "#C2A266",
+  accent: "#BD96A1",
+  accentDark: "#8C5A69",
+  primarySoft: "#EEE4D6",
+  lime: "#BD96A1",
   mint: "#EADFD0",
-  olive: "#8A6D3B",
+  olive: "#8C5A69",
   ink: "#2B1A1F",
-  discount: "#8A6D3B",
+  discount: "#8C5A69",
 };

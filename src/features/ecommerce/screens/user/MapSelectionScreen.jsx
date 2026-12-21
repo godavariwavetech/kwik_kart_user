@@ -408,7 +408,7 @@ export default function EcommerceMapSelectionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   header: {
     flexDirection: 'row',
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F6EBD6',
+    borderBottomColor: '#F1E3E7',
     zIndex: 20, // Raised above standard overlay layers
   },
   backButton: {

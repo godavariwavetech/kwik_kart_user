@@ -40,7 +40,7 @@ import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import { vtUsable } from '../../vtCredits';
 
 const PURPLE = '#641E32';
-const PURPLE_SOFT = '#F6EBD6';
+const PURPLE_SOFT = '#F1E3E7';
 const GREEN = '#4E7D5B';
 const GREEN_SOFT = '#EAF1EA';
 const DARK = '#641E32';
@@ -542,7 +542,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F6EBD6' },
+  container: { flex: 1, backgroundColor: '#F1E3E7' },
   header: {
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F6EBD6',
+    borderBottomColor: '#F1E3E7',
   },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: DARK },
   betaTag: {
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F6EBD6',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 70,
     borderRadius: 14,
-    backgroundColor: '#F6EBD6',
+    backgroundColor: '#F1E3E7',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F6EBD6',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#F6EBD6',
+    borderColor: '#F1E3E7',
     backgroundColor: PURPLE_SOFT,
   },
   pickBtnText: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
@@ -679,8 +679,8 @@ const styles = StyleSheet.create({
     minHeight: 230,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F6EBD6',
-    backgroundColor: '#F6EBD6',
+    borderColor: '#F1E3E7',
+    backgroundColor: '#F1E3E7',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   resultBox: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F6EBD6',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     shadowColor: PURPLE,
@@ -760,7 +760,7 @@ const styles = StyleSheet.create({
   },
   ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   ctaBusy: { opacity: 0.7 },
-  backBtn: { paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: '#641E32', backgroundColor: '#F6EBD6', alignItems: 'center' },
+  backBtn: { paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: '#641E32', backgroundColor: '#F1E3E7', alignItems: 'center' },
   backBtnText: { fontSize: 14, fontWeight: '700', color: DARK },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
@@ -770,7 +770,7 @@ const styles = StyleSheet.create({
   sheetIcon: { alignSelf: 'center', width: 60, height: 60, borderRadius: 30, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   sheetTitle: { fontSize: 18, fontWeight: '700', color: DARK, textAlign: 'center', marginTop: 14 },
   sheetSub: { fontSize: 13, color: LIGHT, textAlign: 'center', marginTop: 8, lineHeight: 18 },
-  sheetBox: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: '#F6EBD6', borderWidth: 1, borderColor: '#F6EBD6' },
+  sheetBox: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: '#F1E3E7', borderWidth: 1, borderColor: '#F1E3E7' },
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   sheetLabel: { fontSize: 13, color: LIGHT },
   sheetValue: { fontSize: 13, fontWeight: '700', color: DARK },

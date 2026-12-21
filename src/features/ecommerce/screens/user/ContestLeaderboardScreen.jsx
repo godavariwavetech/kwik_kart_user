@@ -15,8 +15,8 @@ import { LightHeader, PURPLE, PURPLE_SOFT, shareEntry, fmtDate, EntryProgress, e
 // /my/fashion-contests/:id/leaderboard (+ the contest itself for its closing date).
 const STATUS = {
   approved: { label: 'Approved · Live', color: '#4E7D5B', bg: '#EAF1EA' },
-  pending: { label: 'Pending Review', color: '#8A6D3B', bg: '#C2A266' },
-  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F6EBD6' },
+  pending: { label: 'Pending Review', color: '#8C5A69', bg: '#BD96A1' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F1E3E7' },
   rejected: { label: 'Not Approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 
@@ -145,8 +145,8 @@ export default function ContestLeaderboardScreen() {
                     <Text style={styles.tileNum}>{cur.votes_count ?? 0}</Text>
                     <Text style={styles.tileLabel}>Total Votes</Text>
                   </View>
-                  <View style={[styles.tile, { backgroundColor: '#F6EBD6', borderColor: '#C2A266' }]}>
-                    <Icon name="trophy-outline" size={18} color="#8A6D3B" />
+                  <View style={[styles.tile, { backgroundColor: '#F1E3E7', borderColor: '#BD96A1' }]}>
+                    <Icon name="trophy-outline" size={18} color="#8C5A69" />
                     <Text style={styles.tileNum}>{cur.rank ? `#${cur.rank}` : '-'}</Text>
                     <Text style={styles.tileLabel}>Current Rank</Text>
                   </View>
@@ -232,7 +232,7 @@ export default function ContestLeaderboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
   body: { padding: 16 },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   voting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', padding: 14 },
   vLabel: { fontSize: 12, color: '#7D6F70' },
   vPill: { alignSelf: 'flex-start', backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
-  vPillOff: { backgroundColor: '#F4EDE4' },
+  vPillOff: { backgroundColor: '#EEE4D6' },
   vPillText: { fontSize: 12, fontWeight: '700', color: '#4E7D5B' },
   vPillTextOff: { color: '#7D6F70' },
   vRight: { alignItems: 'flex-end' },

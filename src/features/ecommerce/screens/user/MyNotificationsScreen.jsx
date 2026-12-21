@@ -146,7 +146,7 @@ export default function MyNotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   back: { marginRight: 12 },
   headerTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: ECOM.ink },
@@ -156,9 +156,9 @@ const styles = StyleSheet.create({
   scopeOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
   scopeText: { fontSize: 12.5, fontWeight: '600', color: '#7D6F70' },
   scopeTextOn: { color: '#FFFFFF' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F4EDE4' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EEE4D6' },
   rowUnread: { backgroundColor: '#EAF1EA' },
-  thumb: { width: 54, height: 54, borderRadius: 12, marginRight: 12, backgroundColor: '#F4EDE4' },
+  thumb: { width: 54, height: 54, borderRadius: 12, marginRight: 12, backgroundColor: '#EEE4D6' },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: ECOM.primarySoft },
   info: { flex: 1 },
   store: { fontSize: 11, fontWeight: '700', color: ECOM.accentDark, marginBottom: 2 },

@@ -795,7 +795,7 @@ function Closed({ share, insets, onBack, onReshare, resharing, onCancel }) {
   const ownerFirst = firstNameOf(share.owner?.name);
   return (
     <View style={[styles.container, styles.center, styles.closedWrap, { paddingTop: insets.top }]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F4EDE4" />
+      <StatusBar barStyle="dark-content" backgroundColor="#EEE4D6" />
       <View style={styles.closedIcon}>
         <Icon name={expired ? 'time-outline' : 'close'} size={32} color="#7D6F70" />
       </View>
@@ -847,7 +847,7 @@ function BookedRow({ label, value, green, last }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4EDE4' },
+  container: { flex: 1, backgroundColor: '#EEE4D6' },
   center: { alignItems: 'center', justifyContent: 'center' },
   flex1: { flex: 1 },
   dim: { opacity: 0.45 },
@@ -888,7 +888,7 @@ const styles = StyleSheet.create({
   setBy: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   setByText: { fontSize: 11.5, color: '#7D6F70' },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
-  detailRowLine: { borderBottomWidth: 1, borderBottomColor: '#F4EDE4' },
+  detailRowLine: { borderBottomWidth: 1, borderBottomColor: '#EEE4D6' },
   detailText: { flex: 1, fontSize: 13.5, color: '#2B1A1F' },
   detailMuted: { color: '#7D6F70' },
   detailAction: { fontSize: 13, fontWeight: '700', color: SHARE_GREEN },
@@ -900,12 +900,12 @@ const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 7, paddingVertical: 2 },
   badgeOwner: { backgroundColor: '#EAF1EA' },
   badgeOwnerText: { fontSize: 11, fontWeight: '700', color: SHARE_GREEN },
-  badgeYou: { backgroundColor: '#F6EBD6' },
+  badgeYou: { backgroundColor: '#F1E3E7' },
   badgeYouText: { fontSize: 11, fontWeight: '700', color: '#2B1A1F' },
-  badgeJoined: { backgroundColor: '#F4EDE4' },
+  badgeJoined: { backgroundColor: '#EEE4D6' },
   badgeJoinedText: { fontSize: 11, fontWeight: '700', color: '#7D6F70' },
 
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#F4EDE4' },
+  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#EEE4D6' },
   itemImage: { width: 54, height: 64, borderRadius: 6, backgroundColor: '#EADFD0' },
   itemBrand: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   itemMeta: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
@@ -924,7 +924,7 @@ const styles = StyleSheet.create({
   stepQty: { minWidth: 20, textAlign: 'center', fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   lockedQty: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lockedQtyText: { fontSize: 12.5, fontWeight: '600', color: '#7D6F70' },
-  noItems: { marginTop: 4, padding: 12, borderRadius: 8, backgroundColor: '#F4EDE4', alignItems: 'center' },
+  noItems: { marginTop: 4, padding: 12, borderRadius: 8, backgroundColor: '#EEE4D6', alignItems: 'center' },
   noItemsText: { fontSize: 12.5, color: '#7D6F70' },
 
   summaryTitle: { fontSize: 12, fontWeight: '700', color: '#7D6F70', letterSpacing: 0.5, marginBottom: 6 },
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   footerRow: { flexDirection: 'row', gap: 10 },
-  blocker: { fontSize: 12, fontWeight: '600', color: '#8A6D3B', textAlign: 'center', marginBottom: 8 },
+  blocker: { fontSize: 12, fontWeight: '600', color: '#8C5A69', textAlign: 'center', marginBottom: 8 },
   outlineBtn: {
     flex: 1,
     height: 50,
@@ -1026,7 +1026,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   slotRowOn: { borderColor: SHARE_GREEN, backgroundColor: '#EAF1EA' },
-  slotRowOff: { backgroundColor: '#F4EDE4', borderColor: '#EADFD0' },
+  slotRowOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   slotText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
   slotLeft: { fontSize: 12, fontWeight: '600', color: SHARE_GREEN },
 
@@ -1059,7 +1059,7 @@ const styles = StyleSheet.create({
   sharedPillText: { fontSize: 11.5, fontWeight: '700', color: SHARE_GREEN },
   bookedPeople: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 6 },
   bookedPeopleText: { flex: 1, fontSize: 12.5, color: '#7D6F70' },
-  reqStatus: { fontSize: 12, fontWeight: '700', color: '#8A6D3B', marginBottom: 4 },
+  reqStatus: { fontSize: 12, fontWeight: '700', color: '#8C5A69', marginBottom: 4 },
   bookedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 11 },
   bookedRowLabel: { flex: 1, fontSize: 13, color: '#7D6F70' },
   bookedRowValue: { flexShrink: 1, fontSize: 13.5, fontWeight: '700', color: '#2B1A1F', textAlign: 'right' },
@@ -1069,7 +1069,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 14,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
   },
   expiryNote: { fontSize: 12, color: '#7D6F70', textAlign: 'center', marginTop: 10 },
   closedWrap: { paddingHorizontal: 28 },

@@ -6,24 +6,24 @@ import Icon from 'react-native-vector-icons/Ionicons';
 export const X = {
   green: '#641E32',
   darkGreen: '#641E32',
-  orange: '#C2A266',
-  orangeBg: '#F6EBD6',
-  orangeBorder: '#F6EBD6',
+  orange: '#BD96A1',
+  orangeBg: '#F1E3E7',
+  orangeBorder: '#F1E3E7',
   purple: '#641E32',
   ink: '#2B1A1F',
   gray: '#7D6F70',
   border: '#EADFD0',
-  bg: '#F9F3EA',
+  bg: '#F4ECDF',
 };
 
 // Live / upcoming / ended, from the server's `phase` (decided from the exhibition's dates).
 export const PHASE = {
   LIVE: { label: 'Live now', color: '#4E7D5B', bg: '#EAF1EA' },
-  UPCOMING: { label: 'Upcoming', color: '#8A6D3B', bg: '#F6EBD6' },
-  COMPLETED: { label: 'Ended', color: '#7D6F70', bg: '#F4EDE4' },
+  UPCOMING: { label: 'Upcoming', color: '#8C5A69', bg: '#F1E3E7' },
+  COMPLETED: { label: 'Ended', color: '#7D6F70', bg: '#EEE4D6' },
 };
 export const APPROVAL = {
-  pending: { label: 'Waiting for approval', color: '#8A6D3B', bg: '#F6EBD6' },
+  pending: { label: 'Waiting for approval', color: '#8C5A69', bg: '#F1E3E7' },
   approved: { label: 'Approved', color: '#4E7D5B', bg: '#EAF1EA' },
   rejected: { label: 'Not approved', color: '#B3402F', bg: '#F8E9E6' },
 };
@@ -39,7 +39,7 @@ export const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 export function Page({ navigation, title, subtitle, right, children }) {
   return (
     <SafeAreaView style={styles.bg} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F9F3EA" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F4ECDF" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} activeOpacity={0.7} onPress={() => navigation.goBack()}>
           <Icon name="chevron-back" size={20} color="#2B1A1F" />
@@ -135,7 +135,7 @@ export const inputStyle = {
 
 const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: X.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#F9F3EA' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#F4ECDF' },
   back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 19, fontWeight: '700', color: '#2B1A1F', letterSpacing: 0.2 },
   sub: { fontSize: 11.5, color: X.gray, marginTop: 1 },

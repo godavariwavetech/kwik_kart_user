@@ -10,7 +10,7 @@ import { TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 export const SHARE_GREEN = '#4E7D5B';
 export const SHARE_PINK = '#641E32';
 
-const AVATAR_COLORS = ['#4E7D5B', '#641E32', '#641E32', '#C2A266', '#641E32', '#641E32'];
+const AVATAR_COLORS = ['#4E7D5B', '#641E32', '#641E32', '#BD96A1', '#641E32', '#641E32'];
 
 export const initialsOf = (name) => {
   const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);

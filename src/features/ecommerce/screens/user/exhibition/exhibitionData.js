@@ -1,8 +1,8 @@
 // UI-only placeholder data for Exhibition Mode. Replace with the API once the endpoints exist.
 export const EXHIBITION_STATUS = {
   live: { label: 'Live now', color: '#4E7D5B', bg: '#EAF1EA' },
-  upcoming: { label: 'Upcoming', color: '#8A6D3B', bg: '#F6EBD6' },
-  ended: { label: 'Ended', color: '#7D6F70', bg: '#F4EDE4' },
+  upcoming: { label: 'Upcoming', color: '#8C5A69', bg: '#F1E3E7' },
+  ended: { label: 'Ended', color: '#7D6F70', bg: '#EEE4D6' },
 };
 
 export const MOCK_EXHIBITIONS = [

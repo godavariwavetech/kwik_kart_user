@@ -34,7 +34,7 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
             <Text style={styles.shop}>{shop}</Text>
             <Text style={styles.sub}>{type}</Text>
           </View>
-          {status === 'pending' ? <Pill label="Pending" color="#8A6D3B" bg="#F6EBD6" icon="time-outline" /> : null}
+          {status === 'pending' ? <Pill label="Pending" color="#8C5A69" bg="#F1E3E7" icon="time-outline" /> : null}
           {status === 'approved' ? <Pill label="Approved" color="#4E7D5B" bg="#EAF1EA" icon="checkmark-circle" /> : null}
           {status === 'rejected' ? <Pill label="Rejected" color="#B3402F" bg="#F8E9E6" icon="close-circle" /> : null}
         </View>
@@ -43,7 +43,7 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
           {steps.map((s, i) => (
             <View key={s.label} style={styles.step}>
               <View style={styles.rail}>
-                <View style={[styles.dot, s.done && { backgroundColor: s.bad ? '#B3402F' : X.green, borderColor: s.bad ? '#B3402F' : X.green }, s.active && { borderColor: '#8A6D3B' }]}>
+                <View style={[styles.dot, s.done && { backgroundColor: s.bad ? '#B3402F' : X.green, borderColor: s.bad ? '#B3402F' : X.green }, s.active && { borderColor: '#8C5A69' }]}>
                   {s.done ? <Icon name={s.bad ? 'close' : 'checkmark'} size={12} color="#FFFFFF" /> : null}
                 </View>
                 {i < steps.length - 1 ? <View style={styles.line} /> : null}
@@ -70,8 +70,8 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
           </View>
         ) : null}
         {status === 'pending' ? (
-          <View style={[styles.box, { backgroundColor: '#F6EBD6' }]}>
-            <Text style={[styles.boxText, { color: '#8A6D3B' }]}>The Exhibition Admin is reviewing your request. We'll notify you once it's decided.</Text>
+          <View style={[styles.box, { backgroundColor: '#F1E3E7' }]}>
+            <Text style={[styles.boxText, { color: '#8C5A69' }]}>The Exhibition Admin is reviewing your request. We'll notify you once it's decided.</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   demo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   demoLabel: { fontSize: 11.5, color: X.gray, fontWeight: '700' },
-  demoChip: { fontSize: 12, fontWeight: '700', color: '#2B1A1F', backgroundColor: '#F4EDE4', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden', textTransform: 'capitalize' },
+  demoChip: { fontSize: 12, fontWeight: '700', color: '#2B1A1F', backgroundColor: '#EEE4D6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden', textTransform: 'capitalize' },
   demoOn: { backgroundColor: '#641E32', color: '#FFFFFF' },
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14 },
   shop: { fontSize: 16, fontWeight: '700', color: X.ink },

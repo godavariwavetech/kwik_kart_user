@@ -125,7 +125,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
             ['Exhibitions', 'business-outline', C.deep, C.blush, () => navigation.navigate('DiscoverExhibitions')],
             ['Contests', 'trophy-outline', C.teal, '#EAF1EA', () => navigation.navigate('DiscoverContests')],
             ['My Stores', 'storefront-outline', C.ink, C.mist, () => navigation.navigate('MyMarts')],
-            ['Requests', 'time-outline', C.pending, '#F6EBD6', () => navigation.navigate('MyRequests'), d?.requests?.pending],
+            ['Requests', 'time-outline', C.pending, '#F1E3E7', () => navigation.navigate('MyRequests'), d?.requests?.pending],
           ].map(([label, icon, fg, bg, onPress, badge]) => (
             <TouchableOpacity key={label} style={styles.tile} activeOpacity={0.85} onPress={onPress}>
               <View style={[styles.tileIcon, { backgroundColor: bg }]}>
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.orange, borderWidth: 2, borderColor: C.gold, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: C.gold, fontWeight: '700', fontSize: 18 },
   hello: { fontSize: 19, fontWeight: '700', color: C.ink, letterSpacing: 0.1 },
-  tag: { fontSize: 11, color: '#8A6D3B', marginTop: 2, letterSpacing: 1, textTransform: 'uppercase', fontWeight: '600' },
+  tag: { fontSize: 11, color: '#8C5A69', marginTop: 2, letterSpacing: 1, textTransform: 'uppercase', fontWeight: '600' },
   switchBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 99 },
   switchText: { fontSize: 12, fontWeight: '600', color: C.deep, letterSpacing: 0.3 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderRadius: 99, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 10 },

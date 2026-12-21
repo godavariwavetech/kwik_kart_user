@@ -35,9 +35,9 @@ const STATUS = {
   requested: { label: 'Waiting for seller', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
   accepted: { label: 'Accepted', fg: '#4E7D5B', bg: '#EAF1EA' },
   rejected: { label: 'Declined', fg: '#B3402F', bg: '#F8E9E6' },
-  cancelled: { label: 'Cancelled', fg: '#7D6F70', bg: '#F4EDE4' },
+  cancelled: { label: 'Cancelled', fg: '#7D6F70', bg: '#EEE4D6' },
   // An accepted request is an order (2026-11-23): its delivery progress comes from the order.
-  out_for_delivery: { label: 'Out for delivery', fg: '#641E32', bg: '#F6EBD6' },
+  out_for_delivery: { label: 'Out for delivery', fg: '#641E32', bg: '#F1E3E7' },
   delivered: { label: 'Delivered', fg: '#4E7D5B', bg: '#EAF1EA' },
 };
 const statusKey = (req) =>
@@ -237,7 +237,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: {
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F4EDE4',
+    borderTopColor: '#EEE4D6',
   },
   itemImage: { width: 44, height: 52, borderRadius: 8, backgroundColor: '#EADFD0' },
   itemName: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },

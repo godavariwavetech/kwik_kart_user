@@ -426,7 +426,7 @@ export function Hint({ children }) {
 // Yellow note strip. `icon`/`accentColor`/`badgeBg` are opt-in overrides -- every existing
 // caller keeps the orange "pending" look; only a screen that wants a different tone (e.g. a
 // vendor-portal green "here's what to do next" note, not a warning) passes them.
-export function NoteCard({ title, body, icon = "time-outline", accentColor = "#C2A266", badgeBg = "#F6EBD6" }) {
+export function NoteCard({ title, body, icon = "time-outline", accentColor = "#BD96A1", badgeBg = "#F1E3E7" }) {
   return (
     <View style={styles.note}>
       <View style={[styles.noteBadge, { backgroundColor: badgeBg }]}>
@@ -769,12 +769,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
     borderRadius: radius.s,
     padding: 8,
   },
-  noteBadge: { backgroundColor: "#F6EBD6", borderRadius: radius.s, padding: 4 },
+  noteBadge: { backgroundColor: "#F1E3E7", borderRadius: radius.s, padding: 4 },
   noteBody: { flex: 1 },
-  noteTitle: { fontSize: 14, fontWeight: "500", color: "#C2A266" },
+  noteTitle: { fontSize: 14, fontWeight: "500", color: "#BD96A1" },
   noteText: { fontSize: 12, color: "#7D6F70", marginTop: 5 },
 });

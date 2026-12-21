@@ -8,7 +8,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 const PURPLE = '#641E32';
-const PURPLE_SOFT = '#F6EBD6';
+const PURPLE_SOFT = '#F1E3E7';
 const DARK = '#641E32';
 const LIGHT = '#7D6F70';
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -107,10 +107,10 @@ const styles = StyleSheet.create({
   icon: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 21, fontWeight: '700', color: DARK, textAlign: 'center', marginTop: 14 },
   sub: { fontSize: 14, color: LIGHT, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  leftChip: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 6, backgroundColor: '#F4EDE4', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5 },
+  leftChip: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 6, backgroundColor: '#EEE4D6', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5 },
   leftText: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: '#EADFD0', backgroundColor: '#FFFFFF' },
-  optionOn: { borderColor: PURPLE, backgroundColor: '#F6EBD6' },
+  optionOn: { borderColor: PURPLE, backgroundColor: '#F1E3E7' },
   radio: { width: 20, height: 20, borderRadius: 12, borderWidth: 2, borderColor: '#B3A6A1', alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: PURPLE },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: PURPLE },

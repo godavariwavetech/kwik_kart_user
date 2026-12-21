@@ -1,24 +1,24 @@
-// Kwickart premium palette: burgundy + cream + gold + white.
-// Text is a deep burgundy-brown ink; gold is the selected / premium accent.
+// Kwickart premium palette: burgundy + cream (#F4ECDF) + dusty rose (#BD96A1) + white.
+// Text is a deep burgundy-brown ink; the rose is the selected / premium accent.
 export const colors = {
   primary: "#641E32", // burgundy: primary buttons, headers
   primaryDark: "#4A1424",
   bg: "#FFFFFF", // white: cards, sheets, inputs
-  surface: "#F4EDE4", // light grey fill
-  cream: "#F9F3EA", // warm ivory: screen background
-  ivory: "#F9F3EA",
+  surface: "#EEE4D6", // light neutral fill
+  cream: "#F4ECDF", // screen background
+  ivory: "#F4ECDF",
   text: "#2B1A1F", // deep burgundy-brown ink
   textMuted: "#7D6F70",
   border: "#EADFD0",
   skeleton: "#EADFD0",
   success: "#4E7D5B",
   danger: "#B3402F",
-  gold: "#C2A266", // champagne gold: selected accents, premium highlights
-  goldLight: "#F6EBD6",
+  gold: "#BD96A1", // dusty rose accent (kept as `gold` so existing references resolve)
+  goldLight: "#F1E3E7",
   ink: "#2B1A1F",
   hairline: "#EADFD0", // the one border colour for cards
   beige: "#EADFD0",
-  grey: "#F4EDE4",
+  grey: "#EEE4D6",
   burgundy: "#641E32",
   burgundyTint: "#F3E6EA",
 };

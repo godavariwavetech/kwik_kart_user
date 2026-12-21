@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  badgeText: { fontSize: 9, fontWeight: "700", color: "#F6EBD6", textTransform: "capitalize" },
+  badgeText: { fontSize: 9, fontWeight: "700", color: "#F1E3E7", textTransform: "capitalize" },
 
   wishlist: {
     position: "absolute",
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
     ...elevation.low,
   },
   addBtnText: { fontSize: 12, fontWeight: "700", color: colors.primary, letterSpacing: 0.3 },
-  addBtnDisabled: { borderColor: "#B3A6A1", backgroundColor: "#F4EDE4" },
+  addBtnDisabled: { borderColor: "#B3A6A1", backgroundColor: "#EEE4D6" },
   addBtnTextDisabled: { color: "#B3A6A1" },
   notServiceable: { marginTop: 4, marginBottom: 0 },
   outOfStock: { marginTop: 4, fontSize: 11, fontWeight: "700", color: "#B3402F" },
@@ -226,8 +226,8 @@ const styles = StyleSheet.create({
   stepperBtn: { paddingHorizontal: 2 },
   // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
   stepperBtnDisabled: { opacity: 0.35 },
-  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#F9F3EA", lineHeight: 16 },
-  stepperQty: { fontSize: 12, fontWeight: "700", color: "#F9F3EA" },
+  stepperBtnText: { fontSize: 14, fontWeight: "700", color: "#F4ECDF", lineHeight: 16 },
+  stepperQty: { fontSize: 12, fontWeight: "700", color: "#F4ECDF" },
 
   weightRow: {
     flexDirection: "row",

@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#FFFFFF' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 34, borderRadius: 999, backgroundColor: X.orangeBg, borderWidth: 1, borderColor: X.orangeBorder },
   tabOn: { backgroundColor: X.orange, borderColor: X.orange },
-  tabText: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
+  tabText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
   body: { padding: 16, paddingBottom: 32, gap: 12 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: X.border, padding: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

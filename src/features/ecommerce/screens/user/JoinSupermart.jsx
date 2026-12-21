@@ -26,14 +26,14 @@ import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
   primaryGreen: '#641E32',
-  darkGreen: '#C2A266',
-  greenText: '#C2A266',
+  darkGreen: '#BD96A1',
+  greenText: '#BD96A1',
   greenCardBg: 'rgba(234, 245, 228, 0.92)',
-  greenIconBg: '#F4EDE4',
-  orange: '#C2A266',
+  greenIconBg: '#EEE4D6',
+  orange: '#BD96A1',
   orangeCardBg: 'rgba(255, 244, 232, 0.95)',
-  orangeBorder: '#F6EBD6',
-  orangeIconBg: '#F6EBD6',
+  orangeBorder: '#F1E3E7',
+  orangeIconBg: '#F1E3E7',
   textDark: '#641E32',
   textGray: '#7D6F70',
   border: '#EADFD0',
@@ -442,7 +442,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#F9F3EA' },
+  bg: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   dim: { opacity: 0.7 },
   scroll: {

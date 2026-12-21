@@ -97,10 +97,10 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
           ]} />
 
           {c.action === 'request' && c.access_type !== 'public' ? (
-            <Notice icon="lock-closed-outline" color={C.ink} bg="#F6EBD6">Private contest. Send a request and the organiser will review your profile.</Notice>
+            <Notice icon="lock-closed-outline" color={C.ink} bg="#F1E3E7">Private contest. Send a request and the organiser will review your profile.</Notice>
           ) : null}
           {c.action === 'pending' ? (
-            <Notice icon="time-outline" color={C.pending} bg="#F6EBD6">Request pending. Waiting for the organiser to review it.</Notice>
+            <Notice icon="time-outline" color={C.pending} bg="#F1E3E7">Request pending. Waiting for the organiser to review it.</Notice>
           ) : null}
           {c.action === 'rejected' ? (
             <Notice icon="close-circle-outline" color={C.rejected} bg="#F8E9E6">{`Request not approved.${c.decision_note ? `\n"${c.decision_note}"` : ''}`}</Notice>

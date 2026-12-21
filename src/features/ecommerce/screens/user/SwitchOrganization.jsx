@@ -31,9 +31,9 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   primaryGreen: '#641E32',
-  activeGreen: '#C2A266',
-  lightGreenCardBg: '#F4EDE4',
-  lightGreenBorder: '#F4EDE4',
+  activeGreen: '#BD96A1',
+  lightGreenCardBg: '#EEE4D6',
+  lightGreenBorder: '#EEE4D6',
   activeBadgeBg: '#EAF1EA',
   activeBadgeText: '#4E7D5B',
   switchBorder: '#4E7D5B',
@@ -43,9 +43,9 @@ const COLORS = {
   textDark: '#641E32',
   textSecondary: '#7D6F70',
   textMuted: '#7D6F70',
-  border: '#F4EDE4',
-  circleGreenBg: '#F4EDE4',
-  circleBlueBg: '#F6EBD6',
+  border: '#EEE4D6',
+  circleGreenBg: '#EEE4D6',
+  circleBlueBg: '#F1E3E7',
 };
 
 // Short badge labels for org_members_t's role_key (roles_t.role_name is more formal —
@@ -369,7 +369,7 @@ export default function MyOrganizationsScreen({ navigation }) {
                   </Text>
                   {org.closedLine ? (
                     <View style={styles.closedRow}>
-                      <Icon name="time-outline" size={12} color="#8A6D3B" style={{ marginRight: 3 }} />
+                      <Icon name="time-outline" size={12} color="#8C5A69" style={{ marginRight: 3 }} />
                       <Text style={styles.closedText} numberOfLines={2}>{org.closedLine}</Text>
                     </View>
                   ) : null}
@@ -570,10 +570,10 @@ export default function MyOrganizationsScreen({ navigation }) {
 const styles = StyleSheet.create({
   // Visitor Home row (2026-12-29)
   visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  visitorIcon: { backgroundColor: '#C2A266', alignItems: 'center', justifyContent: 'center' },
+  visitorIcon: { backgroundColor: '#BD96A1', alignItems: 'center', justifyContent: 'center' },
   visitorTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   visitorSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
-  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
+  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   closedRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  closedText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#8A6D3B' },
+  closedText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#8C5A69' },
   actionCol: {
     alignItems: 'flex-end',
     justifyContent: 'center',

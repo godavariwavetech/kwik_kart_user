@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   avatarImg: { width: '100%', height: '100%' },
   textCol: { flex: 1 },
-  name: { fontSize: 17, fontWeight: '700', color: '#F9F3EA', letterSpacing: 0.2 },
+  name: { fontSize: 17, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2 },
   modePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     alignSelf: 'flex-start',
   },
-  modeText: { fontSize: 12, fontWeight: '600', color: '#C2A266', letterSpacing: 0.4 },
+  modeText: { fontSize: 12, fontWeight: '600', color: '#BD96A1', letterSpacing: 0.4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   iconBtn: { padding: 2 },
   // The source PNG is black line art -- tinted white for the green header.
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F4EDE4',
+    borderBottomColor: '#EEE4D6',
   },
   pickerLabel: { fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
 });

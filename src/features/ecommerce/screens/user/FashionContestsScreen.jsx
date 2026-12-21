@@ -74,7 +74,7 @@ export default function FashionContestsScreen() {
   const renderItem = ({ item }) => {
     const img = item.banner_image ? resolveImage(item.banner_image) : null;
     const when = timeLine(item);
-    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#7D6F70', bg: '#F4EDE4' };
+    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#7D6F70', bg: '#EEE4D6' };
     const joined = (mine[item.id] || []).length;
     const count = item.entries_count ?? item.participants_count;
     const open = () => navigation.navigate('UserFashionContestDetail', { orgId, id: item.id });
@@ -107,7 +107,7 @@ export default function FashionContestsScreen() {
             <View style={styles.infoRow}>
               {item.top_prize ? (
                 <View style={styles.prizePill}>
-                  <Icon name="trophy-outline" size={15} color="#8A6D3B" />
+                  <Icon name="trophy-outline" size={15} color="#8C5A69" />
                   <Text style={styles.prizeText} numberOfLines={1}>{item.top_prize}</Text>
                 </View>
               ) : <View style={{ flex: 1 }} />}
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
   tag: { fontSize: 12.5, fontWeight: '700', color: PURPLE, marginTop: 10 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   infoText: { flex: 1, fontSize: 12.5, color: '#7D6F70' },
-  prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#F6EBD6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  prizeText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: '#8A6D3B' },
+  prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#F1E3E7', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  prizeText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: '#8C5A69' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   countText: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   joined: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },

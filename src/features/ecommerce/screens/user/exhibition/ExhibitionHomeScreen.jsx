@@ -40,7 +40,7 @@ const shortName = (name) => {
 
 const STATUS_META = {
   LIVE: { label: 'LIVE NOW', dotColor: '#6FCF8A', bgColor: '#641E32' },
-  UPCOMING: { label: 'UPCOMING', dotColor: '#C2A266', bgColor: 'rgba(182, 149, 98, 0.92)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#BD96A1', bgColor: 'rgba(189, 150, 161, 0.92)' },
   COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
@@ -247,17 +247,17 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         <Text style={styles.heroTitle}>{exhibition.name}</Text>
 
         <View style={styles.heroMetaRow}>
-          <Icon name="calendar-outline" size={15} color="#C2A266" />
+          <Icon name="calendar-outline" size={15} color="#BD96A1" />
           <Text style={styles.heroMetaText}>{exhibition.dates}</Text>
         </View>
         <View style={styles.heroMetaRow}>
-          <Icon name="location-outline" size={15} color="#C2A266" />
+          <Icon name="location-outline" size={15} color="#BD96A1" />
           <Text style={styles.heroMetaText} numberOfLines={2}>{exhibition.venue}</Text>
         </View>
 
         <View style={styles.heroFooterRow}>
           <View style={styles.stallCountChip}>
-            <Icon name="storefront-outline" size={14} color="#C2A266" />
+            <Icon name="storefront-outline" size={14} color="#BD96A1" />
             <Text style={styles.stallCountText}>{exhibition.totalStalls} Participating Stalls</Text>
           </View>
           {!isCompleted ? (
@@ -276,7 +276,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       {/* Lifecycle Info Notice for Upcoming or Completed */}
       {(isUpcoming || isCompleted) && (
         <View style={styles.lifecycleNotice}>
-          <Icon name={isUpcoming ? 'time-outline' : 'archive-outline'} size={18} color="#8A6D3B" />
+          <Icon name={isUpcoming ? 'time-outline' : 'archive-outline'} size={18} color="#8C5A69" />
           <Text style={styles.lifecycleNoticeText}>
             {isUpcoming
               ? 'This exhibition is upcoming. Preview stalls now and shop when it goes live.'
@@ -292,7 +292,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         {myRequests.length === 0 ? (
           <Text style={styles.reqEmpty}>You have not requested a stall in this exhibition yet.</Text>
         ) : myRequests.map((r) => {
-          const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#7D6F70', bg: '#F6EBD6' };
+          const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#7D6F70', bg: '#F1E3E7' };
           return (
             <View key={String(r.id)} style={styles.reqCard}>
               <View style={[styles.reqAccent, { backgroundColor: st.color }]} />
@@ -427,14 +427,14 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
         {item.virtualTryOnEnabled ? (
           <View style={styles.tryOnTag}>
-            <Icon name="camera-outline" size={11} color="#8A6D3B" />
+            <Icon name="camera-outline" size={11} color="#8C5A69" />
             <Text style={styles.tryOnTagText}>Virtual Try-On</Text>
           </View>
         ) : null /* was an empty spacer that made every card taller; the button now sits at the bottom instead */}
 
         <TouchableOpacity style={styles.enterStallBtn} onPress={() => handleEnterStall(item)}>
           <Text style={styles.enterStallBtnText}>{isCompleted ? 'View History' : 'Enter Stall'}</Text>
-          <Icon name="arrow-forward" size={13} color="#F9F3EA" />
+          <Icon name="arrow-forward" size={13} color="#F4ECDF" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -442,7 +442,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F9F3EA" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F4ECDF" />
 
       {/* Top App Header */}
       <View style={styles.topBar}>
@@ -551,11 +551,11 @@ export default ExhibitionHomeScreen;
 
 const INK = '#2B1A1F';
 const BUR = '#641E32';
-const GOLD = '#C2A266';
+const GOLD = '#BD96A1';
 const LINE = '#EADFD0';
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#F9F3EA' },
+  safeArea: { flex: 1, backgroundColor: '#F4ECDF' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: HORIZONTAL_PADDING,
     paddingTop: 8,
     paddingBottom: 12,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   roundBtn: {
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.2 },
-  modeLabel: { fontSize: 10, fontWeight: '700', color: '#8A6D3B', letterSpacing: 1.6, marginTop: 2 },
+  modeLabel: { fontSize: 10, fontWeight: '700', color: '#8C5A69', letterSpacing: 1.6, marginTop: 2 },
 
   listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 28 },
 
@@ -597,18 +597,18 @@ const styles = StyleSheet.create({
   heroRingSm: { position: 'absolute', right: -20, top: -20, width: 100, height: 100, borderRadius: 50, borderWidth: 1, borderColor: 'rgba(194,162,102,0.25)' },
   statusPill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 11, paddingVertical: 5, borderRadius: 999, marginBottom: 14 },
   statusDot: { width: 7, height: 7, borderRadius: 4, marginRight: 7 },
-  statusText: { color: '#F9F3EA', fontSize: 10.5, fontWeight: '700', letterSpacing: 1.2 },
+  statusText: { color: '#F4ECDF', fontSize: 10.5, fontWeight: '700', letterSpacing: 1.2 },
   heroTitle: { fontSize: 26, fontWeight: '700', color: '#FFFFFF', lineHeight: 33, letterSpacing: 0.2, marginBottom: 12 },
   heroMetaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 5 },
   heroMetaText: { color: '#EADFD0', fontSize: 13, fontWeight: '500', flexShrink: 1, lineHeight: 18 },
   heroFooterRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 18 },
   stallCountChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(249,243,234,0.12)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  stallCountText: { color: '#F9F3EA', fontSize: 12, fontWeight: '600', letterSpacing: 0.2 },
+  stallCountText: { color: '#F4ECDF', fontSize: 12, fontWeight: '600', letterSpacing: 0.2 },
   addStallBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: GOLD, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   addStallText: { color: INK, fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
 
-  lifecycleNotice: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F6EBD6', borderRadius: 18, padding: 14, marginBottom: 16 },
-  lifecycleNoticeText: { flex: 1, marginLeft: 10, fontSize: 12.5, color: '#8A6D3B', fontWeight: '600', lineHeight: 18 },
+  lifecycleNotice: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F1E3E7', borderRadius: 18, padding: 14, marginBottom: 16 },
+  lifecycleNoticeText: { flex: 1, marginLeft: 10, fontSize: 12.5, color: '#8C5A69', fontWeight: '600', lineHeight: 18 },
 
   reqWrap: { marginBottom: 18 },
   reqEmpty: { fontSize: 13, color: '#7D6F70', marginTop: 12 },
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
   reqSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, marginLeft: 8 },
   reqPillText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
-  reqNote: { fontSize: 12, color: '#8A6D3B', marginTop: 8, lineHeight: 17 },
+  reqNote: { fontSize: 12, color: '#8C5A69', marginTop: 8, lineHeight: 17 },
 
   searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 999, borderWidth: 1, borderColor: LINE, paddingHorizontal: 16, height: 46, marginBottom: 12 },
   searchInput: { flex: 1, marginLeft: 8, fontSize: 13.5, color: INK, paddingVertical: 0 },
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: LINE, paddingHorizontal: 15, paddingVertical: 8, borderRadius: 999, marginRight: 8 },
   chipActive: { backgroundColor: BUR, borderColor: BUR },
   chipText: { fontSize: 12.5, fontWeight: '600', color: INK, letterSpacing: 0.2 },
-  chipTextActive: { color: '#F9F3EA' },
+  chipTextActive: { color: '#F4ECDF' },
 
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   sectionTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.1 },
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 10,
   },
-  imageWrapper: { position: 'relative', width: '100%', height: 128, backgroundColor: '#F4EDE4' },
+  imageWrapper: { position: 'relative', width: '100%', height: 128, backgroundColor: '#EEE4D6' },
   stallImage: { width: '100%', height: '100%' },
   stallNumberBadge: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(249,243,234,0.95)', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999 },
   stallNumberText: { fontSize: 10.5, fontWeight: '700', color: BUR, letterSpacing: 0.3 },
@@ -661,8 +661,8 @@ const styles = StyleSheet.create({
   stallName: { fontSize: 14, fontWeight: '700', color: INK, lineHeight: 19 },
   productPrice: { fontSize: 14.5, fontWeight: '700', color: BUR, marginTop: 2 },
   stallCategory: { fontSize: 11.5, color: '#7D6F70', marginTop: 3, marginBottom: 8 },
-  tryOnTag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: '#F6EBD6', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginBottom: 10 },
-  tryOnTagText: { fontSize: 10.5, fontWeight: '700', color: '#8A6D3B', marginLeft: 4 },
+  tryOnTag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', backgroundColor: '#F1E3E7', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, marginBottom: 10 },
+  tryOnTagText: { fontSize: 10.5, fontWeight: '700', color: '#8C5A69', marginLeft: 4 },
   enterStallBtn: {
     marginTop: 'auto', // pinned to the bottom: cards in one row share a height, buttons stay level
     flexDirection: 'row',
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     backgroundColor: BUR,
   },
-  enterStallBtnText: { fontSize: 12, fontWeight: '600', color: '#F9F3EA', letterSpacing: 0.3 },
+  enterStallBtnText: { fontSize: 12, fontWeight: '600', color: '#F4ECDF', letterSpacing: 0.3 },
 
   emptyState: { alignItems: 'center', paddingVertical: 40 },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: INK, marginTop: 10 },

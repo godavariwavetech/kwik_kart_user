@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
     alignSelf: "center",
-    backgroundColor: "#F6EBD6",
+    backgroundColor: "#F1E3E7",
     borderRadius: radius.xl,
     padding: 4,
     gap: 4,

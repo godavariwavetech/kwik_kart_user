@@ -28,8 +28,8 @@ const COLORS = {
   border: '#EADFD0',
   inputBg: '#FFFFFF',
   cardShadow: '#641E32',
-  linkGreen: '#8A6D3B',
-  iconBgGreen: '#F4EDE4',
+  linkGreen: '#8C5A69',
+  iconBgGreen: '#EEE4D6',
 };
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -297,7 +297,7 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F3EA',
+    backgroundColor: '#F4ECDF',
   },
   backgroundImage: {
     flex: 1,

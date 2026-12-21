@@ -27,7 +27,7 @@ import { pickAndUploadPhoto } from "../../../../utils/profilePhoto";
 // removed, in case a Temple/Utsav-only build still needs it back.
 const COLORS = {
   primaryGreen: ECOM.primary,
-  greenSoft: "#F4EDE4",
+  greenSoft: "#EEE4D6",
   textDark: "#641E32",
   textLight: "#7D6F70",
   background: "#FFFFFF",
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   input: { flex: 1, fontSize: 14, color: COLORS.textDark, paddingVertical: 14 },
-  readonlyBox: { backgroundColor: "#F9F3EA" },
+  readonlyBox: { backgroundColor: "#F4ECDF" },
   readonlyInput: { color: "#7D6F70" },
   cta: { marginTop: "auto", backgroundColor: COLORS.primaryGreen },
 });

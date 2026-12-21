@@ -38,7 +38,7 @@ const COLORS = {
   textDark: '#641E32',
   textGray: '#7D6F70',
   borderColor: '#EADFD0',
-  btnGray: '#F4EDE4',
+  btnGray: '#EEE4D6',
 };
 
 // status -> label, matching ecommerce_orders_t.status (1 placed .. 6 cancelled)

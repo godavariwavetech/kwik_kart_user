@@ -52,7 +52,7 @@ export default function ExhibitionSellerScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
-  stall: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F6EBD6', borderWidth: 1, borderColor: '#F6EBD6', borderRadius: 18, padding: 14 },
+  stall: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F1E3E7', borderWidth: 1, borderColor: '#F1E3E7', borderRadius: 18, padding: 14 },
   no: { width: 48, height: 48, borderRadius: 14, backgroundColor: X.purple, alignItems: 'center', justifyContent: 'center' },
   noText: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
   shop: { fontSize: 16, fontWeight: '700', color: X.ink },
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 20, marginBottom: 8 },
   empty: { fontSize: 13, color: X.gray },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 12, marginBottom: 8 },
-  toolIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#F6EBD6', alignItems: 'center', justifyContent: 'center' },
+  toolIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#F1E3E7', alignItems: 'center', justifyContent: 'center' },
   toolText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: X.ink },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   noteText: { flex: 1, fontSize: 12.5, color: X.gray },

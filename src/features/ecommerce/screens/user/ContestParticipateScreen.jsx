@@ -47,7 +47,7 @@ export default function ContestParticipateScreen() {
           <Text style={styles.bannerTitle} numberOfLines={2}>{title}</Text>
           {prize ? (
             <View style={styles.prizePill}>
-              <Icon name="trophy-outline" size={13} color="#8A6D3B" />
+              <Icon name="trophy-outline" size={13} color="#8C5A69" />
               <Text style={styles.prizeText}>Win {prize}</Text>
             </View>
           ) : null}
@@ -82,7 +82,7 @@ export default function ContestParticipateScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
@@ -91,8 +91,8 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   banner: { backgroundColor: '#641E32', borderRadius: 20, padding: 18, minHeight: 110, justifyContent: 'flex-end' },
   bannerTitle: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
-  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#C2A266', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
-  prizeText: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
+  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  prizeText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
   bannerSub: { fontSize: 12.5, color: '#F3E6EA', marginTop: 8 },
   section: { fontSize: 20, fontWeight: '700', color: '#2B1A1F', marginTop: 22, marginBottom: 14 },
   method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#F3E6EA' },

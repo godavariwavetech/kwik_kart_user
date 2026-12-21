@@ -113,7 +113,7 @@ export default function EditProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   content: { padding: 16 },
   avatarWrap: { alignSelf: 'center', marginTop: 8 },
   avatar: {
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     color: '#2B1A1F',
     marginBottom: 14,
   },
-  inputLocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F4EDE4', marginBottom: 4 },
+  inputLocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#EEE4D6', marginBottom: 4 },
   lockedText: { fontSize: 14, color: '#7D6F70' },
   help: { fontSize: 11.5, color: '#7D6F70', marginBottom: 14 },
   save: { backgroundColor: ECOM.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },

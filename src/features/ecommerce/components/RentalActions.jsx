@@ -836,7 +836,7 @@ const styles = StyleSheet.create({
   actionBtnDanger: { borderColor: DANGER },
   actionText: { fontSize: 12, fontWeight: '700', color: ECOM.primary },
   actionTextDanger: { color: DANGER },
-  actionBtnGrey: { borderColor: '#EADFD0', backgroundColor: '#F4EDE4' },
+  actionBtnGrey: { borderColor: '#EADFD0', backgroundColor: '#EEE4D6' },
   actionTextGrey: { color: GREY },
   greyNote: { fontSize: 11, color: '#7D6F70', marginTop: 6 },
   btnOff: { opacity: 0.5 },

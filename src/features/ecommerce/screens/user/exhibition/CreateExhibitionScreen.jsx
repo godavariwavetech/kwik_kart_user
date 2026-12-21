@@ -9,7 +9,7 @@ import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { ymd } from './exhibitionUi';
 import { openSellerApp } from './openSellerApp';
 
-const ORANGE = '#C2A266';
+const ORANGE = '#BD96A1';
 
 function Field({ label, required, children }) {
   return (
@@ -90,7 +90,7 @@ export default function CreateExhibitionScreen({ navigation }) {
             “{name.trim()}” has been sent to Super Admin. You'll become its Exhibition Admin once it's approved, and we'll notify you.
           </Text>
           <View style={styles.statusPill}>
-            <Icon name="time-outline" size={14} color="#8A6D3B" />
+            <Icon name="time-outline" size={14} color="#8C5A69" />
             <Text style={styles.statusText}>Pending approval</Text>
           </View>
           <TouchableOpacity style={styles.primary} activeOpacity={0.85} onPress={() => navigation.goBack()}>
@@ -213,7 +213,7 @@ export default function CreateExhibitionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#F9F3EA' },
+  bg: { flex: 1, backgroundColor: '#F4ECDF' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
   back: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#2B1A1F', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
@@ -228,17 +228,17 @@ const styles = StyleSheet.create({
   dateBox: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dateText: { fontSize: 14, color: '#2B1A1F' },
   err: { fontSize: 12, color: '#B3402F', marginTop: 4 },
-  infoBox: { flexDirection: 'row', gap: 8, backgroundColor: '#F6EBD6', borderRadius: 14, padding: 12, marginBottom: 16 },
-  infoText: { flex: 1, fontSize: 12.5, color: '#8A6D3B', lineHeight: 18 },
+  infoBox: { flexDirection: 'row', gap: 8, backgroundColor: '#F1E3E7', borderRadius: 14, padding: 12, marginBottom: 16 },
+  infoText: { flex: 1, fontSize: 12.5, color: '#8C5A69', lineHeight: 18 },
   primary: { backgroundColor: ORANGE, borderRadius: 14, height: 50, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
   doneIcon: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#641E32', alignItems: 'center', justifyContent: 'center' },
   doneTitle: { fontSize: 22, fontWeight: '700', color: '#2B1A1F', marginTop: 6 },
   doneSub: { fontSize: 14, color: '#7D6F70', textAlign: 'center', lineHeight: 21 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F6EBD6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F1E3E7', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 },
   demoLink: { fontSize: 13, fontWeight: '700', color: ORANGE, marginTop: 6 },
   sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: ORANGE, borderRadius: 14, height: 46, paddingHorizontal: 22, marginTop: 12 },
   sellerBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  statusText: { fontSize: 12.5, fontWeight: '700', color: '#8A6D3B' },
+  statusText: { fontSize: 12.5, fontWeight: '700', color: '#8C5A69' },
 });

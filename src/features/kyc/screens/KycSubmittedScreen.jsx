@@ -19,8 +19,8 @@ import { finishFlow } from "../../../utils/nav";
 // `reached` counts steps that have actually happened: pending has been submitted but nobody
 // is looking at it yet, so it lights one, not two.
 const VIEW = {
-  [KYC_STATUS.PENDING]: { reached: 1, tone: "#8A6D3B", key: "pending", icon: "hourglass-outline" },
-  [KYC_STATUS.MANUAL]: { reached: 2, tone: "#8A6D3B", key: "review", icon: "search" },
+  [KYC_STATUS.PENDING]: { reached: 1, tone: "#8C5A69", key: "pending", icon: "hourglass-outline" },
+  [KYC_STATUS.MANUAL]: { reached: 2, tone: "#8C5A69", key: "review", icon: "search" },
   [KYC_STATUS.VERIFIED]: { reached: 3, tone: colors.success, key: "verified", icon: "checkmark" },
   [KYC_STATUS.FAILED]: { reached: 1, tone: colors.danger, key: "failed", icon: "close" },
 };

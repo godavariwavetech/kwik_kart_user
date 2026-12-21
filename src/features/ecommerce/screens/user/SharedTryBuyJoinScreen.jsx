@@ -105,7 +105,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 },
   back: { marginRight: 12 },
   headerTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },

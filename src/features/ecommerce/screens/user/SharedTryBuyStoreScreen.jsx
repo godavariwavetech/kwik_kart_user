@@ -116,7 +116,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
         <View style={styles.imageWrap}>
           <Image source={{ uri: resolveImage(item.image_url) }} style={[styles.image, out && styles.dim]} />
           <LinearGradient
-            colors={['#B3402F', '#C2A266']}
+            colors={['#B3402F', '#BD96A1']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.ribbon, out && styles.dim]}
@@ -326,7 +326,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
   list: { paddingBottom: 110 },
   row: { paddingHorizontal: 12, gap: 12 },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
   },
   searchInput: { flex: 1, paddingVertical: 9, fontSize: 14, color: '#2B1A1F' },
   banner: {
@@ -389,14 +389,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 9,
     borderRadius: 8,
-    backgroundColor: '#F4EDE4',
+    backgroundColor: '#EEE4D6',
   },
   noteText: { flex: 1, fontSize: 12, color: '#7D6F70' },
   errorBox: { marginHorizontal: 12, marginBottom: 10, padding: 10, borderRadius: 8, backgroundColor: '#F8E9E6' },
   errorText: { fontSize: 12.5, fontWeight: '600', color: '#B3402F' },
 
   card: { flex: 1, maxWidth: '50%', marginBottom: 18 },
-  imageWrap: { aspectRatio: 0.82, borderRadius: 14, overflow: 'hidden', backgroundColor: '#F4EDE4' },
+  imageWrap: { aspectRatio: 0.82, borderRadius: 14, overflow: 'hidden', backgroundColor: '#EEE4D6' },
   image: { width: '100%', height: '100%', resizeMode: 'cover' },
   dim: { opacity: 0.45 },
   ribbon: {

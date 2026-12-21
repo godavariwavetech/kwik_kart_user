@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     backgroundColor: colors.bg,
   },
-  chipReady: { backgroundColor: "#F6EBD6" },
+  chipReady: { backgroundColor: "#F1E3E7" },
   chipText: { fontSize: 10, fontWeight: "600", color: "#7D6F70" },
   chipTextReady: { color: colors.gold },
 

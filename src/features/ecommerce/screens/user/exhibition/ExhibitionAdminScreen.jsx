@@ -41,7 +41,7 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
               <Text style={styles.reqName}>{r.shop}</Text>
               <Text style={styles.reqSub}>{r.type} · {r.owner}</Text>
             </View>
-            <Pill label="Pending" color="#8A6D3B" bg="#F6EBD6" />
+            <Pill label="Pending" color="#8C5A69" bg="#F1E3E7" />
           </TouchableOpacity>
         ))}
 

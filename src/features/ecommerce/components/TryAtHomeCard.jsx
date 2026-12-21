@@ -7,7 +7,7 @@ import { ECOM } from '../palette';
 // green "Add to cart" at a glance (2026-11-11).
 export const TRY_COLORS = {
   main: '#641E32',
-  soft: '#F6EBD6',
+  soft: '#F1E3E7',
   border: '#641E32',
 };
 

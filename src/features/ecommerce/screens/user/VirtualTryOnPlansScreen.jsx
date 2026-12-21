@@ -326,7 +326,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F9F3EA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: {
     flexDirection: 'row',
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   packCardPopular: { marginTop: 8 },
-  packCardOn: { borderColor: PURPLE, backgroundColor: '#F6EBD6' },
+  packCardOn: { borderColor: PURPLE, backgroundColor: '#F1E3E7' },
   popularTag: {
     position: 'absolute',
     top: -10,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   perkText: { flex: 1, fontSize: 13, color: DARK },
 
   payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0' },
-  payViaIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F4EDE4', alignItems: 'center', justifyContent: 'center' },
+  payViaIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EEE4D6', alignItems: 'center', justifyContent: 'center' },
   payViaTitle: { fontSize: 14, fontWeight: '700', color: DARK },
   payViaSub: { fontSize: 12, color: LIGHT, marginTop: 2 },
 

@@ -23,8 +23,8 @@ const COLORS = {
   textGray: '#7D6F70',
   border: '#EADFD0',
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#F4EDE4',
-  greenBorder: '#C2A266',
+  lightGreenBg: '#EEE4D6',
+  greenBorder: '#BD96A1',
   deleteRed: '#B3402F',
   actionCircleBg: '#EAF1EA',
 };

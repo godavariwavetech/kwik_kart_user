@@ -167,7 +167,7 @@ export default function VideoCallsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4EDE4' },
+  container: { flex: 1, backgroundColor: '#EEE4D6' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
