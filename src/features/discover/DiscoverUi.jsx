@@ -17,6 +17,9 @@ export const C = {
   invite: '#8A6D3B', inviteBg: '#F6EBD6', gold: '#C2A266',
 };
 
+// Banner height of a full-width card (the Exhibitions / Contests lists); rail cards use a shorter one.
+export const FULL_COVER_H = 188;
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const d2 = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? null : d; };
 export const fmtDay = (v) => { const d = d2(v); return d ? `${d.getDate()} ${MONTHS[d.getMonth()]}` : ''; };
@@ -82,7 +85,7 @@ export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
   const cover = kind === 'org' ? (item.banner_image || item.logo) : item.banner_image;
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.card, width ? { width } : null]}>
-      <Cover uri={cover} access={item.access_type} height={kind === 'org' ? 96 : 132}>
+      <Cover uri={cover} access={item.access_type} height={width === '100%' ? FULL_COVER_H : kind === 'org' ? 96 : 132}>
         {item.phase === 'LIVE' ? <View style={styles.live}><Text style={styles.liveText}>Live now</Text></View> : null}
       </Cover>
       <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>
