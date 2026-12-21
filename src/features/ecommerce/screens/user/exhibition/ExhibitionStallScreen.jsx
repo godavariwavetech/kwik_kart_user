@@ -23,7 +23,7 @@ import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { fetchCart, updateCartItemThunk } from '../../../../../store/slices/ecommerceSlice';
 import { addToCartWithStoreCheck } from '../../../addToCart';
 import { resolveImage } from '../../../imageUrl';
-import { StallGridSkeleton } from './ExhibitionSkeletons';
+import { StallProductGridSkeleton } from './ExhibitionSkeletons';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -174,16 +174,6 @@ const StallDetailsScreen = ({ navigation, route }) => {
   const handleOpenTryOn = (product) => handleOpenProductDetails(product);
   const handleOpenCart = () => navigation?.navigate('EcommerceCheckout', { exhibitionId });
 
-  const getStockBadge = (stockCount) => {
-    if (stockCount <= 0) {
-      return { label: 'Out of Stock', bg: '#F8E9E6', text: '#B3402F' };
-    }
-    if (stockCount <= 3) {
-      return { label: `Only ${stockCount} left`, bg: '#F1E3E7', text: '#8C5A69' };
-    }
-    return { label: 'In Stock', bg: '#EAF1EA', text: '#4E7D5B' };
-  };
-
   const renderHeader = () => (
     <View>
       {/* Stall Hero Cover Card */}
@@ -325,7 +315,6 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
   const renderProductCard = ({ item }) => {
     const qty = cart[item.id] || 0;
-    const stock = getStockBadge(item.stockCount);
     const outOfStock = item.stockCount <= 0;
 
     return (
@@ -343,29 +332,33 @@ const StallDetailsScreen = ({ navigation, route }) => {
             </View>
           )}
 
+          {/* Out of stock: the photo is veiled and labelled. In-stock products carry no stock label at all. */}
+          {outOfStock ? (
+            <View style={styles.oosVeil} pointerEvents="none">
+              <View style={styles.oosPill}>
+                <Text style={styles.oosText}>Out of Stock</Text>
+              </View>
+            </View>
+          ) : null}
+
           {item.virtualTryOn && (
             <TouchableOpacity
               activeOpacity={0.85}
               style={styles.tryOnPill}
               onPress={() => handleOpenTryOn(item)}
             >
-              <Icon name="camera-outline" size={12} color="#8C5A69" />
-              <Text style={styles.tryOnPillText}>Try On</Text>
+              <Icon name="camera-outline" size={12} color="#F4ECDF" />
+              <Text style={styles.tryOnPillText}>Virtual Try-On</Text>
             </TouchableOpacity>
           )}
         </View>
 
         <View style={styles.cardBody}>
-          <Text style={styles.productName} numberOfLines={1}>
+          <Text style={styles.productName} numberOfLines={2}>
             {item.name}
           </Text>
 
-          <View style={styles.priceStockRow}>
-            <Text style={styles.productPrice}>{formatINR(item.price)}</Text>
-            <View style={[styles.stockBadge, { backgroundColor: stock.bg }]}>
-              <Text style={[styles.stockText, { color: stock.text }]}>{stock.label}</Text>
-            </View>
-          </View>
+          <Text style={styles.productPrice}>{formatINR(item.price)}</Text>
 
           {!isLive ? (
             <View style={styles.disabledActionBtn}>
@@ -472,7 +465,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? <ActivityIndicator color="#BD96A1" style={{ marginVertical: 14 }} /> : null}
-        ListEmptyComponent={loading ? <StallGridSkeleton imageHeight={148} /> : (
+        ListEmptyComponent={loading ? <StallProductGridSkeleton /> : (
           <View style={styles.emptyState}>
             <Icon name="pricetag-outline" size={34} color="#B3A6A1" />
             <Text style={styles.emptyTitle}>No products found</Text>
@@ -759,9 +752,24 @@ const styles = StyleSheet.create({
   imageWrapper: {
     position: 'relative',
     width: '100%',
-    height: 148,
-    backgroundColor: '#F1E3E7',
+    height: 176,
+    backgroundColor: '#EEE4D6',
   },
+  oosVeil: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(244,236,223,0.62)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  oosPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E8C9C3',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  oosText: { fontSize: 11.5, fontWeight: '700', color: '#B3402F', letterSpacing: 0.4 },
   productImage: {
     width: '100%',
     height: '100%',
@@ -772,27 +780,26 @@ const styles = StyleSheet.create({
     left: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 247, 237, 0.95)',
-    borderWidth: 1,
-    borderColor: '#BD96A1',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: '#641E32',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   tryOnPillText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#8C5A69',
+    color: '#F4ECDF',
     marginLeft: 4,
   },
   cardBody: {
-    padding: 10,
+    padding: 12,
   },
   productName: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#2B1A1F',
-    marginBottom: 6,
+    lineHeight: 18,
+    minHeight: 36,
   },
   priceStockRow: {
     flexDirection: 'row',
@@ -801,9 +808,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   productPrice: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#2B1A1F',
+    color: '#641E32',
+    marginTop: 4,
+    marginBottom: 10,
   },
   stockBadge: {
     paddingHorizontal: 6,

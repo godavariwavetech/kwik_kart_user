@@ -26,6 +26,25 @@ export function StallGridSkeleton({ count = 4, imageHeight = 128 }) {
   );
 }
 
+// A stall's product grid, at the real product card's size (photo, two name lines, price, button).
+export function StallProductGridSkeleton({ count = 4 }) {
+  return (
+    <View style={styles.grid}>
+      {Array.from({ length: count }).map((_, i) => (
+        <View key={i} style={styles.card}>
+          <Skeleton width="100%" height={176} radius={0} style={TONE} />
+          <View style={styles.cardBody}>
+            <Skeleton width="85%" height={13} radius={5} style={TONE} />
+            <Skeleton width="55%" height={13} radius={5} style={[TONE, styles.gapSm]} />
+            <Skeleton width="40%" height={17} radius={5} style={[TONE, styles.gapMd]} />
+            <Skeleton width="100%" height={36} radius={18} style={[TONE, styles.gapMd]} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 // Placeholder for Exhibition Home, drawn at the size of the real screen (top bar, hero card, request
 // block, filter chips, section header, two-column stall grid) so nothing jumps when the data lands.
 export default function ExhibitionHomeSkeleton() {
@@ -70,7 +89,7 @@ export function StallPageSkeleton() {
         <Skeleton width={80} height={34} radius={17} style={TONE} />
         <Skeleton width={104} height={34} radius={17} style={TONE} />
       </View>
-      <StallGridSkeleton imageHeight={148} />
+      <StallProductGridSkeleton />
     </View>
   );
 }
