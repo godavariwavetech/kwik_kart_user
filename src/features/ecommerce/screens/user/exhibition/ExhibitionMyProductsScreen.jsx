@@ -22,7 +22,7 @@ export default function ExhibitionMyProductsScreen({ navigation, route }) {
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <View style={styles.img}><Icon name="image-outline" size={22} color="#B8C7B0" /></View>
+            <View style={styles.img}><Icon name="image-outline" size={22} color="#A8A39B" /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.price}>₹{item.price}</Text>
@@ -40,7 +40,7 @@ export default function ExhibitionMyProductsScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, padding: 12 },
-  img: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#F1F5EE', alignItems: 'center', justifyContent: 'center' },
+  img: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 14.5, fontWeight: '800', color: X.ink },
   price: { fontSize: 13, fontWeight: '700', color: X.darkGreen, marginTop: 2 },
   edit: { fontSize: 13, fontWeight: '800', color: X.purple },

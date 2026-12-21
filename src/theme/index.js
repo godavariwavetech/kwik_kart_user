@@ -1,27 +1,26 @@
+// Kwickart premium palette: warm ivory ground, charcoal ink, champagne-gold accents.
+// Burgundy is reserved for fashion / contest highlights only.
 export const colors = {
-  primary: "#870B18",
-  primaryDark: "#5C0710",
-  bg: "#FFFFFF",
-  surface: "#F7F4F0",
-  cream: "#FDF8EC",
-  text: "#1F2937",
-  textMuted: "#6B7280",
-  border: "#E5E7EB",
-  skeleton: "#E7DFD2", // placeholder fill — reads as a tint of cream, not grey on grey
-  success: "#16A34A",
-  danger: "#DC2626",
-  // Temple brass. The app's world is gold leaf on maroon, but gold only ever appeared
-  // once (the date-strip border). `gold` is dark enough to read as a rule or a label on
-  // cream; `goldLight` is the decorative tint already used on the programme cards.
-  gold: "#B4832B",
-  goldLight: "#F3E0BE",
-  // Near-black with maroon in it — pure #000 headings sit outside the palette and are
-  // what make a warm screen look like a default template.
-  ink: "#3B0A0F",
-  // The rule around a card. Grey borders (#E5E7EB) on a cream page are what made cards
-  // read as pasted-on rectangles; this is the same value warmed into the palette, and it
-  // is the only border colour a card should use (2026-08-01).
-  hairline: "#F0E6D6",
+  primary: "#262522", // charcoal: primary buttons, important text
+  primaryDark: "#1A1917",
+  bg: "#FFFFFF", // white: cards, sheets, inputs
+  surface: "#F3F3F1", // light grey fill
+  cream: "#F7F4EF", // warm ivory: screen background
+  ivory: "#F7F4EF",
+  text: "#262522",
+  textMuted: "#77736D",
+  border: "#EAE3D8",
+  skeleton: "#EAE3D8",
+  success: "#4E7D5B",
+  danger: "#B3402F",
+  gold: "#B69562", // champagne gold: selected accents, premium highlights
+  goldLight: "#F4ECDD",
+  ink: "#262522",
+  hairline: "#EAE3D8", // the one border colour for cards
+  beige: "#EAE3D8",
+  grey: "#F3F3F1",
+  burgundy: "#641E32",
+  burgundyTint: "#F3E6EA",
 };
 
 export const spacing = { xs: 4, s: 8, m: 16, l: 24, xl: 32 };
@@ -41,7 +40,7 @@ export const radius = { s: 8, m: 12, l: 16, xl: 24, pill: 999 };
 // Shadow tint: a very dark maroon, not black. On the cream body a pure-black shadow
 // greys the warm palette; #2B0409 keeps the shade inside the brand hue. Android only
 // reads `elevation` (colour comes from the OS), so both sets must be declared.
-const SHADOW = "#2B0409";
+const SHADOW = "#262522";
 export const elevation = {
   // Barely there, and wide. A card with no shadow at all reads as pasted onto the page
   // ("sticky and flat", client 2026-08-01) while `low` reads as a UI control lifting off

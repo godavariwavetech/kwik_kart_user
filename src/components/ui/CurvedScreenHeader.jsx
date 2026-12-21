@@ -60,7 +60,7 @@ export default function CurvedScreenHeader({ title, pill, right }) {
             scale={0.85}
             rippleColor="rgba(254, 249, 243, 0.2)"
           >
-            <Icon name="arrow-back" size={22} color="#FEF9F3" />
+            <Icon name="arrow-back" size={22} color="#F4ECDD" />
           </Press>
           <Text style={styles.title} numberOfLines={1}>
             {title}
@@ -74,7 +74,7 @@ export default function CurvedScreenHeader({ title, pill, right }) {
               scale={0.94}
               rippleColor="rgba(254, 249, 243, 0.2)"
             >
-              {pill.icon ? <Icon name={pill.icon} size={14} color="#FEF9F3" /> : null}
+              {pill.icon ? <Icon name={pill.icon} size={14} color="#F4ECDD" /> : null}
               <Text style={styles.pillText}>{pill.label}</Text>
             </Press>
           ) : null)}
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   // 18/600, down from 20/700 (client 2026-08-01). The title outweighed every heading on the
   // page under it, and a screen title only has to name the screen — the content is what the
   // eye should land on.
-  title: { fontSize: 18, fontWeight: "600", color: "#FEF9F3", letterSpacing: 0.2, flexShrink: 1 },
+  title: { fontSize: 18, fontWeight: "600", color: "#F4ECDD", letterSpacing: 0.2, flexShrink: 1 },
   // A pill, like every other pill in the app, and drawn in cream at partial strength rather
   // than pure white at full: a solid white outline on maroon was the loudest thing on screen.
   pill: {
@@ -110,5 +110,5 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(254, 249, 243, 0.10)",
     overflow: "hidden",
   },
-  pillText: { fontSize: 12, fontWeight: "600", color: "#FEF9F3" },
+  pillText: { fontSize: 12, fontWeight: "600", color: "#F4ECDD" },
 });

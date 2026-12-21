@@ -129,7 +129,7 @@ export default function JoinUtsavScreen({ navigation, route }) {
             <TextInput
               style={styles.input}
               placeholder={t("onboarding.codePlaceholder")}
-              placeholderTextColor="#7B7B7B"
+              placeholderTextColor="#77736D"
               autoCapitalize="characters"
               value={code}
               onChangeText={(v) => setCode(normalizeCode(v))}
@@ -176,20 +176,20 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     width: 64,
     height: 4,
-    backgroundColor: "#7B7B7B",
+    backgroundColor: "#77736D",
     borderRadius: 2.5,
   },
   introGroup: { alignItems: "center", gap: 12 },
   badge: {
-    backgroundColor: "#F3E7E8",
+    backgroundColor: "#F8E9E6",
     borderRadius: 32,
     padding: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   textGroup: { gap: 4, alignItems: "center" },
-  title: { fontSize: 24, fontWeight: "700", color: "#000000", textAlign: "center" },
-  subtitle: { fontSize: 14, color: "#7B7B7B", textAlign: "center" },
+  title: { fontSize: 24, fontWeight: "700", color: "#262522", textAlign: "center" },
+  subtitle: { fontSize: 14, color: "#77736D", textAlign: "center" },
   formGroup: { gap: 16 },
   inputRow: {
     flexDirection: "row",
@@ -202,12 +202,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: colors.bg,
   },
-  input: { flex: 1, fontSize: 14, color: "#1F1F1F" },
+  input: { flex: 1, fontSize: 14, color: "#262522" },
   joinBtn: { borderRadius: radius.m, paddingVertical: 10, paddingHorizontal: 12 },
   joinBtnLabel: { fontSize: 16, fontWeight: "700" },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#D9D9D9" },
-  dividerText: { fontSize: 14, color: "#A7A7A7" },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#EAE3D8" },
+  dividerText: { fontSize: 14, color: "#A8A39B" },
   scanBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   scanBadge: {
-    backgroundColor: "#F3E7E8",
+    backgroundColor: "#F8E9E6",
     borderRadius: 15.059,
     padding: 7.529,
     alignItems: "center",

@@ -28,18 +28,18 @@ export default function ExhibitionAddProductScreen({ navigation }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <TouchableOpacity style={styles.photo} activeOpacity={0.85} onPress={() => showToast('Photo picker opens here')}>
-            <Icon name="camera-outline" size={32} color="#9AA4B2" />
+            <Icon name="camera-outline" size={32} color="#A8A39B" />
             <Text style={styles.photoText}>Add photo</Text>
           </TouchableOpacity>
 
           <Field label="Name" required error={errors.name}>
-            <TextInput style={[inputStyle, errors.name && styles.err]} value={name} onChangeText={setName} placeholder="e.g. Silk saree" placeholderTextColor="#9AA4B2" />
+            <TextInput style={[inputStyle, errors.name && styles.err]} value={name} onChangeText={setName} placeholder="e.g. Silk saree" placeholderTextColor="#A8A39B" />
           </Field>
           <Field label="Price (₹)" required error={errors.price}>
-            <TextInput style={[inputStyle, errors.price && styles.err]} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="e.g. 2499" placeholderTextColor="#9AA4B2" />
+            <TextInput style={[inputStyle, errors.price && styles.err]} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="e.g. 2499" placeholderTextColor="#A8A39B" />
           </Field>
           <Field label="Category">
-            <TextInput style={inputStyle} value={category} onChangeText={setCategory} placeholder="e.g. Sarees" placeholderTextColor="#9AA4B2" />
+            <TextInput style={inputStyle} value={category} onChangeText={setCategory} placeholder="e.g. Sarees" placeholderTextColor="#A8A39B" />
           </Field>
 
           {hasAi ? <Btn label="Fill with AI" icon="sparkles" color={X.purple} outline style={{ marginBottom: 12 }} onPress={() => showToast('AI fills the details from the photo')} /> : null}
@@ -52,7 +52,7 @@ export default function ExhibitionAddProductScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
-  photo: { height: 150, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5C0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  photo: { height: 150, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#4E7D5B', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   photoText: { fontSize: 13, color: X.gray, marginTop: 4 },
-  err: { borderColor: '#D93025' },
+  err: { borderColor: '#B3402F' },
 });

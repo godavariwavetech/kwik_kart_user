@@ -91,7 +91,7 @@ export default function ContestVoteScreen() {
           <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
             {joinedNow ? (
               <View style={styles.joined}>
-                <Icon name="checkmark-circle" size={18} color="#2E7D32" />
+                <Icon name="checkmark-circle" size={18} color="#4E7D5B" />
                 <Text style={styles.joinedText}>You're now a member of {joinedNow}.</Text>
               </View>
             ) : null}
@@ -107,7 +107,7 @@ export default function ContestVoteScreen() {
             </View>
 
             <View style={styles.vVotes}>
-              <View style={styles.vHeart}><Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={24} color="#E5484D" /></View>
+              <View style={styles.vHeart}><Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={24} color="#B3402F" /></View>
               <View style={styles.flexOne}>
                 <Text style={styles.vCount}>{e.votes_count}</Text>
                 <Text style={styles.vCountLabel}>votes so far</Text>
@@ -149,52 +149,52 @@ export default function ContestVoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F7F4EF' },
   flexOne: { flex: 1 },
   vHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   vTrophy: { width: 40, height: 40, borderRadius: 12, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   vHeadText: { flex: 1 },
-  vHeadTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
-  vHeadSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
-  vContestPill: { maxWidth: 140, backgroundColor: '#EDE5FF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vHeadTitle: { fontSize: 17, fontWeight: '800', color: '#262522' },
+  vHeadSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
+  vContestPill: { maxWidth: 140, backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
   vContestText: { fontSize: 11.5, fontWeight: '800', color: PURPLE },
   vPhotoWrap: { marginHorizontal: 16, marginTop: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: PURPLE_SOFT },
   vPhoto: { width: '100%', aspectRatio: 0.9 },
   vShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 130 },
   vOverlay: { position: 'absolute', left: 16, right: 16, bottom: 14 },
   vName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  vOverMeta: { fontSize: 12.5, color: '#E5E7EB', marginTop: 3 },
-  vVotes: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 14, backgroundColor: '#F8F5FF', borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 12 },
-  vHeart: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#FFE3E5', alignItems: 'center', justifyContent: 'center' },
-  vCount: { fontSize: 24, fontWeight: '800', color: '#111827' },
-  vCountLabel: { fontSize: 12, color: '#6B7280' },
-  vLive: { backgroundColor: '#E3F5E8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  vLiveOff: { backgroundColor: '#F0F0F0' },
-  vLiveText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
-  vLiveTextOff: { color: '#6B6B6B' },
-  vQuote: { fontSize: 16, fontStyle: 'italic', color: '#374151', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },
+  vOverMeta: { fontSize: 12.5, color: '#EAE3D8', marginTop: 3 },
+  vVotes: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 14, backgroundColor: '#F3E6EA', borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', padding: 12 },
+  vHeart: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#F8E9E6', alignItems: 'center', justifyContent: 'center' },
+  vCount: { fontSize: 24, fontWeight: '800', color: '#262522' },
+  vCountLabel: { fontSize: 12, color: '#77736D' },
+  vLive: { backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vLiveOff: { backgroundColor: '#F3F3F1' },
+  vLiveText: { fontSize: 12, fontWeight: '800', color: '#4E7D5B' },
+  vLiveTextOff: { color: '#77736D' },
+  vQuote: { fontSize: 16, fontStyle: 'italic', color: '#262522', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },
   vShield: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 14 },
-  vShieldText: { flex: 1, fontSize: 12.5, color: '#6B7280' },
+  vShieldText: { flex: 1, fontSize: 12.5, color: '#77736D' },
   shareBox: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 28 },
-  joined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF8EE', padding: 10, paddingHorizontal: 16 },
-  joinedText: { color: '#2E7D32', fontWeight: '700', fontSize: 13 },
+  joined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF1EA', padding: 10, paddingHorizontal: 16 },
+  joinedText: { color: '#4E7D5B', fontWeight: '700', fontSize: 13 },
   photo: { width: '100%', aspectRatio: 3 / 4, backgroundColor: PURPLE_SOFT },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { fontSize: 17, fontWeight: '800', color: '#1F2937' },
-  title: { flex: 1, fontSize: 15.5, fontWeight: '800', color: '#1F2937' },
-  caption: { fontSize: 13.5, color: '#374151', marginTop: 8, lineHeight: 19 },
-  muted: { fontSize: 12.5, color: '#6B7280', marginTop: 2, textAlign: 'center' },
-  text: { fontSize: 13, color: '#374151', lineHeight: 19, marginTop: 8 },
+  name: { fontSize: 17, fontWeight: '800', color: '#262522' },
+  title: { flex: 1, fontSize: 15.5, fontWeight: '800', color: '#262522' },
+  caption: { fontSize: 13.5, color: '#262522', marginTop: 8, lineHeight: 19 },
+  muted: { fontSize: 12.5, color: '#77736D', marginTop: 2, textAlign: 'center' },
+  text: { fontSize: 13, color: '#262522', lineHeight: 19, marginTop: 8 },
   stats: { flexDirection: 'row', gap: 10, marginTop: 12 },
   stat: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 12, padding: 10, alignItems: 'center' },
   statNum: { fontSize: 20, fontWeight: '800', color: PURPLE },
-  statLabel: { fontSize: 11.5, color: '#6B7280' },
+  statLabel: { fontSize: 11.5, color: '#77736D' },
   link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  note: { fontSize: 12.5, color: '#6B7280', marginBottom: 8, textAlign: 'center' },
-  noteOk: { color: '#2E7D32', fontWeight: '700' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  note: { fontSize: 12.5, color: '#77736D', marginBottom: 8, textAlign: 'center' },
+  noteOk: { color: '#4E7D5B', fontWeight: '700' },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 14 },
   ctaOff: { opacity: 0.5 },

@@ -11,9 +11,9 @@ export const ACCESS_INVITE = 'invite_only';
 export const DEFAULT_ACCESS = ACCESS_PUBLIC;
 
 export const ACCESS_META = {
-  [ACCESS_PUBLIC]: { label: 'Public', cta: 'Join', icon: 'earth-outline', fg: '#2E7D32', bg: '#EAF8EE' },
-  [ACCESS_PRIVATE]: { label: 'Private', cta: 'Request to Join', icon: 'lock-closed-outline', fg: '#0F172A', bg: '#F1F5F9' },
-  [ACCESS_INVITE]: { label: 'Invite only', cta: 'Enter Code', icon: 'key-outline', fg: '#6D28D9', bg: '#F5F3FF' },
+  [ACCESS_PUBLIC]: { label: 'Public', cta: 'Join', icon: 'earth-outline', fg: '#4E7D5B', bg: '#EAF1EA' },
+  [ACCESS_PRIVATE]: { label: 'Private', cta: 'Request to Join', icon: 'lock-closed-outline', fg: '#262522', bg: '#F4ECDD' },
+  [ACCESS_INVITE]: { label: 'Invite only', cta: 'Enter Code', icon: 'key-outline', fg: '#262522', bg: '#F4ECDD' },
 };
 
 export const normalizeAccess = (v) => (ACCESS_META[v] ? v : DEFAULT_ACCESS);

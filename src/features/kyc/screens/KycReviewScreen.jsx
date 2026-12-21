@@ -144,7 +144,7 @@ export default function KycReviewScreen({ navigation, route }) {
           <Icon
             name={agreed ? "checkbox" : "square-outline"}
             size={20}
-            color={agreed ? colors.primary : "#9A9A9A"}
+            color={agreed ? colors.primary : "#77736D"}
           />
           <Text style={styles.agreeText}>{t("kyc.confirmLabel")}</Text>
         </Press>
@@ -171,8 +171,8 @@ const styles = StyleSheet.create({
   head: { marginTop: spacing.l },
   card: kycCardStyle,
   agreeRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: spacing.l },
-  agreeText: { flex: 1, fontSize: 13, color: "#575757", lineHeight: 18 },
+  agreeText: { flex: 1, fontSize: 13, color: "#77736D", lineHeight: 18 },
   cta: { borderRadius: radius.s },
   footNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 8 },
-  footNoteText: { fontSize: 11, color: "#7B7B7B", textAlign: "center" },
+  footNoteText: { fontSize: 11, color: "#77736D", textAlign: "center" },
 });

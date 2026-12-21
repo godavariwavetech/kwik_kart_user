@@ -6,9 +6,9 @@ import { ECOM } from '../palette';
 // Purple, not the store green: Try & Buy needs to read as a different path from the normal
 // green "Add to cart" at a glance (2026-11-11).
 export const TRY_COLORS = {
-  main: '#6D3FC0',
-  soft: '#F3EDFC',
-  border: '#D9C9F2',
+  main: '#262522',
+  soft: '#F4ECDD',
+  border: '#262522',
 };
 
 // The feature's name comes from the server (the vertical attribute's own label, product.try_buy
@@ -166,18 +166,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: { fontSize: 14, fontWeight: '800', color: ECOM.ink },
-  sub: { fontSize: 12, color: '#5B5B66', marginTop: 2, lineHeight: 17 },
+  sub: { fontSize: 12, color: '#77736D', marginTop: 2, lineHeight: 17 },
   chargeValue: { fontWeight: '800', color: ECOM.ink },
   label: { fontSize: 13, fontWeight: '600', color: ECOM.ink, marginBottom: 8 },
   labelGap: { marginTop: 12 },
   labelValue: { fontWeight: '800' },
-  missing: { fontSize: 11.5, color: '#D32F2F', marginTop: 6, fontWeight: '600' },
+  missing: { fontSize: 11.5, color: '#B3402F', marginTop: 6, fontWeight: '600' },
 
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minWidth: 48,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
+    borderColor: '#A8A39B',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -186,10 +186,10 @@ const styles = StyleSheet.create({
   },
   chipCompact: { minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   chipOn: { backgroundColor: TRY_COLORS.main, borderColor: TRY_COLORS.main },
-  chipText: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  chipText: { fontSize: 13, fontWeight: '700', color: '#262522' },
   chipTextCompact: { fontSize: 11.5 },
   chipTextOn: { color: '#FFFFFF' },
 
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  noteText: { flex: 1, fontSize: 11.5, color: '#5B5B66' },
+  noteText: { flex: 1, fontSize: 11.5, color: '#77736D' },
 });

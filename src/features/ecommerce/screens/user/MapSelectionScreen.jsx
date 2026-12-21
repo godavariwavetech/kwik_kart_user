@@ -315,7 +315,7 @@ export default function EcommerceMapSelectionScreen() {
       {/* HEADER */}
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" color="#0f172a" size={24} />
+          <Icon name="arrow-back" color="#262522" size={24} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Select Location</Text>
       </View>
@@ -326,7 +326,7 @@ export default function EcommerceMapSelectionScreen() {
           placeholder="Search area, street, landmark"
           value={searchText}
           onChangeText={fetchSuggestions}
-          placeholderTextColor="#64748b"
+          placeholderTextColor="#77736D"
           style={styles.searchInput}
         />
 
@@ -395,7 +395,7 @@ export default function EcommerceMapSelectionScreen() {
           disabled={!address || loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
             <Text style={styles.confirmButtonText}>Confirm Location</Text>
           )}
@@ -408,16 +408,16 @@ export default function EcommerceMapSelectionScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#F7F4EF',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#F4ECDD',
     zIndex: 20, // Raised above standard overlay layers
   },
   backButton: {
@@ -426,7 +426,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#0f172a',
+    color: '#262522',
     marginLeft: 12,
   },
   mapWrapper: {
@@ -445,28 +445,28 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   searchInput: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     height: 50,
     borderRadius: 10,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#DCF3E4',
-    color: '#0f172a',
+    borderColor: '#EAF1EA',
+    color: '#262522',
     fontSize: 15,
-    shadowColor: '#000',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
     elevation: 3,
   },
   suggestionList: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     marginTop: 6,
     borderRadius: 10,
     maxHeight: 220,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000',
+    borderColor: '#EAE3D8',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 5,
@@ -475,10 +475,10 @@ const styles = StyleSheet.create({
   suggestionItem: {
     padding: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#EAE3D8',
   },
   suggestionText: {
-    color: '#0f172a',
+    color: '#262522',
     fontSize: 14,
   },
   fixedMarker: {
@@ -497,21 +497,21 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 6,
   },
   bottomCard: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    shadowColor: '#000',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
     shadowRadius: 5,
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   bottomCardTitle: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#64748b',
+    color: '#77736D',
     marginBottom: 12,
   },
   addressRow: {
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
-    color: '#1e293b',
+    color: '#262522',
     marginLeft: 12,
     lineHeight: 22,
   },
@@ -544,10 +544,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   disabledButton: {
-    backgroundColor: '#94a3b8',
+    backgroundColor: '#A8A39B',
   },
   confirmButtonText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

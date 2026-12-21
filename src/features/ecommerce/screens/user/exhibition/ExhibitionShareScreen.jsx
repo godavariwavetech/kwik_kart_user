@@ -18,7 +18,7 @@ export default function ExhibitionShareScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <View style={styles.qr}>
-            <Icon name="qr-code-outline" size={110} color="#9AA4B2" />
+            <Icon name="qr-code-outline" size={110} color="#A8A39B" />
             <Text style={styles.qrText}>QR code</Text>
           </View>
           <Text style={styles.label}>Exhibition code</Text>
@@ -48,12 +48,12 @@ export default function ExhibitionShareScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 16, marginBottom: 16, alignItems: 'center' },
-  qr: { width: 170, height: 170, borderRadius: 14, backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  qr: { width: 170, height: 170, borderRadius: 14, backgroundColor: '#F3F3F1', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   qrText: { fontSize: 11, color: X.gray, marginTop: 2 },
   label: { fontSize: 12, fontWeight: '700', color: X.gray, marginTop: 10, alignSelf: 'flex-start' },
   code: { fontSize: 26, fontWeight: '800', letterSpacing: 4, color: X.ink, alignSelf: 'flex-start', marginTop: 2 },
-  linkBox: { alignSelf: 'stretch', backgroundColor: '#F3F4F6', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginTop: 6 },
-  linkText: { fontSize: 13, color: '#374151' },
+  linkBox: { alignSelf: 'stretch', backgroundColor: '#F3F3F1', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 11, marginTop: 6 },
+  linkText: { fontSize: 13, color: '#262522' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 4 },
   hint: { fontSize: 12.5, color: X.gray, textAlign: 'center', marginTop: 14, lineHeight: 18 },
 });

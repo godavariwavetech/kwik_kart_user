@@ -26,7 +26,7 @@ export default function ExhibitionStallsAdminScreen({ navigation, route }) {
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.sub}>{item.type} · {item.products.length} products</Text>
             </View>
-            <Icon name="chevron-forward" size={18} color="#9AA4B2" />
+            <Icon name="chevron-forward" size={18} color="#A8A39B" />
           </TouchableOpacity>
         )}
       />

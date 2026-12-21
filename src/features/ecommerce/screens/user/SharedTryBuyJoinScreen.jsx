@@ -59,7 +59,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
-          <Icon name="arrow-back" size={22} color="#1A1A1A" />
+          <Icon name="arrow-back" size={22} color="#262522" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Join shared Try & Buy</Text>
       </View>
@@ -82,7 +82,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
             setError(null);
           }}
           placeholder="e.g. 7KQ2MXP4"
-          placeholderTextColor="#A8A8A8"
+          placeholderTextColor="#A8A39B"
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={10}
@@ -105,26 +105,26 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F7F4EF' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 },
   back: { marginRight: 12 },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#262522' },
   body: { paddingHorizontal: 22, paddingTop: 24, alignItems: 'center' },
   iconCircle: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#EEF8F1',
+    backgroundColor: '#EAF1EA',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 18, fontWeight: '700', color: '#1A1A1A', marginTop: 16, textAlign: 'center' },
-  sub: { fontSize: 13, color: '#6B6B6B', marginTop: 8, textAlign: 'center', lineHeight: 19 },
+  title: { fontSize: 18, fontWeight: '700', color: '#262522', marginTop: 16, textAlign: 'center' },
+  sub: { fontSize: 13, color: '#77736D', marginTop: 8, textAlign: 'center', lineHeight: 19 },
   input: {
     alignSelf: 'stretch',
     marginTop: 24,
     borderWidth: 1,
-    borderColor: '#D9D9D9',
+    borderColor: '#EAE3D8',
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -132,9 +132,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 4,
     textAlign: 'center',
-    color: '#1A1A1A',
+    color: '#262522',
   },
-  error: { alignSelf: 'stretch', fontSize: 13, fontWeight: '600', color: '#C62828', marginTop: 8, textAlign: 'center' },
+  error: { alignSelf: 'stretch', fontSize: 13, fontWeight: '600', color: '#B3402F', marginTop: 8, textAlign: 'center' },
   btn: {
     alignSelf: 'stretch',
     marginTop: 18,

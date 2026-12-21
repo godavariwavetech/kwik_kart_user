@@ -24,7 +24,7 @@ import { colors, radius, elevation, serifBold } from "../../theme";
 // Back arrow + maroon title + subtitle + optional right node. `accentColor` is opt-in --
 // every existing caller keeps the maroon "admin forms follow Add Pooja" look; only a screen
 // that belongs to its own sub-brand (e.g. the vendor portal's green) passes one.
-export function FormHeader({ title, subtitle, right, accentColor = "#8A0F14" }) {
+export function FormHeader({ title, subtitle, right, accentColor = "#B3402F" }) {
   const navigation = useNavigation();
   return (
     <View style={styles.header}>
@@ -135,7 +135,7 @@ export function TextField({
             inside && styles.inputCounterBox,
             compact && styles.inputSm,
           ]}
-          placeholderTextColor="#7b7b7b"
+          placeholderTextColor="#77736D"
           multiline={multiline}
           {...props}
         />
@@ -178,7 +178,7 @@ export function SelectField({
         </Press>
         {onClear && value ? (
           <Press style={styles.clear} scale={0.9} borderless onPress={onClear}>
-            <Icon name="close-circle" size={18} color="#7b7b7b" />
+            <Icon name="close-circle" size={18} color="#77736D" />
           </Press>
         ) : null}
       </View>
@@ -233,7 +233,7 @@ export function PickerField({
         >
           {value || placeholder}
         </Text>
-        <Icon name="chevron-down" size={16} color="#1f1f1f" />
+        <Icon name="chevron-down" size={16} color="#262522" />
       </Press>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         {/* Plain Pressable: a dismiss scrim should not react to touch. */}
@@ -426,7 +426,7 @@ export function Hint({ children }) {
 // Yellow note strip. `icon`/`accentColor`/`badgeBg` are opt-in overrides -- every existing
 // caller keeps the orange "pending" look; only a screen that wants a different tone (e.g. a
 // vendor-portal green "here's what to do next" note, not a warning) passes them.
-export function NoteCard({ title, body, icon = "time-outline", accentColor = "#FF8800", badgeBg = "#FFF1E0" }) {
+export function NoteCard({ title, body, icon = "time-outline", accentColor = "#B69562", badgeBg = "#F4ECDD" }) {
   return (
     <View style={styles.note}>
       <View style={[styles.noteBadge, { backgroundColor: badgeBg }]}>
@@ -459,8 +459,8 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
   headerTextCol: { flex: 1, paddingRight: 8 },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#8A0F14" },
-  headerSubtitle: { fontSize: 12, color: "#444444", marginTop: 2 },
+  headerTitle: { fontSize: 16, fontWeight: "700", color: "#B3402F" },
+  headerSubtitle: { fontSize: 12, color: "#262522", marginTop: 2 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
 
   counter: { alignSelf: "flex-end", fontSize: 11, color: colors.textMuted, marginTop: 4 },
   counterFull: { color: colors.danger },
-  fieldLabel: { fontSize: 14, fontWeight: "500", color: "#1f1f1f", marginBottom: 8 },
+  fieldLabel: { fontSize: 14, fontWeight: "500", color: "#262522", marginBottom: 8 },
   // BOARD 2707:16146: label 8 above its hint, hint 12 above the control it explains.
   // Only the paired label pins its line box. Roboto's free box for 14 is ~19 against the
   // board's 17, and the ~36 screens on the plain label are left alone.
@@ -498,16 +498,16 @@ const styles = StyleSheet.create({
   // (p8 + a 14 line + p8), r4 instead of r8. Opt-in via `compact`; the standalone 14/41
   // field every other admin form uses is untouched.
   fieldLabelSm: { fontSize: 12, lineHeight: 14, includeFontPadding: false, marginBottom: 8 },
-  labelHint: { fontSize: 12, lineHeight: 14, color: "#787878", marginBottom: 12 },
+  labelHint: { fontSize: 12, lineHeight: 14, color: "#77736D", marginBottom: 12 },
   // Sits under the field it explains, so it pulls up into that field's bottom margin.
-  hint: { fontSize: 12, color: "#7b7b7b", marginTop: -10, marginBottom: 14 },
+  hint: { fontSize: 12, color: "#77736D", marginTop: -10, marginBottom: 14 },
   req: { color: "red", fontWeight: "400" },
   inputBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderRadius: radius.s,
     paddingHorizontal: 12,
     marginBottom: 16,
@@ -516,9 +516,9 @@ const styles = StyleSheet.create({
   inputBoxTall: { alignItems: "flex-start", paddingVertical: 12 },
   // BOARD 2707:16038: a 41 box = py12 + a 17 line + py12. Roboto's free line box for 14 is
   // ~18-19, which put every input in every admin form 3.4 over; pinned to the board's 17.
-  input: { flex: 1, fontSize: 14, lineHeight: 17, color: "#1f1f1f", paddingVertical: 12 },
+  input: { flex: 1, fontSize: 14, lineHeight: 17, color: "#262522", paddingVertical: 12 },
   inputMultiline: { minHeight: 64, textAlignVertical: "top", paddingVertical: 0 },
-  prefix: { fontSize: 14, color: "#1f1f1f" },
+  prefix: { fontSize: 14, color: "#262522" },
 
   selectRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 },
   // No flex here: PickerField draws this box directly inside a column card, where flex:1
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderRadius: radius.s,
     paddingHorizontal: 12,
     paddingVertical: 12,
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   // warm ground `dtPill` already uses, sized by its content instead of filling the row. Same
   // specific-properties rule as `selectBoxSm` above.
   selectBoxPill: {
-    backgroundColor: "#FFF8F8",
+    backgroundColor: "#F8E9E6",
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: 8,
     paddingHorizontal: 8,
@@ -556,12 +556,12 @@ const styles = StyleSheet.create({
   },
   // No `flex: 1`: the pill hugs its value, which is what makes "3 Min" and "1,000" different
   // widths on the board.
-  selectTextPill: { flex: 0, fontSize: 12, lineHeight: 14, includeFontPadding: false, color: "#090909" },
+  selectTextPill: { flex: 0, fontSize: 12, lineHeight: 14, includeFontPadding: false, color: "#262522" },
 
   selectGrow: { flex: 1 },
   selectBoxOpen: { borderColor: colors.primary },
-  selectText: { flex: 1, fontSize: 14, color: "#1f1f1f" },
-  selectPlaceholder: { color: "#7b7b7b" },
+  selectText: { flex: 1, fontSize: 14, color: "#262522" },
+  selectPlaceholder: { color: "#77736D" },
   clear: { padding: 2, marginBottom: 0 },
 
   scrim: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
   },
-  optText: { fontSize: 14, color: "#1f1f1f" },
+  optText: { fontSize: 14, color: "#262522" },
 
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   // Outlined in both states (2026-08-01): a solid maroon block is reserved for the one
@@ -602,7 +602,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   chipOn: { backgroundColor: colors.cream, borderColor: colors.primary },
-  chipText: { fontSize: 12, color: "#1f1f1f" },
+  chipText: { fontSize: 12, color: "#262522" },
   chipTextOn: { color: colors.primary, fontWeight: "700" },
 
   imageBox: {
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderStyle: "dashed",
     borderRadius: radius.s,
     padding: 12,
@@ -620,7 +620,7 @@ const styles = StyleSheet.create({
   imageThumb: { width: 48, height: 48, borderRadius: radius.s },
   imageTextCol: { flex: 1 },
   imageCta: { fontSize: 14, fontWeight: "500", color: colors.primary },
-  imageMeta: { fontSize: 11, color: "#7b7b7b", marginTop: 2 },
+  imageMeta: { fontSize: 11, color: "#77736D", marginTop: 2 },
 
   // ---- auction-board field types (2707:16021) ----
   // BOARD 2707:16049: the box is 82 tall = py12 + a 41 input area + a 17 counter line + py12.
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   counterInside: {
     fontSize: 12,
     lineHeight: 17,
-    color: "#7b7b7b",
+    color: "#77736D",
     textAlign: "right",
     includeFontPadding: false,
   },
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderRadius: radius.s,
     paddingVertical: 8,
     backgroundColor: "#FFFFFF",
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
   // A hard 32 box rather than padding + glyph: an Ionicon is a Text node and carries its own
   // font padding, so p8 around a "16" glyph measured ~35 and pushed the tile over.
   tileChip: {
-    backgroundColor: "#FFF4F5",
+    backgroundColor: "#F8E9E6",
     borderRadius: 20,
     width: 32,
     height: 32,
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 12,
     fontWeight: "500",
-    color: "#7b7b7b",
+    color: "#77736D",
     textAlign: "center",
     includeFontPadding: false,
   },
@@ -713,16 +713,16 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFF4F5",
+    backgroundColor: "#F8E9E6",
   },
   stepText: { flex: 1, gap: 4 },
-  stepTitle: { fontSize: 14, fontWeight: "500", color: "#000000", includeFontPadding: false },
-  stepSub: { fontSize: 12, color: "#787878", includeFontPadding: false },
+  stepTitle: { fontSize: 14, fontWeight: "500", color: "#262522", includeFontPadding: false },
+  stepSub: { fontSize: 12, color: "#77736D", includeFontPadding: false },
 
   // BOARD 2707:16712: a plain 1px fieldset, r12, p12, its children 16 apart.
   fieldCard: {
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderRadius: radius.m,
     padding: 12,
     gap: 16,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
   },
   dtBlock: { gap: 8 },
   // 12, not 14: inside a FieldCard the board sets the label smaller (2707:16655).
-  dtLabel: { fontSize: 12, fontWeight: "500", color: "#1f1f1f" },
+  dtLabel: { fontSize: 12, fontWeight: "500", color: "#262522" },
   dtRow: { flexDirection: "row", gap: 8 },
   dtPillPress: { flex: 1 },
   // BOARD 2707:16660: a warm-tinted pill, 0.5 rule, r8, px12 py8.
@@ -739,15 +739,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#FFF8F8",
+    backgroundColor: "#F8E9E6",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     borderRadius: radius.s,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  dtText: { flex: 1, fontSize: 12, color: "#090909" },
-  dtPlaceholder: { color: "#7b7b7b" },
+  dtText: { flex: 1, fontSize: 12, color: "#262522" },
+  dtPlaceholder: { color: "#77736D" },
 
   checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 4 },
   checkbox: {
@@ -755,26 +755,26 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: "#d6d6d6",
+    borderColor: "#A8A39B",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
   checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   checkBody: { flex: 1 },
-  checkLabel: { fontSize: 14, fontWeight: "500", color: "#1f1f1f" },
-  checkHint: { fontSize: 12, color: "#7b7b7b", marginTop: 3 },
+  checkLabel: { fontSize: 14, fontWeight: "500", color: "#262522" },
+  checkHint: { fontSize: 12, color: "#77736D", marginTop: 3 },
 
   note: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FFFEED",
+    backgroundColor: "#F4ECDD",
     borderRadius: radius.s,
     padding: 8,
   },
-  noteBadge: { backgroundColor: "#FFF1E0", borderRadius: radius.s, padding: 4 },
+  noteBadge: { backgroundColor: "#F4ECDD", borderRadius: radius.s, padding: 4 },
   noteBody: { flex: 1 },
-  noteTitle: { fontSize: 14, fontWeight: "500", color: "#FF8800" },
-  noteText: { fontSize: 12, color: "#575757", marginTop: 5 },
+  noteTitle: { fontSize: 14, fontWeight: "500", color: "#B69562" },
+  noteText: { fontSize: 12, color: "#77736D", marginTop: 5 },
 });

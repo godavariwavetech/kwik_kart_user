@@ -20,14 +20,14 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#005D28',
-  brightGreen: '#23C148',
-  textDark: '#12301D',
-  textSecondary: '#5A6E60',
-  textMuted: '#687E71',
-  cardGreenBg: '#F3FAF5',
-  cardBorder: '#E5F3EB',
-  actionCircleBg: '#D5F3DF',
+  primaryGreen: '#262522',
+  brightGreen: '#4E7D5B',
+  textDark: '#262522',
+  textSecondary: '#77736D',
+  textMuted: '#77736D',
+  cardGreenBg: '#EAF1EA',
+  cardBorder: '#EAF1EA',
+  actionCircleBg: '#EAF1EA',
   white: '#FFFFFF',
 };
 
@@ -90,7 +90,7 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
       {/* Background (gradient — no local background asset shipped for this screen) */}
-      <LinearGradient colors={['#EAF7EE', '#FFFFFF']} style={styles.backgroundImage}>
+      <LinearGradient colors={['#EAF1EA', '#FFFFFF']} style={styles.backgroundImage}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
     borderWidth: 1,
-    borderColor: '#E6EFEA',
+    borderColor: '#EAF1EA',
     padding: 2,
   },
   logoNameText: {
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontStyle: 'italic',
     fontWeight: '600',
-    color: '#288846',
+    color: '#4E7D5B',
     letterSpacing: 0.5,
   },
 

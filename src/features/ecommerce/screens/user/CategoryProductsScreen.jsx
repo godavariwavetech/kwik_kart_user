@@ -68,7 +68,7 @@ const money = (s) => {
   return String(s).trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
 };
 // Same grey as the other store skeletons; the theme default is too faint on this white surface.
-const SKEL_TONE = { backgroundColor: "#EBEBEB" };
+const SKEL_TONE = { backgroundColor: "#EAE3D8" };
 
 // Same formula as ProductDetailScreen's discountPercent -- computed from price/mrp here rather
 // than trusted off any backend-supplied label, so it comes out right regardless of which surface
@@ -261,7 +261,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
               resizeMode={/\.png(\?|$)/i.test(item.image_url || '') ? 'contain' : 'cover'}
             />
           ) : (
-            <Icon name="pricetag-outline" size={22} color="#333" />
+            <Icon name="pricetag-outline" size={22} color="#262522" />
           )}
         </View>
         <Text style={[styles.sidebarText, isActive && styles.sidebarTextActive]}>
@@ -361,7 +361,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
           <Icon
             name={item.is_wishlisted ? 'heart' : 'heart-outline'}
             size={18}
-            color={item.is_wishlisted ? '#E91E63' : '#444'}
+            color={item.is_wishlisted ? '#262522' : '#262522'}
           />
         </TouchableOpacity>
       </View>
@@ -379,7 +379,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                   key={star}
                   name="star"
                   size={12}
-                  color={star <= Math.round(item.rating_avg) ? '#F5B301' : '#E0E0E0'}
+                  color={star <= Math.round(item.rating_avg) ? '#B69562' : '#EAE3D8'}
                 />
               ))}
             </View>
@@ -410,7 +410,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
         {/* Delivery ETA line -- hidden for now (2026-11-17), to be used later with real data.
         {!blocked ? (
           <View style={styles.deliveryRow}>
-            <Icon name="flash" size={15} color="#F5B301" />
+            <Icon name="flash" size={15} color="#B69562" />
             <Text style={styles.deliveryText} numberOfLines={1}>{DELIVERY_ETA_TEXT}</Text>
           </View>
         ) : null}
@@ -453,16 +453,16 @@ export default function CategoryProductsScreen({ navigation, route }) {
 
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={24} color="#333" />
+          <Icon name="arrow-back" size={24} color="#262522" />
         </TouchableOpacity>
         {searching ? null : <Text style={styles.headerTitle}>{title}</Text>}
 
         <View style={[styles.searchContainer, searching && styles.searchContainerOpen]}>
-          <Icon name="search-outline" size={18} color="#666" />
+          <Icon name="search-outline" size={18} color="#77736D" />
           <TextInput
             style={styles.searchInput}
             placeholder="Search"
-            placeholderTextColor="#666"
+            placeholderTextColor="#77736D"
             value={query}
             onChangeText={setQuery}
             onFocus={() => setSearchFocused(true)}
@@ -471,7 +471,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
           />
           {query ? (
             <TouchableOpacity onPress={() => setQuery('')} hitSlop={8}>
-              <Icon name="close-circle" size={16} color="#999" />
+              <Icon name="close-circle" size={16} color="#77736D" />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -541,11 +541,11 @@ export default function CategoryProductsScreen({ navigation, route }) {
                   }}
                   accessibilityState={{ selected: c.on }}
                 >
-                  {c.icon ? <Icon name={c.icon} size={13} color={c.on ? '#FFFFFF' : '#333'} /> : null}
+                  {c.icon ? <Icon name={c.icon} size={13} color={c.on ? '#FFFFFF' : '#262522'} /> : null}
                   <Text style={[styles.filterChipText, c.on && styles.filterChipTextOn]} numberOfLines={1}>
                     {c.label}
                   </Text>
-                  <Icon name="chevron-down" size={13} color={c.on ? '#FFFFFF' : '#333'} />
+                  <Icon name="chevron-down" size={13} color={c.on ? '#FFFFFF' : '#262522'} />
                 </TouchableOpacity>
               ))}
             {facets.hasRating || minRating != null ? (
@@ -555,7 +555,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                 onPress={() => setFilter({ minRating: minRating != null ? null : 4 })}
                 accessibilityState={{ selected: minRating != null }}
               >
-                <Icon name="star" size={12} color={minRating != null ? '#FFFFFF' : '#F5A623'} />
+                <Icon name="star" size={12} color={minRating != null ? '#FFFFFF' : '#B69562'} />
                 <Text style={[styles.filterChipText, minRating != null && styles.filterChipTextOn]}>4 & above</Text>
               </TouchableOpacity>
             ) : null}
@@ -649,7 +649,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
               {{ sort: 'Sort by', brand: 'Filter by brand', price: 'Price range', discount: 'Discount' }[sheet] || ''}
             </Text>
             <TouchableOpacity onPress={() => setSheet(null)} hitSlop={8}>
-              <Icon name="close" size={22} color="#333" />
+              <Icon name="close" size={22} color="#262522" />
             </TouchableOpacity>
           </View>
 
@@ -664,7 +664,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                     onChangeText={(t) => setPriceDraft((d) => ({ ...d, min: t.replace(/[^0-9.]/g, '') }))}
                     keyboardType="decimal-pad"
                     placeholder="0"
-                    placeholderTextColor="#999"
+                    placeholderTextColor="#77736D"
                   />
                 </View>
                 <Text style={styles.priceDash}>–</Text>
@@ -676,7 +676,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                     onChangeText={(t) => setPriceDraft((d) => ({ ...d, max: t.replace(/[^0-9.]/g, '') }))}
                     keyboardType="decimal-pad"
                     placeholder="Any"
-                    placeholderTextColor="#999"
+                    placeholderTextColor="#77736D"
                   />
                 </View>
               </View>
@@ -736,7 +736,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
                   <Icon
                     name={row.on ? 'radio-button-on' : 'radio-button-off'}
                     size={20}
-                    color={row.on ? ECOM.primary : '#B0B0B0'}
+                    color={row.on ? ECOM.primary : '#A8A39B'}
                   />
                 </TouchableOpacity>
               ))}
@@ -751,7 +751,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F7F4EF',
   },
 
   header: {
@@ -767,32 +767,32 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#1A1A1A',
+    color: '#262522',
     marginLeft: 8,
     flex: 1,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F2F2',
+    backgroundColor: '#F3F3F1',
     borderRadius: 20,
     paddingHorizontal: 12,
     height: 36,
     width: 110,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: '#EAE3D8',
   },
   searchContainerOpen: { flex: 1, width: undefined, marginLeft: 8 },
   searchInput: {
     flex: 1,
     fontSize: 13,
     marginLeft: 6,
-    color: '#333',
+    color: '#262522',
     padding: 0,
   },
   headerDivider: {
     height: 1,
-    backgroundColor: '#EAEAEA',
+    backgroundColor: '#EAE3D8',
   },
 
   mainContainer: {
@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sidebarItemActive: {
-    backgroundColor: '#E8F8E5',
+    backgroundColor: '#EAF1EA',
     borderTopRightRadius: 8,
     borderBottomRightRadius: 8,
     marginRight: 4,
@@ -823,7 +823,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 25,
     marginBottom: 6,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: '#F3F3F1',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -834,25 +834,25 @@ const styles = StyleSheet.create({
   },
   sidebarText: {
     fontSize: 10,
-    color: '#333',
+    color: '#262522',
     textAlign: 'center',
     lineHeight: 12,
   },
   sidebarTextActive: {
     fontWeight: '600',
-    color: '#1A1A1A',
+    color: '#262522',
   },
   sidebarDivider: {
     width: 1,
-    backgroundColor: '#EAEAEA',
+    backgroundColor: '#EAE3D8',
   },
 
   contentArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F7F4EF',
   },
   emptyWrap: { padding: 24, alignItems: 'center' },
-  emptyText: { fontSize: 13, color: '#666', textAlign: 'center', marginTop: 24 },
+  emptyText: { fontSize: 13, color: '#77736D', textAlign: 'center', marginTop: 24 },
 
   // Filters (2026-11-12)
   filterBar: { flexGrow: 0 },
@@ -862,7 +862,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
+    borderColor: '#A8A39B',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -870,7 +870,7 @@ const styles = StyleSheet.create({
     maxWidth: 200,
   },
   filterChipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
-  filterChipText: { fontSize: 12, fontWeight: '600', color: '#333' },
+  filterChipText: { fontSize: 12, fontWeight: '600', color: '#262522' },
   filterChipTextOn: { color: '#FFFFFF' },
   filterClear: { paddingHorizontal: 6, paddingVertical: 6 },
   filterClearText: { fontSize: 12, fontWeight: '700', color: ECOM.primary },
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
+  sheetTitle: { fontSize: 16, fontWeight: '800', color: '#262522' },
   sheetList: { paddingHorizontal: 16 },
   sheetRow: {
     flexDirection: 'row',
@@ -897,33 +897,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 13,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E6E6E6',
+    borderBottomColor: '#EAE3D8',
   },
-  sheetRowText: { fontSize: 14, color: '#333' },
-  sheetRowTextOn: { fontWeight: '700', color: '#1A1A1A' },
+  sheetRowText: { fontSize: 14, color: '#262522' },
+  sheetRowTextOn: { fontWeight: '700', color: '#262522' },
   priceInputsRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingVertical: 12 },
   priceInputWrap: { flex: 1 },
-  priceInputLabel: { fontSize: 12, color: '#666', marginBottom: 6, fontWeight: '600' },
+  priceInputLabel: { fontSize: 12, color: '#77736D', marginBottom: 6, fontWeight: '600' },
   priceInput: {
     borderWidth: 1,
-    borderColor: '#D5D5D5',
+    borderColor: '#A8A39B',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
-    color: '#1A1A1A',
+    color: '#262522',
   },
-  priceDash: { fontSize: 18, color: '#999', paddingBottom: 10 },
+  priceDash: { fontSize: 18, color: '#77736D', paddingBottom: 10 },
   sheetActions: { flexDirection: 'row', gap: 10, paddingTop: 8, paddingBottom: 4 },
   sheetSecondaryBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
+    borderColor: '#A8A39B',
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  sheetSecondaryText: { fontSize: 14, fontWeight: '700', color: '#333' },
+  sheetSecondaryText: { fontSize: 14, fontWeight: '700', color: '#262522' },
   sheetPrimaryBtn: {
     flex: 1,
     backgroundColor: ECOM.primary,
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
   productCard: {
     flex: 1,
     maxWidth: '48.5%',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F7F4EF',
     marginBottom: 20,
     marginHorizontal: 4,
   },
@@ -966,7 +966,7 @@ const styles = StyleSheet.create({
   productImageContainer: {
     width: '100%',
     aspectRatio: 0.92,
-    backgroundColor: '#F1F1F1',
+    backgroundColor: '#F3F3F1',
     borderRadius: 14,
     marginBottom: 10,
     overflow: 'hidden',
@@ -980,7 +980,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    backgroundColor: '#7B2FF7',
+    backgroundColor: '#262522',
     borderBottomRightRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -995,7 +995,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#BDBDBD',
+    borderColor: '#A8A39B',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
   },
   productTitle: {
     fontSize: 14,
-    color: '#1A1A1A',
+    color: '#262522',
     fontWeight: '500',
     lineHeight: 19,
     marginBottom: 4,
@@ -1021,7 +1021,7 @@ const styles = StyleSheet.create({
   },
   ratingCount: {
     fontSize: 12,
-    color: '#6B6B6B',
+    color: '#77736D',
   },
   priceRow: {
     flexDirection: 'row',
@@ -1032,24 +1032,24 @@ const styles = StyleSheet.create({
   priceText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#1A1A1A',
+    color: '#262522',
   },
   mrpText: {
     fontSize: 12,
-    color: '#8A8A8A',
+    color: '#77736D',
     textDecorationLine: 'line-through',
   },
   offPill: {
-    backgroundColor: '#E31B23',
+    backgroundColor: '#B3402F',
     borderRadius: 5,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
   offPillText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' },
-  otherPriceText: { fontSize: 11, fontWeight: '700', color: '#333', marginTop: 4 },
+  otherPriceText: { fontSize: 11, fontWeight: '700', color: '#262522', marginTop: 4 },
   deliveryRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 6 },
-  deliveryText: { fontSize: 12.5, fontWeight: '700', color: '#0F8A3C', flexShrink: 1 },
-  notDeliverable: { fontSize: 12, fontWeight: '700', color: '#C62828', marginTop: 6 },
+  deliveryText: { fontSize: 12.5, fontWeight: '700', color: '#4E7D5B', flexShrink: 1 },
+  notDeliverable: { fontSize: 12, fontWeight: '700', color: '#B3402F', marginTop: 6 },
 
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
   cartBtn: {
@@ -1059,7 +1059,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: '#0F8A3C',
+    backgroundColor: '#4E7D5B',
     borderRadius: 8,
   },
   cartBtnIcon: { flex: 0, width: 44, gap: 0 },
@@ -1070,7 +1070,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#0F8A3C',
+    backgroundColor: '#4E7D5B',
     borderRadius: 8,
     paddingHorizontal: 6,
   },
@@ -1084,7 +1084,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    backgroundColor: '#E91E63',
+    backgroundColor: '#262522',
     borderRadius: 8,
     paddingHorizontal: 6,
   },
@@ -1104,7 +1104,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   rentBtnText: { fontSize: 13, fontWeight: '700', color: ECOM.accentDark, flexShrink: 1 },
-  btnBlocked: { backgroundColor: '#C9C9C9' },
+  btnBlocked: { backgroundColor: '#A8A39B' },
   dimmed: { opacity: 0.4 },
   cartBar: {
     position: "absolute",
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#1A1A1A",
+    backgroundColor: "#262522",
     borderRadius: 24,
     paddingHorizontal: 18,
     paddingVertical: 12,

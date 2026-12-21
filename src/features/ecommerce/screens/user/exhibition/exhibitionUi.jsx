@@ -4,28 +4,28 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 export const X = {
-  green: '#44A114',
-  darkGreen: '#1E5B2E',
-  orange: '#E0600F',
-  orangeBg: '#FFF4E8',
-  orangeBorder: '#FBE3C8',
-  purple: '#6C3FD0',
-  ink: '#111827',
-  gray: '#6B7280',
-  border: '#E3E8E0',
-  bg: '#F6F8F4',
+  green: '#262522',
+  darkGreen: '#4E7D5B',
+  orange: '#B69562',
+  orangeBg: '#F4ECDD',
+  orangeBorder: '#F4ECDD',
+  purple: '#262522',
+  ink: '#262522',
+  gray: '#77736D',
+  border: '#EAE3D8',
+  bg: '#EAF1EA',
 };
 
 // Live / upcoming / ended, from the server's `phase` (decided from the exhibition's dates).
 export const PHASE = {
-  LIVE: { label: 'Live now', color: '#2E7D32', bg: '#EAF8EE' },
-  UPCOMING: { label: 'Upcoming', color: '#B7791F', bg: '#FFF4D6' },
-  COMPLETED: { label: 'Ended', color: '#6B7280', bg: '#F0F0F0' },
+  LIVE: { label: 'Live now', color: '#4E7D5B', bg: '#EAF1EA' },
+  UPCOMING: { label: 'Upcoming', color: '#8A6D3B', bg: '#F4ECDD' },
+  COMPLETED: { label: 'Ended', color: '#77736D', bg: '#F3F3F1' },
 };
 export const APPROVAL = {
-  pending: { label: 'Waiting for approval', color: '#B7791F', bg: '#FFF4D6' },
-  approved: { label: 'Approved', color: '#2E7D32', bg: '#EAF8EE' },
-  rejected: { label: 'Not approved', color: '#C62828', bg: '#FDECEC' },
+  pending: { label: 'Waiting for approval', color: '#8A6D3B', bg: '#F4ECDD' },
+  approved: { label: 'Approved', color: '#4E7D5B', bg: '#EAF1EA' },
+  rejected: { label: 'Not approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const fmtDate = (v) => {
@@ -42,7 +42,7 @@ export function Page({ navigation, title, subtitle, right, children }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} activeOpacity={0.7} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={20} color="#1A1A1A" />
+          <Icon name="chevron-back" size={20} color="#262522" />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -114,7 +114,7 @@ export function Field({ label, required, children, error }) {
     <View style={{ marginBottom: 14 }}>
       <Text style={styles.fLabel}>
         {label}
-        {required ? <Text style={{ color: '#D93025' }}> *</Text> : null}
+        {required ? <Text style={{ color: '#B3402F' }}> *</Text> : null}
       </Text>
       {children}
       {error ? <Text style={styles.fErr}>{error}</Text> : null}
@@ -130,25 +130,25 @@ export const inputStyle = {
   paddingHorizontal: 12,
   height: 48,
   fontSize: 14,
-  color: '#1A1A1A',
+  color: '#262522',
 };
 
 const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: X.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  back: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  title: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
+  back: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#262522', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  title: { fontSize: 17, fontWeight: '800', color: '#262522' },
   sub: { fontSize: 11.5, color: X.gray, marginTop: 1 },
   roleWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingBottom: 10 },
   roleLabel: { fontSize: 12, fontWeight: '700', color: X.gray },
   roleRow: { flexDirection: 'row', gap: 6, flex: 1 },
   roleBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 32, borderRadius: 999, borderWidth: 1, borderColor: X.border, backgroundColor: '#FFFFFF' },
-  roleText: { fontSize: 12.5, fontWeight: '800', color: '#374151' },
+  roleText: { fontSize: 12.5, fontWeight: '800', color: '#262522' },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, alignSelf: 'flex-start' },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 48, borderRadius: 12 },
   btnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '800' },
-  fLabel: { fontSize: 13, fontWeight: '700', color: '#374151', marginBottom: 6 },
-  fErr: { fontSize: 12, color: '#D93025', marginTop: 4 },
+  fLabel: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 6 },
+  fErr: { fontSize: 12, color: '#B3402F', marginTop: 4 },
 });

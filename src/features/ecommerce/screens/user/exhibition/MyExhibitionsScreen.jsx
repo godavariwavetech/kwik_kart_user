@@ -84,7 +84,7 @@ export default function MyExhibitionsScreen({ navigation }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Icon name="calendar-outline" size={42} color="#B5B5B5" />
+              <Icon name="calendar-outline" size={42} color="#A8A39B" />
               <Text style={styles.emptyTitle}>No exhibitions yet</Text>
               <Text style={styles.emptySub}>Join one with a code, or create your own.</Text>
               <TouchableOpacity style={styles.joinBtn} activeOpacity={0.85} onPress={() => navigation.navigate('JoinExhibition')}>
@@ -108,13 +108,13 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 11, fontWeight: '700' },
   sub: { fontSize: 12.5, color: X.gray, marginTop: 4 },
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  role: { backgroundColor: '#EAF5E4', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  role: { backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   roleText: { fontSize: 11, fontWeight: '700', color: X.darkGreen },
-  note: { fontSize: 12, color: '#9A5B1F', marginTop: 10, lineHeight: 17 },
+  note: { fontSize: 12, color: '#8A6D3B', marginTop: 10, lineHeight: 17 },
   sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 10, height: 40, marginTop: 10 },
   sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
   empty: { alignItems: 'center', paddingTop: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#1F2937', marginTop: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#262522', marginTop: 12 },
   emptySub: { fontSize: 13, color: X.gray, marginTop: 4 },
   joinBtn: { backgroundColor: X.green, borderRadius: 12, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   joinText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },

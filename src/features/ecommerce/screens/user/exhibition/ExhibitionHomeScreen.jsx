@@ -40,9 +40,9 @@ const shortName = (name) => {
 };
 
 const STATUS_META = {
-  LIVE: { label: 'LIVE NOW', dotColor: '#22C55E', bgColor: 'rgba(22, 163, 74, 0.92)' },
-  UPCOMING: { label: 'UPCOMING', dotColor: '#FACC15', bgColor: 'rgba(180, 83, 9, 0.92)' },
-  COMPLETED: { label: 'COMPLETED', dotColor: '#CBD5E1', bgColor: 'rgba(51, 65, 85, 0.92)' },
+  LIVE: { label: 'LIVE NOW', dotColor: '#4E7D5B', bgColor: 'rgba(38, 37, 34, 0.92)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#B69562', bgColor: 'rgba(182, 149, 98, 0.92)' },
+  COMPLETED: { label: 'COMPLETED', dotColor: '#A8A39B', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
 const ExhibitionHomeScreen = ({ navigation, route }) => {
@@ -196,7 +196,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {error ? (
           <View style={styles.emptyState}>
-            <Icon name="alert-circle-outline" size={36} color="#94A3B8" />
+            <Icon name="alert-circle-outline" size={36} color="#A8A39B" />
             <Text style={styles.emptyTitle}>Could not open this exhibition</Text>
             <Text style={styles.emptySubtitle}>{error}</Text>
             <TouchableOpacity onPress={load}><Text style={styles.retry}>Try again</Text></TouchableOpacity>
@@ -241,10 +241,10 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         <Text style={styles.heroTitle}>{exhibition.name}</Text>
 
         <View style={styles.heroMetaRow}>
-          <Icon name="calendar-outline" size={14} color="#FFF7ED" />
+          <Icon name="calendar-outline" size={14} color="#F4ECDD" />
           <Text style={styles.heroMetaText}>{exhibition.dates}</Text>
           <Text style={styles.heroMetaDot}>•</Text>
-          <Icon name="location-outline" size={14} color="#FFF7ED" />
+          <Icon name="location-outline" size={14} color="#F4ECDD" />
           <Text style={styles.heroMetaText} numberOfLines={1}>
             {exhibition.venue}
           </Text>
@@ -276,7 +276,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           <Icon
             name={isUpcoming ? 'time-outline' : 'archive-outline'}
             size={16}
-            color="#9A3412"
+            color="#8A6D3B"
           />
           <Text style={styles.lifecycleNoticeText}>
             {isUpcoming
@@ -292,7 +292,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         {myRequests.length === 0 ? (
           <Text style={styles.reqEmpty}>You have not requested a stall in this exhibition yet.</Text>
         ) : myRequests.map((r) => {
-          const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#475569', bg: '#F1F5F9' };
+          const st = APPROVAL[r.status] || { label: r.status || 'Requested', color: '#77736D', bg: '#F4ECDD' };
           return (
             <View key={String(r.id)} style={styles.reqCard}>
               <View style={styles.reqTop}>
@@ -310,7 +310,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
                 <Text style={styles.reqNote}>Request sent. The Exhibition Admin is reviewing it.</Text>
               ) : null}
               {r.status === 'rejected' && r.rejection_reason ? (
-                <Text style={[styles.reqNote, { color: '#B42318' }]}>Reason: {r.rejection_reason}</Text>
+                <Text style={[styles.reqNote, { color: '#B3402F' }]}>Reason: {r.rejection_reason}</Text>
               ) : null}
             </View>
           );
@@ -319,18 +319,18 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
       {/* Search Bar hidden for now. Uncomment to restore (the filtering by searchQuery is still wired up).
       <View style={styles.searchContainer}>
-        <Icon name="search-outline" size={18} color="#64748B" />
+        <Icon name="search-outline" size={18} color="#77736D" />
         <TextInput
           style={styles.searchInput}
           placeholder="Search stalls, stall number or products"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#A8A39B"
           value={searchQuery}
           onChangeText={setSearchQuery}
           returnKeyType="search"
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Icon name="close-circle" size={18} color="#94A3B8" />
+            <Icon name="close-circle" size={18} color="#A8A39B" />
           </TouchableOpacity>
         )}
       </View>
@@ -359,7 +359,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
                 <Icon
                   name={cat.icon}
                   size={14}
-                  color={isSelected ? '#FFFFFF' : cat.isTryOn ? '#C2410C' : '#475569'}
+                  color={isSelected ? '#FFFFFF' : cat.isTryOn ? '#8A6D3B' : '#77736D'}
                   style={styles.chipIcon}
                 />
               )}
@@ -385,7 +385,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       >
         <View style={styles.tryOnBannerLeft}>
           <View style={styles.tryOnIconBox}>
-            <Icon name="camera-outline" size={18} color="#EA580C" />
+            <Icon name="camera-outline" size={18} color="#B69562" />
           </View>
           <Text style={styles.tryOnBannerText}>
             Try eligible items live with Virtual Try-On
@@ -393,7 +393,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         </View>
         <View style={styles.tryOnAction}>
           <Text style={styles.tryOnActionText}>Try Now</Text>
-          <Icon name="arrow-forward" size={14} color="#EA580C" />
+          <Icon name="arrow-forward" size={14} color="#B69562" />
         </View>
       </TouchableOpacity>
 
@@ -436,7 +436,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           <Image source={{ uri: resolveImage(item.image) }} style={styles.stallImage} resizeMode="cover" />
         ) : (
           <View style={[styles.stallImage, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Icon name="image-outline" size={34} color="#94A3B8" />
+            <Icon name="image-outline" size={34} color="#A8A39B" />
           </View>
         )}
       </View>
@@ -459,7 +459,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           <Image source={{ uri: resolveImage(item.image) }} style={styles.stallImage} resizeMode="cover" />
         ) : (
           <View style={[styles.stallImage, { alignItems: 'center', justifyContent: 'center' }]}>
-            <Icon name="storefront-outline" size={34} color="#94A3B8" />
+            <Icon name="storefront-outline" size={34} color="#A8A39B" />
           </View>
         )}
         <View style={styles.stallNumberBadge}>
@@ -477,7 +477,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
         {item.virtualTryOnEnabled ? (
           <View style={styles.tryOnTag}>
-            <Icon name="camera-outline" size={11} color="#C2410C" />
+            <Icon name="camera-outline" size={11} color="#8A6D3B" />
             <Text style={styles.tryOnTagText}>Virtual Try-On</Text>
           </View>
         ) : null /* was an empty spacer (tryOnSpacer) that made every card taller; the button now sits at the bottom instead */}
@@ -489,7 +489,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           <Text style={styles.enterStallBtnText}>
             {isCompleted ? 'View History' : 'Enter Stall'}
           </Text>
-          <Icon name="arrow-forward" size={13} color="#0F172A" />
+          <Icon name="arrow-forward" size={13} color="#262522" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -497,13 +497,13 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F4ECDD" />
 
       {/* Top App Header */}
       <View style={styles.topBar}>
         <View style={styles.brandRow}>
           {/* Header cart icon hidden. Uncomment to restore.
-          <Icon name="cart" size={22} color="#F97316" />
+          <Icon name="cart" size={22} color="#B69562" />
           */}
           {/* "KwikKart" name hidden -- the exhibition name is shown instead. Uncomment to restore.
           <Text style={styles.brandTitle}>KwikKart</Text>
@@ -515,7 +515,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             accessibilityLabel="Switch organization"
             hitSlop={8}
           >
-            <Icon name="menu" size={22} color="#1E293B" />
+            <Icon name="menu" size={22} color="#262522" />
           </TouchableOpacity>
           <View>
             {/* First two words of the exhibition name when it is long, with the mode badge below it. */}
@@ -533,7 +533,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             onPress={() => navigation?.navigate('MyMarts')}
             accessibilityLabel="My Organizations"
           >
-            <Icon name="swap-horizontal" size={22} color="#1E293B" />
+            <Icon name="swap-horizontal" size={22} color="#262522" />
           </TouchableOpacity>
           */}
 
@@ -542,7 +542,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             onPress={handleShareExhibition}
             accessibilityLabel="Share exhibition link"
           >
-            <Icon name="share-social-outline" size={21} color="#1E293B" />
+            <Icon name="share-social-outline" size={21} color="#262522" />
           </TouchableOpacity>
 
           {/* Header cart icon hidden (the bottom Cart tab still opens the cart). Uncomment to restore.
@@ -551,7 +551,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             onPress={openCart}
             accessibilityLabel="Open cart"
           >
-            <Icon name="cart-outline" size={22} color="#1E293B" />
+            <Icon name="cart-outline" size={22} color="#262522" />
             {exhibition.cartCount > 0 && !isCompleted && (
               <View style={styles.cartBadge}>
                 <Text style={styles.cartBadgeText}>{exhibition.cartCount}</Text>
@@ -573,24 +573,24 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#F97316']} tintColor="#F97316" />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#B69562']} tintColor="#B69562" />}
         ListEmptyComponent={
           viewMode === 'PRODUCTS' ? (
             productRows === null ? (
               <View style={styles.emptyState}>
-                <ActivityIndicator color="#F97316" />
+                <ActivityIndicator color="#B69562" />
                 <Text style={styles.emptySubtitle}>Loading products…</Text>
               </View>
             ) : (
               <View style={styles.emptyState}>
-                <Icon name="cube-outline" size={36} color="#94A3B8" />
+                <Icon name="cube-outline" size={36} color="#A8A39B" />
                 <Text style={styles.emptyTitle}>No products yet</Text>
                 <Text style={styles.emptySubtitle}>The stalls here haven't listed any products.</Text>
               </View>
             )
           ) : (
             <View style={styles.emptyState}>
-              <Icon name="storefront-outline" size={36} color="#94A3B8" />
+              <Icon name="storefront-outline" size={36} color="#A8A39B" />
               <Text style={styles.emptyTitle}>No matching stalls found</Text>
               <Text style={styles.emptySubtitle}>
                 Try searching by another stall name, stall number, or category.
@@ -635,7 +635,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
                 <Icon
                   name={isActive ? tab.icon : tab.inactiveIcon}
                   size={22}
-                  color={isActive ? '#F97316' : '#64748B'}
+                  color={isActive ? '#B69562' : '#77736D'}
                 />
                 <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
                   {tab.key}
@@ -654,7 +654,7 @@ export default ExhibitionHomeScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4ECDD',
   },
   topBar: {
     flexDirection: 'row',
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#F4ECDD',
   },
   brandRow: {
     flexDirection: 'row',
@@ -673,14 +673,14 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#262522',
     marginLeft: 6,
   },
   modeBadge: {
     marginLeft: 8,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#F4ECDD',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#B69562',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#262522',
   },
   modeBadgeBelow: {
     marginLeft: 0, // the icon is now beside the whole name+badge block, so the badge already starts under the name
@@ -705,7 +705,7 @@ const styles = StyleSheet.create({
   modeBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#C2410C',
+    color: '#8A6D3B',
   },
   topActions: {
     flexDirection: 'row',
@@ -720,7 +720,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 1,
     right: 1,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#B3402F',
     minWidth: 16,
     height: 16,
     borderRadius: 8,
@@ -739,12 +739,12 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   heroCard: {
-    backgroundColor: '#F97316',
+    backgroundColor: '#B69562',
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
     elevation: 3,
-    shadowColor: '#EA580C',
+    shadowColor: '#B69562',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -782,14 +782,14 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   heroMetaText: {
-    color: '#FFF7ED',
+    color: '#F4ECDD',
     fontSize: 12.5,
     fontWeight: '500',
     marginLeft: 4,
     flexShrink: 1,
   },
   heroMetaDot: {
-    color: '#FFEDD5',
+    color: '#F4ECDD',
     marginHorizontal: 6,
   },
   heroFooterRow: {
@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
   lifecycleNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFEDD5',
+    backgroundColor: '#F4ECDD',
     borderRadius: 12,
     padding: 10,
     marginBottom: 12,
@@ -822,25 +822,25 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
     fontSize: 12,
-    color: '#9A3412',
+    color: '#8A6D3B',
     fontWeight: '500',
   },
   reqWrap: { marginBottom: 14 },
-  reqEmpty: { fontSize: 12.5, color: '#64748B', marginTop: 6 },
-  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', padding: 12, marginTop: 8 },
+  reqEmpty: { fontSize: 12.5, color: '#77736D', marginTop: 6 },
+  reqCard: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#EAE3D8', padding: 12, marginTop: 8 },
   reqTop: { flexDirection: 'row', alignItems: 'center' },
-  reqName: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
-  reqSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  reqName: { fontSize: 14, fontWeight: '800', color: '#262522' },
+  reqSub: { fontSize: 12, color: '#77736D', marginTop: 2 },
   reqPill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginLeft: 8 },
   reqPillText: { fontSize: 11, fontWeight: '700' },
-  reqNote: { fontSize: 12, color: '#7A4B00', marginTop: 8, lineHeight: 17 },
+  reqNote: { fontSize: 12, color: '#8A6D3B', marginTop: 8, lineHeight: 17 },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#EAE3D8',
     paddingHorizontal: 12,
     height: 44,
     marginBottom: 12,
@@ -849,7 +849,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
     fontSize: 13.5,
-    color: '#0F172A',
+    color: '#262522',
     paddingVertical: 0,
   },
   chipsScroll: {
@@ -860,19 +860,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#EAE3D8',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
     marginRight: 8,
   },
   tryOnChip: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FDBA74',
+    backgroundColor: '#F4ECDD',
+    borderColor: '#B69562',
   },
   chipActive: {
-    backgroundColor: '#0F172A',
-    borderColor: '#0F172A',
+    backgroundColor: '#262522',
+    borderColor: '#262522',
   },
   chipIcon: {
     marginRight: 5,
@@ -880,10 +880,10 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#334155',
+    color: '#262522',
   },
   tryOnChipText: {
-    color: '#C2410C',
+    color: '#8A6D3B',
   },
   chipTextActive: {
     color: '#FFFFFF',
@@ -892,9 +892,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#F4ECDD',
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: '#B69562',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -910,7 +910,7 @@ const styles = StyleSheet.create({
     width: 30,
     height: 30,
     borderRadius: 8,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: '#F4ECDD',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#1E293B',
+    color: '#262522',
   },
   tryOnAction: {
     flexDirection: 'row',
@@ -928,7 +928,7 @@ const styles = StyleSheet.create({
   tryOnActionText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#EA580C',
+    color: '#B69562',
     marginRight: 3,
   },
   sectionHeader: {
@@ -940,11 +940,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#262522',
   },
   segmentedControl: {
     flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#EAE3D8',
     borderRadius: 10,
     padding: 2,
   },
@@ -959,10 +959,10 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#475569',
+    color: '#77736D',
   },
   segmentTextActive: {
-    color: '#0F172A',
+    color: '#262522',
     fontWeight: '700',
   },
   columnWrapper: {
@@ -975,9 +975,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#EAE3D8',
     elevation: 2,
-    shadowColor: '#0F172A',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 5,
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 112,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F4ECDD',
   },
   stallImage: {
     width: '100%',
@@ -1004,7 +1004,7 @@ const styles = StyleSheet.create({
   stallNumberText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#262522',
   },
   cardBody: {
     padding: 10,
@@ -1013,16 +1013,16 @@ const styles = StyleSheet.create({
   stallName: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#262522',
   },
   productPrice: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#EA580C',
+    color: '#B69562',
   },
   stallCategory: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: '#77736D',
     marginTop: 2,
     marginBottom: 8,
   },
@@ -1030,7 +1030,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#F4ECDD',
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 6,
@@ -1039,7 +1039,7 @@ const styles = StyleSheet.create({
   tryOnTagText: {
     fontSize: 10.5,
     fontWeight: '700',
-    color: '#C2410C',
+    color: '#8A6D3B',
     marginLeft: 4,
   },
   tryOnSpacer: {
@@ -1052,15 +1052,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#A8A39B',
     borderRadius: 9,
     paddingVertical: 7,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4ECDD',
   },
   enterStallBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#0F172A',
+    color: '#262522',
     marginRight: 4,
   },
   emptyState: {
@@ -1070,17 +1070,17 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#334155',
+    color: '#262522',
     marginTop: 10,
   },
   retry: {
-    color: '#F97316',
+    color: '#B69562',
     fontWeight: '700',
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 12.5,
-    color: '#64748B',
+    color: '#77736D',
     textAlign: 'center',
     marginTop: 4,
     paddingHorizontal: 24,
@@ -1088,7 +1088,7 @@ const styles = StyleSheet.create({
   bottomBarSafe: {
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#EAE3D8',
   },
   bottomBar: {
     flexDirection: 'row',
@@ -1103,11 +1103,11 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#64748B',
+    color: '#77736D',
     marginTop: 3,
   },
   tabLabelActive: {
-    color: '#F97316',
+    color: '#B69562',
     fontWeight: '700',
   },
 });

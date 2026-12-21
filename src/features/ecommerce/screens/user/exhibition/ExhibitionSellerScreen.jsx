@@ -24,7 +24,7 @@ export default function ExhibitionSellerScreen({ navigation, route }) {
             <Text style={styles.shop}>{MY_STALL.shop}</Text>
             <Text style={styles.sub}>Stall {MY_STALL.stallNo} · {MY_STALL.type} · {MY_STALL.products.length} products</Text>
           </View>
-          <Pill label="Approved" color="#2E7D32" bg="#EAF8EE" icon="checkmark-circle" />
+          <Pill label="Approved" color="#4E7D5B" bg="#EAF1EA" icon="checkmark-circle" />
         </View>
 
         <Text style={styles.section}>AI tools for this store type</Text>
@@ -33,7 +33,7 @@ export default function ExhibitionSellerScreen({ navigation, route }) {
           <TouchableOpacity key={t} style={styles.tool} activeOpacity={0.85} onPress={() => showToast(`${t} opens here`)}>
             <View style={styles.toolIcon}><Icon name={TOOL_ICONS[t] || 'sparkles-outline'} size={18} color={X.purple} /></View>
             <Text style={styles.toolText}>{t}</Text>
-            <Icon name="chevron-forward" size={18} color="#9AA4B2" />
+            <Icon name="chevron-forward" size={18} color="#A8A39B" />
           </TouchableOpacity>
         ))}
 
@@ -52,15 +52,15 @@ export default function ExhibitionSellerScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
-  stall: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4EFFD', borderWidth: 1, borderColor: '#E2D8FA', borderRadius: 16, padding: 14 },
+  stall: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F4ECDD', borderWidth: 1, borderColor: '#F4ECDD', borderRadius: 16, padding: 14 },
   no: { width: 48, height: 48, borderRadius: 12, backgroundColor: X.purple, alignItems: 'center', justifyContent: 'center' },
   noText: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
   shop: { fontSize: 16, fontWeight: '800', color: X.ink },
   sub: { fontSize: 12, color: X.gray, marginTop: 2 },
-  section: { fontSize: 14, fontWeight: '800', color: '#1A1A1A', marginTop: 20, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: '800', color: '#262522', marginTop: 20, marginBottom: 8 },
   empty: { fontSize: 13, color: X.gray },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.border, padding: 12, marginBottom: 8 },
-  toolIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F1EAFD', alignItems: 'center', justifyContent: 'center' },
+  toolIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F4ECDD', alignItems: 'center', justifyContent: 'center' },
   toolText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: X.ink },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
   noteText: { flex: 1, fontSize: 12.5, color: X.gray },

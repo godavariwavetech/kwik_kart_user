@@ -7,7 +7,7 @@ import * as contestApi from '../../../api/endpoints/fashionContestCustomer';
 // Home entry point for Fashion Contest. Shown only when the server says this store is a Clothing
 // store the user belongs to AND it has a contest to show; renders nothing otherwise (grocery,
 // pharmacy, a failed request...), so other stores' home screens are untouched.
-export const CONTEST_PURPLE = '#6D3AE8';
+export const CONTEST_PURPLE = '#641E32';
 
 export default function FashionContestCard({ orgId, orgName }) {
   const navigation = useNavigation();
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   },
   icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   info: { flex: 1, marginRight: 8 },
-  kicker: { fontSize: 10.5, fontWeight: '800', color: '#E4DAFF', letterSpacing: 0.6 },
+  kicker: { fontSize: 10.5, fontWeight: '800', color: '#F3E6EA', letterSpacing: 0.6 },
   title: { fontSize: 15.5, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
-  sub: { fontSize: 12, color: '#E4DAFF', marginTop: 2 },
+  sub: { fontSize: 12, color: '#F3E6EA', marginTop: 2 },
 });

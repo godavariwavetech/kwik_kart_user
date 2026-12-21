@@ -22,11 +22,11 @@ export const DISABLED_OPACITY = 0.4;
 
 const styles = StyleSheet.create({
   pill: {
-    backgroundColor: "#EFEDEA",
+    backgroundColor: "#EAE3D8",
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 3,
     alignSelf: "flex-start",
   },
-  text: { fontSize: 10, fontWeight: "600", color: "#7B7B7B" },
+  text: { fontSize: 10, fontWeight: "600", color: "#77736D" },
 });

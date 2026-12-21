@@ -17,7 +17,7 @@ export default function SuperMartSplashScreen() {
   const icon = badge / BADGE_RATIO;
   return (
     <LinearGradient
-      colors={['#76D24E', '#4FAE36', '#3A962A']}
+      colors={['#4E7D5B', '#4E7D5B', '#4E7D5B']}
       start={{x: 0, y: 0}}
       end={{x: 1, y: 1}}
       style={styles.bg}>
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 8,
-    shadowColor: '#000',
+    shadowColor: '#262522',
     shadowOpacity: 0.2,
     shadowRadius: 12,
     shadowOffset: {width: 0, height: 4},

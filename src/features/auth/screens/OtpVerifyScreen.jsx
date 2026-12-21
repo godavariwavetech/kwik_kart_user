@@ -100,7 +100,7 @@ export default function OtpVerifyScreen({ route }) {
             borderless
             scale={0.9}
           >
-            <Icon name="arrow-back" size={22} color="#1f1f1f" />
+            <Icon name="arrow-back" size={22} color="#262522" />
           </Press>
           {/* Figma 2430:1165 — visual only; no help destination defined yet. */}
           <View style={styles.helpPill}>
@@ -176,7 +176,7 @@ export default function OtpVerifyScreen({ route }) {
 const styles = StyleSheet.create({
   // Metrics from Figma frame 2430:1159 (header 2430:1163, intro 2430:1168, card 2430:1177).
   page: { backgroundColor: "transparent", paddingHorizontal: spacing.m, paddingBottom: spacing.m },
-  topPanel: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#FFF0E5" },
+  topPanel: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "#F4ECDD" },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -192,9 +192,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.l,
     borderWidth: 1,
     borderColor: colors.primary,
-    backgroundColor: "#FEF9F3",
+    backgroundColor: "#F4ECDD",
   },
-  helpText: { fontSize: 12, fontWeight: "500", color: "#000000" },
+  helpText: { fontSize: 12, fontWeight: "500", color: "#262522" },
   introRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -202,9 +202,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 17,
   },
   introText: { flex: 1, marginRight: 29, gap: 14 },
-  title: { fontSize: 24, fontWeight: "700", color: "#000000" },
-  hint: { fontSize: 14, color: "#575757", lineHeight: 22 },
-  mobileBold: { color: "#1f1f1f", fontWeight: "700" },
+  title: { fontSize: 24, fontWeight: "700", color: "#262522" },
+  hint: { fontSize: 14, color: "#77736D", lineHeight: 22 },
+  mobileBold: { color: "#262522", fontWeight: "700" },
   changeLink: { color: colors.primary, fontWeight: "500" },
   phoneIllustration: { width: 98, height: 151 },
   card: {
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     ...elevation.high,
   },
-  cardLabel: { fontSize: 14, fontWeight: "500", color: "#1f1f1f" },
+  cardLabel: { fontSize: 14, fontWeight: "500", color: "#262522" },
   otpRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -239,11 +239,11 @@ const styles = StyleSheet.create({
   // input gets the maroon border and lifts, so the caret position is unmistakable.
   otpCellFilled: { borderColor: colors.primary, backgroundColor: colors.cream },
   otpCellActive: { borderColor: colors.primary, ...elevation.low },
-  otpDigit: { fontSize: 20, fontWeight: "600", color: "#1f1f1f" },
+  otpDigit: { fontSize: 20, fontWeight: "600", color: "#262522" },
   // The hidden input moved into `CodeInput` (2026-08-10); its 52 height is that component's
   // `cellHeight` default, which is this screen's cell height.
   verifyBtn: { alignSelf: "stretch" },
   resend: { fontSize: 14, textAlign: "center" },
-  resendPrefix: { color: "#575757" },
+  resendPrefix: { color: "#77736D" },
   resendCount: { color: colors.primary, fontWeight: "600" },
 });

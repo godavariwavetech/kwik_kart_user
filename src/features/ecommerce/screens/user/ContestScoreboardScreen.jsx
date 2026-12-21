@@ -70,8 +70,8 @@ export default function ContestScoreboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F7FC' },
+  container: { flex: 1, backgroundColor: '#F3E6EA' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  muted: { fontSize: 12.5, color: '#6B7280', textAlign: 'center' },
+  muted: { fontSize: 12.5, color: '#77736D', textAlign: 'center' },
   link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
 });

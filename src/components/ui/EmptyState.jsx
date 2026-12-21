@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     ...elevation.soft,
   },
-  cardPlain: { backgroundColor: "#FFFFFF", borderColor: "#ECEEF2" },
+  cardPlain: { backgroundColor: "#FFFFFF", borderColor: "#EAE3D8" },
   medallion: {
     width: 88,
     height: 88,
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.m,
   },
   // With a brand accent the temple serif/maroon title reads as the wrong app — plain dark text.
-  titlePlain: { fontFamily: undefined, fontWeight: "700", color: "#1A1A1A" },
+  titlePlain: { fontFamily: undefined, fontWeight: "700", color: "#262522" },
   ornament: { width: 132, height: 11, tintColor: colors.gold, alignSelf: "center", marginTop: 10 },
   text: {
     color: colors.textMuted,

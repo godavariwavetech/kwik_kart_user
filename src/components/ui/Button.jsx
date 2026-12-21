@@ -22,7 +22,7 @@ export default function Button({
         style,
       ]}
       // A filled maroon button needs a light ripple; an outline one sits on white.
-      rippleColor={outline ? "rgba(135, 11, 24, 0.12)" : "rgba(255, 255, 255, 0.24)"}
+      rippleColor={outline ? "rgba(38, 37, 34, 0.10)" : "rgba(255, 255, 255, 0.24)"}
       onPress={onPress}
       disabled={disabled || loading}
     >

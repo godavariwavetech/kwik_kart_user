@@ -11,9 +11,9 @@ import { openStore } from './openStore';
 
 // Design system from User_App_UI_UX_Design_Proposal (v2): orange brand, Ink for private, violet for invite only.
 export const C = {
-  orange: '#F97316', deep: '#C2410C', blush: '#FFF7ED', ink: '#0F172A', slate: '#64748B', mist: '#E2E8F0',
-  ok: '#2E7D32', pending: '#B45309', rejected: '#B42318', teal: '#0F766E', surface: '#F8FAFC', white: '#FFFFFF',
-  invite: '#6D28D9', inviteBg: '#F5F3FF',
+  orange: '#B69562', deep: '#8A6D3B', blush: '#F4ECDD', ink: '#262522', slate: '#77736D', mist: '#EAE3D8',
+  ok: '#4E7D5B', pending: '#8A6D3B', rejected: '#B3402F', teal: '#262522', surface: '#F4ECDD', white: '#FFFFFF',
+  invite: '#262522', inviteBg: '#F4ECDD',
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -37,7 +37,7 @@ export const ACTION = {
 };
 const TONE = {
   orange: { bg: C.orange, fg: C.white }, ink: { bg: C.ink, fg: C.white }, invite: { bg: C.invite, fg: C.white },
-  ok: { bg: '#EAF8EE', fg: C.ok }, pending: { bg: '#FFF4D6', fg: C.pending }, rejected: { bg: '#FDECEC', fg: C.rejected },
+  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F4ECDD', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
 };
 
 export function ActionButton({ action, noun, onPress, busy, small, style }) {
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   cover: { borderRadius: 14, overflow: 'hidden', backgroundColor: C.mist, justifyContent: 'flex-end' },
   coverBadge: { position: 'absolute', left: 8, top: 8 },
   live: { position: 'absolute', right: 8, top: 8, backgroundColor: C.ok, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 },
-  liveText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+  liveText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
   card: { width: 220, backgroundColor: C.white, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: C.mist, shadowColor: C.ink, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 10 },
   cardMeta: { fontSize: 12, color: C.slate, marginTop: 2 },

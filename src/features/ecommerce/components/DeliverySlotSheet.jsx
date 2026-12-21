@@ -41,7 +41,7 @@ export default function DeliverySlotSheet({ visible, title, section, pick, onPic
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity onPress={onClose} hitSlop={8} accessibilityLabel="Close">
-              <Icon name="close" size={22} color="#1A1A1A" />
+              <Icon name="close" size={22} color="#262522" />
             </TouchableOpacity>
           </View>
         </View>
@@ -76,7 +76,7 @@ export default function DeliverySlotSheet({ visible, title, section, pick, onPic
                     onPress={() => onPick({ slot_id: s.slot_id, date, label: s.label })}
                     accessibilityState={{ selected: on }}
                   >
-                    <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? ECOM.primary : '#B0B0B0'} />
+                    <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? ECOM.primary : '#A8A39B'} />
                     <Text style={[styles.rowText, on && styles.rowTextOn]}>{s.label}</Text>
                   </TouchableOpacity>
                 );
@@ -100,15 +100,15 @@ const styles = StyleSheet.create({
     maxHeight: '75%',
   },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 },
-  title: { flex: 1, fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
+  title: { flex: 1, fontSize: 16, fontWeight: '800', color: '#262522' },
   headActions: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   refresh: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   refreshText: { fontSize: 12.5, fontWeight: '700', color: ECOM.primary },
-  empty: { fontSize: 13, color: '#7A7A7A', paddingVertical: 20, textAlign: 'center' },
+  empty: { fontSize: 13, color: '#77736D', paddingVertical: 20, textAlign: 'center' },
   dayRow: { gap: 8, paddingBottom: 12 },
-  dayChip: { borderWidth: 1, borderColor: '#DADADA', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
+  dayChip: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
   dayChipOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
-  dayChipText: { fontSize: 12.5, fontWeight: '700', color: '#1A1A1A' },
+  dayChipText: { fontSize: 12.5, fontWeight: '700', color: '#262522' },
   dayChipTextOn: { color: '#FFFFFF' },
   list: { marginBottom: 4 },
   row: {
@@ -116,13 +116,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: '#EAE3D8',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
     marginBottom: 8,
   },
-  rowOn: { borderColor: ECOM.primary, backgroundColor: '#E8F5E9' },
-  rowText: { fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  rowOn: { borderColor: ECOM.primary, backgroundColor: '#EAF1EA' },
+  rowText: { fontSize: 14, fontWeight: '600', color: '#262522' },
   rowTextOn: { color: ECOM.primary },
 });

@@ -50,15 +50,15 @@ import { showStoreExists, storeForNumber } from '../../createStoreGuard';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#005D28',
-  darkGreenBtn: '#005D28',
-  lightGreenBg: '#EAF7EE',
-  stepCompletedGreen: '#005D28',
-  border: '#E3E9E5',
+  primaryGreen: '#262522',
+  darkGreenBtn: '#262522',
+  lightGreenBg: '#EAF1EA',
+  stepCompletedGreen: '#262522',
+  border: '#EAE3D8',
   inputBg: '#FFFFFF',
-  textDark: '#12301D',
-  textSecondary: '#5A6E60',
-  textMuted: '#7D8E82',
+  textDark: '#262522',
+  textSecondary: '#77736D',
+  textMuted: '#77736D',
   white: '#FFFFFF',
 };
 
@@ -1239,7 +1239,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                   radius={mapRadiusKm * 1000}
                   strokeColor={COLORS.primaryGreen}
                   strokeWidth={1.5}
-                  fillColor="rgba(0, 93, 40, 0.12)"
+                  fillColor="rgba(38, 37, 34, 0.12)"
                 />
               ) : null}
             </MapView>
@@ -1833,7 +1833,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#EBF1ED',
+    backgroundColor: '#EAE3D8',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
   stepConnectorLine: {
     flex: 1,
     height: 1.5,
-    backgroundColor: '#E3E9E5',
+    backgroundColor: '#EAE3D8',
     marginBottom: 16,
   },
   stepConnectorLineActive: {
@@ -1928,7 +1928,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     borderStyle: 'dashed',
     borderRadius: 10,
-    backgroundColor: '#FBFDFB',
+    backgroundColor: '#EAF1EA',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -2056,7 +2056,7 @@ const styles = StyleSheet.create({
   mapCard: {
     height: 180,
     borderRadius: 10,
-    backgroundColor: '#EAF4EF',
+    backgroundColor: '#EAF1EA',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -2066,7 +2066,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(0, 93, 40, 0.12)',
+    backgroundColor: 'rgba(38, 37, 34, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2115,7 +2115,7 @@ const styles = StyleSheet.create({
   },
   sliderTrack: {
     height: 4,
-    backgroundColor: '#E3E9E5',
+    backgroundColor: '#EAE3D8',
     borderRadius: 2,
     position: 'relative',
     justifyContent: 'center',

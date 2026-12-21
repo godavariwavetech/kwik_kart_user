@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.s,
     overflow: "hidden",
   },
-  chipOn: { borderColor: colors.primary, backgroundColor: "#FDEDE2" },
+  chipOn: { borderColor: colors.primary, backgroundColor: "#F4ECDD" },
   chipText: { color: colors.text, fontSize: type.small },
   chipTextOn: { color: colors.primary, fontWeight: "600" },
 });

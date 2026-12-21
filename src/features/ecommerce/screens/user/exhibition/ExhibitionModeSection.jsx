@@ -5,8 +5,8 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { clearStoredInvite } from '../../../../../lib/deepLink';
 
-const ORANGE = '#E0600F';
-const GREEN = '#2E7D32';
+const ORANGE = '#B69562';
+const GREEN = '#4E7D5B';
 
 // Exhibition Mode on the Join Store screen: customers only join an existing exhibition with a code.
 // The code input lives right here (no separate screen). Tapping Join Exhibition reveals it; a code from
@@ -59,7 +59,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
 
       <View style={[styles.card, styles.joinCard]}>
         <View style={styles.head}>
-          <View style={[styles.icon, { backgroundColor: '#DDEFD5' }]}>
+          <View style={[styles.icon, { backgroundColor: '#EAF1EA' }]}>
             <MaterialCommunityIcons name="storefront-outline" size={24} color={GREEN} />
           </View>
           <View style={{ flex: 1 }}>
@@ -82,7 +82,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
           <View style={styles.codeBox}>
             <Text style={styles.label}>Exhibition code</Text>
             <View style={[styles.inputRow, !!error && styles.inputRowError]}>
-              <MaterialCommunityIcons name="link-variant" size={18} color="#9AA4B2" />
+              <MaterialCommunityIcons name="link-variant" size={18} color="#A8A39B" />
               <TextInput
                 style={styles.input}
                 value={code}
@@ -92,7 +92,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
                   if (fromLink) setFromLink(false);
                 }}
                 placeholder="e.g. EXPO27"
-                placeholderTextColor="#9AA4B2"
+                placeholderTextColor="#A8A39B"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 onSubmitEditing={join}
@@ -106,7 +106,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
         ) : null}
 
         <TouchableOpacity
-          style={[styles.btn, { backgroundColor: '#44A114' }, busy && { opacity: 0.6 }]}
+          style={[styles.btn, { backgroundColor: '#262522' }, busy && { opacity: 0.6 }]}
           activeOpacity={0.85}
           onPress={open ? join : () => setOpen(true)}
           disabled={busy}
@@ -120,7 +120,7 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
       <TouchableOpacity style={styles.mineRow} activeOpacity={0.85} onPress={() => navigation.navigate('MyExhibitions')}>
         <MaterialCommunityIcons name="calendar-check-outline" size={20} color={ORANGE} />
         <Text style={styles.mineText}>My exhibitions</Text>
-        <Icon name="chevron-forward" size={18} color="#9AA4B2" />
+        <Icon name="chevron-forward" size={18} color="#A8A39B" />
       </TouchableOpacity>
       */}
     </View>
@@ -129,27 +129,27 @@ export default function ExhibitionModeSection({ navigation, initialCode }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: 18, padding: 16 },
-  createCard: { backgroundColor: 'rgba(255, 244, 232, 0.95)', borderWidth: 1, borderColor: '#FBE3C8' },
+  createCard: { backgroundColor: 'rgba(255, 244, 232, 0.95)', borderWidth: 1, borderColor: '#F4ECDD' },
   joinCard: { backgroundColor: 'rgba(234, 245, 228, 0.92)' },
   head: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
   icon: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  title: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
-  sub: { fontSize: 12, color: '#6B7280', marginTop: 2, lineHeight: 17 },
+  title: { fontSize: 17, fontWeight: '700', color: '#262522' },
+  sub: { fontSize: 12, color: '#77736D', marginTop: 2, lineHeight: 17 },
   point: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5 },
-  pointText: { fontSize: 13, color: '#374151', flex: 1 },
+  pointText: { fontSize: 13, color: '#262522', flex: 1 },
   codeBox: { marginTop: 12 },
-  label: { fontSize: 13, fontWeight: '700', color: '#1E5B2E', marginBottom: 8 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E3E8E0', paddingHorizontal: 12, height: 52 },
-  inputRowError: { borderColor: '#D93025' },
-  input: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: 2, color: '#1A1A1A', marginLeft: 10, padding: 0 },
-  error: { fontSize: 12, color: '#D93025', marginTop: 6 },
-  linkHint: { fontSize: 12, color: '#2E7D32', marginTop: 6 },
+  label: { fontSize: 13, fontWeight: '700', color: '#4E7D5B', marginBottom: 8 },
+  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#EAE3D8', paddingHorizontal: 12, height: 52 },
+  inputRowError: { borderColor: '#B3402F' },
+  input: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: 2, color: '#262522', marginLeft: 10, padding: 0 },
+  error: { fontSize: 12, color: '#B3402F', marginTop: 6 },
+  linkHint: { fontSize: 12, color: '#4E7D5B', marginTop: 6 },
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, marginTop: 14 },
   btnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  note: { fontSize: 11.5, color: '#9A5B1F', textAlign: 'center', marginTop: 10 },
+  note: { fontSize: 11.5, color: '#8A6D3B', textAlign: 'center', marginTop: 10 },
   orRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 14, gap: 10 },
-  orLine: { flex: 1, height: 1, backgroundColor: '#E3E8E0' },
-  orText: { fontSize: 12, fontWeight: '700', color: '#9AA4B2' },
-  mineRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#E3E8E0', paddingHorizontal: 14, height: 50, marginTop: 14 },
-  mineText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
+  orLine: { flex: 1, height: 1, backgroundColor: '#EAE3D8' },
+  orText: { fontSize: 12, fontWeight: '700', color: '#A8A39B' },
+  mineRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EAE3D8', paddingHorizontal: 14, height: 50, marginTop: 14 },
+  mineText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#262522' },
 });

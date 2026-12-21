@@ -19,8 +19,8 @@ import { finishFlow } from "../../../utils/nav";
 // `reached` counts steps that have actually happened: pending has been submitted but nobody
 // is looking at it yet, so it lights one, not two.
 const VIEW = {
-  [KYC_STATUS.PENDING]: { reached: 1, tone: "#B8860B", key: "pending", icon: "hourglass-outline" },
-  [KYC_STATUS.MANUAL]: { reached: 2, tone: "#B8860B", key: "review", icon: "search" },
+  [KYC_STATUS.PENDING]: { reached: 1, tone: "#8A6D3B", key: "pending", icon: "hourglass-outline" },
+  [KYC_STATUS.MANUAL]: { reached: 2, tone: "#8A6D3B", key: "review", icon: "search" },
   [KYC_STATUS.VERIFIED]: { reached: 3, tone: colors.success, key: "verified", icon: "checkmark" },
   [KYC_STATUS.FAILED]: { reached: 1, tone: colors.danger, key: "failed", icon: "close" },
 };
@@ -119,7 +119,7 @@ export default function KycSubmittedScreen({ navigation, route }) {
               <View key={s.title} style={[styles.railRow, last && styles.railRowLast]}>
                 <View style={styles.railGutter}>
                   <View style={[styles.dot, !lit && styles.dotOff]}>
-                    <Icon name={s.icon} size={17} color={lit ? "#FFFFFF" : "#B9B9B9"} />
+                    <Icon name={s.icon} size={17} color={lit ? "#FFFFFF" : "#A8A39B"} />
                   </View>
                   {!last ? <View style={[styles.connector, lit && styles.connectorLit]} /> : null}
                 </View>
@@ -188,21 +188,21 @@ const styles = StyleSheet.create({
     ...elevation.mid,
   },
   title: { fontSize: 18, fontWeight: "700", marginTop: 14 },
-  subtitle: { fontSize: 13, color: "#575757", textAlign: "center", marginTop: 6 },
+  subtitle: { fontSize: 13, color: "#77736D", textAlign: "center", marginTop: 6 },
 
   slaCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     alignSelf: "stretch",
-    backgroundColor: "#FFF5F5",
+    backgroundColor: "#F8E9E6",
     borderWidth: 1,
-    borderColor: "#F3D9DC",
+    borderColor: "#F8E9E6",
     borderRadius: radius.m,
     padding: 12,
     marginTop: spacing.l,
   },
-  slaText: { flex: 1, fontSize: 13, color: "#575757", lineHeight: 18 },
+  slaText: { flex: 1, fontSize: 13, color: "#77736D", lineHeight: 18 },
   slaBold: { fontWeight: "700", color: colors.ink },
 
   statusCard: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: "row", gap: 10 },
   statusBody: { flex: 1, gap: 2 },
   statusValue: { fontSize: 14, fontWeight: "700" },
-  statusHint: { fontSize: 12, color: "#575757", lineHeight: 17 },
+  statusHint: { fontSize: 12, color: "#77736D", lineHeight: 17 },
 
   nextTitle: {
     alignSelf: "flex-start",
@@ -238,13 +238,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dotOff: { backgroundColor: "#EDEDED" },
-  connector: { flex: 1, width: 2, backgroundColor: "#E7E7E7", marginTop: 4, borderRadius: 1 },
+  dotOff: { backgroundColor: "#EAE3D8" },
+  connector: { flex: 1, width: 2, backgroundColor: "#EAE3D8", marginTop: 4, borderRadius: 1 },
   connectorLit: { backgroundColor: colors.goldLight },
   railBody: { flex: 1, paddingTop: 4, gap: 3 },
   stepTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  stepTitleOff: { color: "#9A9A9A" },
-  stepBody: { fontSize: 12, color: "#7B7B7B", lineHeight: 17 },
+  stepTitleOff: { color: "#77736D" },
+  stepBody: { fontSize: 12, color: "#77736D", lineHeight: 17 },
 
   cta: { borderRadius: radius.s },
   secondary: { marginTop: 8 },
@@ -255,5 +255,5 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 8,
   },
-  footNoteText: { fontSize: 11, color: "#7B7B7B", textAlign: "center" },
+  footNoteText: { fontSize: 11, color: "#77736D", textAlign: "center" },
 });

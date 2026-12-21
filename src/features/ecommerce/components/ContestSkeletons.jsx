@@ -47,7 +47,7 @@ export function ContestPageSkeleton({ rows = 4 }) {
 
 const styles = StyleSheet.create({
   list: { padding: 16, gap: 16 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#DCD0F7', padding: 10 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#F3E6EA', padding: 10 },
   body: { paddingHorizontal: 6, paddingTop: 14, paddingBottom: 6, gap: 10 },
   page: { padding: 16, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12 },

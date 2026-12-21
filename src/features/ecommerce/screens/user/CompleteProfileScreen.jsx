@@ -27,11 +27,11 @@ import { pickAndUploadPhoto } from "../../../../utils/profilePhoto";
 // removed, in case a Temple/Utsav-only build still needs it back.
 const COLORS = {
   primaryGreen: ECOM.primary,
-  greenSoft: "#F0F9EC",
-  textDark: "#1A1A1A",
-  textLight: "#575757",
+  greenSoft: "#EAF1EA",
+  textDark: "#262522",
+  textLight: "#77736D",
   background: "#FFFFFF",
-  border: "#DADADA",
+  border: "#EAE3D8",
 };
 
 export default function CompleteProfileScreen() {
@@ -75,7 +75,7 @@ export default function CompleteProfileScreen() {
               borderless
               scale={0.9}
             >
-              <Icon name="arrow-back" size={22} color="#1f1f1f" />
+              <Icon name="arrow-back" size={22} color="#262522" />
             </Press>
           ) : (
             <View />
@@ -99,7 +99,7 @@ export default function CompleteProfileScreen() {
           {photo ? (
             <Image source={{ uri: photo }} style={styles.avatarPhoto} />
           ) : (
-            <Icon name="person" size={44} color="#b9b9b9" />
+            <Icon name="person" size={44} color="#A8A39B" />
           )}
           <View style={styles.cameraBadge}>
             {uploading ? (
@@ -121,7 +121,7 @@ export default function CompleteProfileScreen() {
               <TextInput
                 style={styles.input}
                 placeholder={t("auth.namePlaceholder")}
-                placeholderTextColor="#9A9A9A"
+                placeholderTextColor="#77736D"
                 value={name}
                 onChangeText={setName}
               />
@@ -147,7 +147,7 @@ export default function CompleteProfileScreen() {
               <TextInput
                 style={styles.input}
                 placeholder={t("auth.emailPlaceholder")}
-                placeholderTextColor="#9A9A9A"
+                placeholderTextColor="#77736D"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryGreen,
     backgroundColor: COLORS.greenSoft,
   },
-  helpText: { fontSize: 12, fontWeight: "500", color: "#000000" },
+  helpText: { fontSize: 12, fontWeight: "500", color: "#262522" },
   header: { alignItems: "center", gap: spacing.s, marginBottom: spacing.l },
   logoBadge: {
     width: 88,
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: spacing.xs,
   },
-  title: { fontSize: 24, fontWeight: "700", color: "#000000", textAlign: "center" },
+  title: { fontSize: 24, fontWeight: "700", color: "#262522", textAlign: "center" },
   subtitle: { fontSize: 14, color: COLORS.textLight, textAlign: "center" },
   avatar: {
     width: 104,
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   input: { flex: 1, fontSize: 14, color: COLORS.textDark, paddingVertical: 14 },
-  readonlyBox: { backgroundColor: "#FAFAFA" },
-  readonlyInput: { color: "#959595" },
+  readonlyBox: { backgroundColor: "#F7F4EF" },
+  readonlyInput: { color: "#77736D" },
   cta: { marginTop: "auto", backgroundColor: COLORS.primaryGreen },
 });

@@ -116,7 +116,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
         <View style={styles.imageWrap}>
           <Image source={{ uri: resolveImage(item.image_url) }} style={[styles.image, out && styles.dim]} />
           <LinearGradient
-            colors={['#F2295B', '#FF7A2F']}
+            colors={['#B3402F', '#B69562']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.ribbon, out && styles.dim]}
@@ -157,7 +157,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
     <>
       <View style={styles.topBar}>
         <TouchableOpacity onPress={goBack} hitSlop={10}>
-          <Icon name="chevron-back" size={24} color="#1A1A1A" />
+          <Icon name="chevron-back" size={24} color="#262522" />
         </TouchableOpacity>
         <View style={styles.flex1}>
           <Text style={styles.storeName} numberOfLines={1}>
@@ -171,20 +171,20 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
         </View>
         {share ? (
           <TouchableOpacity onPress={() => setSearching((v) => !v)} hitSlop={10}>
-            <Icon name={searching ? 'close' : 'search'} size={22} color="#1A1A1A" />
+            <Icon name={searching ? 'close' : 'search'} size={22} color="#262522" />
           </TouchableOpacity>
         ) : null}
       </View>
 
       {searching ? (
         <View style={styles.searchBox}>
-          <Icon name="search" size={16} color="#8A8A8A" />
+          <Icon name="search" size={16} color="#77736D" />
           <TextInput
             style={styles.searchInput}
             value={query}
             onChangeText={setQuery}
             placeholder="Search Try & Buy products"
-            placeholderTextColor="#9A9A9A"
+            placeholderTextColor="#77736D"
             autoFocus
           />
         </View>
@@ -232,7 +232,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
 
       {share ? (
         <View style={styles.note}>
-          <Icon name="information-circle-outline" size={15} color="#7A7A7A" />
+          <Icon name="information-circle-outline" size={15} color="#77736D" />
           <Text style={styles.noteText}>
             {booked
               ? `This booking is already ${share.status}. New items can't be added.`
@@ -256,7 +256,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         <View style={styles.topBar}>
           <TouchableOpacity onPress={goBack} hitSlop={10}>
-            <Icon name="chevron-back" size={24} color="#1A1A1A" />
+            <Icon name="chevron-back" size={24} color="#262522" />
           </TouchableOpacity>
           <Text style={[styles.storeName, styles.flex1]}>Try & Buy</Text>
         </View>
@@ -326,13 +326,13 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F7F4EF' },
   flex1: { flex: 1 },
   list: { paddingBottom: 110 },
   row: { paddingHorizontal: 12, gap: 12 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
-  storeName: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
-  storeSub: { fontSize: 12, color: '#7A7A7A', marginTop: 1 },
+  storeName: { fontSize: 18, fontWeight: '700', color: '#262522' },
+  storeSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -341,9 +341,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F3F3F1',
   },
-  searchInput: { flex: 1, paddingVertical: 9, fontSize: 14, color: '#1A1A1A' },
+  searchInput: { flex: 1, paddingVertical: 9, fontSize: 14, color: '#262522' },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -352,17 +352,17 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#A8D5B5',
-    backgroundColor: '#EEF8F1',
+    borderColor: '#4E7D5B',
+    backgroundColor: '#EAF1EA',
   },
-  bannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
-  bannerSub: { fontSize: 11.5, color: '#5A5A5A', marginTop: 1 },
+  bannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#262522' },
+  bannerSub: { fontSize: 11.5, color: '#77736D', marginTop: 1 },
   peoplePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     borderWidth: 1,
-    borderColor: '#A8D5B5',
+    borderColor: '#4E7D5B',
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
     paddingHorizontal: 7,
@@ -372,14 +372,14 @@ const styles = StyleSheet.create({
   chips: { gap: 8, paddingHorizontal: 12, paddingVertical: 12 },
   chip: {
     borderWidth: 1,
-    borderColor: '#DCDCDC',
+    borderColor: '#EAE3D8',
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 7,
     backgroundColor: '#FFFFFF',
   },
   chipOn: { backgroundColor: SHARE_GREEN, borderColor: SHARE_GREEN },
-  chipText: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
+  chipText: { fontSize: 13, fontWeight: '600', color: '#262522' },
   chipTextOn: { color: '#FFFFFF' },
   note: {
     flexDirection: 'row',
@@ -389,14 +389,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 9,
     borderRadius: 8,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: '#F3F3F1',
   },
-  noteText: { flex: 1, fontSize: 12, color: '#5A5A5A' },
-  errorBox: { marginHorizontal: 12, marginBottom: 10, padding: 10, borderRadius: 8, backgroundColor: '#FDECEC' },
-  errorText: { fontSize: 12.5, fontWeight: '600', color: '#B42318' },
+  noteText: { flex: 1, fontSize: 12, color: '#77736D' },
+  errorBox: { marginHorizontal: 12, marginBottom: 10, padding: 10, borderRadius: 8, backgroundColor: '#F8E9E6' },
+  errorText: { fontSize: 12.5, fontWeight: '600', color: '#B3402F' },
 
   card: { flex: 1, maxWidth: '50%', marginBottom: 18 },
-  imageWrap: { aspectRatio: 0.82, borderRadius: 12, overflow: 'hidden', backgroundColor: '#F1F1F1' },
+  imageWrap: { aspectRatio: 0.82, borderRadius: 12, overflow: 'hidden', backgroundColor: '#F3F3F1' },
   image: { width: '100%', height: '100%', resizeMode: 'cover' },
   dim: { opacity: 0.45 },
   ribbon: {
@@ -433,15 +433,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  outText: { fontSize: 11, fontWeight: '700', color: '#5A5A5A' },
-  brand: { fontSize: 13, fontWeight: '800', color: '#1A1A1A', marginTop: 8 },
-  name: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  outText: { fontSize: 11, fontWeight: '700', color: '#77736D' },
+  brand: { fontSize: 13, fontWeight: '800', color: '#262522', marginTop: 8 },
+  name: { fontSize: 12, color: '#77736D', marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5, marginTop: 4 },
-  price: { fontSize: 14, fontWeight: '800', color: '#1A1A1A' },
-  mrp: { fontSize: 11.5, color: '#9A9A9A', textDecorationLine: 'line-through' },
+  price: { fontSize: 14, fontWeight: '800', color: '#262522' },
+  mrp: { fontSize: 11.5, color: '#77736D', textDecorationLine: 'line-through' },
   off: { fontSize: 11.5, fontWeight: '700', color: SHARE_GREEN },
   loader: { marginTop: 40 },
-  emptyList: { textAlign: 'center', color: '#8A8A8A', marginTop: 30 },
+  emptyList: { textAlign: 'center', color: '#77736D', marginTop: 30 },
 
   footer: {
     position: 'absolute',
@@ -455,17 +455,17 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EAEAEA',
+    borderTopColor: '#EAE3D8',
     elevation: 6,
   },
-  footerTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  footerSub: { fontSize: 12, color: '#7A7A7A', marginTop: 1 },
+  footerTitle: { fontSize: 14, fontWeight: '700', color: '#262522' },
+  footerSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
   footerBtn: { backgroundColor: SHARE_GREEN, borderRadius: 10, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
   footerBtnText: { fontSize: 14.5, fontWeight: '700', color: '#FFFFFF' },
 
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A', marginTop: 12 },
-  emptyText: { fontSize: 13, color: '#6B6B6B', marginTop: 6, textAlign: 'center', lineHeight: 19 },
+  emptyTitle: { fontSize: 17, fontWeight: '700', color: '#262522', marginTop: 12 },
+  emptyText: { fontSize: 13, color: '#77736D', marginTop: 6, textAlign: 'center', lineHeight: 19 },
   emptyBtn: { marginTop: 20, backgroundColor: SHARE_GREEN, borderRadius: 10, paddingHorizontal: 26, paddingVertical: 13 },
   emptyBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   emptyLink: { marginTop: 14 },

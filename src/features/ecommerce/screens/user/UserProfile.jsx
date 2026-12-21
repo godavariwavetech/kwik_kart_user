@@ -19,13 +19,13 @@ import { logout } from '../../../../store/slices/authSlice';
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  textDark: '#1A1A1A',
-  textLight: '#E8F5E9',
-  border: '#F0F0F0',
+  textDark: '#262522',
+  textLight: '#EAF1EA',
+  border: '#F3F3F1',
   cardBorder: ECOM.primary,
   background: '#FFFFFF',
   chevron: ECOM.primary,
-  danger: '#DC2626',
+  danger: '#B3402F',
 };
 
 // Top-level (RootNavigator) route names, not the StoreUserTabNavigator tab names — navigate()
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
 
-  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#E8F5E9' },
+  avatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#EAF1EA' },
   avatarInitial: { fontSize: 28, fontWeight: '700', color: ECOM.primary },
 
   // Header Styles
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#FFFFFF',
     overflow: 'hidden',
-    backgroundColor: '#EAEAEA',
+    backgroundColor: '#EAE3D8',
   },
   avatar: {
     width: '100%',

@@ -39,13 +39,13 @@ import * as tryOnStore from '../../tryOnStore';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import { vtUsable } from '../../vtCredits';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_SOFT = '#F3ECFF';
-const GREEN = '#0F8A3C';
-const GREEN_SOFT = '#E8F6EC';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
-const BORDER = '#DADADA';
+const PURPLE = '#262522';
+const PURPLE_SOFT = '#F4ECDD';
+const GREEN = '#4E7D5B';
+const GREEN_SOFT = '#EAF1EA';
+const DARK = '#262522';
+const LIGHT = '#77736D';
+const BORDER = '#EAE3D8';
 
 const RECENT_KEY = 'vto_recent_photos';
 const MAX_RECENT = 4;
@@ -258,7 +258,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10}>
@@ -284,7 +284,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
             {productImages[productIdx] ? (
               <Image source={{ uri: productImages[productIdx] }} style={styles.productThumbImg} />
             ) : (
-              <Icon name="image-outline" size={26} color="#B0B0B0" />
+              <Icon name="image-outline" size={26} color="#A8A39B" />
             )}
           </View>
           <View style={styles.flex1}>
@@ -311,7 +311,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
             {used ? (
               <View style={[styles.usedChip, used.free ? styles.usedChipFree : styles.usedChipPlain]}>
-                <Icon name={used.free ? 'gift-outline' : 'sparkles-outline'} size={14} color={used.free ? GREEN : '#444444'} />
+                <Icon name={used.free ? 'gift-outline' : 'sparkles-outline'} size={14} color={used.free ? GREEN : '#262522'} />
                 <Text style={[styles.usedChipText, used.free ? styles.usedTextFree : styles.usedTextPlain]}>
                   {used.free
                     ? `FREE try used · ${used.freeLeft}${used.perCycle ? ` of ${used.perCycle}` : ''} free ${used.freeLeft === 1 ? 'try' : 'tries'} left`
@@ -382,7 +382,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
                   <Image source={{ uri: person.uri }} style={styles.pickPreviewImg} resizeMode="cover" />
                 ) : (
                   <>
-                    <Icon name="person-outline" size={28} color="#B8A6E8" />
+                    <Icon name="person-outline" size={28} color="#262522" />
                     <Text style={styles.pickPreviewText}>No photo yet</Text>
                   </>
                 )}
@@ -473,7 +473,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
               ) : null}
             </View>
             <TouchableOpacity style={[styles.ctaWrap, busy && styles.ctaBusy]} activeOpacity={0.9} onPress={tryOn} disabled={busy}>
-              <LinearGradient colors={[PURPLE, '#A259FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
+              <LinearGradient colors={[PURPLE, '#262522']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="sparkles" size={17} color="#FFFFFF" />}
                 <Text style={styles.ctaText}>
                   {busy ? 'Creating your look…' : info && !(left > 0) ? 'Get try-ons' : freeNext ? 'Try on for free' : 'Try it on me'}
@@ -542,7 +542,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F6F4FB' },
+  container: { flex: 1, backgroundColor: '#F4ECDD' },
   header: {
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEEAF6',
+    borderBottomColor: '#F4ECDD',
   },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '800', color: DARK },
   betaTag: {
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EEE9FA',
+    borderColor: '#F4ECDD',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 70,
     borderRadius: 12,
-    backgroundColor: '#F1EDF8',
+    backgroundColor: '#F4ECDD',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EEE9FA',
+    borderColor: '#F4ECDD',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#CDBDF2',
+    borderColor: '#262522',
     backgroundColor: PURPLE_SOFT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#DCCFFA',
+    borderColor: '#F4ECDD',
     backgroundColor: PURPLE_SOFT,
   },
   pickBtnText: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
@@ -679,8 +679,8 @@ const styles = StyleSheet.create({
     minHeight: 230,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E7DDFB',
-    backgroundColor: '#FBF9FF',
+    borderColor: '#F4ECDD',
+    backgroundColor: '#F4ECDD',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   resultBox: {
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E7DDFB',
+    borderColor: '#F4ECDD',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     shadowColor: PURPLE,
@@ -715,10 +715,10 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   usedChipFree: { backgroundColor: GREEN_SOFT },
-  usedChipPlain: { backgroundColor: '#EEEEEE' },
+  usedChipPlain: { backgroundColor: '#EAE3D8' },
   usedChipText: { fontSize: 11.5, fontWeight: '700' },
   usedTextFree: { color: GREEN },
-  usedTextPlain: { color: '#444444' },
+  usedTextPlain: { color: '#262522' },
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   actionBtn: {
     flex: 1,
@@ -729,14 +729,14 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E6E1F2',
+    borderColor: '#EAE3D8',
     backgroundColor: '#FFFFFF',
   },
   actionBtnPrimary: { borderColor: PURPLE, backgroundColor: PURPLE_SOFT },
   actionText: { fontSize: 12.5, fontWeight: '700', color: DARK },
   actionTextPrimary: { color: PURPLE },
 
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, shadowColor: '#262522', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
   usesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   usesText: { flex: 1, fontSize: 11.5, color: LIGHT },
   freePill: {
@@ -760,17 +760,17 @@ const styles = StyleSheet.create({
   },
   ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   ctaBusy: { opacity: 0.7 },
-  backBtn: { paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#D9D2EE', backgroundColor: '#FAF8FF', alignItems: 'center' },
+  backBtn: { paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#262522', backgroundColor: '#F4ECDD', alignItems: 'center' },
   backBtnText: { fontSize: 14, fontWeight: '800', color: DARK },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   backdropTap: { flex: 1 },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, paddingTop: 12, paddingBottom: 26 },
-  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#D9D9D9', marginBottom: 14 },
+  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#EAE3D8', marginBottom: 14 },
   sheetIcon: { alignSelf: 'center', width: 60, height: 60, borderRadius: 30, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: DARK, textAlign: 'center', marginTop: 14 },
   sheetSub: { fontSize: 13, color: LIGHT, textAlign: 'center', marginTop: 8, lineHeight: 18 },
-  sheetBox: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: '#F6F2FF', borderWidth: 1, borderColor: '#E3D8FB' },
+  sheetBox: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: '#F4ECDD', borderWidth: 1, borderColor: '#F4ECDD' },
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   sheetLabel: { fontSize: 13, color: LIGHT },
   sheetValue: { fontSize: 13, fontWeight: '800', color: DARK },

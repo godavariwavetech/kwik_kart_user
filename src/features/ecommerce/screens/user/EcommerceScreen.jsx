@@ -454,13 +454,13 @@ export default function EcommerceScreen({ navigation, route }) {
         {/* Exhibition Mode (preview) card hidden (2026-12-15). Uncomment to restore.
         <View style={styles.section}>
           <TouchableOpacity
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFF4E8', borderWidth: 1, borderColor: '#FBE3C8', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F4ECDD', borderWidth: 1, borderColor: '#F4ECDD', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: spacing.s }}
             activeOpacity={0.85}
             onPress={() => navigation.navigate('MartHome', { mode: 'exhibition' })}
           >
-            <MaterialCommunityIcons name="calendar-star" size={22} color="#E0600F" />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: '#7A4B00' }}>Exhibition Mode (preview)</Text>
-            <Icon name="chevron-forward" size={18} color="#E0600F" />
+            <MaterialCommunityIcons name="calendar-star" size={22} color="#B69562" />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: '#8A6D3B' }}>Exhibition Mode (preview)</Text>
+            <Icon name="chevron-forward" size={18} color="#B69562" />
           </TouchableOpacity>
         </View>
         */}
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#EAE3D8",
   },
   storeTabActive: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
   storeTabText: { fontSize: 14, fontWeight: "700", color: ECOM.ink },
@@ -614,16 +614,16 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   avatarImg: { width: "100%", height: "100%" },
-  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#E8F5E9" },
+  avatarFallback: { alignItems: "center", justifyContent: "center", backgroundColor: "#EAF1EA" },
   avatarInitial: { fontSize: 16, fontWeight: "800", color: ECOM.primary },
   welcomeTextCol: { flex: 1 },
-  welcomeLabel: { fontSize: 12, color: "#8A8A8A" },
+  welcomeLabel: { fontSize: 12, color: "#77736D" },
   welcomeName: { fontSize: 15, fontWeight: "800", color: ECOM.ink, marginTop: 1 },
   iconBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F4F4F4",
+    backgroundColor: "#F3F3F1",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#E53E3E",
+    backgroundColor: "#B3402F",
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 3,
@@ -647,9 +647,9 @@ const styles = StyleSheet.create({
   orgCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F3FAF5",
+    backgroundColor: "#EAF1EA",
     borderWidth: 1,
-    borderColor: "#E5F3EB",
+    borderColor: "#EAF1EA",
     borderRadius: radius.m,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -668,19 +668,19 @@ const styles = StyleSheet.create({
   orgTextCol: { flex: 1 },
   orgCardName: { fontSize: 14, fontWeight: "800", color: ECOM.ink },
   orgLocationRow: { flexDirection: "row", alignItems: "center", marginTop: 2, gap: 3 },
-  orgCardLocation: { fontSize: 11, color: "#667D70" },
+  orgCardLocation: { fontSize: 11, color: "#77736D" },
 
   // ---- search ----
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
-    backgroundColor: "#F4F4F4",
+    backgroundColor: "#F3F3F1",
     borderRadius: radius.pill,
     paddingHorizontal: 20,
     paddingVertical: 5,
   },
-  searchInput: { flex: 1, fontSize: 15, color: "#7A7A7A", paddingVertical: 6 },
+  searchInput: { flex: 1, fontSize: 15, color: "#77736D", paddingVertical: 6 },
 
   // ---- section headings ----
   sectionHeading: { fontSize: 17, fontWeight: "800", color: ECOM.ink },
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     width: "78%",
     aspectRatio: 1,
     borderRadius: 999,
-    backgroundColor: "#EEF7EE",
+    backgroundColor: "#EAF1EA",
   },
   emptyArtImg: { width: "88%", height: "88%" },
   emptyTitle: { fontSize: 24, fontWeight: "800", color: ECOM.ink, textAlign: "center", marginTop: spacing.m },
@@ -702,7 +702,7 @@ const styles = StyleSheet.create({
   emptySub: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#6B7280",
+    color: "#77736D",
     textAlign: "center",
     marginTop: spacing.s,
     paddingHorizontal: spacing.m,

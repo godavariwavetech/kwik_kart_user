@@ -8,14 +8,14 @@ import { CONTEST_PURPLE } from './FashionContestCard';
 // dashboard) so they all look like the user app's purple score board: a hero stats card, a podium
 // for the top three, and ranked participant cards.
 export const PURPLE = CONTEST_PURPLE;
-export const MEDAL = { 1: '#F5B301', 2: '#A8B0BD', 3: '#C9803F' };
+export const MEDAL = { 1: '#B69562', 2: '#A8A39B', 3: '#B69562' };
 export const ord = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
 
 export function StatusBadge({ status, onDark }) {
   const m = {
-    completed: ['Completed', '#6A3FB5', '#F1EAFB'], active: ['Ongoing', '#2E7D32', '#E3F5E8'],
-    upcoming: ['Upcoming', '#2F6FDB', '#EAF1FC'], voting_closed: ['Voting closed', '#D9730D', '#FFF3E0'],
-  }[status] || [status, '#6B6B6B', '#F0F0F0'];
+    completed: ['Completed', '#641E32', '#F3E6EA'], active: ['Ongoing', '#4E7D5B', '#EAF1EA'],
+    upcoming: ['Upcoming', '#262522', '#F4ECDD'], voting_closed: ['Voting closed', '#B69562', '#F4ECDD'],
+  }[status] || [status, '#77736D', '#F3F3F1'];
   return (
     <View style={[s.badge, { backgroundColor: onDark ? '#FFFFFF' : m[2] }]}>
       <Text style={[s.badgeText, { color: m[1] }]}>{m[0]}</Text>
@@ -48,9 +48,9 @@ export function Hero({ title, status, items, note }) {
 }
 
 export function Photo({ uri, size = 52, round, style }) {
-  const base = { width: size, height: round ? size : size * 1.25, borderRadius: round ? size / 2 : 12, backgroundColor: '#EFE9FB' };
+  const base = { width: size, height: round ? size : size * 1.25, borderRadius: round ? size / 2 : 12, backgroundColor: '#F3E6EA' };
   return uri ? <Image source={{ uri: resolveImage(uri) }} style={[base, style]} /> : (
-    <View style={[base, s.center, style]}><Icon name="person" size={size / 2.2} color="#B9A9E0" /></View>
+    <View style={[base, s.center, style]}><Icon name="person" size={size / 2.2} color="#641E32" /></View>
   );
 }
 
@@ -66,7 +66,7 @@ function PodiumSlot({ e, place, height, accent }) {
       </View>
       <Text style={[s.slotName, big && { fontSize: 14 }]} numberOfLines={1}>{e.user_name}{e.is_mine ? ' (You)' : ''}</Text>
       <Text style={s.slotStore} numberOfLines={1}>{e.vendor_name}</Text>
-      <View style={[s.slotBase, { height, backgroundColor: big ? accent : '#B9A9E0' }]}>
+      <View style={[s.slotBase, { height, backgroundColor: big ? accent : '#641E32' }]}>
         <Icon name="heart" size={12} color="#FFFFFF" />
         <Text style={s.slotVotes}>{e.votes_count}</Text>
       </View>
@@ -115,14 +115,14 @@ export function Row({ r, accent = PURPLE, mine, onPress, extra }) {
   const tint = mine && r.is_mine;
   return (
     <TouchableOpacity activeOpacity={onPress ? 0.8 : 1} onPress={onPress} style={[s.row, tint && s.rowMine, top && !tint && s.rowTop]}>
-      <View style={[s.rank, { backgroundColor: top ? MEDAL[r.rank] : '#EFE9FB' }]}>
-        <Text style={[s.rankText, !top && { color: '#4B3A8C' }]}>{r.rank}</Text>
+      <View style={[s.rank, { backgroundColor: top ? MEDAL[r.rank] : '#F3E6EA' }]}>
+        <Text style={[s.rankText, !top && { color: '#641E32' }]}>{r.rank}</Text>
       </View>
       <Photo uri={r.photo_url} size={46} round />
       <View style={s.flex}>
         <Text style={s.name} numberOfLines={1}>{r.user_name}{tint ? ' (You)' : ''}</Text>
         <View style={s.storeRow}>
-          <Icon name="storefront-outline" size={12} color="#6B7280" />
+          <Icon name="storefront-outline" size={12} color="#77736D" />
           <Text style={s.store} numberOfLines={1}>{r.vendor_name}{r.product_name ? ` · ${r.product_name}` : ''}</Text>
         </View>
         {extra ? <Text style={[s.store, { color: accent, fontWeight: '700' }]} numberOfLines={1}>{extra}</Text> : null}
@@ -145,10 +145,10 @@ export function SectionTitle({ children, count }) {
 }
 
 export const boardStyles = StyleSheet.create({
-  section: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 20, marginBottom: 8 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 8 },
-  empty: { fontSize: 12.5, color: '#6B7280', textAlign: 'center', padding: 18 },
-  note: { fontSize: 12, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 17 },
+  section: { fontSize: 16, fontWeight: '800', color: '#262522', marginTop: 20, marginBottom: 8 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', padding: 8 },
+  empty: { fontSize: 12.5, color: '#77736D', textAlign: 'center', padding: 18 },
+  note: { fontSize: 12, color: '#77736D', marginTop: 10, textAlign: 'center', lineHeight: 17 },
 });
 
 const s = StyleSheet.create({
@@ -170,29 +170,29 @@ const s = StyleSheet.create({
   ring: { borderWidth: 3, borderRadius: 50, padding: 2 },
   placeDot: { position: 'absolute', bottom: -6, alignSelf: 'center', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   placeDotText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
-  slotName: { fontSize: 12.5, fontWeight: '800', color: '#111827', marginTop: 12, maxWidth: '96%' },
-  slotStore: { fontSize: 10.5, color: '#6B7280', maxWidth: '96%', marginBottom: 6 },
+  slotName: { fontSize: 12.5, fontWeight: '800', color: '#262522', marginTop: 12, maxWidth: '96%' },
+  slotStore: { fontSize: 10.5, color: '#77736D', maxWidth: '96%', marginBottom: 6 },
   slotBase: { width: '100%', borderTopLeftRadius: 12, borderTopRightRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 2 },
   slotVotes: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-  winCard: { backgroundColor: '#FFFBEF', borderRadius: 20, borderWidth: 1.5, borderColor: '#F3DFA4', padding: 16, marginTop: 14 },
+  winCard: { backgroundColor: '#F4ECDD', borderRadius: 20, borderWidth: 1.5, borderColor: '#B69562', padding: 16, marginTop: 14 },
   winHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  winTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
-  winSub: { fontSize: 12.5, color: '#6B7280', textAlign: 'center', marginTop: 4 },
+  winTitle: { fontSize: 17, fontWeight: '800', color: '#262522' },
+  winSub: { fontSize: 12.5, color: '#77736D', textAlign: 'center', marginTop: 4 },
   prizeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   miniMedal: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  prizeText: { flex: 1, fontSize: 12.5, color: '#4B5563', fontWeight: '600' },
+  prizeText: { flex: 1, fontSize: 12.5, color: '#77736D', fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 12, marginBottom: 2 },
-  rowTop: { backgroundColor: '#FFFBEF' },
-  rowMine: { backgroundColor: '#EDE5FF' },
+  rowTop: { backgroundColor: '#F4ECDD' },
+  rowMine: { backgroundColor: '#F3E6EA' },
   rank: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   rankText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
-  name: { fontSize: 14, fontWeight: '800', color: '#111827' },
+  name: { fontSize: 14, fontWeight: '800', color: '#262522' },
   storeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  store: { flexShrink: 1, fontSize: 11.5, color: '#6B7280' },
-  votePill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F1EBFF', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  store: { flexShrink: 1, fontSize: 11.5, color: '#77736D' },
+  votePill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   votes: { fontSize: 14, fontWeight: '800' },
   secRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 8 },
-  sec: { fontSize: 16, fontWeight: '800', color: '#111827' },
-  countPill: { backgroundColor: '#F1EBFF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
+  sec: { fontSize: 16, fontWeight: '800', color: '#262522' },
+  countPill: { backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 },
   countText: { fontSize: 12, fontWeight: '800', color: PURPLE },
 });

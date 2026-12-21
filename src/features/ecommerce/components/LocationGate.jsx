@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    backgroundColor: "#EAF5E4",
+    backgroundColor: "#EAF1EA",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#6B7280",
+    color: "#77736D",
     textAlign: "center",
     marginTop: 8,
     marginBottom: 28,

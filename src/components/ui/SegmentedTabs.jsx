@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: "row",
     alignSelf: "center",
-    backgroundColor: "#F1E9DD",
+    backgroundColor: "#F4ECDD",
     borderRadius: radius.xl,
     padding: 4,
     gap: 4,
@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
     // No elevation here on purpose: Android elevation also raises draw order, so a
     // lifted pill would paint over the segment labels sitting in sibling views.
   },
-  label: { fontSize: 13, fontWeight: "600", color: "#7B6A5A" },
+  label: { fontSize: 13, fontWeight: "600", color: "#77736D" },
   labelOn: { color: "#FFFFFF" },
 });

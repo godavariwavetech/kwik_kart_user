@@ -272,7 +272,7 @@ function defaultCallTime() {
 function Row({ icon, label, value, last }) {
   return (
     <View style={[styles.detailRow, !last && styles.detailLine]}>
-      <Icon name={icon} size={17} color="#5A5A5A" />
+      <Icon name={icon} size={17} color="#77736D" />
       <Text style={styles.detailLabel}>{label}</Text>
       <Text style={styles.detailValue} numberOfLines={2}>
         {value}
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 8,
   },
-  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D9D9D9', marginBottom: 14 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#EAE3D8', marginBottom: 14 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   headIcon: {
     width: 44,
@@ -301,21 +301,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
-  sub: { fontSize: 12.5, color: '#7A7A7A', marginTop: 3, lineHeight: 17 },
+  title: { fontSize: 17, fontWeight: '700', color: '#262522' },
+  sub: { fontSize: 12.5, color: '#77736D', marginTop: 3, lineHeight: 17 },
   card: {
     marginTop: 14,
     marginBottom: 16,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: '#F8F6FC',
+    backgroundColor: '#F4ECDD',
     borderWidth: 1,
     borderColor: TRY_COLORS.border,
   },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
-  detailLine: { borderBottomWidth: 1, borderBottomColor: '#ECE6F6' },
-  detailLabel: { fontSize: 12.5, color: '#6B6B6B', width: 92 },
-  detailValue: { flex: 1, fontSize: 13.5, fontWeight: '600', color: '#1A1A1A', textAlign: 'right' },
+  detailLine: { borderBottomWidth: 1, borderBottomColor: '#F4ECDD' },
+  detailLabel: { fontSize: 12.5, color: '#77736D', width: 92 },
+  detailValue: { flex: 1, fontSize: 13.5, fontWeight: '600', color: '#262522', textAlign: 'right' },
   row: { flexDirection: 'row', gap: 10 },
   outlineBtn: {
     flex: 1,
@@ -350,10 +350,10 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#2E9E4F',
+    backgroundColor: '#4E7D5B',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
   },
-  successSub: { fontSize: 13, color: '#6B6B6B', textAlign: 'center', marginTop: 6, lineHeight: 18 },
+  successSub: { fontSize: 13, color: '#77736D', textAlign: 'center', marginTop: 6, lineHeight: 18 },
 });

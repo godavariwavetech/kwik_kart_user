@@ -10,10 +10,10 @@ import { PURPLE, shareEntry } from './fashionContestUserUi';
 // approval status and what happens next. params.entry is the server's
 // { id, entry_code, status, photo_url, submitted_at? }.
 const STATUS = {
-  approved: { label: 'Approved', color: '#2E7D32', bg: '#EAF8EE' },
-  pending: { label: 'Pending Review', color: '#8A5A00', bg: '#FFF1BF' },
-  awaiting_photo: { label: 'Awaiting Photo', color: '#2F6FDB', bg: '#EAF1FC' },
-  rejected: { label: 'Not Approved', color: '#C62828', bg: '#FDECEC' },
+  approved: { label: 'Approved', color: '#4E7D5B', bg: '#EAF1EA' },
+  pending: { label: 'Pending Review', color: '#8A6D3B', bg: '#B69562' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#262522', bg: '#F4ECDD' },
+  rejected: { label: 'Not Approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 
 export default function ContestResultScreen() {
@@ -110,22 +110,22 @@ export default function ContestResultScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F7F4EF' },
   body: { alignItems: 'center', paddingHorizontal: 16 },
-  halo: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#E3F5E8', alignItems: 'center', justifyContent: 'center' },
-  doneIcon: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#2E9E4F', alignItems: 'center', justifyContent: 'center' },
-  doneTitle: { fontSize: 24, fontWeight: '800', color: '#111827', marginTop: 18 },
-  doneText: { fontSize: 13.5, color: '#6B7280', textAlign: 'center', marginTop: 8, lineHeight: 20, paddingHorizontal: 12 },
-  card: { alignSelf: 'stretch', marginTop: 22, backgroundColor: '#F8F5FF', borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', paddingHorizontal: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#ECE6FA' },
+  halo: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
+  doneIcon: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#4E7D5B', alignItems: 'center', justifyContent: 'center' },
+  doneTitle: { fontSize: 24, fontWeight: '800', color: '#262522', marginTop: 18 },
+  doneText: { fontSize: 13.5, color: '#77736D', textAlign: 'center', marginTop: 8, lineHeight: 20, paddingHorizontal: 12 },
+  card: { alignSelf: 'stretch', marginTop: 22, backgroundColor: '#F3E6EA', borderRadius: 14, borderWidth: 1, borderColor: '#F3E6EA', paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },
   rowLast: { borderBottomWidth: 0 },
-  label: { fontSize: 13, color: '#6B7280' },
-  val: { flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: '800', color: '#111827' },
+  label: { fontSize: 13, color: '#77736D' },
+  val: { flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: '800', color: '#262522' },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 11.5, fontWeight: '800' },
-  infoBox: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16, backgroundColor: '#F1EBFF', borderRadius: 12, padding: 14 },
-  infoText: { flex: 1, fontSize: 12.5, color: '#4B3A8C', lineHeight: 18 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
+  infoBox: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16, backgroundColor: '#F3E6EA', borderRadius: 12, padding: 14 },
+  infoText: { flex: 1, fontSize: 12.5, color: '#641E32', lineHeight: 18 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 12 },

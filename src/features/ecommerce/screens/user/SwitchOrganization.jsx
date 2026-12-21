@@ -30,22 +30,22 @@ import { reopenLabel } from '../../storeStatus';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#005D28',
-  activeGreen: '#23C148',
-  lightGreenCardBg: '#F3FAF5',
-  lightGreenBorder: '#E5F3EB',
-  activeBadgeBg: '#E9F9EE',
-  activeBadgeText: '#1B7A35',
-  switchBorder: '#78C48E',
-  switchText: '#1B7A35',
+  primaryGreen: '#262522',
+  activeGreen: '#4E7D5B',
+  lightGreenCardBg: '#EAF1EA',
+  lightGreenBorder: '#EAF1EA',
+  activeBadgeBg: '#EAF1EA',
+  activeBadgeText: '#4E7D5B',
+  switchBorder: '#4E7D5B',
+  switchText: '#4E7D5B',
   background: '#FFFFFF',
   cardBg: '#FFFFFF',
-  textDark: '#112F1C',
-  textSecondary: '#667D70',
-  textMuted: '#8A9E93',
-  border: '#EEF2F0',
-  circleGreenBg: '#E7F7ED',
-  circleBlueBg: '#F0F4FA',
+  textDark: '#262522',
+  textSecondary: '#77736D',
+  textMuted: '#77736D',
+  border: '#F3F3F1',
+  circleGreenBg: '#EAF1EA',
+  circleBlueBg: '#F4ECDD',
 };
 
 // Short badge labels for org_members_t's role_key (roles_t.role_name is more formal —
@@ -283,7 +283,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             onPress={() => navigation?.navigate('MartProfile')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Icon name="person-circle-outline" size={22} color="#1A1A1A" />
+            <Icon name="person-circle-outline" size={22} color="#262522" />
           </TouchableOpacity>
 
           {canClose ? (
@@ -292,7 +292,7 @@ export default function MyOrganizationsScreen({ navigation }) {
               onPress={() => navigation?.goBack()}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Icon name="close" size={20} color="#1A1A1A" />
+              <Icon name="close" size={20} color="#262522" />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -321,7 +321,7 @@ export default function MyOrganizationsScreen({ navigation }) {
                 <Text style={styles.visitorTitle}>Visitor Home</Text>
                 <Text style={styles.visitorSub}>Discover stores, exhibitions and fashion contests</Text>
               </View>
-              {!activeOrgId ? <Text style={styles.visitorCurrent}>Current</Text> : <Icon name="chevron-forward" size={18} color="#6B7280" />}
+              {!activeOrgId ? <Text style={styles.visitorCurrent}>Current</Text> : <Icon name="chevron-forward" size={18} color="#77736D" />}
             </TouchableOpacity>
           ) : null}
           {orgs.map((org) => {
@@ -369,7 +369,7 @@ export default function MyOrganizationsScreen({ navigation }) {
                   </Text>
                   {org.closedLine ? (
                     <View style={styles.closedRow}>
-                      <Icon name="time-outline" size={12} color="#B45309" style={{ marginRight: 3 }} />
+                      <Icon name="time-outline" size={12} color="#8A6D3B" style={{ marginRight: 3 }} />
                       <Text style={styles.closedText} numberOfLines={2}>{org.closedLine}</Text>
                     </View>
                   ) : null}
@@ -428,7 +428,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Join with a Code</Text>
             <Text style={styles.tileSubtitle}>Have an invite code? Enter or scan it to join instantly.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
 
         {/* Join Another Organization tile hidden (client, 2026-09-30).
@@ -444,7 +444,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Join Another Organization</Text>
             <Text style={styles.tileSubtitle}>Search for an organization and request to join.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
         */}
 
@@ -461,7 +461,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Explore Nearby Stores</Text>
             <Text style={styles.tileSubtitle}>Find and join supermarkets near you.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
         */}
 
@@ -478,7 +478,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Join shared Try & Buy</Text>
             <Text style={styles.tileSubtitle}>Got a Try & Buy code from a friend? Enter it to add your items.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
 
         {/* Exhibitions this login created, sells in or joined (Exhibition Mode). */}
@@ -497,7 +497,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Join Exhibition with a Code</Text>
             <Text style={styles.tileSubtitle}>Have an exhibition code? Enter it to join.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
 
         {/* Create Your Own Store tile: shown only when SHOW_CREATE_STORE is true (config.js). */}
@@ -514,7 +514,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             <Text style={styles.tileTitle}>Create Your Own Store</Text>
             <Text style={styles.tileSubtitle}>Register your business as a new store.</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+          <Icon name="chevron-forward" size={16} color="#A8A39B" />
         </TouchableOpacity>
         )}
 
@@ -532,7 +532,7 @@ export default function MyOrganizationsScreen({ navigation }) {
             onPress={() => navigation?.navigate('OrgDetails', { orgId: activeOrgId })}
           >
             <View style={[styles.tileIconCircle, { backgroundColor: COLORS.circleBlueBg }]}>
-              <MaterialCommunityIcons name="cog" size={18} color="#2B4366" />
+              <MaterialCommunityIcons name="cog" size={18} color="#262522" />
             </View>
             <View style={styles.tileTextCol}>
               <Text style={styles.tileTitle}>Organization Settings</Text>
@@ -540,7 +540,7 @@ export default function MyOrganizationsScreen({ navigation }) {
                 Manage your joined organizations, notifications and preferences.
               </Text>
             </View>
-            <Icon name="chevron-forward" size={16} color="#A0AFA6" />
+            <Icon name="chevron-forward" size={16} color="#A8A39B" />
           </TouchableOpacity>
         </View>
         ) : null}
@@ -570,10 +570,10 @@ export default function MyOrganizationsScreen({ navigation }) {
 const styles = StyleSheet.create({
   // Visitor Home row (2026-12-29)
   visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  visitorIcon: { backgroundColor: '#F97316', alignItems: 'center', justifyContent: 'center' },
-  visitorTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  visitorSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#C2410C' },
+  visitorIcon: { backgroundColor: '#B69562', alignItems: 'center', justifyContent: 'center' },
+  visitorTitle: { fontSize: 15, fontWeight: '800', color: '#262522' },
+  visitorSub: { fontSize: 12, color: '#77736D', marginTop: 2 },
+  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#D1DCD6',
+    backgroundColor: '#EAE3D8',
   },
   header: {
     flexDirection: 'row',
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E8EFEA',
+    borderColor: '#EAE3D8',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   closedRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  closedText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#B45309' },
+  closedText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: '#8A6D3B' },
   actionCol: {
     alignItems: 'flex-end',
     justifyContent: 'center',
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
   roleBadgeText: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: '#2B4366',
+    color: '#262522',
   },
   activeBadge: {
     flexDirection: 'row',
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
   exitText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#C62828',
+    color: '#B3402F',
   },
   switchButtonText: {
     fontSize: 11,

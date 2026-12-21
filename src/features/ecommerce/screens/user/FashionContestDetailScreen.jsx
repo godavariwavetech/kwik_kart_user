@@ -113,7 +113,7 @@ export default function FashionContestDetailScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={22} color="#1F2937" />
+          <Icon name="chevron-back" size={22} color="#262522" />
         </TouchableOpacity>
         <View style={styles.flex}>
           <Text style={styles.headerTitle}>Contest Summary</Text>
@@ -139,7 +139,7 @@ export default function FashionContestDetailScreen() {
               activeOpacity={0.85}
               onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
             >
-              <Icon name="checkmark-circle" size={20} color="#2E7D32" />
+              <Icon name="checkmark-circle" size={20} color="#4E7D5B" />
               <View style={styles.flex}>
                 <Text style={styles.joinedTitle}>You're participating in this contest</Text>
                 <Text style={styles.joinedSub}>
@@ -148,7 +148,7 @@ export default function FashionContestDetailScreen() {
                   {mine.some((m) => m.status === 'awaiting_photo') ? `, ${mine.filter((m) => m.status === 'awaiting_photo').length} need your photo` : ''}
                 </Text>
               </View>
-              <Icon name="chevron-forward" size={18} color="#2E7D32" />
+              <Icon name="chevron-forward" size={18} color="#4E7D5B" />
             </TouchableOpacity>
           ) : null}
           {mine.length || pending.length ? (
@@ -231,7 +231,7 @@ export default function FashionContestDetailScreen() {
               <View style={styles.rules}>
                 {rules.map((r, i) => (
                   <View key={i} style={styles.ruleRow}>
-                    <Icon name="checkmark" size={16} color="#2E7D32" />
+                    <Icon name="checkmark" size={16} color="#4E7D5B" />
                     <Text style={styles.ruleText}>{r}</Text>
                   </View>
                 ))}
@@ -325,57 +325,57 @@ export default function FashionContestDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F5FC' },
+  container: { flex: 1, backgroundColor: '#F3E6EA' },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
-  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EAE3D8', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#262522' },
+  headerSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
   titleBlock: { paddingHorizontal: 16, marginTop: 16 },
-  summary: { backgroundColor: '#F1EBFF', borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#E2D8FA' },
+  summary: { backgroundColor: '#F3E6EA', borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#F3E6EA' },
   sumRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
-  sumVal: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 3 },
-  typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2D8FA' },
+  sumVal: { fontSize: 16, fontWeight: '800', color: '#262522', marginTop: 3 },
+  typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  typeVal: { fontSize: 14, fontWeight: '800', color: '#111827', marginTop: 2 },
-  h2: { fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 22, marginHorizontal: 16 },
-  about: { fontSize: 14, color: '#4B5563', lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
+  typeVal: { fontSize: 14, fontWeight: '800', color: '#262522', marginTop: 2 },
+  h2: { fontSize: 18, fontWeight: '800', color: '#262522', marginTop: 22, marginHorizontal: 16 },
+  about: { fontSize: 14, color: '#77736D', lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
   rules: { marginTop: 10, marginHorizontal: 16, gap: 10 },
   ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  ruleText: { flex: 1, fontSize: 14, color: '#374151', lineHeight: 20 },
+  ruleText: { flex: 1, fontSize: 14, color: '#262522', lineHeight: 20 },
   hero: { width: '100%', height: 190, backgroundColor: PURPLE_SOFT },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#262522' },
   tag: { fontSize: 13, fontWeight: '700', color: PURPLE, marginTop: 6 },
   dates: { flexDirection: 'row', gap: 10, marginTop: 12 },
   dateBox: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 12, padding: 10 },
-  dateLabel: { fontSize: 11, color: '#6B7280', fontWeight: '600' },
+  dateLabel: { fontSize: 11, color: '#77736D', fontWeight: '600' },
   dateVal: { fontSize: 14, fontWeight: '800', color: PURPLE, marginTop: 2 },
-  when: { fontSize: 13, fontWeight: '700', color: '#2E7D32', marginTop: 10 },
-  text: { fontSize: 13.5, color: '#374151', lineHeight: 20, marginTop: 10 },
-  section: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 18, marginHorizontal: 16 },
+  when: { fontSize: 13, fontWeight: '700', color: '#4E7D5B', marginTop: 10 },
+  text: { fontSize: 13.5, color: '#262522', lineHeight: 20, marginTop: 10 },
+  section: { fontSize: 14, fontWeight: '800', color: '#262522', marginTop: 18, marginHorizontal: 16 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
   rank: { width: 30, height: 30, borderRadius: 15, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   rankText: { fontWeight: '800', color: PURPLE },
-  pos: { width: 18, fontWeight: '800', color: '#6B7280', textAlign: 'center' },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: '#1F2937' },
-  muted: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  pos: { width: 18, fontWeight: '800', color: '#77736D', textAlign: 'center' },
+  itemTitle: { fontSize: 14, fontWeight: '700', color: '#262522' },
+  muted: { fontSize: 12, color: '#77736D', marginTop: 2 },
   value: { fontSize: 12.5, fontWeight: '800', color: PURPLE },
   thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: PURPLE_SOFT },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15 },
-  progressCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#ECE6FA' },
-  progressHead: { fontSize: 13.5, fontWeight: '800', color: '#1F2937' },
+  progressCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#F3E6EA' },
+  progressHead: { fontSize: 13.5, fontWeight: '800', color: '#262522' },
   uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 10, marginTop: 10 },
   uploadText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
   progressItem: { marginTop: 10 },
-  progressTitle: { fontSize: 12.5, fontWeight: '700', color: '#4B5563' },
-  progressHint: { fontSize: 12, color: '#6B7280', marginTop: 8, textAlign: 'center', lineHeight: 17 },
-  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF8EE', borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 12 },
-  joinedTitle: { fontSize: 13.5, fontWeight: '800', color: '#1B5E20' },
-  joinedSub: { fontSize: 12, color: '#2E7D32', marginTop: 2 },
+  progressTitle: { fontSize: 12.5, fontWeight: '700', color: '#77736D' },
+  progressHint: { fontSize: 12, color: '#77736D', marginTop: 8, textAlign: 'center', lineHeight: 17 },
+  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF1EA', borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 12 },
+  joinedTitle: { fontSize: 13.5, fontWeight: '800', color: '#4E7D5B' },
+  joinedSub: { fontSize: 12, color: '#4E7D5B', marginTop: 2 },
   outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 13 },
   outlineGap: { marginTop: 10 },
   outlineText: { color: PURPLE, fontSize: 14.5, fontWeight: '800' },

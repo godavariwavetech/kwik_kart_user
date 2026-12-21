@@ -10,9 +10,9 @@ import { C, EmptyState, DiscoverNav, fmtDay, screenStyles as S } from '../Discov
 
 const TABS = [['', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
 const PILL = {
-  pending: { fg: C.pending, bg: '#FFF4D6', label: 'Pending' },
-  approved: { fg: C.ok, bg: '#EAF8EE', label: 'Approved' },
-  rejected: { fg: C.rejected, bg: '#FDECEC', label: 'Rejected' },
+  pending: { fg: C.pending, bg: '#F4ECDD', label: 'Pending' },
+  approved: { fg: C.ok, bg: '#EAF1EA', label: 'Approved' },
+  rejected: { fg: C.rejected, bg: '#F8E9E6', label: 'Rejected' },
 };
 const KIND = { exhibition: 'Exhibition', contest: 'Fashion Contest', org: 'Store' };
 const fmtLong = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? '' : `${fmtDay(d)} ${d.getFullYear()}`; };

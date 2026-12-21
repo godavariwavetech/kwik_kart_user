@@ -140,7 +140,7 @@ export default function ModeHeader({ navigation, orgId, mode, isOrgAdmin, isVend
             {MODES.map((m) => (
               <TouchableOpacity key={m.key} style={styles.pickerRow} activeOpacity={0.75} onPress={() => switchTo(m)}>
                 <Text style={styles.pickerLabel}>{MODE_LABEL[m.key]}</Text>
-                <Icon name="chevron-forward" size={16} color="#B9B2A8" />
+                <Icon name="chevron-forward" size={16} color="#A8A39B" />
               </TouchableOpacity>
             ))}
           </View>
@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   popupIcon: { width: 28, height: 28, tintColor: ECOM.primary },
-  popupTitle: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
-  popupText: { fontSize: 14, lineHeight: 20, color: '#6B6B6B', marginTop: 6, textAlign: 'center' },
+  popupTitle: { fontSize: 17, fontWeight: '800', color: '#262522' },
+  popupText: { fontSize: 14, lineHeight: 20, color: '#77736D', marginTop: 6, textAlign: 'center' },
   popupBtn: {
     marginTop: 18,
     alignSelf: 'stretch',
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     minWidth: 15,
     height: 15,
     borderRadius: 8,
-    backgroundColor: '#E53935',
+    backgroundColor: '#B3402F',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 2,
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     paddingVertical: 4,
     elevation: 8,
-    shadowColor: '#000',
+    shadowColor: '#262522',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: '#F3F3F1',
   },
-  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#1A1A1A' },
+  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#262522' },
 });

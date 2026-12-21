@@ -26,13 +26,13 @@ import { purchaseAiPlan } from '../../aiPlanFlow';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_DARK = '#5B1FD0';
-const GREEN = '#0F8A3C';
-const GREEN_SOFT = '#E8F6EC';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
-const BORDER = '#E3E3E3';
+const PURPLE = '#262522';
+const PURPLE_DARK = '#262522';
+const GREEN = '#4E7D5B';
+const GREEN_SOFT = '#EAF1EA';
+const DARK = '#262522';
+const LIGHT = '#77736D';
+const BORDER = '#EAE3D8';
 
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const rupeesExact = (n) => `₹${Number(n).toFixed(2)}`;
@@ -139,7 +139,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} disabled={!!busy}>
           <Icon name="arrow-back" size={24} color={DARK} />
@@ -194,7 +194,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                   </Text>
                 </View>
                 <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.9} onPress={() => navigation.goBack()}>
-                  <Icon name="sparkles" size={17} color="#fff" />
+                  <Icon name="sparkles" size={17} color="#FFFFFF" />
                   <Text style={styles.primaryBtnText}>Use my free try-on</Text>
                 </TouchableOpacity>
               </>
@@ -219,7 +219,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                       disabled={!!busy}
                     >
                       {busy === 'trial' ? (
-                        <ActivityIndicator color="#fff" size="small" />
+                        <ActivityIndicator color="#FFFFFF" size="small" />
                       ) : (
                         <Text style={styles.trialBtnText}>Start free</Text>
                       )}
@@ -309,7 +309,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
               <TouchableOpacity style={[styles.payBtn, busy && styles.disabled]} activeOpacity={0.9} onPress={pay} disabled={!!busy}>
                 {busy ? (
                   <View style={styles.payBusy}>
-                    <ActivityIndicator color="#fff" size="small" />
+                    <ActivityIndicator color="#FFFFFF" size="small" />
                     <Text style={styles.payBtnText}>{busy === 'verify' ? 'Verifying payment…' : 'Starting payment…'}</Text>
                   </View>
                 ) : (
@@ -326,7 +326,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F7F4EF' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: {
     flexDirection: 'row',
@@ -334,9 +334,9 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
+    borderBottomColor: '#EAE3D8',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK },
   body: { padding: 16, paddingBottom: 24 },
@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   trialCard: {
     flexDirection: 'row',
@@ -376,12 +376,12 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#BFE5CB',
+    borderColor: '#4E7D5B',
   },
   trialBtn: { backgroundColor: GREEN, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, minWidth: 92, alignItems: 'center' },
-  trialBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  trialBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 
   section: { fontSize: 16, fontWeight: '800', color: DARK, marginTop: 20, marginBottom: 12 },
   muted: { fontSize: 13, color: LIGHT },
@@ -394,13 +394,13 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     borderRadius: 14,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: BORDER,
     marginBottom: 12,
   },
   packCardPopular: { marginTop: 8 },
-  packCardOn: { borderColor: PURPLE, backgroundColor: '#FCFAFF' },
+  packCardOn: { borderColor: PURPLE, backgroundColor: '#F4ECDD' },
   popularTag: {
     position: 'absolute',
     top: -10,
@@ -410,8 +410,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  popularText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.4 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#B8B8B8', alignItems: 'center', justifyContent: 'center' },
+  popularText: { fontSize: 10, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#A8A39B', alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: PURPLE },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: PURPLE },
   packName: { fontSize: 15, fontWeight: '800', color: DARK },
@@ -422,12 +422,12 @@ const styles = StyleSheet.create({
   saveChip: { backgroundColor: GREEN_SOFT, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   saveText: { fontSize: 12, fontWeight: '700', color: GREEN },
 
-  perks: { marginTop: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE', gap: 10 },
+  perks: { marginTop: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EAE3D8', gap: 10 },
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   perkText: { flex: 1, fontSize: 13, color: DARK },
 
-  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE' },
-  payViaIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#F3F3F3', alignItems: 'center', justifyContent: 'center' },
+  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EAE3D8' },
+  payViaIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#F3F3F1', alignItems: 'center', justifyContent: 'center' },
   payViaTitle: { fontSize: 14, fontWeight: '700', color: DARK },
   payViaSub: { fontSize: 12, color: LIGHT, marginTop: 2 },
 
@@ -437,15 +437,15 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EEE',
+    borderTopColor: '#EAE3D8',
   },
   footerInfo: { minWidth: 84 },
   footerPrice: { fontSize: 20, fontWeight: '800', color: DARK },
   footerCredits: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
   payBtn: { flex: 1, backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
-  payBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  payBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   payBusy: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   disabled: { opacity: 0.65 },
 });
