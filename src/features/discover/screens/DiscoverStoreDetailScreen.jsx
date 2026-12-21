@@ -106,13 +106,13 @@ export default function DiscoverStoreDetailScreen({ navigation, route }) {
           {place ? <View style={styles.row}><Icon name="location-outline" size={15} color={C.slate} /><Text style={styles.meta}>{place}</Text></View> : null}
 
           {access === 'private' && action !== 'open' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}><Icon name="lock-closed-outline" size={16} color={C.ink} /><Text style={[styles.noticeText, { color: C.ink }]}>Private store. Send a request and the store decides who joins.</Text></View>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}><Icon name="lock-closed-outline" size={16} color={C.ink} /><Text style={[styles.noticeText, { color: C.ink }]}>Private store. Send a request and the store decides who joins.</Text></View>
           ) : null}
           {access === 'invite_only' && action !== 'open' ? (
             <View style={[styles.notice, { backgroundColor: C.inviteBg }]}><Icon name="key-outline" size={16} color={C.invite} /><Text style={[styles.noticeText, { color: C.invite }]}>Invite only. You need the store's join code to get in.</Text></View>
           ) : null}
           {action === 'pending' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}><Icon name="time-outline" size={16} color={C.pending} /><Text style={[styles.noticeText, { color: C.pending }]}>Request pending. Waiting for the store to review it.</Text></View>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}><Icon name="time-outline" size={16} color={C.pending} /><Text style={[styles.noticeText, { color: C.pending }]}>Request pending. Waiting for the store to review it.</Text></View>
           ) : null}
           {action === 'rejected' ? (
             <View style={[styles.notice, { backgroundColor: '#F8E9E6' }]}><Icon name="close-circle-outline" size={16} color={C.rejected} /><Text style={[styles.noticeText, { color: C.rejected }]}>Request not approved. You can send a new one.</Text></View>

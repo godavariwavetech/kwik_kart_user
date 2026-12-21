@@ -42,7 +42,7 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {shown.length === 0 ? (
           <View style={styles.empty}>
-            <Icon name="checkmark-done-outline" size={40} color="#A8A39B" />
+            <Icon name="checkmark-done-outline" size={40} color="#B3A6A1" />
             <Text style={styles.emptyText}>Nothing here</Text>
           </View>
         ) : null}
@@ -67,7 +67,7 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
                   value={stallNo[r.id] || ''}
                   onChangeText={(v) => setStallNo((p) => ({ ...p, [r.id]: v }))}
                   placeholder="e.g. 12"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                   keyboardType="default"
                 />
                 <View style={styles.actions}>
@@ -90,12 +90,12 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
               value={reason}
               onChangeText={setReason}
               placeholder="e.g. Stalls for this category are full"
-              placeholderTextColor="#A8A39B"
+              placeholderTextColor="#B3A6A1"
               multiline
               textAlignVertical="top"
             />
             <View style={styles.actions}>
-              <Btn label="Cancel" color="#77736D" outline style={{ flex: 1, height: 44 }} onPress={() => { setRejecting(null); setReason(''); }} />
+              <Btn label="Cancel" color="#7D6F70" outline style={{ flex: 1, height: 44 }} onPress={() => { setRejecting(null); setReason(''); }} />
               <Btn label="Reject" color="#B3402F" style={{ flex: 1, height: 44 }} onPress={reject} />
             </View>
           </View>
@@ -115,9 +115,9 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   shop: { fontSize: 16, fontWeight: '700', color: X.ink },
   meta: { fontSize: 12.5, color: X.gray, marginTop: 2 },
-  note: { fontSize: 13, color: '#77736D', marginTop: 10, lineHeight: 19 },
+  note: { fontSize: 13, color: '#7D6F70', marginTop: 10, lineHeight: 19 },
   reason: { fontSize: 12.5, color: '#B3402F', marginTop: 8 },
-  label: { fontSize: 12.5, fontWeight: '700', color: '#262522', marginTop: 12, marginBottom: 6 },
+  label: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F', marginTop: 12, marginBottom: 6 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   empty: { alignItems: 'center', paddingTop: 50 },
   emptyText: { fontSize: 14, color: X.gray, marginTop: 10 },

@@ -14,9 +14,9 @@ import { fmtMoney } from '../../orderQty';
 // be used at checkout with any store. Read-only; GET /ecommerce/wallet.
 const COLORS = {
   primary: ECOM.primary,
-  textDark: '#262522',
-  textGray: '#77736D',
-  borderColor: '#EAE3D8',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  borderColor: '#EADFD0',
   credit: ECOM.primary,
   debit: '#B3402F',
 };
@@ -102,7 +102,7 @@ export default function WalletScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   header: {
     backgroundColor: COLORS.primary,
     flexDirection: 'row',
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   },
   list: { padding: 16 },
   txnIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  txnIconCredit: { backgroundColor: 'rgba(38, 37, 34, 0.12)' },
+  txnIconCredit: { backgroundColor: 'rgba(100, 30, 50, 0.12)' },
   txnIconDebit: { backgroundColor: 'rgba(220,38,38,0.1)' },
   txnBody: { flex: 1 },
   txnTitle: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },

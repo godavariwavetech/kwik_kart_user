@@ -23,7 +23,7 @@ export default function Press({
   disabled,
   scale = 0.97,
   borderless = false,
-  rippleColor = "rgba(38, 37, 34, 0.12)",
+  rippleColor = "rgba(100, 30, 50, 0.12)",
   ...props
 }) {
   const pressed = useSharedValue(0);

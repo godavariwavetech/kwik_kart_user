@@ -140,7 +140,7 @@ export default function ModeHeader({ navigation, orgId, mode, isOrgAdmin, isVend
             {MODES.map((m) => (
               <TouchableOpacity key={m.key} style={styles.pickerRow} activeOpacity={0.75} onPress={() => switchTo(m)}>
                 <Text style={styles.pickerLabel}>{MODE_LABEL[m.key]}</Text>
-                <Icon name="chevron-forward" size={16} color="#A8A39B" />
+                <Icon name="chevron-forward" size={16} color="#B3A6A1" />
               </TouchableOpacity>
             ))}
           </View>
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   avatarImg: { width: '100%', height: '100%' },
   textCol: { flex: 1 },
-  name: { fontSize: 17, fontWeight: '700', color: '#F7F4EF', letterSpacing: 0.2 },
+  name: { fontSize: 17, fontWeight: '700', color: '#F9F3EA', letterSpacing: 0.2 },
   modePill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
     alignSelf: 'flex-start',
   },
-  modeText: { fontSize: 12, fontWeight: '600', color: '#B69562', letterSpacing: 0.4 },
+  modeText: { fontSize: 12, fontWeight: '600', color: '#C2A266', letterSpacing: 0.4 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   iconBtn: { padding: 2 },
   // The source PNG is black line art -- tinted white for the green header.
@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   popupIcon: { width: 28, height: 28, tintColor: ECOM.primary },
-  popupTitle: { fontSize: 17, fontWeight: '700', color: '#262522' },
-  popupText: { fontSize: 14, lineHeight: 20, color: '#77736D', marginTop: 6, textAlign: 'center' },
+  popupTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  popupText: { fontSize: 14, lineHeight: 20, color: '#7D6F70', marginTop: 6, textAlign: 'center' },
   popupBtn: {
     marginTop: 18,
     alignSelf: 'stretch',
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 4,
     elevation: 8,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 10,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F3F1',
+    borderBottomColor: '#F4EDE4',
   },
-  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#262522' },
+  pickerLabel: { fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
 });

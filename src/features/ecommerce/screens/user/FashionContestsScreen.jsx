@@ -74,7 +74,7 @@ export default function FashionContestsScreen() {
   const renderItem = ({ item }) => {
     const img = item.banner_image ? resolveImage(item.banner_image) : null;
     const when = timeLine(item);
-    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#77736D', bg: '#F3F3F1' };
+    const st = CONTEST_STATUS[item.status] || { label: item.status, color: '#7D6F70', bg: '#F4EDE4' };
     const joined = (mine[item.id] || []).length;
     const count = item.entries_count ?? item.participants_count;
     const open = () => navigation.navigate('UserFashionContestDetail', { orgId, id: item.id });
@@ -101,7 +101,7 @@ export default function FashionContestsScreen() {
               {item.hashtag ? `# ${String(item.hashtag).replace(/^#/, '')} · ` : ''}ID FC-{item.id}
             </Text>
             <View style={styles.infoRow}>
-              <Icon name="calendar-outline" size={15} color="#77736D" />
+              <Icon name="calendar-outline" size={15} color="#7D6F70" />
               <Text style={styles.infoText} numberOfLines={1}>{fmtRange(item)}{when ? ` · ${when}` : ''}</Text>
             </View>
             <View style={styles.infoRow}>
@@ -113,7 +113,7 @@ export default function FashionContestsScreen() {
               ) : <View style={{ flex: 1 }} />}
               {count != null ? (
                 <View style={styles.count}>
-                  <Icon name="people-outline" size={16} color="#77736D" />
+                  <Icon name="people-outline" size={16} color="#7D6F70" />
                   <Text style={styles.countText}>{count}</Text>
                 </View>
               ) : null}
@@ -144,7 +144,7 @@ export default function FashionContestsScreen() {
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         {params.tab ? null : (
           <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-            <Icon name="chevron-back" size={22} color="#262522" />
+            <Icon name="chevron-back" size={22} color="#2B1A1F" />
           </TouchableOpacity>
         )}
         <View style={{ flex: 1 }}>
@@ -170,7 +170,7 @@ export default function FashionContestsScreen() {
         ListEmptyComponent={
           items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
             <View style={styles.empty}>
-              <Icon name="trophy-outline" size={40} color="#A8A39B" />
+              <Icon name="trophy-outline" size={40} color="#B3A6A1" />
               <Text style={styles.emptyTitle}>
                 {enabled
                   ? (tab === 'mine' ? "You haven't joined a contest yet"
@@ -195,9 +195,9 @@ export default function FashionContestsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F3E6EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EAE3D8', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
-  headerSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  headerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   tabs: { paddingHorizontal: 16, paddingVertical: 10, gap: 8, backgroundColor: '#FFFFFF' },
   tab: { borderRadius: 999, paddingVertical: 9, paddingHorizontal: 20, backgroundColor: PURPLE_SOFT, borderWidth: 1, borderColor: '#F3E6EA' },
   tabOn: { backgroundColor: PURPLE, borderColor: PURPLE },
@@ -212,20 +212,20 @@ const styles = StyleSheet.create({
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontSize: 11, fontWeight: '700' },
   body: { paddingHorizontal: 6, paddingTop: 14 },
-  title: { fontSize: 19, fontWeight: '700', color: '#262522' },
-  desc: { fontSize: 13, color: '#77736D', marginTop: 6, lineHeight: 19 },
+  title: { fontSize: 19, fontWeight: '700', color: '#2B1A1F' },
+  desc: { fontSize: 13, color: '#7D6F70', marginTop: 6, lineHeight: 19 },
   tag: { fontSize: 12.5, fontWeight: '700', color: PURPLE, marginTop: 10 },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
-  infoText: { flex: 1, fontSize: 12.5, color: '#77736D' },
-  prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#F4ECDD', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  infoText: { flex: 1, fontSize: 12.5, color: '#7D6F70' },
+  prizePill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#F6EBD6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   prizeText: { flexShrink: 1, fontSize: 13, fontWeight: '700', color: '#8A6D3B' },
   count: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  countText: { fontSize: 13, fontWeight: '700', color: '#262522' },
+  countText: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   joined: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 10 },
   joinedText: { fontSize: 12, fontWeight: '700', color: '#4E7D5B' },
   cta: { backgroundColor: PURPLE, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginTop: 14, marginHorizontal: 6, marginBottom: 6 },
   ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#262522', marginTop: 12 },
-  emptyText: { fontSize: 13, color: '#77736D', textAlign: 'center', marginTop: 6, lineHeight: 18 },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
+  emptyText: { fontSize: 13, color: '#7D6F70', textAlign: 'center', marginTop: 6, lineHeight: 18 },
 });

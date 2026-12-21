@@ -20,12 +20,12 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#262522',
-  brightGreen: '#B69562',
-  textDark: '#262522',
-  textSecondary: '#77736D',
-  textMuted: '#77736D',
-  cardGreenBg: '#F3F3F1',
+  primaryGreen: '#641E32',
+  brightGreen: '#C2A266',
+  textDark: '#641E32',
+  textSecondary: '#7D6F70',
+  textMuted: '#7D6F70',
+  cardGreenBg: '#F4EDE4',
   cardBorder: '#EAF1EA',
   actionCircleBg: '#EAF1EA',
   white: '#FFFFFF',

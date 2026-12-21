@@ -19,12 +19,12 @@ import { ECOM } from '../../palette';
 
 const COLORS = {
   background: '#FFFFFF',
-  textDark: '#262522',
-  textGray: '#77736D',
-  border: '#EAE3D8',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  border: '#EADFD0',
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#F3F3F1',
-  greenBorder: '#B69562',
+  lightGreenBg: '#F4EDE4',
+  greenBorder: '#C2A266',
   deleteRed: '#B3402F',
   actionCircleBg: '#EAF1EA',
 };

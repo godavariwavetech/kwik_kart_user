@@ -2,7 +2,7 @@ import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 import Skeleton from '../../../../../components/ui/Skeleton';
 
-const TONE = { backgroundColor: '#EAE3D8' };
+const TONE = { backgroundColor: '#EADFD0' };
 const { width } = Dimensions.get('window');
 const PAD = 16;
 const GAP = 12;
@@ -48,7 +48,7 @@ export default function ExhibitionHomeSkeleton() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F4ECDD' },
+  root: { flex: 1, backgroundColor: '#F6EBD6' },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: PAD, paddingVertical: 14, backgroundColor: '#FFFFFF' },
   topIcons: { flexDirection: 'row', gap: 12 },
   body: { padding: PAD },
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 8, marginTop: 12 },
   title: { marginTop: 18, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: GAP },
-  card: { width: CARD_W, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#EAE3D8' },
+  card: { width: CARD_W, backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: '#EADFD0' },
   cardBody: { padding: 10 },
   gapSm: { marginTop: 8 },
   gapMd: { marginTop: 12 },

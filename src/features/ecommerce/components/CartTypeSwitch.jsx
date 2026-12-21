@@ -63,7 +63,7 @@ export default function CartTypeSwitch({ navigation, value }) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    backgroundColor: '#F3F3F1',
+    backgroundColor: '#F4EDE4',
     borderRadius: 14,
     padding: 4,
     marginHorizontal: 16,

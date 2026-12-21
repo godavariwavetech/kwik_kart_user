@@ -52,7 +52,7 @@ export default function OrgCard({ org, onPress, index = 0 }) {
           </View>
         ) : null}
       </View>
-      <Icon name="chevron-forward" size={18} color="#A8A39B" />
+      <Icon name="chevron-forward" size={18} color="#B3A6A1" />
     </Press>
   );
 }
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     gap: spacing.m,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#F4ECDD",
+    borderColor: "#F6EBD6",
     borderRadius: radius.m,
     padding: 12,
     marginBottom: spacing.m,
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginTop: 2,
   },
-  badgePending: { backgroundColor: "#F4ECDD" },
+  badgePending: { backgroundColor: "#F6EBD6" },
   badgeText: { fontSize: 10, fontWeight: "700", color: colors.primary },
   badgeTextPending: { color: "#8A6D3B" },
 });

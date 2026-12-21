@@ -79,7 +79,7 @@ export default function EditProfileScreen({ navigation }) {
             value={name}
             onChangeText={setName}
             placeholder="Your name"
-            placeholderTextColor="#A8A39B"
+            placeholderTextColor="#B3A6A1"
             maxLength={120}
             autoCapitalize="words"
           />
@@ -87,7 +87,7 @@ export default function EditProfileScreen({ navigation }) {
           <Text style={styles.label}>Mobile number</Text>
           <View style={[styles.input, styles.inputLocked]}>
             <Text style={styles.lockedText}>{user.mobile ? `+91 ${user.mobile}` : '—'}</Text>
-            <Icon name="lock-closed-outline" size={16} color="#A8A39B" />
+            <Icon name="lock-closed-outline" size={16} color="#B3A6A1" />
           </View>
           <Text style={styles.help}>Your login number can't be changed here.</Text>
 
@@ -97,7 +97,7 @@ export default function EditProfileScreen({ navigation }) {
             value={email}
             onChangeText={setEmail}
             placeholder="you@example.com"
-            placeholderTextColor="#A8A39B"
+            placeholderTextColor="#B3A6A1"
             keyboardType="email-address"
             autoCapitalize="none"
             maxLength={150}
@@ -113,7 +113,7 @@ export default function EditProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   content: { padding: 16 },
   avatarWrap: { alignSelf: 'center', marginTop: 8 },
   avatar: {
@@ -143,23 +143,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photoHint: { textAlign: 'center', fontSize: 12, color: '#77736D', marginTop: 8, marginBottom: 20 },
-  card: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 16, padding: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: '#262522', marginBottom: 6 },
+  photoHint: { textAlign: 'center', fontSize: 12, color: '#7D6F70', marginTop: 8, marginBottom: 20 },
+  card: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 16, padding: 14 },
+  label: { fontSize: 13, fontWeight: '600', color: '#2B1A1F', marginBottom: 6 },
   req: { color: '#B3402F' },
   input: {
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 11,
     fontSize: 14,
-    color: '#262522',
+    color: '#2B1A1F',
     marginBottom: 14,
   },
-  inputLocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F3F3F1', marginBottom: 4 },
-  lockedText: { fontSize: 14, color: '#77736D' },
-  help: { fontSize: 11.5, color: '#77736D', marginBottom: 14 },
+  inputLocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F4EDE4', marginBottom: 4 },
+  lockedText: { fontSize: 14, color: '#7D6F70' },
+  help: { fontSize: 11.5, color: '#7D6F70', marginBottom: 14 },
   save: { backgroundColor: ECOM.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
   saveBusy: { opacity: 0.8 },
   saveText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },

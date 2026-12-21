@@ -67,7 +67,7 @@ export default function SidebarScreen({ navigation, route }) {
         )}
       </View>
       <Text style={styles.itemLabel}>{label}</Text>
-      <Icon name="chevron-forward" size={16} color="#A8A39B" />
+      <Icon name="chevron-forward" size={16} color="#B3A6A1" />
     </TouchableOpacity>
   );
 
@@ -82,7 +82,7 @@ export default function SidebarScreen({ navigation, route }) {
             onPress={() => navigation.goBack()}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Icon name="close" size={22} color="#262522" />
+            <Icon name="close" size={22} color="#2B1A1F" />
           </TouchableOpacity>
         </View>
 
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 10,
     elevation: 12,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     marginBottom: 8,
   },
   header: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
   section: { paddingHorizontal: 16, paddingBottom: 16, gap: 2 },
   item: {
     flexDirection: 'row',
@@ -192,12 +192,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  itemLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#262522' },
+  itemLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
   logoutSection: {
     paddingHorizontal: 16,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F3F3F1',
+    borderTopColor: '#F4EDE4',
   },
   logoutRow: {
     flexDirection: 'row',

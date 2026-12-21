@@ -11,7 +11,7 @@ const ROW_PATTERNS = [
   { weights: [1.75, 1, 1.05], height: 122 },
   { weights: [1.1, 1, 1, 1], height: 108 },
 ];
-const TILE_BG = "#F3F3F1";
+const TILE_BG = "#F4EDE4";
 
 function buildRows(tiles) {
   const rows = [];

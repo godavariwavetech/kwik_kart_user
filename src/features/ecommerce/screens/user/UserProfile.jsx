@@ -19,9 +19,9 @@ import { logout } from '../../../../store/slices/authSlice';
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  textDark: '#262522',
+  textDark: '#641E32',
   textLight: '#EAF1EA',
-  border: '#F3F3F1',
+  border: '#F4EDE4',
   cardBorder: ECOM.primary,
   background: '#FFFFFF',
   chevron: ECOM.primary,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#FFFFFF',
     overflow: 'hidden',
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
   },
   avatar: {
     width: '100%',

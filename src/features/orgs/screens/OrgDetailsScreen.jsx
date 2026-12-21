@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#F4ECDD",
+    borderColor: "#F6EBD6",
     borderRadius: radius.l,
     margin: spacing.m,
     padding: spacing.m,
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
   chipVerifiedText: { fontSize: 10, fontWeight: "700", color: colors.success },
 
   actions: { flexDirection: "row", alignItems: "center", gap: spacing.m },
-  leaveBtn: { borderColor: "#A8A39B", backgroundColor: "#FFFFFF" },
+  leaveBtn: { borderColor: "#B3A6A1", backgroundColor: "#FFFFFF" },
   leaveLabel: { color: colors.textMuted },
   saveBtn: {
     width: 44,
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.m,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#F4ECDD",
+    borderColor: "#F6EBD6",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
     gap: spacing.s,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#F4ECDD",
+    borderColor: "#F6EBD6",
     borderRadius: radius.m,
     padding: spacing.m,
     overflow: "hidden",

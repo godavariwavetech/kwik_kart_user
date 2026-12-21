@@ -9,7 +9,7 @@ import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { ymd } from './exhibitionUi';
 import { openSellerApp } from './openSellerApp';
 
-const ORANGE = '#B69562';
+const ORANGE = '#C2A266';
 
 function Field({ label, required, children }) {
   return (
@@ -72,8 +72,8 @@ export default function CreateExhibitionScreen({ navigation }) {
       activeOpacity={0.8}
       onPress={() => setPicking(key)}
     >
-      <Icon name="calendar-outline" size={18} color="#A8A39B" />
-      <Text style={[styles.dateText, !value && { color: '#A8A39B' }]}>{value ? format(value, 'dd MMM yyyy') : 'Select'}</Text>
+      <Icon name="calendar-outline" size={18} color="#B3A6A1" />
+      <Text style={[styles.dateText, !value && { color: '#B3A6A1' }]}>{value ? format(value, 'dd MMM yyyy') : 'Select'}</Text>
     </TouchableOpacity>
   );
 
@@ -117,7 +117,7 @@ export default function CreateExhibitionScreen({ navigation }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} activeOpacity={0.7} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={20} color="#262522" />
+          <Icon name="chevron-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Create Exhibition</Text>
@@ -133,7 +133,7 @@ export default function CreateExhibitionScreen({ navigation }) {
               onChangeText={setName}
               maxLength={120}
               placeholder="e.g. Kwikkart Summer Expo"
-              placeholderTextColor="#A8A39B"
+              placeholderTextColor="#B3A6A1"
             />
             {errors.name ? <Text style={styles.err}>{errors.name}</Text> : null}
           </Field>
@@ -157,12 +157,12 @@ export default function CreateExhibitionScreen({ navigation }) {
               value={venue}
               onChangeText={setVenue}
               placeholder="Hall / ground / address"
-              placeholderTextColor="#A8A39B"
+              placeholderTextColor="#B3A6A1"
             />
             {errors.venue ? <Text style={styles.err}>{errors.venue}</Text> : null}
           </Field>
           <Field label="City">
-            <TextInput style={styles.input} value={city} onChangeText={setCity} placeholder="e.g. Hyderabad" placeholderTextColor="#A8A39B" />
+            <TextInput style={styles.input} value={city} onChangeText={setCity} placeholder="e.g. Hyderabad" placeholderTextColor="#B3A6A1" />
           </Field>
           <Field label="Description">
             <TextInput
@@ -171,7 +171,7 @@ export default function CreateExhibitionScreen({ navigation }) {
               onChangeText={setDescription}
               multiline
               placeholder="What is this exhibition about? Who should visit?"
-              placeholderTextColor="#A8A39B"
+              placeholderTextColor="#B3A6A1"
               textAlignVertical="top"
             />
           </Field>
@@ -213,30 +213,30 @@ export default function CreateExhibitionScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#F7F4EF' },
+  bg: { flex: 1, backgroundColor: '#F9F3EA' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
-  back: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#262522', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
-  headerSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
+  back: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#2B1A1F', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  headerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   body: { padding: 16, paddingBottom: 32 },
   field: { marginBottom: 14 },
-  label: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 6 },
-  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 14, paddingHorizontal: 12, height: 48, fontSize: 14, color: '#262522' },
+  label: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
+  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EADFD0', borderRadius: 14, paddingHorizontal: 12, height: 48, fontSize: 14, color: '#2B1A1F' },
   inputError: { borderColor: '#B3402F' },
   multi: { height: 110, paddingTop: 12 },
   twoCol: { flexDirection: 'row', gap: 12 },
   dateBox: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dateText: { fontSize: 14, color: '#262522' },
+  dateText: { fontSize: 14, color: '#2B1A1F' },
   err: { fontSize: 12, color: '#B3402F', marginTop: 4 },
-  infoBox: { flexDirection: 'row', gap: 8, backgroundColor: '#F4ECDD', borderRadius: 14, padding: 12, marginBottom: 16 },
+  infoBox: { flexDirection: 'row', gap: 8, backgroundColor: '#F6EBD6', borderRadius: 14, padding: 12, marginBottom: 16 },
   infoText: { flex: 1, fontSize: 12.5, color: '#8A6D3B', lineHeight: 18 },
   primary: { backgroundColor: ORANGE, borderRadius: 14, height: 50, alignItems: 'center', justifyContent: 'center', alignSelf: 'stretch' },
   primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 },
-  doneIcon: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#262522', alignItems: 'center', justifyContent: 'center' },
-  doneTitle: { fontSize: 22, fontWeight: '700', color: '#262522', marginTop: 6 },
-  doneSub: { fontSize: 14, color: '#77736D', textAlign: 'center', lineHeight: 21 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F4ECDD', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 },
+  doneIcon: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#641E32', alignItems: 'center', justifyContent: 'center' },
+  doneTitle: { fontSize: 22, fontWeight: '700', color: '#2B1A1F', marginTop: 6 },
+  doneSub: { fontSize: 14, color: '#7D6F70', textAlign: 'center', lineHeight: 21 },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F6EBD6', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 },
   demoLink: { fontSize: 13, fontWeight: '700', color: ORANGE, marginTop: 6 },
   sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: ORANGE, borderRadius: 14, height: 46, paddingHorizontal: 22, marginTop: 12 },
   sellerBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },

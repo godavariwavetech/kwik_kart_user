@@ -91,7 +91,7 @@ export default function KycBasicDetailsScreen({ navigation, route }) {
             on this screen we can treat as proven. */}
         <FieldLabel required>{t("kyc.mobile")}</FieldLabel>
         <View style={styles.lockedRow}>
-          <Icon name="call-outline" size={16} color="#262522" />
+          <Icon name="call-outline" size={16} color="#2B1A1F" />
           <Text style={styles.lockedValue}>+91 {user.mobile}</Text>
           <View style={styles.verifiedPill}>
             <Icon name="checkmark-circle" size={13} color={colors.success} />
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   photo: { width: 96, height: 96, borderRadius: radius.m },
   photoIcon: { backgroundColor: "#F8E9E6", borderRadius: radius.pill, padding: 9 },
   photoCta: { fontSize: 13, fontWeight: "600", color: colors.primary },
-  photoMeta: { fontSize: 11, color: "#77736D" },
+  photoMeta: { fontSize: 11, color: "#7D6F70" },
 
   lockedRow: {
     flexDirection: "row",
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: colors.cream,
   },
-  lockedValue: { flex: 1, fontSize: 14, color: "#77736D" },
+  lockedValue: { flex: 1, fontSize: 14, color: "#7D6F70" },
   verifiedPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -167,6 +167,6 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   verifiedText: { fontSize: 11, fontWeight: "700", color: colors.success },
-  helper: { fontSize: 11, color: "#77736D", marginTop: 6, marginBottom: spacing.m },
+  helper: { fontSize: 11, color: "#7D6F70", marginTop: 6, marginBottom: spacing.m },
   cta: { borderRadius: radius.s },
 });

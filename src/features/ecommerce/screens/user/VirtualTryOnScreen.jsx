@@ -25,11 +25,11 @@ import AiImageActions from '../../components/AiImageActions';
 import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 
-const PURPLE = '#262522';
-const PURPLE_SOFT = '#F4ECDD';
-const DARK = '#262522';
-const LIGHT = '#77736D';
-const BORDER = '#EAE3D8';
+const PURPLE = '#641E32';
+const PURPLE_SOFT = '#F6EBD6';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
+const BORDER = '#EADFD0';
 
 const PICK_OPTS = { mediaType: 'photo', includeBase64: true, maxWidth: 1600, maxHeight: 1600, quality: 0.8 };
 const OK_MIME = /^image\/(jpeg|jpg|png|webp)$/;
@@ -188,7 +188,7 @@ export default function VirtualTryOnScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#EAE3D8',
+    borderBottomColor: '#EADFD0',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK, flex: 1 },
   testTag: { backgroundColor: PURPLE_SOFT, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
@@ -236,6 +236,6 @@ const styles = StyleSheet.create({
   ctaDisabled: { opacity: 0.6 },
   ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   resultBox: { marginTop: 10 },
-  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#F3F3F1' },
+  resultImage: { width: '100%', aspectRatio: 2 / 3, borderRadius: 14, backgroundColor: '#F4EDE4' },
   note: { fontSize: 12, color: LIGHT, marginTop: 8, textAlign: 'center' },
 });

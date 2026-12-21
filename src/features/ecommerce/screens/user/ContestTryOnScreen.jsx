@@ -243,7 +243,7 @@ export default function ContestTryOnScreen() {
               </View>
             </View>
             <View style={styles.sheetNote}>
-              <Icon name="information-circle-outline" size={16} color="#77736D" />
+              <Icon name="information-circle-outline" size={16} color="#7D6F70" />
               <Text style={styles.sheetNoteText}>Credits are deducted only after your try-on is generated successfully.</Text>
             </View>
             <TouchableOpacity style={styles.cta} activeOpacity={0.9} onPress={generate}>
@@ -260,28 +260,28 @@ export default function ContestTryOnScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   body: { padding: 16 },
   outfitCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 16, padding: 10, borderWidth: 1, borderColor: '#F3E6EA' },
   outfitImg: { width: 44, height: 54, borderRadius: 8, backgroundColor: PURPLE_SOFT },
-  selLabel: { fontSize: 11.5, color: '#77736D' },
-  selName: { fontSize: 16, fontWeight: '700', color: '#262522', marginTop: 2 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#B69562', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
+  selLabel: { fontSize: 11.5, color: '#7D6F70' },
+  selName: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#C2A266', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   pillText: { fontSize: 12, fontWeight: '700', color: '#8A6D3B' },
   drop: { marginTop: 14, height: 190, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#641E32', backgroundColor: '#F3E6EA', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   dropImg: { width: '100%', height: '100%' },
   upIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  dropTitle: { fontSize: 16, fontWeight: '700', color: '#262522', marginTop: 12 },
-  dropSub: { fontSize: 12.5, color: '#77736D', marginTop: 4 },
+  dropTitle: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
+  dropSub: { fontSize: 12.5, color: '#7D6F70', marginTop: 4 },
   twoBtns: { flexDirection: 'row', gap: 10, marginTop: 14 },
   outBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 12, backgroundColor: '#FFFFFF' },
   outBtnText: { color: PURPLE, fontSize: 13.5, fontWeight: '700' },
   guides: { marginTop: 16, backgroundColor: '#F3E6EA', borderRadius: 16, padding: 14 },
-  guidesTitle: { fontSize: 14.5, fontWeight: '700', color: '#262522', marginBottom: 8 },
+  guidesTitle: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F', marginBottom: 8 },
   guideRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  guideText: { flex: 1, fontSize: 13, color: '#262522' },
+  guideText: { flex: 1, fontSize: 13, color: '#2B1A1F' },
   resultBox: { backgroundColor: '#F3E6EA', borderRadius: 20 },
   resultImg: { width: '100%', height: 380, borderRadius: 20, backgroundColor: '#F3E6EA' },
   aiBadge: { position: 'absolute', top: 10, left: 10, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: PURPLE, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
@@ -290,12 +290,12 @@ const styles = StyleSheet.create({
   originalImg: { width: 52, height: 66, borderRadius: 6 },
   originalText: { fontSize: 10.5, fontWeight: '700', color: PURPLE, marginTop: 3 },
   genCard: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, backgroundColor: '#F3E6EA', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#F3E6EA' },
-  genName: { fontSize: 16, fontWeight: '700', color: '#262522' },
+  genName: { fontSize: 16, fontWeight: '700', color: '#2B1A1F' },
   genSub: { fontSize: 12, fontWeight: '700', color: '#4E7D5B', marginTop: 4 },
   remain: { alignItems: 'flex-end' },
-  remainLabel: { fontSize: 11, color: '#77736D' },
+  remainLabel: { fontSize: 11, color: '#7D6F70' },
   remainRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  remainNum: { fontSize: 16, fontWeight: '700', color: '#262522' },
+  remainNum: { fontSize: 16, fontWeight: '700', color: '#2B1A1F' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 16 },
   ctaOff: { opacity: 0.45 },
@@ -306,15 +306,15 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#F3E6EA', marginBottom: 14 },
   sheetIcon: { alignSelf: 'center', width: 56, height: 56, borderRadius: 28, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: '#262522', textAlign: 'center', marginTop: 12 },
-  sheetSub: { fontSize: 13, color: '#77736D', textAlign: 'center', marginTop: 6 },
+  sheetTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F', textAlign: 'center', marginTop: 12 },
+  sheetSub: { fontSize: 13, color: '#7D6F70', textAlign: 'center', marginTop: 6 },
   sheetBox: { marginTop: 16, backgroundColor: '#F3E6EA', borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', paddingHorizontal: 14 },
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },
   sheetLast: { borderBottomWidth: 0 },
-  sheetLabel: { fontSize: 14, color: '#77736D' },
-  sheetVal: { fontSize: 14.5, fontWeight: '700', color: '#262522' },
+  sheetLabel: { fontSize: 14, color: '#7D6F70' },
+  sheetVal: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F' },
   sheetNote: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  sheetNoteText: { flex: 1, fontSize: 12, color: '#77736D' },
+  sheetNoteText: { flex: 1, fontSize: 12, color: '#7D6F70' },
   sheetCancel: { alignItems: 'center', paddingVertical: 14 },
-  sheetCancelText: { fontSize: 14, fontWeight: '700', color: '#77736D' },
+  sheetCancelText: { fontSize: 14, fontWeight: '700', color: '#7D6F70' },
 });

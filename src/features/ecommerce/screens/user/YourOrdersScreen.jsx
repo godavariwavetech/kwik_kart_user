@@ -35,10 +35,10 @@ const COLORS = {
   badgeGreen: ECOM.primary,
   background: '#FFFFFF',
   cardBg: '#FFFFFF',
-  textDark: '#262522',
-  textGray: '#77736D',
-  borderColor: '#EAE3D8',
-  btnGray: '#F3F3F1',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  borderColor: '#EADFD0',
+  btnGray: '#F4EDE4',
 };
 
 // status -> label, matching ecommerce_orders_t.status (1 placed .. 6 cancelled)
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 8,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     marginRight: 16,
     overflow: 'hidden',
   },
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
   rentalName: { fontSize: 14, fontWeight: 'bold', color: COLORS.textDark, marginBottom: 4 },
   rentalRows: { marginBottom: 12 },
-  pkgItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EAE3D8' },
+  pkgItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EADFD0' },
   pkgItemName: { fontSize: 13, color: COLORS.textDark },
   pkgItemStatus: { fontSize: 12, color: COLORS.badgeGreen, marginTop: 2 },
   rentalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },

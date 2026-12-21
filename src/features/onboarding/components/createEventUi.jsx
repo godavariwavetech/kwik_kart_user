@@ -67,9 +67,9 @@ export function InfoRow({ label, required, value, placeholder, sub, right = "cal
         {sub ? <Text style={styles.rowSub}>{sub}</Text> : null}
       </View>
       {right === "calendar" ? (
-        <Icon name="calendar-outline" size={20} color="#262522" />
+        <Icon name="calendar-outline" size={20} color="#2B1A1F" />
       ) : right === "chevron" ? (
-        <Icon name="chevron-forward" size={16} color="#262522" />
+        <Icon name="chevron-forward" size={16} color="#2B1A1F" />
       ) : null}
     </View>
   );
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   headerTitle: { fontSize: 16, fontWeight: "700", color: "#B3402F" },
-  headerSubtitle: { fontSize: 12, color: "#262522", marginTop: 2 },
+  headerSubtitle: { fontSize: 12, color: "#2B1A1F", marginTop: 2 },
   draftPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -191,17 +191,17 @@ const styles = StyleSheet.create({
   },
   rowBadge: { backgroundColor: "#F8E9E6", borderRadius: 9.5, padding: 7 },
   rowBody: { flex: 1, gap: 3 },
-  rowLabel: { fontSize: 12, color: "#77736D" },
+  rowLabel: { fontSize: 12, color: "#7D6F70" },
   req: { color: colors.primary },
-  rowValue: { fontSize: 14, fontWeight: "500", color: "#262522" },
+  rowValue: { fontSize: 14, fontWeight: "500", color: "#2B1A1F" },
   rowValueBold: { fontWeight: "700" },
-  rowPlaceholder: { color: "#77736D", fontWeight: "400" },
-  rowSub: { fontSize: 12, color: "#77736D" },
+  rowPlaceholder: { color: "#7D6F70", fontWeight: "400" },
+  rowSub: { fontSize: 12, color: "#7D6F70" },
   prefTopRow: { flexDirection: "row", alignItems: "center" },
   prefTitleRow: { position: "relative", marginTop: 20 },
   prefTitleWrap: { gap: 8, maxWidth: 246 },
-  prefTitle: { fontSize: 20, fontWeight: "700", color: "#262522" },
-  prefSubtitle: { fontSize: 14, color: "#77736D" },
+  prefTitle: { fontSize: 20, fontWeight: "700", color: "#2B1A1F" },
+  prefSubtitle: { fontSize: 14, color: "#7D6F70" },
   prefTemple: { position: "absolute", right: -spacing.m, zIndex: -1 },
   // Outlined in both states (2026-08-01): only the border colour and the fill change, so
   // the card keeps its shape when picked instead of gaining one.
@@ -221,9 +221,9 @@ const styles = StyleSheet.create({
   choiceTileOff: { backgroundColor: colors.cream },
   choiceTileOn: { backgroundColor: colors.bg },
   choiceText: { flex: 1, gap: 4 },
-  choiceTitle: { fontSize: 16, fontWeight: "400", color: "#262522" },
+  choiceTitle: { fontSize: 16, fontWeight: "400", color: "#2B1A1F" },
   choiceTitleOn: { color: colors.primary, fontWeight: "600" },
-  choiceSub: { fontSize: 12, color: "#77736D", lineHeight: 16 },
+  choiceSub: { fontSize: 12, color: "#7D6F70", lineHeight: 16 },
   footer: {
     backgroundColor: colors.bg,
     paddingHorizontal: 24,
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     // Not an elevation token: this shadow points UP so the footer separates from the
     // content scrolling beneath it, and the tokens are all downward.
-    shadowColor: "#262522",
+    shadowColor: "#2B1A1F",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.12,
     shadowRadius: 6,

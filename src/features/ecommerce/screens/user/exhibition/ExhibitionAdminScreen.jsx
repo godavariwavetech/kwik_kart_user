@@ -41,7 +41,7 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
               <Text style={styles.reqName}>{r.shop}</Text>
               <Text style={styles.reqSub}>{r.type} · {r.owner}</Text>
             </View>
-            <Pill label="Pending" color="#8A6D3B" bg="#F4ECDD" />
+            <Pill label="Pending" color="#8A6D3B" bg="#F6EBD6" />
           </TouchableOpacity>
         ))}
 
@@ -50,12 +50,12 @@ export default function ExhibitionAdminScreen({ navigation, route }) {
           <Icon name="checkmark-done-outline" size={20} color={X.orange} />
           <Text style={styles.menuText}>Approvals</Text>
           <View style={styles.badge}><Text style={styles.badgeText}>{ADMIN_STATS.pending}</Text></View>
-          <Icon name="chevron-forward" size={18} color="#A8A39B" />
+          <Icon name="chevron-forward" size={18} color="#B3A6A1" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.menu} activeOpacity={0.85} onPress={() => navigation.navigate('ExhibitionStallsAdmin', { exhibitionId: exhibition.id })}>
           <Icon name="grid-outline" size={20} color={X.orange} />
           <Text style={styles.menuText}>Registered stalls</Text>
-          <Icon name="chevron-forward" size={18} color="#A8A39B" />
+          <Icon name="chevron-forward" size={18} color="#B3A6A1" />
         </TouchableOpacity>
 
         <Btn label="Share exhibition link" icon="share-social-outline" color={X.orange} style={{ marginTop: 16 }} onPress={() => navigation.navigate('ExhibitionShare', { exhibitionId: exhibition.id })} />
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   tileValue: { fontSize: 24, fontWeight: '700' },
   tileLabel: { fontSize: 12, color: X.gray, marginTop: 2 },
   rowHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { fontSize: 14, fontWeight: '700', color: '#262522', marginTop: 20, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 20, marginBottom: 8 },
   link: { fontSize: 12.5, fontWeight: '700', color: X.orange, marginTop: 12 },
   req: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 12, marginBottom: 8 },
   reqIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },

@@ -82,7 +82,7 @@ export function ReviewRow({ icon, label, value, onPress }) {
           {value || "—"}
         </Text>
       </View>
-      {onPress ? <Icon name="chevron-forward" size={16} color="#77736D" /> : null}
+      {onPress ? <Icon name="chevron-forward" size={16} color="#7D6F70" /> : null}
     </Press>
   );
 }
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
   headerTitle: { fontSize: 16, fontWeight: "700", color: "#B3402F" },
-  headerStep: { fontSize: 12, color: "#262522", marginTop: 2 },
+  headerStep: { fontSize: 12, color: "#2B1A1F", marginTop: 2 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -107,12 +107,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.s,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: "#F4ECDD",
+    backgroundColor: "#F6EBD6",
     overflow: "hidden",
   },
   pillText: { fontSize: 12, fontWeight: "500", color: colors.ink },
 
-  fieldLabel: { fontSize: 14, fontWeight: "700", color: "#262522", marginBottom: spacing.s },
+  fieldLabel: { fontSize: 14, fontWeight: "700", color: "#2B1A1F", marginBottom: spacing.s },
   req: { color: colors.primary },
 
   note: {
@@ -122,13 +122,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.m,
     padding: 12,
   },
-  noteWarn: { backgroundColor: "#F4ECDD" },
+  noteWarn: { backgroundColor: "#F6EBD6" },
   noteBadge: { backgroundColor: "#F8E9E6", borderRadius: radius.pill, padding: 6, alignSelf: "flex-start" },
-  noteBadgeWarn: { backgroundColor: "#F4ECDD" },
+  noteBadgeWarn: { backgroundColor: "#F6EBD6" },
   noteBody: { flex: 1, gap: 3 },
   noteTitle: { fontSize: 14, fontWeight: "700", color: colors.primary },
   noteTitleWarn: { color: "#8A6D3B" },
-  noteText: { fontSize: 12, color: "#77736D", lineHeight: 17 },
+  noteText: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
 
   reviewRow: {
     flexDirection: "row",
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   },
   reviewBadge: { backgroundColor: "#F8E9E6", borderRadius: radius.s, padding: 7 },
   reviewBody: { flex: 1, gap: 2 },
-  reviewLabel: { fontSize: 11, color: "#77736D" },
+  reviewLabel: { fontSize: 11, color: "#7D6F70" },
   reviewValue: { fontSize: 14, fontWeight: "500", color: colors.ink },
 });
 

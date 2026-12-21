@@ -26,13 +26,13 @@ import { purchaseAiPlan } from '../../aiPlanFlow';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 
-const PURPLE = '#262522';
-const PURPLE_DARK = '#262522';
+const PURPLE = '#641E32';
+const PURPLE_DARK = '#641E32';
 const GREEN = '#4E7D5B';
 const GREEN_SOFT = '#EAF1EA';
-const DARK = '#262522';
-const LIGHT = '#77736D';
-const BORDER = '#EAE3D8';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
+const BORDER = '#EADFD0';
 
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const rupeesExact = (n) => `₹${Number(n).toFixed(2)}`;
@@ -326,7 +326,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: {
     flexDirection: 'row',
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#EAE3D8',
+    borderBottomColor: '#EADFD0',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK },
   body: { padding: 16, paddingBottom: 24 },
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   packCardPopular: { marginTop: 8 },
-  packCardOn: { borderColor: PURPLE, backgroundColor: '#F4ECDD' },
+  packCardOn: { borderColor: PURPLE, backgroundColor: '#F6EBD6' },
   popularTag: {
     position: 'absolute',
     top: -10,
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   popularText: { fontSize: 10, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.4 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#A8A39B', alignItems: 'center', justifyContent: 'center' },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#B3A6A1', alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: PURPLE },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: PURPLE },
   packName: { fontSize: 15, fontWeight: '700', color: DARK },
@@ -422,12 +422,12 @@ const styles = StyleSheet.create({
   saveChip: { backgroundColor: GREEN_SOFT, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   saveText: { fontSize: 12, fontWeight: '700', color: GREEN },
 
-  perks: { marginTop: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EAE3D8', gap: 10 },
+  perks: { marginTop: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0', gap: 10 },
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   perkText: { flex: 1, fontSize: 13, color: DARK },
 
-  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EAE3D8' },
-  payViaIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F3F3F1', alignItems: 'center', justifyContent: 'center' },
+  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0' },
+  payViaIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#F4EDE4', alignItems: 'center', justifyContent: 'center' },
   payViaTitle: { fontSize: 14, fontWeight: '700', color: DARK },
   payViaSub: { fontSize: 12, color: LIGHT, marginTop: 2 },
 
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EAE3D8',
+    borderTopColor: '#EADFD0',
   },
   footerInfo: { minWidth: 84 },
   footerPrice: { fontSize: 20, fontWeight: '700', color: DARK },

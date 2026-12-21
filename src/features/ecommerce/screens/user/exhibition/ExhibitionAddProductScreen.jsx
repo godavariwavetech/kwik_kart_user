@@ -28,18 +28,18 @@ export default function ExhibitionAddProductScreen({ navigation }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <TouchableOpacity style={styles.photo} activeOpacity={0.85} onPress={() => showToast('Photo picker opens here')}>
-            <Icon name="camera-outline" size={32} color="#A8A39B" />
+            <Icon name="camera-outline" size={32} color="#B3A6A1" />
             <Text style={styles.photoText}>Add photo</Text>
           </TouchableOpacity>
 
           <Field label="Name" required error={errors.name}>
-            <TextInput style={[inputStyle, errors.name && styles.err]} value={name} onChangeText={setName} placeholder="e.g. Silk saree" placeholderTextColor="#A8A39B" />
+            <TextInput style={[inputStyle, errors.name && styles.err]} value={name} onChangeText={setName} placeholder="e.g. Silk saree" placeholderTextColor="#B3A6A1" />
           </Field>
           <Field label="Price (₹)" required error={errors.price}>
-            <TextInput style={[inputStyle, errors.price && styles.err]} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="e.g. 2499" placeholderTextColor="#A8A39B" />
+            <TextInput style={[inputStyle, errors.price && styles.err]} value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="e.g. 2499" placeholderTextColor="#B3A6A1" />
           </Field>
           <Field label="Category">
-            <TextInput style={inputStyle} value={category} onChangeText={setCategory} placeholder="e.g. Sarees" placeholderTextColor="#A8A39B" />
+            <TextInput style={inputStyle} value={category} onChangeText={setCategory} placeholder="e.g. Sarees" placeholderTextColor="#B3A6A1" />
           </Field>
 
           {hasAi ? <Btn label="Fill with AI" icon="sparkles" color={X.purple} outline style={{ marginBottom: 12 }} onPress={() => showToast('AI fills the details from the photo')} /> : null}

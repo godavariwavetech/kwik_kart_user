@@ -11,8 +11,8 @@ import { PURPLE, shareEntry } from './fashionContestUserUi';
 // { id, entry_code, status, photo_url, submitted_at? }.
 const STATUS = {
   approved: { label: 'Approved', color: '#4E7D5B', bg: '#EAF1EA' },
-  pending: { label: 'Pending Review', color: '#8A6D3B', bg: '#B69562' },
-  awaiting_photo: { label: 'Awaiting Photo', color: '#262522', bg: '#F4ECDD' },
+  pending: { label: 'Pending Review', color: '#8A6D3B', bg: '#C2A266' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F6EBD6' },
   rejected: { label: 'Not Approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 
@@ -110,17 +110,17 @@ export default function ContestResultScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   body: { alignItems: 'center', paddingHorizontal: 16 },
   halo: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
-  doneIcon: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#262522', alignItems: 'center', justifyContent: 'center' },
-  doneTitle: { fontSize: 24, fontWeight: '700', color: '#262522', marginTop: 18 },
-  doneText: { fontSize: 13.5, color: '#77736D', textAlign: 'center', marginTop: 8, lineHeight: 20, paddingHorizontal: 12 },
+  doneIcon: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#641E32', alignItems: 'center', justifyContent: 'center' },
+  doneTitle: { fontSize: 24, fontWeight: '700', color: '#2B1A1F', marginTop: 18 },
+  doneText: { fontSize: 13.5, color: '#7D6F70', textAlign: 'center', marginTop: 8, lineHeight: 20, paddingHorizontal: 12 },
   card: { alignSelf: 'stretch', marginTop: 22, backgroundColor: '#F3E6EA', borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: '#F3E6EA' },
   rowLast: { borderBottomWidth: 0 },
-  label: { fontSize: 13, color: '#77736D' },
-  val: { flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: '700', color: '#262522' },
+  label: { fontSize: 13, color: '#7D6F70' },
+  val: { flex: 1, textAlign: 'right', fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 11.5, fontWeight: '700' },
   infoBox: { alignSelf: 'stretch', flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 16, backgroundColor: '#F3E6EA', borderRadius: 14, padding: 14 },

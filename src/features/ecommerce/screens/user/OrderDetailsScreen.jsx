@@ -32,16 +32,16 @@ import { effectiveQty, isRevised, isAdded, fmtQty, amountFor, fmtMoney } from '.
 const COLORS = {
   headerGreen: ECOM.primary,
   primaryGreen: ECOM.primary,
-  textDark: '#262522',
-  textLight: '#77736D',
-  textGray: '#77736D',
-  borderColor: '#EAE3D8',
+  textDark: '#641E32',
+  textLight: '#7D6F70',
+  textGray: '#7D6F70',
+  borderColor: '#EADFD0',
   background: '#FFFFFF',
   cardBg: '#FFFFFF',
   priceGreen: ECOM.primary,
-  starGold: '#B69562',
-  starGray: '#EAE3D8',
-  inputBg: '#F7F4EF',
+  starGold: '#C2A266',
+  starGray: '#EADFD0',
+  inputBg: '#F9F3EA',
 };
 
 // Discount lines for an order (2026-11-19): each seller's own coupon on its own line, then any
@@ -974,7 +974,7 @@ const styles = StyleSheet.create({
   },
   qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginLeft: 6 },
   qtyOld: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through', marginLeft: 6 },
-  revisedNote: { fontSize: 11, color: '#B69562', marginTop: 4 },
+  revisedNote: { fontSize: 11, color: '#C2A266', marginTop: 4 },
   struck: { textDecorationLine: 'line-through', color: COLORS.textLight },
   priceRow: {
     flexDirection: 'row',
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 8,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
   },
   starsRow: {
     flexDirection: 'row',

@@ -103,10 +103,10 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
           </View>
 
           {c.action === 'request' && c.access_type !== 'public' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}><Icon name="lock-closed-outline" size={16} color={C.ink} /><Text style={[styles.noticeText, { color: C.ink }]}>Private contest. Send a request and the organiser will review your profile.</Text></View>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}><Icon name="lock-closed-outline" size={16} color={C.ink} /><Text style={[styles.noticeText, { color: C.ink }]}>Private contest. Send a request and the organiser will review your profile.</Text></View>
           ) : null}
           {c.action === 'pending' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}><Icon name="time-outline" size={16} color={C.pending} /><Text style={[styles.noticeText, { color: C.pending }]}>Request pending. Waiting for the organiser to review it.</Text></View>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}><Icon name="time-outline" size={16} color={C.pending} /><Text style={[styles.noticeText, { color: C.pending }]}>Request pending. Waiting for the organiser to review it.</Text></View>
           ) : null}
           {c.action === 'rejected' ? (
             <View style={[styles.notice, { backgroundColor: '#F8E9E6' }]}><Icon name="close-circle-outline" size={16} color={C.rejected} /><Text style={[styles.noticeText, { color: C.rejected }]}>Request not approved.{c.decision_note ? `\n"${c.decision_note}"` : ''}</Text></View>

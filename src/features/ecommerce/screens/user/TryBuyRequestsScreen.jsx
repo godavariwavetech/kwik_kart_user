@@ -35,9 +35,9 @@ const STATUS = {
   requested: { label: 'Waiting for seller', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
   accepted: { label: 'Accepted', fg: '#4E7D5B', bg: '#EAF1EA' },
   rejected: { label: 'Declined', fg: '#B3402F', bg: '#F8E9E6' },
-  cancelled: { label: 'Cancelled', fg: '#77736D', bg: '#F3F3F1' },
+  cancelled: { label: 'Cancelled', fg: '#7D6F70', bg: '#F4EDE4' },
   // An accepted request is an order (2026-11-23): its delivery progress comes from the order.
-  out_for_delivery: { label: 'Out for delivery', fg: '#262522', bg: '#F4ECDD' },
+  out_for_delivery: { label: 'Out for delivery', fg: '#641E32', bg: '#F6EBD6' },
   delivered: { label: 'Delivered', fg: '#4E7D5B', bg: '#EAF1EA' },
 };
 const statusKey = (req) =>
@@ -105,7 +105,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
   };
 
   const renderItem = ({ item: req }) => {
-    const st = STATUS[statusKey(req)] || { label: req.status, fg: '#262522', bg: '#EAE3D8' };
+    const st = STATUS[statusKey(req)] || { label: req.status, fg: '#641E32', bg: '#EADFD0' };
     return (
       <View style={styles.card}>
         <View style={styles.cardHead}>
@@ -198,7 +198,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={20} color="#262522" />
+          <Icon name="arrow-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My {TRY_LABEL} bookings</Text>
       </View>
@@ -237,7 +237,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   flex1: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: {
@@ -245,20 +245,20 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  headerTitle: { fontSize: 16, fontWeight: '600', color: '#262522' },
+  headerTitle: { fontSize: 16, fontWeight: '600', color: '#2B1A1F' },
   loading: { marginTop: 40 },
   list: { padding: 16, paddingBottom: 40 },
   errorBanner: { backgroundColor: '#F8E9E6', borderRadius: 12, padding: 12, marginBottom: 12 },
   errorText: { fontSize: 12, color: '#B3402F', fontWeight: '600' },
-  card: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 14, padding: 14, marginBottom: 12 },
+  card: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 14, padding: 14, marginBottom: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   vendor: { fontSize: 14, fontWeight: '700', color: ECOM.ink },
-  meta: { fontSize: 12, color: '#77736D', marginTop: 2 },
+  meta: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   joinBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -278,14 +278,14 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F3F3F1',
+    borderTopColor: '#F4EDE4',
   },
-  itemImage: { width: 44, height: 52, borderRadius: 8, backgroundColor: '#EAE3D8' },
-  itemName: { fontSize: 13, fontWeight: '600', color: '#262522' },
-  itemPrice: { fontSize: 13, fontWeight: '700', color: '#262522' },
+  itemImage: { width: 44, height: 52, borderRadius: 8, backgroundColor: '#EADFD0' },
+  itemName: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },
+  itemPrice: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
-  sumLabel: { fontSize: 12.5, color: '#77736D' },
-  sumValue: { fontSize: 12.5, fontWeight: '700', color: '#262522' },
+  sumLabel: { fontSize: 12.5, color: '#7D6F70' },
+  sumValue: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
   cancelBtn: {
     marginTop: 12,
     borderWidth: 1,

@@ -125,7 +125,7 @@ export default function DiscoveryHomeScreen({ navigation }) {
             ['Exhibitions', 'business-outline', C.deep, C.blush, () => navigation.navigate('DiscoverExhibitions')],
             ['Contests', 'trophy-outline', C.teal, '#EAF1EA', () => navigation.navigate('DiscoverContests')],
             ['My Stores', 'storefront-outline', C.ink, C.mist, () => navigation.navigate('MyMarts')],
-            ['Requests', 'time-outline', C.pending, '#F4ECDD', () => navigation.navigate('MyRequests'), d?.requests?.pending],
+            ['Requests', 'time-outline', C.pending, '#F6EBD6', () => navigation.navigate('MyRequests'), d?.requests?.pending],
           ].map(([label, icon, fg, bg, onPress, badge]) => (
             <TouchableOpacity key={label} style={styles.tile} activeOpacity={0.85} onPress={onPress}>
               <View style={[styles.tileIcon, { backgroundColor: bg }]}>
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   featured: { borderRadius: 22, padding: 18, backgroundColor: C.ink, overflow: 'hidden', minHeight: 170, justifyContent: 'flex-end' },
   featChip: { alignSelf: 'flex-start', backgroundColor: C.orange, color: C.white, fontSize: 10, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 99, overflow: 'hidden' },
   featTitle: { color: C.white, fontSize: 22, fontWeight: '700', marginTop: 10 },
-  featMeta: { color: '#A8A39B', fontSize: 12, marginTop: 4 },
+  featMeta: { color: '#B3A6A1', fontSize: 12, marginTop: 4 },
   secTitle: { fontSize: 18, fontWeight: '700', color: C.ink },
   viewAll: { fontSize: 13, fontWeight: '700', color: C.deep },
   reqCard: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginTop: 22, padding: 16, borderRadius: 20, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist },

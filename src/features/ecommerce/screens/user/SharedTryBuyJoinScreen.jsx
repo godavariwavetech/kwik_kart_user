@@ -59,7 +59,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
-          <Icon name="arrow-back" size={22} color="#262522" />
+          <Icon name="arrow-back" size={22} color="#2B1A1F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Join shared Try & Buy</Text>
       </View>
@@ -82,7 +82,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
             setError(null);
           }}
           placeholder="e.g. 7KQ2MXP4"
-          placeholderTextColor="#A8A39B"
+          placeholderTextColor="#B3A6A1"
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={10}
@@ -105,10 +105,10 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 },
   back: { marginRight: 12 },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#262522' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   body: { paddingHorizontal: 22, paddingTop: 24, alignItems: 'center' },
   iconCircle: {
     width: 64,
@@ -118,13 +118,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 18, fontWeight: '700', color: '#262522', marginTop: 16, textAlign: 'center' },
-  sub: { fontSize: 13, color: '#77736D', marginTop: 8, textAlign: 'center', lineHeight: 19 },
+  title: { fontSize: 18, fontWeight: '700', color: '#2B1A1F', marginTop: 16, textAlign: 'center' },
+  sub: { fontSize: 13, color: '#7D6F70', marginTop: 8, textAlign: 'center', lineHeight: 19 },
   input: {
     alignSelf: 'stretch',
     marginTop: 24,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 4,
     textAlign: 'center',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   error: { alignSelf: 'stretch', fontSize: 13, fontWeight: '600', color: '#B3402F', marginTop: 8, textAlign: 'center' },
   btn: {

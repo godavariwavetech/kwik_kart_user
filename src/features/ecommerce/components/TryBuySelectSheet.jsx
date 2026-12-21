@@ -28,7 +28,7 @@ import { TRY_AT_HOME_MAX_QTY } from '../../../store/slices/tryAtHomeSlice';
 // says, never guessed.
 
 const GREEN = '#4E7D5B';
-const PINK = '#262522';
+const PINK = '#641E32';
 const LOW_STOCK = 3; // "N left" under a size at or below this
 
 const isNamed = (v) => v != null && String(v).trim() !== '';
@@ -196,7 +196,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
             {headImage ? (
               <Image source={{ uri: resolveImage(headImage) }} style={styles.headImage} />
             ) : (
-              <Icon name="image-outline" size={24} color="#A8A39B" />
+              <Icon name="image-outline" size={24} color="#B3A6A1" />
             )}
           </View>
           <View style={styles.headInfo}>
@@ -219,7 +219,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
             </View>
           </View>
           <TouchableOpacity onPress={onClose} hitSlop={10} accessibilityLabel="Close" style={styles.close}>
-            <Icon name="close" size={24} color="#262522" />
+            <Icon name="close" size={24} color="#2B1A1F" />
           </TouchableOpacity>
         </View>
         <View style={styles.divider} />
@@ -262,7 +262,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
                     {c.image ? (
                       <Image source={{ uri: resolveImage(c.image) }} style={styles.colourImage} />
                     ) : (
-                      <Icon name="image-outline" size={22} color="#A8A39B" />
+                      <Icon name="image-outline" size={22} color="#B3A6A1" />
                     )}
                     {!d ? (
                       <View style={styles.colourLoading}>
@@ -384,7 +384,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
 
         <TouchableOpacity activeOpacity={0.9} onPress={confirm} style={styles.ctaWrap}>
           <LinearGradient
-            colors={['#B3402F', '#B69562']}
+            colors={['#B3402F', '#C2A266']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.cta, !offered && styles.ctaOff]}
@@ -415,14 +415,14 @@ const styles = StyleSheet.create({
     maxHeight: '92%',
     paddingTop: 8,
   },
-  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#EAE3D8', marginBottom: 12 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#EADFD0', marginBottom: 12 },
 
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18 },
   headImageWrap: {
     width: 64,
     height: 72,
     borderRadius: 8,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -434,22 +434,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
     borderWidth: 1,
-    borderColor: '#262522',
+    borderColor: '#641E32',
     borderRadius: 14,
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   trialPillText: { fontSize: 11.5, fontWeight: '700', color: PINK },
-  brand: { fontSize: 13.5, fontWeight: '700', color: '#262522', marginTop: 4, letterSpacing: 0.2 },
-  name: { fontSize: 12, color: '#77736D', marginTop: 2 },
+  brand: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F', marginTop: 4, letterSpacing: 0.2 },
+  name: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 4 },
-  price: { fontSize: 15, fontWeight: '700', color: '#262522' },
-  mrp: { fontSize: 12, color: '#77736D', textDecorationLine: 'line-through' },
+  price: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  mrp: { fontSize: 12, color: '#7D6F70', textDecorationLine: 'line-through' },
   off: { fontSize: 12, fontWeight: '700', color: GREEN },
   close: { marginLeft: 8 },
-  divider: { height: 1, backgroundColor: '#EAE3D8', marginHorizontal: 18, marginTop: 14 },
+  divider: { height: 1, backgroundColor: '#EADFD0', marginHorizontal: 18, marginTop: 14 },
 
   destBanner: {
     flexDirection: 'row',
@@ -460,14 +460,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
   },
   destBannerShared: { backgroundColor: '#EAF1EA' },
   destText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
 
   body: { flexGrow: 0 },
   bodyContent: { paddingHorizontal: 18, paddingBottom: 12 },
-  sectionLabel: { fontSize: 14, fontWeight: '700', color: '#262522', marginTop: 16, marginBottom: 10 },
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 16, marginBottom: 10 },
   sizeLabel: { marginTop: 18 },
 
   colourRow: { gap: 10 },
@@ -477,8 +477,8 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
-    backgroundColor: '#F3F3F1',
+    borderColor: '#EADFD0',
+    backgroundColor: '#F4EDE4',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -492,8 +492,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  colourName: { fontSize: 12, color: '#77736D', marginTop: 5 },
-  colourNameOn: { color: '#262522', fontWeight: '700' },
+  colourName: { fontSize: 12, color: '#7D6F70', marginTop: 5 },
+  colourNameOn: { color: '#2B1A1F', fontWeight: '700' },
 
   sizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   sizeCell: { alignItems: 'center' },
@@ -502,22 +502,22 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 12,
     borderWidth: 1,
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
   sizeChipOn: { backgroundColor: GREEN, borderColor: GREEN },
-  sizeChipOff: { backgroundColor: '#F3F3F1', borderColor: '#EAE3D8' },
-  sizeText: { fontSize: 14, fontWeight: '700', color: '#262522' },
+  sizeChipOff: { backgroundColor: '#F4EDE4', borderColor: '#EADFD0' },
+  sizeText: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   sizeTextOn: { color: '#FFFFFF' },
-  sizeTextOff: { color: '#A8A39B', textDecorationLine: 'line-through' },
+  sizeTextOff: { color: '#B3A6A1', textDecorationLine: 'line-through' },
   sizeLeft: { fontSize: 11, fontWeight: '600', color: '#8A6D3B', marginTop: 4 },
 
   qtyRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
-  qtyTitle: { fontSize: 14, fontWeight: '700', color: '#262522' },
-  qtySub: { fontSize: 11.5, color: '#77736D', marginTop: 2 },
+  qtyTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  qtySub: { fontSize: 11.5, color: '#7D6F70', marginTop: 2 },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -530,15 +530,15 @@ const styles = StyleSheet.create({
   stepOff: { opacity: 0.45 },
   stepQty: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', minWidth: 22, textAlign: 'center' },
 
-  payBox: { backgroundColor: '#F3F3F1', borderRadius: 12, padding: 12, marginTop: 16 },
+  payBox: { backgroundColor: '#F4EDE4', borderRadius: 12, padding: 12, marginTop: 16 },
   payRow: { flexDirection: 'row', alignItems: 'center' },
   payRowGap: { marginTop: 10 },
-  payTitle: { fontSize: 14, fontWeight: '700', color: '#262522' },
-  paySub: { fontSize: 11.5, color: '#77736D', marginTop: 1 },
-  payNow: { fontSize: 15, fontWeight: '700', color: '#262522' },
-  payLater: { fontSize: 15, fontWeight: '700', color: '#77736D' },
+  payTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  paySub: { fontSize: 11.5, color: '#7D6F70', marginTop: 1 },
+  payNow: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  payLater: { fontSize: 15, fontWeight: '700', color: '#7D6F70' },
 
-  note: { fontSize: 13, color: '#77736D', marginTop: 14 },
+  note: { fontSize: 13, color: '#7D6F70', marginTop: 14 },
   loader: { marginVertical: 24 },
   notice: {
     flexDirection: 'row',
@@ -547,9 +547,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
   },
-  noticeText: { flex: 1, fontSize: 12, color: '#262522', lineHeight: 17 },
+  noticeText: { flex: 1, fontSize: 12, color: '#2B1A1F', lineHeight: 17 },
   error: { fontSize: 12.5, fontWeight: '700', color: '#B3402F', marginHorizontal: 18, marginTop: 6 },
 
   ctaWrap: { marginHorizontal: 18, marginTop: 10 },

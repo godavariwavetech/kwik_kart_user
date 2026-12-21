@@ -129,7 +129,7 @@ export default function JoinUtsavScreen({ navigation, route }) {
             <TextInput
               style={styles.input}
               placeholder={t("onboarding.codePlaceholder")}
-              placeholderTextColor="#77736D"
+              placeholderTextColor="#7D6F70"
               autoCapitalize="characters"
               value={code}
               onChangeText={(v) => setCode(normalizeCode(v))}
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     width: 64,
     height: 4,
-    backgroundColor: "#77736D",
+    backgroundColor: "#7D6F70",
     borderRadius: 2.5,
   },
   introGroup: { alignItems: "center", gap: 12 },
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   textGroup: { gap: 4, alignItems: "center" },
-  title: { fontSize: 24, fontWeight: "700", color: "#262522", textAlign: "center" },
-  subtitle: { fontSize: 14, color: "#77736D", textAlign: "center" },
+  title: { fontSize: 24, fontWeight: "700", color: "#2B1A1F", textAlign: "center" },
+  subtitle: { fontSize: 14, color: "#7D6F70", textAlign: "center" },
   formGroup: { gap: 16 },
   inputRow: {
     flexDirection: "row",
@@ -202,12 +202,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     backgroundColor: colors.bg,
   },
-  input: { flex: 1, fontSize: 14, color: "#262522" },
+  input: { flex: 1, fontSize: 14, color: "#2B1A1F" },
   joinBtn: { borderRadius: radius.m, paddingVertical: 10, paddingHorizontal: 12 },
   joinBtnLabel: { fontSize: 16, fontWeight: "700" },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#EAE3D8" },
-  dividerText: { fontSize: 14, color: "#A8A39B" },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#EADFD0" },
+  dividerText: { fontSize: 14, color: "#B3A6A1" },
   scanBtn: {
     flexDirection: "row",
     alignItems: "center",

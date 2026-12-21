@@ -10,7 +10,7 @@ import { C, EmptyState, DiscoverNav, fmtDay, screenStyles as S } from '../Discov
 
 const TABS = [['', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
 const PILL = {
-  pending: { fg: C.pending, bg: '#F4ECDD', label: 'Pending' },
+  pending: { fg: C.pending, bg: '#F6EBD6', label: 'Pending' },
   approved: { fg: C.ok, bg: '#EAF1EA', label: 'Approved' },
   rejected: { fg: C.rejected, bg: '#F8E9E6', label: 'Rejected' },
 };

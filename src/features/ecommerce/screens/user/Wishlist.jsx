@@ -24,11 +24,11 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   background: '#FFFFFF',
-  textDark: '#262522',
-  textLight: '#77736D',
-  border: '#EAE3D8',
-  vegGreen: '#B69562',
-  starYellow: '#B69562',
+  textDark: '#641E32',
+  textLight: '#7D6F70',
+  border: '#EADFD0',
+  vegGreen: '#C2A266',
+  starYellow: '#C2A266',
   heartRed: '#B3402F',
 };
 
@@ -124,7 +124,7 @@ export default function WishlistScreen({ navigation, route }) {
                 key={star}
                 name="star"
                 size={12}
-                color={star <= Math.round(item.rating_avg) ? COLORS.starYellow : '#EAE3D8'}
+                color={star <= Math.round(item.rating_avg) ? COLORS.starYellow : '#EADFD0'}
               />
             ))}
           </View>
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: CARD_WIDTH * 0.9,
     borderRadius: 14,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 2,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.15,
     shadowRadius: 2,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.vegGreen,
   },
   weightBadge: {
-    backgroundColor: '#F3F3F1',
+    backgroundColor: '#F4EDE4',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,

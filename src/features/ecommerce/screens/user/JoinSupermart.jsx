@@ -25,18 +25,18 @@ import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
 import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
-  primaryGreen: '#262522',
-  darkGreen: '#B69562',
-  greenText: '#B69562',
+  primaryGreen: '#641E32',
+  darkGreen: '#C2A266',
+  greenText: '#C2A266',
   greenCardBg: 'rgba(234, 245, 228, 0.92)',
-  greenIconBg: '#F3F3F1',
-  orange: '#B69562',
+  greenIconBg: '#F4EDE4',
+  orange: '#C2A266',
   orangeCardBg: 'rgba(255, 244, 232, 0.95)',
-  orangeBorder: '#F4ECDD',
-  orangeIconBg: '#F4ECDD',
-  textDark: '#262522',
-  textGray: '#77736D',
-  border: '#EAE3D8',
+  orangeBorder: '#F6EBD6',
+  orangeIconBg: '#F6EBD6',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  border: '#EADFD0',
 };
 
 const FEATURES = [
@@ -337,11 +337,11 @@ export default function JoinSupermartScreen({ navigation, route }) {
               </View>
 
               <View style={[styles.inputRow, !!error && styles.inputRowError]}>
-                <MaterialCommunityIcons name="link-variant" size={18} color="#A8A39B" />
+                <MaterialCommunityIcons name="link-variant" size={18} color="#B3A6A1" />
                 <TextInput
                   style={styles.input}
                   placeholder="Enter join code"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                   autoCapitalize="characters"
                   autoCorrect={false}
                   value={code}
@@ -442,7 +442,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#F7F4EF' },
+  bg: { flex: 1, backgroundColor: '#F9F3EA' },
   flex: { flex: 1 },
   dim: { opacity: 0.7 },
   scroll: {
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 2,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOpacity: 0.08,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
     height: 1,
     borderTopWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
   },
   orPill: {
     width: 34,

@@ -22,14 +22,14 @@ import * as authApi from '../../../../api/endpoints/auth';
 import { verifyOtp } from '../../../../store/slices/authSlice';
 
 const COLORS = {
-  primaryGreen: '#262522',
-  textDark: '#262522',
-  textMuted: '#77736D',
-  border: '#EAE3D8',
+  primaryGreen: '#641E32',
+  textDark: '#641E32',
+  textMuted: '#7D6F70',
+  border: '#EADFD0',
   inputBg: '#FFFFFF',
-  cardShadow: '#262522',
+  cardShadow: '#641E32',
   linkGreen: '#8A6D3B',
-  iconBgGreen: '#F3F3F1',
+  iconBgGreen: '#F4EDE4',
 };
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -185,7 +185,7 @@ export default function LoginScreen({ navigation }) {
                     <TextInput
                       style={styles.mobileInput}
                       placeholder="Enter your mobile number"
-                      placeholderTextColor="#A8A39B"
+                      placeholderTextColor="#B3A6A1"
                       keyboardType="phone-pad"
                       maxLength={10}
                       value={phoneNumber}
@@ -297,7 +297,7 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: '#F9F3EA',
   },
   backgroundImage: {
     flex: 1,
@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     elevation: 2,
     shadowColor: COLORS.cardShadow,
     shadowOffset: { width: 0, height: 2 },

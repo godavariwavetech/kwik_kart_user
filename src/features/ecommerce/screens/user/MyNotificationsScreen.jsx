@@ -134,7 +134,7 @@ export default function MyNotificationsScreen() {
         ListEmptyComponent={
           items === null ? null : (
             <View style={styles.empty}>
-              <Icon name="notifications-outline" size={44} color="#A8A39B" />
+              <Icon name="notifications-outline" size={44} color="#B3A6A1" />
               <Text style={styles.emptyTitle}>No notifications yet</Text>
               <Text style={styles.emptyText}>Offers and updates from your stores will show up here.</Text>
             </View>
@@ -146,28 +146,28 @@ export default function MyNotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F9F3EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   back: { marginRight: 12 },
   headerTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: ECOM.ink },
   markAll: { color: ECOM.primary, fontWeight: '700', fontSize: 13 },
   scopes: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
-  scope: { borderRadius: 999, borderWidth: 1, borderColor: '#EAE3D8', paddingHorizontal: 14, paddingVertical: 6 },
+  scope: { borderRadius: 999, borderWidth: 1, borderColor: '#EADFD0', paddingHorizontal: 14, paddingVertical: 6 },
   scopeOn: { backgroundColor: ECOM.primary, borderColor: ECOM.primary },
-  scopeText: { fontSize: 12.5, fontWeight: '600', color: '#77736D' },
+  scopeText: { fontSize: 12.5, fontWeight: '600', color: '#7D6F70' },
   scopeTextOn: { color: '#FFFFFF' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F3F3F1' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#F4EDE4' },
   rowUnread: { backgroundColor: '#EAF1EA' },
-  thumb: { width: 54, height: 54, borderRadius: 12, marginRight: 12, backgroundColor: '#F3F3F1' },
+  thumb: { width: 54, height: 54, borderRadius: 12, marginRight: 12, backgroundColor: '#F4EDE4' },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: ECOM.primarySoft },
   info: { flex: 1 },
   store: { fontSize: 11, fontWeight: '700', color: ECOM.accentDark, marginBottom: 2 },
   title: { fontSize: 14, fontWeight: '600', color: ECOM.ink },
   titleUnread: { fontWeight: '700' },
-  body: { fontSize: 12.5, color: '#77736D', marginTop: 2, lineHeight: 17 },
-  date: { fontSize: 11, color: '#A8A39B', marginTop: 5 },
+  body: { fontSize: 12.5, color: '#7D6F70', marginTop: 2, lineHeight: 17 },
+  date: { fontSize: 11, color: '#B3A6A1', marginTop: 5 },
   dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: ECOM.primary, marginLeft: 8, marginTop: 6 },
   empty: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: ECOM.ink, marginTop: 12 },
-  emptyText: { fontSize: 13, color: '#77736D', textAlign: 'center', marginTop: 6, lineHeight: 18 },
+  emptyText: { fontSize: 13, color: '#7D6F70', textAlign: 'center', marginTop: 6, lineHeight: 18 },
 });

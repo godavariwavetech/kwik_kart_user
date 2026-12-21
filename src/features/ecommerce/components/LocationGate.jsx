@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#77736D",
+    color: "#7D6F70",
     textAlign: "center",
     marginTop: 8,
     marginBottom: 28,

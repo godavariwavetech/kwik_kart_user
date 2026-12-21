@@ -6,9 +6,9 @@ import { ECOM } from '../palette';
 // Purple, not the store green: Try & Buy needs to read as a different path from the normal
 // green "Add to cart" at a glance (2026-11-11).
 export const TRY_COLORS = {
-  main: '#262522',
-  soft: '#F4ECDD',
-  border: '#262522',
+  main: '#641E32',
+  soft: '#F6EBD6',
+  border: '#641E32',
 };
 
 // The feature's name comes from the server (the vertical attribute's own label, product.try_buy
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: { fontSize: 14, fontWeight: '700', color: ECOM.ink },
-  sub: { fontSize: 12, color: '#77736D', marginTop: 2, lineHeight: 17 },
+  sub: { fontSize: 12, color: '#7D6F70', marginTop: 2, lineHeight: 17 },
   chargeValue: { fontWeight: '700', color: ECOM.ink },
   label: { fontSize: 13, fontWeight: '600', color: ECOM.ink, marginBottom: 8 },
   labelGap: { marginTop: 12 },
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   chip: {
     minWidth: 48,
     borderWidth: 1,
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -186,10 +186,10 @@ const styles = StyleSheet.create({
   },
   chipCompact: { minWidth: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   chipOn: { backgroundColor: TRY_COLORS.main, borderColor: TRY_COLORS.main },
-  chipText: { fontSize: 13, fontWeight: '700', color: '#262522' },
+  chipText: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   chipTextCompact: { fontSize: 11.5 },
   chipTextOn: { color: '#FFFFFF' },
 
   note: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
-  noteText: { flex: 1, fontSize: 11.5, color: '#77736D' },
+  noteText: { flex: 1, fontSize: 11.5, color: '#7D6F70' },
 });

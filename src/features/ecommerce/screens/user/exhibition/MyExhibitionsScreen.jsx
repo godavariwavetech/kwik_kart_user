@@ -84,7 +84,7 @@ export default function MyExhibitionsScreen({ navigation }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Icon name="calendar-outline" size={42} color="#A8A39B" />
+              <Icon name="calendar-outline" size={42} color="#B3A6A1" />
               <Text style={styles.emptyTitle}>No exhibitions yet</Text>
               <Text style={styles.emptySub}>Join one with a code, or create your own.</Text>
               <TouchableOpacity style={styles.joinBtn} activeOpacity={0.85} onPress={() => navigation.navigate('JoinExhibition')}>
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 12, height: 40, marginTop: 10 },
   sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#262522', marginTop: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
   emptySub: { fontSize: 13, color: X.gray, marginTop: 4 },
   joinBtn: { backgroundColor: X.green, borderRadius: 14, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   joinText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },

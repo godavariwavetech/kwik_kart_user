@@ -419,7 +419,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
             </Text>
           </View>
           <TouchableOpacity onPress={onClose} disabled={busy} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name="close" size={24} color="#262522" />
+            <Icon name="close" size={24} color="#2B1A1F" />
           </TouchableOpacity>
         </View>
 
@@ -497,7 +497,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
                 <TextInput
                   style={styles.input}
                   placeholder="Tell us the reason"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                   value={reasonText}
                   onChangeText={setReasonText}
                   maxLength={300}
@@ -512,7 +512,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
               <TextInput
                 style={styles.input}
                 placeholder="Tell us why you want to upgrade"
-                placeholderTextColor="#A8A39B"
+                placeholderTextColor="#B3A6A1"
                 value={reasonText}
                 onChangeText={setReasonText}
                 maxLength={300}
@@ -545,7 +545,7 @@ function RentalActionSheet({ mode, rentalId, detail, onClose, onDone, onStale })
               <TextInput
                 style={styles.input}
                 placeholder="Anything the store should know"
-                placeholderTextColor="#A8A39B"
+                placeholderTextColor="#B3A6A1"
                 value={comments}
                 onChangeText={setComments}
                 maxLength={500}
@@ -789,7 +789,7 @@ function Line({ label, value, strong }) {
 function Choice({ selected, onPress, label, sub }) {
   return (
     <TouchableOpacity style={[styles.choice, selected && styles.choiceOn]} onPress={onPress} activeOpacity={0.8}>
-      <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} size={18} color={selected ? ECOM.primary : '#77736D'} />
+      <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} size={18} color={selected ? ECOM.primary : '#7D6F70'} />
       <Text style={styles.choiceText}>{label}</Text>
       {sub ? <Text style={styles.choiceSub}>{sub}</Text> : null}
     </TouchableOpacity>
@@ -797,7 +797,7 @@ function Choice({ selected, onPress, label, sub }) {
 }
 
 const DANGER = '#B3402F';
-const GREY = '#77736D'; // Extend / Upgrade not available right now
+const GREY = '#7D6F70'; // Extend / Upgrade not available right now
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 12 },
@@ -806,20 +806,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
     marginBottom: 6,
   },
-  histBox: { marginTop: 10, borderTopWidth: 1, borderTopColor: '#EAE3D8', paddingTop: 10 },
-  histTitle: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 6 },
+  histBox: { marginTop: 10, borderTopWidth: 1, borderTopColor: '#EADFD0', paddingTop: 10 },
+  histTitle: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
   histGap: { marginTop: 10 },
   histRow: { marginBottom: 8 },
   histLine: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  histMain: { fontSize: 13, color: '#262522' },
-  histSub: { fontSize: 11.5, color: '#77736D', marginTop: 1 },
-  histAmt: { fontSize: 13, fontWeight: '700', color: '#262522' },
+  histMain: { fontSize: 13, color: '#2B1A1F' },
+  histSub: { fontSize: 11.5, color: '#7D6F70', marginTop: 1 },
+  histAmt: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   histOut: { color: '#4E7D5B' },
   row: { flexDirection: 'row', gap: 8 },
   actionBtn: {
@@ -836,11 +836,11 @@ const styles = StyleSheet.create({
   actionBtnDanger: { borderColor: DANGER },
   actionText: { fontSize: 12, fontWeight: '700', color: ECOM.primary },
   actionTextDanger: { color: DANGER },
-  actionBtnGrey: { borderColor: '#EAE3D8', backgroundColor: '#F3F3F1' },
+  actionBtnGrey: { borderColor: '#EADFD0', backgroundColor: '#F4EDE4' },
   actionTextGrey: { color: GREY },
-  greyNote: { fontSize: 11, color: '#77736D', marginTop: 6 },
+  greyNote: { fontSize: 11, color: '#7D6F70', marginTop: 6 },
   btnOff: { opacity: 0.5 },
-  retry: { fontSize: 12, color: '#77736D' },
+  retry: { fontSize: 12, color: '#7D6F70' },
   requestBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  requestText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#262522' },
+  requestText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#2B1A1F' },
   payBtn: { backgroundColor: ECOM.primary, borderRadius: 6, paddingHorizontal: 14, paddingVertical: 6, minWidth: 56, alignItems: 'center' },
   payText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
 
@@ -859,18 +859,18 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 22, borderTopRightRadius: 22, maxHeight: '90%', paddingTop: 16 },
   sheetHeader: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18, marginBottom: 6, gap: 12 },
   flex: { flex: 1 },
-  sheetTitle: { fontSize: 18, fontWeight: 'bold', color: '#262522' },
-  sheetSub: { fontSize: 12, color: '#77736D', marginTop: 2 },
+  sheetTitle: { fontSize: 18, fontWeight: 'bold', color: '#2B1A1F' },
+  sheetSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   sheetBody: { paddingHorizontal: 18, paddingBottom: 8 },
-  lead: { fontSize: 14, color: '#262522', marginVertical: 8 },
-  section: { fontSize: 13, fontWeight: 'bold', color: '#262522', marginTop: 14, marginBottom: 6 },
-  box: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 14, padding: 12, marginTop: 12 },
-  boxTitle: { fontSize: 13, fontWeight: 'bold', color: '#262522', marginBottom: 4 },
+  lead: { fontSize: 14, color: '#2B1A1F', marginVertical: 8 },
+  section: { fontSize: 13, fontWeight: 'bold', color: '#2B1A1F', marginTop: 14, marginBottom: 6 },
+  box: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 14, padding: 12, marginTop: 12 },
+  boxTitle: { fontSize: 13, fontWeight: 'bold', color: '#2B1A1F', marginBottom: 4 },
   line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
-  lineLabel: { fontSize: 13, color: '#77736D', flex: 1, marginRight: 12 },
-  lineValue: { fontSize: 13, color: '#262522', fontWeight: '600' },
-  lineStrong: { fontWeight: 'bold', color: '#262522', fontSize: 14 },
-  note: { fontSize: 11, color: '#77736D', marginTop: 4 },
+  lineLabel: { fontSize: 13, color: '#7D6F70', flex: 1, marginRight: 12 },
+  lineValue: { fontSize: 13, color: '#2B1A1F', fontWeight: '600' },
+  lineStrong: { fontWeight: 'bold', color: '#2B1A1F', fontSize: 14 },
+  note: { fontSize: 11, color: '#7D6F70', marginTop: 4 },
   error: { fontSize: 13, color: DANGER, marginTop: 12 },
   loading: { marginVertical: 20 },
   choice: {
@@ -878,38 +878,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 6,
   },
   choiceOn: { borderColor: ECOM.primary, backgroundColor: '#EAF1EA' },
-  choiceText: { flex: 1, fontSize: 13, color: '#262522', fontWeight: '600' },
-  choiceSub: { fontSize: 12, color: '#77736D' },
+  choiceText: { flex: 1, fontSize: 13, color: '#2B1A1F', fontWeight: '600' },
+  choiceSub: { fontSize: 12, color: '#7D6F70' },
   input: {
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderRadius: 12,
     padding: 10,
     minHeight: 60,
     fontSize: 13,
-    color: '#262522',
+    color: '#2B1A1F',
     textAlignVertical: 'top',
   },
   footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 18, paddingTop: 10 },
   ghostBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  ghostText: { fontSize: 15, fontWeight: '700', color: '#262522' },
+  ghostText: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   cta: { flex: 1, backgroundColor: ECOM.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
   ctaDanger: { backgroundColor: DANGER },
-  ctaOff: { backgroundColor: '#A8A39B' },
+  ctaOff: { backgroundColor: '#B3A6A1' },
   ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
   processing: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

@@ -119,7 +119,7 @@ export default function KycSubmittedScreen({ navigation, route }) {
               <View key={s.title} style={[styles.railRow, last && styles.railRowLast]}>
                 <View style={styles.railGutter}>
                   <View style={[styles.dot, !lit && styles.dotOff]}>
-                    <Icon name={s.icon} size={17} color={lit ? "#FFFFFF" : "#A8A39B"} />
+                    <Icon name={s.icon} size={17} color={lit ? "#FFFFFF" : "#B3A6A1"} />
                   </View>
                   {!last ? <View style={[styles.connector, lit && styles.connectorLit]} /> : null}
                 </View>
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     ...elevation.mid,
   },
   title: { fontSize: 18, fontWeight: "700", marginTop: 14 },
-  subtitle: { fontSize: 13, color: "#77736D", textAlign: "center", marginTop: 6 },
+  subtitle: { fontSize: 13, color: "#7D6F70", textAlign: "center", marginTop: 6 },
 
   slaCard: {
     flexDirection: "row",
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginTop: spacing.l,
   },
-  slaText: { flex: 1, fontSize: 13, color: "#77736D", lineHeight: 18 },
+  slaText: { flex: 1, fontSize: 13, color: "#7D6F70", lineHeight: 18 },
   slaBold: { fontWeight: "700", color: colors.ink },
 
   statusCard: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: "row", gap: 10 },
   statusBody: { flex: 1, gap: 2 },
   statusValue: { fontSize: 14, fontWeight: "700" },
-  statusHint: { fontSize: 12, color: "#77736D", lineHeight: 17 },
+  statusHint: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
 
   nextTitle: {
     alignSelf: "flex-start",
@@ -238,13 +238,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dotOff: { backgroundColor: "#EAE3D8" },
-  connector: { flex: 1, width: 2, backgroundColor: "#EAE3D8", marginTop: 4, borderRadius: 1 },
+  dotOff: { backgroundColor: "#EADFD0" },
+  connector: { flex: 1, width: 2, backgroundColor: "#EADFD0", marginTop: 4, borderRadius: 1 },
   connectorLit: { backgroundColor: colors.goldLight },
   railBody: { flex: 1, paddingTop: 4, gap: 3 },
   stepTitle: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  stepTitleOff: { color: "#77736D" },
-  stepBody: { fontSize: 12, color: "#77736D", lineHeight: 17 },
+  stepTitleOff: { color: "#7D6F70" },
+  stepBody: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
 
   cta: { borderRadius: radius.s },
   secondary: { marginTop: 8 },
@@ -255,5 +255,5 @@ const styles = StyleSheet.create({
     gap: 6,
     marginTop: 8,
   },
-  footNoteText: { fontSize: 11, color: "#77736D", textAlign: "center" },
+  footNoteText: { fontSize: 11, color: "#7D6F70", textAlign: "center" },
 });

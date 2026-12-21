@@ -109,7 +109,7 @@ function Field({ label, required, style, ...input }) {
           {required ? <Text style={styles.star}> *</Text> : null}
         </Text>
       ) : null}
-      <TextInput style={styles.input} placeholderTextColor="#77736D" {...input} />
+      <TextInput style={styles.input} placeholderTextColor="#7D6F70" {...input} />
     </View>
   );
 }
@@ -261,10 +261,10 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 8, marginTop: 4 },
-  card: { borderWidth: 1, borderColor: '#EAE3D8', borderRadius: 12, padding: 12, marginBottom: 12 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 8, marginTop: 4 },
+  card: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 12, padding: 12, marginBottom: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  cardTitle: { fontSize: 13, fontWeight: '700', color: '#262522' },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   removeColour: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -277,17 +277,17 @@ const styles = StyleSheet.create({
   removeColourText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
 
   field: { marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '700', color: '#262522', marginBottom: 6 },
+  label: { fontSize: 12, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
   noMargin: { marginBottom: 0 },
   star: { color: '#B3402F' },
   input: {
     borderWidth: 1,
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 14,
-    color: '#262522',
+    color: '#2B1A1F',
     backgroundColor: '#FFFFFF',
   },
   row: { flexDirection: 'row', gap: 10 },
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -322,18 +322,18 @@ const styles = StyleSheet.create({
 
   optionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addLink: { fontSize: 12, fontWeight: '700' },
-  hint: { fontSize: 11, color: '#77736D', marginTop: 4, marginBottom: 8 },
+  hint: { fontSize: 11, color: '#7D6F70', marginTop: 4, marginBottom: 8 },
   optionBox: {
     borderWidth: 1,
-    borderColor: '#EAE3D8',
-    backgroundColor: '#F7F4EF',
+    borderColor: '#EADFD0',
+    backgroundColor: '#F9F3EA',
     borderRadius: 8,
     padding: 10,
     paddingBottom: 0,
     marginBottom: 8,
   },
   optionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  optionTag: { fontSize: 10, fontWeight: '700', color: '#77736D', letterSpacing: 0.5 },
+  optionTag: { fontSize: 10, fontWeight: '700', color: '#7D6F70', letterSpacing: 0.5 },
   addColour: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 12 },
   addSize: {
     flexDirection: 'row',

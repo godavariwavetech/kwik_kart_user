@@ -48,18 +48,18 @@ export function EntryProgress({ entry, request }) {
     <View style={progressStyles.row}>
       {steps.map((s, i) => {
         const active = i === current;
-        const color = s.bad ? '#B3402F' : s.done ? '#4E7D5B' : active ? PURPLE : '#A8A39B';
+        const color = s.bad ? '#B3402F' : s.done ? '#4E7D5B' : active ? PURPLE : '#B3A6A1';
         const nextOn = steps[i + 1] && (steps[i + 1].done || i + 1 === current);
         return (
           <View key={s.label} style={progressStyles.step}>
             <View style={progressStyles.top}>
-              <View style={[progressStyles.line, i === 0 && progressStyles.none, { backgroundColor: s.done || active ? color : '#EAE3D8' }]} />
+              <View style={[progressStyles.line, i === 0 && progressStyles.none, { backgroundColor: s.done || active ? color : '#EADFD0' }]} />
               <View style={[progressStyles.dot, { borderColor: color, backgroundColor: s.done || s.bad ? color : '#FFFFFF' }]}>
                 {s.done ? <Icon name="checkmark" size={11} color="#FFFFFF" /> : s.bad ? <Icon name="close" size={11} color="#FFFFFF" /> : null}
               </View>
-              <View style={[progressStyles.line, i === steps.length - 1 && progressStyles.none, { backgroundColor: nextOn ? color : '#EAE3D8' }]} />
+              <View style={[progressStyles.line, i === steps.length - 1 && progressStyles.none, { backgroundColor: nextOn ? color : '#EADFD0' }]} />
             </View>
-            <Text style={[progressStyles.label, { color: s.done || active ? '#262522' : '#A8A39B', fontWeight: active ? '800' : '600' }]} numberOfLines={2}>
+            <Text style={[progressStyles.label, { color: s.done || active ? '#641E32' : '#B3A6A1', fontWeight: active ? '800' : '600' }]} numberOfLines={2}>
               {s.label}
             </Text>
           </View>
@@ -103,7 +103,7 @@ export function LightHeader({ title, subtitle, onBack }) {
     <View style={[styles.lhead, { paddingTop: insets.top + 12 }]}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <TouchableOpacity style={styles.lback} activeOpacity={0.8} onPress={onBack || (() => navigation.goBack())}>
-        <Icon name="chevron-back" size={22} color="#262522" />
+        <Icon name="chevron-back" size={22} color="#2B1A1F" />
       </TouchableOpacity>
       <View style={styles.titleCol}>
         <Text style={styles.lTitle}>{title}</Text>
@@ -114,7 +114,7 @@ export function LightHeader({ title, subtitle, onBack }) {
 }
 
 export function StatusChip({ status }) {
-  const s = CONTEST_STATUS[status] || { label: status, color: '#77736D', bg: '#F3F3F1' };
+  const s = CONTEST_STATUS[status] || { label: status, color: '#7D6F70', bg: '#F4EDE4' };
   return (
     <View style={[styles.chip, { backgroundColor: s.bg }]}>
       <Text style={[styles.chipText, { color: s.color }]}>{s.label}</Text>
@@ -158,9 +158,9 @@ const styles = StyleSheet.create({
   back: { marginRight: 12 },
   titleCol: { flex: 1 },
   lhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EAE3D8', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  lTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
-  lSub: { fontSize: 12, color: '#77736D', marginTop: 1 },
+  lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  lTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  lSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
   headerSub: { color: '#F3E6EA', fontSize: 12, marginTop: 2 },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },

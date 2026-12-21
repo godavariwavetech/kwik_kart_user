@@ -101,7 +101,7 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
           </View>
 
           {e.access_type === 'private' && e.action !== 'open' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}>
               <Icon name="lock-closed-outline" size={16} color={C.ink} />
               <Text style={[styles.noticeText, { color: C.ink }]}>Private exhibition. Access is granted by the organiser after reviewing your request.</Text>
             </View>
@@ -113,7 +113,7 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
             </View>
           ) : null}
           {e.action === 'pending' ? (
-            <View style={[styles.notice, { backgroundColor: '#F4ECDD' }]}>
+            <View style={[styles.notice, { backgroundColor: '#F6EBD6' }]}>
               <Icon name="time-outline" size={16} color={C.pending} />
               <Text style={[styles.noticeText, { color: C.pending }]}>Request pending. Waiting for the organiser to review it.</Text>
             </View>

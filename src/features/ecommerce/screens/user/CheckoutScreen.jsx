@@ -59,12 +59,12 @@ const NOT_DELIVERABLE ='Not deliverable to the selected delivery address. Please
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#F3F3F1',
-  textDark: '#262522',
-  textLight: '#77736D',
-  border: '#EAE3D8',
+  lightGreenBg: '#F4EDE4',
+  textDark: '#641E32',
+  textLight: '#7D6F70',
+  border: '#EADFD0',
   background: '#FFFFFF',
-  blueText: '#262522',
+  blueText: '#641E32',
   redBorder: '#B3402F',
 };
 
@@ -1027,7 +1027,7 @@ export default function CheckoutScreen({ navigation, route }) {
                   : 'No coupons from this seller right now'}
           </Text>
         </View>
-        <Icon name="chevron-forward" size={18} color="#A8A39B" />
+        <Icon name="chevron-forward" size={18} color="#B3A6A1" />
       </TouchableOpacity>
     );
   };
@@ -1055,7 +1055,7 @@ export default function CheckoutScreen({ navigation, route }) {
             <TextInput
               style={styles.sheetCodeInput}
               placeholder="Enter coupon code"
-              placeholderTextColor="#A8A39B"
+              placeholderTextColor="#B3A6A1"
               value={sheetCode}
               onChangeText={(t) => setSheetCode(t.toUpperCase())}
               autoCapitalize="characters"
@@ -1140,7 +1140,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <Text style={styles.headerTitle}>Checkout</Text>
         </View>
         <View style={[styles.centerFill, { padding: 24, gap: 8 }]}>
-          <MaterialCommunityIcons name="storefront-outline" size={48} color="#A8A39B" />
+          <MaterialCommunityIcons name="storefront-outline" size={48} color="#B3A6A1" />
           <Text style={styles.blockedTitle}>Store Unavailable</Text>
           <Text style={styles.blockedSub}>Ordering is currently unavailable for this organisation.</Text>
         </View>
@@ -1208,7 +1208,7 @@ export default function CheckoutScreen({ navigation, route }) {
                           {l.image_url ? (
                             <Image source={{ uri: resolveImage(l.image_url) }} style={styles.itemImage} />
                           ) : (
-                            <Icon name="image-outline" size={20} color="#A8A39B" />
+                            <Icon name="image-outline" size={20} color="#B3A6A1" />
                           )}
                         </View>
                         <View style={styles.itemDetails}>
@@ -1238,7 +1238,7 @@ export default function CheckoutScreen({ navigation, route }) {
                     {rentLine.image_url ? (
                       <Image source={{ uri: resolveImage(rentLine.image_url) }} style={styles.itemImage} />
                     ) : (
-                      <Icon name="image-outline" size={24} color="#A8A39B" />
+                      <Icon name="image-outline" size={24} color="#B3A6A1" />
                     )}
                   </View>
                   <View style={styles.itemDetails}>
@@ -1450,7 +1450,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <TextInput
             style={styles.instructionInput}
             placeholder="Have a coupon? Enter code"
-            placeholderTextColor="#A8A39B"
+            placeholderTextColor="#B3A6A1"
             value={couponCode}
             onChangeText={(t) => {
               setCouponCode(t);
@@ -1471,7 +1471,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <TextInput
             style={styles.instructionInput}
             placeholder="Write Instructions"
-            placeholderTextColor="#A8A39B"
+            placeholderTextColor="#B3A6A1"
             value={instruction}
             onChangeText={setInstruction}
           />
@@ -1502,7 +1502,7 @@ export default function CheckoutScreen({ navigation, route }) {
               </Text>
             ) : null}
           </View>
-          <Icon name="chevron-forward" size={20} color="#A8A39B" />
+          <Icon name="chevron-forward" size={20} color="#B3A6A1" />
         </TouchableOpacity>
 
         {isPkgBuy ? (
@@ -1804,9 +1804,9 @@ export default function CheckoutScreen({ navigation, route }) {
                 <Switch
                   value={rentAutoPay}
                   onValueChange={setRentAutoPay}
-                  trackColor={{ false: '#A8A39B', true: '#4E7D5B' }}
+                  trackColor={{ false: '#B3A6A1', true: '#4E7D5B' }}
                   thumbColor={'#FFFFFF'}
-                  ios_backgroundColor="#A8A39B"
+                  ios_backgroundColor="#B3A6A1"
                   style={styles.autoPaySwitch}
                 />
               </View>
@@ -2139,7 +2139,7 @@ const styles = StyleSheet.create({
     borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, backgroundColor: '#FFFFFF',
   },
   sellerCouponOk: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg, borderStyle: 'solid' },
-  sellerCouponBad: { borderColor: '#B69562', backgroundColor: '#F4ECDD', borderStyle: 'solid' },
+  sellerCouponBad: { borderColor: '#C2A266', backgroundColor: '#F6EBD6', borderStyle: 'solid' },
   sellerCouponTextCol: { flex: 1 },
   sellerCouponTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
   sellerCouponApply: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
@@ -2162,7 +2162,7 @@ const styles = StyleSheet.create({
   sheetList: { flexGrow: 0 },
   sheetEmpty: { fontSize: 13, color: COLORS.textLight, textAlign: 'center', marginVertical: 20 },
   couponCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 12, marginBottom: 10 },
-  couponCardOff: { backgroundColor: '#F7F4EF' },
+  couponCardOff: { backgroundColor: '#F9F3EA' },
   couponCardTop: { flexDirection: 'row', alignItems: 'center' },
   couponCodeBox: {
     borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primaryGreen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3,
@@ -2170,7 +2170,7 @@ const styles = StyleSheet.create({
   },
   couponCodeText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, letterSpacing: 0.5 },
   couponTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textDark, marginTop: 8 },
-  couponOffer: { fontSize: 12, color: '#262522', marginTop: 2 },
+  couponOffer: { fontSize: 12, color: '#2B1A1F', marginTop: 2 },
   couponDesc: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
   couponSave: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, marginTop: 6 },
   couponWhy: { fontSize: 12, color: '#8A6D3B', marginTop: 6 },
@@ -2246,7 +2246,7 @@ const styles = StyleSheet.create({
   pkgLineImage: {
     width: 44,
     height: 44,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     borderRadius: 8,
     marginRight: 10,
     alignItems: 'center',
@@ -2258,7 +2258,7 @@ const styles = StyleSheet.create({
   itemImageContainer: {
     width: 60,
     height: 60,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     borderRadius: 8,
     marginRight: 12,
     alignItems: 'center',
@@ -2419,7 +2419,7 @@ const styles = StyleSheet.create({
   // Seller delivery slot sections (2026-11-24).
   slotLoading: { marginVertical: 8 },
   slotSection: {},
-  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F3F3F1' },
+  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F4EDE4' },
   slotSectionTitle: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark, marginBottom: 2 },
   slotSectionItems: { fontSize: 11.5, color: COLORS.textLight, marginBottom: 8 },
   slotPickRow: {
@@ -2492,7 +2492,7 @@ const styles = StyleSheet.create({
   instructionInput: {
     flex: 1,
     height: 36,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: '#F9F3EA',
     borderRadius: 6,
     paddingHorizontal: 12,
     fontSize: 12,
@@ -2609,8 +2609,8 @@ const styles = StyleSheet.create({
     marginRight: 9,
   },
   autoPayTextBox: { flex: 1, paddingRight: 6 },
-  autoPayTitle: { fontSize: 13, fontWeight: '700', color: '#262522', marginBottom: 1 },
-  autoPaySubtitle: { fontSize: 10, color: '#77736D', lineHeight: 13 },
+  autoPayTitle: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 1 },
+  autoPaySubtitle: { fontSize: 10, color: '#7D6F70', lineHeight: 13 },
   autoPaySwitch: {
     transform: Platform.OS === 'ios' ? [{ scaleX: 0.75 }, { scaleY: 0.75 }] : [{ scaleX: 0.85 }, { scaleY: 0.85 }],
   },
@@ -2803,7 +2803,7 @@ const styles = StyleSheet.create({
   },
   successDetails: {
     width: '100%',
-    backgroundColor: '#F3F3F1',
+    backgroundColor: '#F4EDE4',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,

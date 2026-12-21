@@ -107,7 +107,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
 
   const Choice = ({ on, label, onPress }) => (
     <TouchableOpacity style={[styles.choice, on && styles.choiceOn]} activeOpacity={0.85} onPress={onPress}>
-      <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? X.orange : '#A8A39B'} />
+      <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? X.orange : '#B3A6A1'} />
       <Text style={styles.choiceText} numberOfLines={1}>{label}</Text>
     </TouchableOpacity>
   );
@@ -125,7 +125,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                 </Text>
               </View>
               <Field label="Mobile number">
-                <TextInput style={[inputStyle, { color: '#77736D' }]} value={String(user?.mobile || '')} editable={false} placeholder="Your login number" placeholderTextColor="#A8A39B" />
+                <TextInput style={[inputStyle, { color: '#7D6F70' }]} value={String(user?.mobile || '')} editable={false} placeholder="Your login number" placeholderTextColor="#B3A6A1" />
               </Field>
               <Field label="Shop name" required>
                 <TextInput
@@ -134,7 +134,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   onChangeText={setShopName}
                   maxLength={255}
                   placeholder="e.g. Rang Boutique"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                 />
               </Field>
               {/* Store type: a searchable dropdown (type to filter the long list). */}
@@ -156,7 +156,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   disable={!storeTypes.length}
                   maxHeight={300}
                   onChange={(t) => setNewTypeId(t.id)}
-                  renderRightIcon={() => <Icon name="chevron-down" size={18} color="#77736D" />}
+                  renderRightIcon={() => <Icon name="chevron-down" size={18} color="#7D6F70" />}
                 />
                 <Text style={styles.typeHint}>It decides the categories you see when adding products.</Text>
               </Field>
@@ -167,7 +167,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   onChangeText={setOwnerName}
                   maxLength={100}
                   placeholder="Optional"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                 />
               </Field>
               <Field label="City">
@@ -177,7 +177,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   onChangeText={setCity}
                   maxLength={100}
                   placeholder="Optional"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                 />
               </Field>
               <Field label="Note to the organiser">
@@ -188,7 +188,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   multiline
                   maxLength={500}
                   placeholder="What will you sell?"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                   textAlignVertical="top"
                 />
               </Field>
@@ -224,7 +224,7 @@ export default function ExhibitionAddStallScreen({ navigation, route }) {
                   multiline
                   maxLength={500}
                   placeholder="What will you sell? Anything the admin should know"
-                  placeholderTextColor="#A8A39B"
+                  placeholderTextColor="#B3A6A1"
                   textAlignVertical="top"
                 />
               </Field>
@@ -244,12 +244,12 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: X.border, borderRadius: 14, paddingHorizontal: 12, height: 46, marginBottom: 8 },
   choiceOn: { borderColor: X.orange, backgroundColor: X.orangeBg },
-  choiceText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#262522' },
+  choiceText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
   info: { backgroundColor: X.orangeBg, borderRadius: 14, padding: 12, marginBottom: 16 },
   infoText: { fontSize: 12.5, color: '#8A6D3B', lineHeight: 18 },
   dropdown: { justifyContent: 'center', paddingHorizontal: 12 },
-  dropdownText: { fontSize: 14, color: '#262522' },
-  dropdownPlaceholder: { fontSize: 14, color: '#A8A39B' },
+  dropdownText: { fontSize: 14, color: '#2B1A1F' },
+  dropdownPlaceholder: { fontSize: 14, color: '#B3A6A1' },
   dropdownSearch: { height: 42, fontSize: 14, borderRadius: 8 },
   dropdownList: { borderRadius: 14, overflow: 'hidden' },
   typeHint: { fontSize: 12, color: X.gray, marginTop: 6 },
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   altLinkText: { fontSize: 12.5, color: X.gray, textDecorationLine: 'underline' },
   sent: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 32 },
   doneBtn: { alignSelf: 'stretch', marginTop: 12, paddingHorizontal: 16 },
-  sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F4ECDD', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  sentTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
+  sentIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#F6EBD6', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  sentTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
   sentSub: { fontSize: 13, color: X.gray, textAlign: 'center', lineHeight: 19, marginVertical: 10 },
 });

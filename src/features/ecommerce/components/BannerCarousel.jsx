@@ -68,6 +68,6 @@ const styles = StyleSheet.create({
     gap: 5,
     marginTop: 10,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#A8A39B" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#B3A6A1" },
   dotActive: { width: 18, backgroundColor: ECOM.accent },
 });

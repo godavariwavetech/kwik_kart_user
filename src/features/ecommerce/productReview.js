@@ -3,7 +3,7 @@
 // approves it (uapi ecommerceModel.customerVisible). NULL (copied from Master Data) and
 // 'approved' are both live, so they get no label at all.
 const REVIEW_LABELS = {
-  pending: { text: 'Waiting for approval', bg: '#F4ECDD', color: '#B69562' },
+  pending: { text: 'Waiting for approval', bg: '#F6EBD6', color: '#C2A266' },
   rejected: { text: 'Not approved', bg: '#F8E9E6', color: '#B3402F' },
 };
 

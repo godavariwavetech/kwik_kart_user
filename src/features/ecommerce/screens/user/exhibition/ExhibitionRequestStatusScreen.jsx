@@ -34,7 +34,7 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
             <Text style={styles.shop}>{shop}</Text>
             <Text style={styles.sub}>{type}</Text>
           </View>
-          {status === 'pending' ? <Pill label="Pending" color="#8A6D3B" bg="#F4ECDD" icon="time-outline" /> : null}
+          {status === 'pending' ? <Pill label="Pending" color="#8A6D3B" bg="#F6EBD6" icon="time-outline" /> : null}
           {status === 'approved' ? <Pill label="Approved" color="#4E7D5B" bg="#EAF1EA" icon="checkmark-circle" /> : null}
           {status === 'rejected' ? <Pill label="Rejected" color="#B3402F" bg="#F8E9E6" icon="close-circle" /> : null}
         </View>
@@ -48,7 +48,7 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
                 </View>
                 {i < steps.length - 1 ? <View style={styles.line} /> : null}
               </View>
-              <Text style={[styles.stepText, !s.done && !s.active && { color: '#A8A39B' }]}>{s.label}</Text>
+              <Text style={[styles.stepText, !s.done && !s.active && { color: '#B3A6A1' }]}>{s.label}</Text>
             </View>
           ))}
         </View>
@@ -70,7 +70,7 @@ export default function ExhibitionRequestStatusScreen({ navigation, route }) {
           </View>
         ) : null}
         {status === 'pending' ? (
-          <View style={[styles.box, { backgroundColor: '#F4ECDD' }]}>
+          <View style={[styles.box, { backgroundColor: '#F6EBD6' }]}>
             <Text style={[styles.boxText, { color: '#8A6D3B' }]}>The Exhibition Admin is reviewing your request. We'll notify you once it's decided.</Text>
           </View>
         ) : null}
@@ -83,16 +83,16 @@ const styles = StyleSheet.create({
   body: { padding: 16, paddingBottom: 32 },
   demo: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   demoLabel: { fontSize: 11.5, color: X.gray, fontWeight: '700' },
-  demoChip: { fontSize: 12, fontWeight: '700', color: '#262522', backgroundColor: '#F3F3F1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden', textTransform: 'capitalize' },
-  demoOn: { backgroundColor: '#262522', color: '#FFFFFF' },
+  demoChip: { fontSize: 12, fontWeight: '700', color: '#2B1A1F', backgroundColor: '#F4EDE4', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, overflow: 'hidden', textTransform: 'capitalize' },
+  demoOn: { backgroundColor: '#641E32', color: '#FFFFFF' },
   card: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14 },
   shop: { fontSize: 16, fontWeight: '700', color: X.ink },
   sub: { fontSize: 12.5, color: X.gray, marginTop: 2 },
   timeline: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 16, marginVertical: 14 },
   step: { flexDirection: 'row', gap: 12 },
   rail: { alignItems: 'center' },
-  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#A8A39B', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  line: { width: 2, flex: 1, minHeight: 22, backgroundColor: '#EAE3D8', marginVertical: 2 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#B3A6A1', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  line: { width: 2, flex: 1, minHeight: 22, backgroundColor: '#EADFD0', marginVertical: 2 },
   stepText: { fontSize: 14, fontWeight: '700', color: X.ink, paddingTop: 2, paddingBottom: 18 },
   box: { borderRadius: 14, padding: 12, marginBottom: 14 },
   boxText: { fontSize: 13, lineHeight: 19 },

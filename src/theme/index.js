@@ -1,24 +1,24 @@
-// Kwickart premium palette: warm ivory ground, charcoal ink, champagne-gold accents.
-// Burgundy is reserved for fashion / contest highlights only.
+// Kwickart premium palette: burgundy + cream + gold + white.
+// Text is a deep burgundy-brown ink; gold is the selected / premium accent.
 export const colors = {
-  primary: "#262522", // charcoal: primary buttons, important text
-  primaryDark: "#1A1917",
+  primary: "#641E32", // burgundy: primary buttons, headers
+  primaryDark: "#4A1424",
   bg: "#FFFFFF", // white: cards, sheets, inputs
-  surface: "#F3F3F1", // light grey fill
-  cream: "#F7F4EF", // warm ivory: screen background
-  ivory: "#F7F4EF",
-  text: "#262522",
-  textMuted: "#77736D",
-  border: "#EAE3D8",
-  skeleton: "#EAE3D8",
+  surface: "#F4EDE4", // light grey fill
+  cream: "#F9F3EA", // warm ivory: screen background
+  ivory: "#F9F3EA",
+  text: "#2B1A1F", // deep burgundy-brown ink
+  textMuted: "#7D6F70",
+  border: "#EADFD0",
+  skeleton: "#EADFD0",
   success: "#4E7D5B",
   danger: "#B3402F",
-  gold: "#B69562", // champagne gold: selected accents, premium highlights
-  goldLight: "#F4ECDD",
-  ink: "#262522",
-  hairline: "#EAE3D8", // the one border colour for cards
-  beige: "#EAE3D8",
-  grey: "#F3F3F1",
+  gold: "#C2A266", // champagne gold: selected accents, premium highlights
+  goldLight: "#F6EBD6",
+  ink: "#2B1A1F",
+  hairline: "#EADFD0", // the one border colour for cards
+  beige: "#EADFD0",
+  grey: "#F4EDE4",
   burgundy: "#641E32",
   burgundyTint: "#F3E6EA",
 };
@@ -40,7 +40,7 @@ export const radius = { s: 10, m: 14, l: 18, xl: 26, pill: 999 };
 // Shadow tint: a very dark maroon, not black. On the cream body a pure-black shadow
 // greys the warm palette; #2B0409 keeps the shade inside the brand hue. Android only
 // reads `elevation` (colour comes from the OS), so both sets must be declared.
-const SHADOW = "#262522";
+const SHADOW = "#2B1A1F";
 export const elevation = {
   // Barely there, and wide. A card with no shadow at all reads as pasted onto the page
   // ("sticky and flat", client 2026-08-01) while `low` reads as a UI control lifting off

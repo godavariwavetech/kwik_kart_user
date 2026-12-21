@@ -37,9 +37,9 @@ const FILTER_CHIPS = [
 const PAGE = 20;
 
 const STATUS_META = {
-  LIVE: { label: 'LIVE', dotColor: '#4E7D5B', bgColor: 'rgba(38, 37, 34, 0.92)' },
-  UPCOMING: { label: 'UPCOMING', dotColor: '#B69562', bgColor: 'rgba(182, 149, 98, 0.92)' },
-  COMPLETED: { label: 'COMPLETED', dotColor: '#A8A39B', bgColor: 'rgba(51, 65, 85, 0.92)' },
+  LIVE: { label: 'LIVE', dotColor: '#4E7D5B', bgColor: 'rgba(100, 30, 50, 0.92)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#C2A266', bgColor: 'rgba(182, 149, 98, 0.92)' },
+  COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
 const formatINR = (amount) => `₹${amount.toLocaleString('en-IN')}`;
@@ -178,7 +178,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
       return { label: 'Out of Stock', bg: '#F8E9E6', text: '#B3402F' };
     }
     if (stockCount <= 3) {
-      return { label: `Only ${stockCount} left`, bg: '#F4ECDD', text: '#8A6D3B' };
+      return { label: `Only ${stockCount} left`, bg: '#F6EBD6', text: '#8A6D3B' };
     }
     return { label: 'In Stock', bg: '#EAF1EA', text: '#4E7D5B' };
   };
@@ -208,7 +208,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             </Text>
             <View style={styles.bannerBottomRow}>
               <View style={styles.physicalRow}>
-                <Icon name="location-outline" size={13} color="#F4ECDD" />
+                <Icon name="location-outline" size={13} color="#F6EBD6" />
                 <Text style={styles.physicalText} numberOfLines={1}>
                   {stall.physicalLocation || `Visit Physical Stall ${stall.stallNumber}`}
                 </Text>
@@ -243,11 +243,11 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <Icon name="search-outline" size={18} color="#77736D" />
+        <Icon name="search-outline" size={18} color="#7D6F70" />
         <TextInput
           style={styles.searchInput}
           placeholder="Search products in this stall"
-          placeholderTextColor="#A8A39B"
+          placeholderTextColor="#B3A6A1"
           value={searchQuery}
           onChangeText={setSearchQuery}
           returnKeyType="search"
@@ -255,7 +255,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Icon name="close-circle" size={18} color="#A8A39B" />
+            <Icon name="close-circle" size={18} color="#B3A6A1" />
           </TouchableOpacity>
         )}
       </View>
@@ -338,7 +338,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             <Image source={{ uri: resolveImage(item.image) }} style={styles.productImage} resizeMode="cover" />
           ) : (
             <View style={[styles.productImage, { alignItems: 'center', justifyContent: 'center' }]}>
-              <Icon name="image-outline" size={30} color="#A8A39B" />
+              <Icon name="image-outline" size={30} color="#B3A6A1" />
             </View>
           )}
 
@@ -418,7 +418,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             onPress={() => navigation?.goBack()}
             accessibilityLabel="Go back"
           >
-            <Icon name="chevron-back" size={24} color="#262522" />
+            <Icon name="chevron-back" size={24} color="#2B1A1F" />
           </TouchableOpacity>
           <View style={styles.titleBlock}>
             <Text style={styles.stallTitle} numberOfLines={1}>
@@ -436,7 +436,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             onPress={handleShareStall}
             accessibilityLabel="Share stall"
           >
-            <Icon name="share-social-outline" size={20} color="#262522" />
+            <Icon name="share-social-outline" size={20} color="#2B1A1F" />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -444,7 +444,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
             onPress={handleOpenCart}
             accessibilityLabel="Open cart"
           >
-            <Icon name="cart-outline" size={22} color="#262522" />
+            <Icon name="cart-outline" size={22} color="#2B1A1F" />
             {cartSummary.totalItems > 0 && isLive && (
               <View style={styles.cartBadge}>
                 <Text style={styles.cartBadgeText}>{cartSummary.totalItems}</Text>
@@ -470,10 +470,10 @@ const StallDetailsScreen = ({ navigation, route }) => {
         keyboardShouldPersistTaps="handled"
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color="#B69562" style={{ marginVertical: 14 }} /> : null}
-        ListEmptyComponent={loading ? <ActivityIndicator color="#B69562" style={{ marginTop: 40 }} /> : (
+        ListFooterComponent={loadingMore ? <ActivityIndicator color="#C2A266" style={{ marginVertical: 14 }} /> : null}
+        ListEmptyComponent={loading ? <ActivityIndicator color="#C2A266" style={{ marginTop: 40 }} /> : (
           <View style={styles.emptyState}>
-            <Icon name="pricetag-outline" size={34} color="#A8A39B" />
+            <Icon name="pricetag-outline" size={34} color="#B3A6A1" />
             <Text style={styles.emptyTitle}>No products found</Text>
             <Text style={styles.emptySubtitle}>
               Try clearing your search or switching to All products in this stall.
@@ -514,7 +514,7 @@ export default StallDetailsScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
   },
   topBar: {
     flexDirection: 'row',
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F4ECDD',
+    borderBottomColor: '#F6EBD6',
   },
   topLeft: {
     flexDirection: 'row',
@@ -542,12 +542,12 @@ const styles = StyleSheet.create({
   stallTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   stallSubtitle: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#77736D',
+    color: '#7D6F70',
     marginTop: 1,
   },
   topActions: {
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: 'hidden',
     marginBottom: 12,
-    backgroundColor: '#262522',
+    backgroundColor: '#641E32',
   },
   bannerImageStyle: {
     borderRadius: 18,
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   stallNumberPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   livePill: {
     flexDirection: 'row',
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   physicalText: {
-    color: '#F4ECDD',
+    color: '#F6EBD6',
     fontSize: 12,
     fontWeight: '600',
     marginLeft: 4,
@@ -660,7 +660,7 @@ const styles = StyleSheet.create({
   tryOnHeroBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#B69562',
+    backgroundColor: '#C2A266',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   lifecycleNotice: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
     borderRadius: 14,
     padding: 10,
     marginBottom: 12,
@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     paddingHorizontal: 12,
     height: 44,
     marginBottom: 12,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
     fontSize: 13.5,
-    color: '#262522',
+    color: '#2B1A1F',
     paddingVertical: 0,
   },
   chipsScroll: {
@@ -712,19 +712,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
     marginRight: 8,
   },
   tryOnChip: {
-    backgroundColor: '#F4ECDD',
-    borderColor: '#B69562',
+    backgroundColor: '#F6EBD6',
+    borderColor: '#C2A266',
   },
   chipActive: {
-    backgroundColor: '#262522',
-    borderColor: '#262522',
+    backgroundColor: '#641E32',
+    borderColor: '#641E32',
   },
   chipIcon: {
     marginRight: 5,
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   tryOnChipText: {
     color: '#8A6D3B',
@@ -750,9 +750,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     elevation: 2,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 5,
@@ -761,7 +761,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 148,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
   },
   productImage: {
     width: '100%',
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'rgba(255, 247, 237, 0.95)',
     borderWidth: 1,
-    borderColor: '#B69562',
+    borderColor: '#C2A266',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 13.5,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
     marginBottom: 6,
   },
   priceStockRow: {
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   productPrice: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   stockBadge: {
     paddingHorizontal: 6,
@@ -819,7 +819,7 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 9,
     borderWidth: 1,
-    borderColor: '#A8A39B',
+    borderColor: '#B3A6A1',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -827,12 +827,12 @@ const styles = StyleSheet.create({
   addToCartText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
   },
   stepperContainer: {
     height: 34,
     borderRadius: 9,
-    backgroundColor: '#B69562',
+    backgroundColor: '#C2A266',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -852,14 +852,14 @@ const styles = StyleSheet.create({
   disabledActionBtn: {
     height: 34,
     borderRadius: 9,
-    backgroundColor: '#F4ECDD',
+    backgroundColor: '#F6EBD6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   disabledActionText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#77736D',
+    color: '#7D6F70',
   },
   emptyState: {
     alignItems: 'center',
@@ -868,12 +868,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#262522',
+    color: '#2B1A1F',
     marginTop: 10,
   },
   emptySubtitle: {
     fontSize: 12.5,
-    color: '#77736D',
+    color: '#7D6F70',
     textAlign: 'center',
     marginTop: 4,
     paddingHorizontal: 24,
@@ -885,7 +885,7 @@ const styles = StyleSheet.create({
     bottom: 8,
   },
   stickyCartBar: {
-    backgroundColor: '#262522',
+    backgroundColor: '#641E32',
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     elevation: 6,
-    shadowColor: '#262522',
+    shadowColor: '#2B1A1F',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
@@ -904,7 +904,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   stickyCartSub: {
-    color: '#A8A39B',
+    color: '#B3A6A1',
     fontSize: 11.5,
     fontWeight: '500',
     marginTop: 1,
@@ -912,7 +912,7 @@ const styles = StyleSheet.create({
   viewCartBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#B69562',
+    backgroundColor: '#C2A266',
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,

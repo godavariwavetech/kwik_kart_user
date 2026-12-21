@@ -157,7 +157,7 @@ export default function VideoCallsScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={20} color="#262522" />
+          <Icon name="arrow-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My video calls</Text>
       </View>
@@ -167,7 +167,7 @@ export default function VideoCallsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F3F3F1' },
+  container: { flex: 1, backgroundColor: '#F4EDE4' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -180,12 +180,12 @@ const styles = StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#262522' },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
   tabs: {
     flexDirection: 'row',
     marginHorizontal: 16,
@@ -194,20 +194,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 8 },
   tabActive: { backgroundColor: TRY_COLORS.main },
-  tabText: { fontSize: 13, fontWeight: '600', color: '#77736D' },
+  tabText: { fontSize: 13, fontWeight: '600', color: '#7D6F70' },
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
   loading: { marginTop: 40 },
   list: { padding: 16, paddingBottom: 32 },
-  empty: { textAlign: 'center', color: '#77736D', marginTop: 40, fontSize: 13, lineHeight: 19, paddingHorizontal: 24 },
+  empty: { textAlign: 'center', color: '#7D6F70', marginTop: 40, fontSize: 13, lineHeight: 19, paddingHorizontal: 24 },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAE3D8',
+    borderColor: '#EADFD0',
     padding: 12,
     marginBottom: 12,
   },
@@ -222,8 +222,8 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   info: { flex: 1 },
-  title: { fontSize: 14, fontWeight: 'bold', color: '#262522' },
-  sub: { fontSize: 12.5, color: '#77736D', marginTop: 2 },
+  title: { fontSize: 14, fontWeight: 'bold', color: '#2B1A1F' },
+  sub: { fontSize: 12.5, color: '#7D6F70', marginTop: 2 },
   cancelled: { fontSize: 11, fontWeight: '700', color: '#B3402F', marginLeft: 8 },
   joinBtn: {
     marginTop: 12,

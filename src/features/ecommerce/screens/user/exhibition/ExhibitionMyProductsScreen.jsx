@@ -22,7 +22,7 @@ export default function ExhibitionMyProductsScreen({ navigation, route }) {
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <View style={styles.img}><Icon name="image-outline" size={22} color="#A8A39B" /></View>
+            <View style={styles.img}><Icon name="image-outline" size={22} color="#B3A6A1" /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.price}>₹{item.price}</Text>

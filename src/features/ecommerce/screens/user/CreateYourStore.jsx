@@ -50,15 +50,15 @@ import { showStoreExists, storeForNumber } from '../../createStoreGuard';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#262522',
-  darkGreenBtn: '#262522',
-  lightGreenBg: '#F3F3F1',
-  stepCompletedGreen: '#262522',
-  border: '#EAE3D8',
+  primaryGreen: '#641E32',
+  darkGreenBtn: '#641E32',
+  lightGreenBg: '#F4EDE4',
+  stepCompletedGreen: '#641E32',
+  border: '#EADFD0',
   inputBg: '#FFFFFF',
-  textDark: '#262522',
-  textSecondary: '#77736D',
-  textMuted: '#77736D',
+  textDark: '#641E32',
+  textSecondary: '#7D6F70',
+  textMuted: '#7D6F70',
   white: '#FFFFFF',
 };
 
@@ -1239,7 +1239,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                   radius={mapRadiusKm * 1000}
                   strokeColor={COLORS.primaryGreen}
                   strokeWidth={1.5}
-                  fillColor="rgba(38, 37, 34, 0.12)"
+                  fillColor="rgba(100, 30, 50, 0.12)"
                 />
               ) : null}
             </MapView>
@@ -1833,7 +1833,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
   stepConnectorLine: {
     flex: 1,
     height: 1.5,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     marginBottom: 16,
   },
   stepConnectorLineActive: {
@@ -2066,7 +2066,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(38, 37, 34, 0.12)',
+    backgroundColor: 'rgba(100, 30, 50, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2115,7 +2115,7 @@ const styles = StyleSheet.create({
   },
   sliderTrack: {
     height: 4,
-    backgroundColor: '#EAE3D8',
+    backgroundColor: '#EADFD0',
     borderRadius: 2,
     position: 'relative',
     justifyContent: 'center',

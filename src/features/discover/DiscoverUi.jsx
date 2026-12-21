@@ -11,9 +11,9 @@ import { openStore } from './openStore';
 
 // Design system from User_App_UI_UX_Design_Proposal (v2): orange brand, Ink for private, violet for invite only.
 export const C = {
-  orange: '#B69562', deep: '#8A6D3B', blush: '#F4ECDD', ink: '#262522', slate: '#77736D', mist: '#EAE3D8',
-  ok: '#4E7D5B', pending: '#8A6D3B', rejected: '#B3402F', teal: '#262522', surface: '#F4ECDD', white: '#FFFFFF',
-  invite: '#262522', inviteBg: '#F4ECDD',
+  orange: '#C2A266', deep: '#8A6D3B', blush: '#F6EBD6', ink: '#641E32', slate: '#7D6F70', mist: '#EADFD0',
+  ok: '#4E7D5B', pending: '#8A6D3B', rejected: '#B3402F', teal: '#641E32', surface: '#F6EBD6', white: '#FFFFFF',
+  invite: '#641E32', inviteBg: '#F6EBD6',
 };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -37,7 +37,7 @@ export const ACTION = {
 };
 const TONE = {
   orange: { bg: C.orange, fg: C.white }, ink: { bg: C.ink, fg: C.white }, invite: { bg: C.invite, fg: C.white },
-  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F4ECDD', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
+  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F6EBD6', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
 };
 
 export function ActionButton({ action, noun, onPress, busy, small, style }) {
