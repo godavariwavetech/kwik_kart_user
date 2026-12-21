@@ -31,16 +31,16 @@ const HORIZONTAL_PADDING = 16;
 const CARD_WIDTH = (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 
 const FILTER_CHIPS = [
-  { id: 'all', label: 'All products', icon: null },
+  { id: 'all', label: 'All products', icon: 'apps-outline' },
   { id: 'tryon', label: 'Virtual Try-On', icon: 'camera-outline', isTryOn: true },
 ];
 
 const PAGE = 20;
 
 const STATUS_META = {
-  LIVE: { label: 'LIVE', dotColor: '#4E7D5B', bgColor: 'rgba(100, 30, 50, 0.92)' },
-  UPCOMING: { label: 'UPCOMING', dotColor: '#BD96A1', bgColor: 'rgba(189, 150, 161, 0.92)' },
-  COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
+  LIVE: { label: 'LIVE', dotColor: '#6FCF8A', bgColor: 'rgba(43, 26, 31, 0.62)' },
+  UPCOMING: { label: 'UPCOMING', dotColor: '#BD96A1', bgColor: 'rgba(43, 26, 31, 0.62)' },
+  COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(43, 26, 31, 0.62)' },
 };
 
 const formatINR = (amount) => `₹${amount.toLocaleString('en-IN')}`;
@@ -207,7 +207,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
               {stall.virtualTryOnEnabled && (
                 <View style={styles.tryOnHeroBadge}>
-                  <Icon name="camera-outline" size={11} color="#FFFFFF" />
+                  <Icon name="camera-outline" size={11} color="#2B1A1F" />
                   <Text style={styles.tryOnHeroBadgeText}>Virtual Try-On Available</Text>
                 </View>
               )}
@@ -234,7 +234,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
       {/* Search Bar */}
       <View style={styles.searchContainer}>
-        <Icon name="search-outline" size={18} color="#7D6F70" />
+        <Icon name="search-outline" size={19} color="#BD96A1" />
         <TextInput
           style={styles.searchInput}
           placeholder="Search products in this stall"
@@ -252,6 +252,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
       </View>
 
       {/* Filter Chips */}
+      <Text style={styles.filterCaption}>FILTER BY</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -274,7 +275,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
                 <Icon
                   name={chip.icon}
                   size={13}
-                  color={active ? '#FFFFFF' : '#8C5A69'}
+                  color={active ? '#F4ECDF' : '#8C5A69'}
                   style={styles.chipIcon}
                 />
               )}
@@ -293,6 +294,9 @@ const StallDetailsScreen = ({ navigation, route }) => {
       </ScrollView>
 
       {/* Seller-wise filter: only for a store with several sellers. */}
+      {sellers.length > 1 ? (
+        <Text style={styles.filterCaption}>SELLER</Text>
+      ) : null}
       {sellers.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll}>
           {[{ id: null, business_name: 'All sellers' }, ...sellers].map((v) => {
@@ -402,7 +406,7 @@ const StallDetailsScreen = ({ navigation, route }) => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F4ECDF" />
 
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
@@ -412,14 +416,14 @@ const StallDetailsScreen = ({ navigation, route }) => {
             onPress={() => navigation?.goBack()}
             accessibilityLabel="Go back"
           >
-            <Icon name="chevron-back" size={24} color="#2B1A1F" />
+            <Icon name="chevron-back" size={22} color="#2B1A1F" />
           </TouchableOpacity>
           <View style={styles.titleBlock}>
             <Text style={styles.stallTitle} numberOfLines={1}>
               {stall.name}
             </Text>
             <Text style={styles.stallSubtitle} numberOfLines={1}>
-              Stall {stall.stallNumber} • {stall.subCategory}
+              STALL {stall.stallNumber} • {String(stall.subCategory || '').toUpperCase()}
             </Text>
           </View>
         </View>
@@ -525,8 +529,15 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   backBtn: {
-    padding: 4,
-    marginRight: 6,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EADFD0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
   },
   titleBlock: {
     flex: 1,
@@ -537,24 +548,32 @@ const styles = StyleSheet.create({
     color: '#2B1A1F',
   },
   stallSubtitle: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: '#7D6F70',
-    marginTop: 1,
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#8C5A69',
+    letterSpacing: 1.2,
+    marginTop: 3,
   },
   topActions: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   iconBtn: {
-    padding: 6,
-    marginLeft: 6,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EADFD0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
     position: 'relative',
   },
   cartBadge: {
     position: 'absolute',
-    top: 1,
-    right: 1,
+    top: -2,
+    right: -2,
     backgroundColor: '#B3402F',
     minWidth: 16,
     height: 16,
@@ -575,19 +594,19 @@ const styles = StyleSheet.create({
   },
   bannerCard: {
     width: '100%',
-    height: 170,
-    borderRadius: 26,
+    height: 196,
+    borderRadius: 28,
     overflow: 'hidden',
     marginBottom: 14,
     backgroundColor: '#641E32',
   },
   bannerImageStyle: {
-    borderRadius: 26,
+    borderRadius: 28,
   },
   bannerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(43, 26, 31, 0.5)',
-    padding: 16,
+    backgroundColor: 'rgba(100, 30, 50, 0.52)',
+    padding: 18,
     justifyContent: 'space-between',
   },
   bannerTopRow: {
@@ -595,22 +614,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stallNumberPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    backgroundColor: 'rgba(244, 236, 223, 0.96)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
     borderRadius: 999,
     marginRight: 8,
   },
   stallNumberPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#2B1A1F',
+    color: '#641E32',
+    letterSpacing: 0.4,
   },
   livePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   liveDot: {
@@ -627,9 +647,10 @@ const styles = StyleSheet.create({
   },
   bannerExhibitionTitle: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 21,
     fontWeight: '700',
-    marginBottom: 6,
+    letterSpacing: 0.2,
+    marginBottom: 8,
   },
   bannerBottomRow: {
     flexDirection: 'row',
@@ -653,12 +674,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#BD96A1',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
   },
   tryOnHeroBadgeText: {
-    color: '#FFFFFF',
+    color: '#2B1A1F',
     fontSize: 10.5,
     fontWeight: '700',
     marginLeft: 4,
@@ -682,12 +703,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: '#EADFD0',
-    paddingHorizontal: 12,
-    height: 44,
-    marginBottom: 12,
+    paddingHorizontal: 16,
+    height: 50,
+    marginBottom: 14,
   },
   searchInput: {
     flex: 1,
@@ -705,10 +726,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#EADFD0',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 15,
+    paddingVertical: 9,
     borderRadius: 999,
     marginRight: 8,
+  },
+  filterCaption: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#8C5A69',
+    letterSpacing: 1.4,
+    marginBottom: 8,
+    marginLeft: 2,
   },
   tryOnChip: {
     backgroundColor: '#F1E3E7',
@@ -725,12 +754,13 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '600',
     color: '#2B1A1F',
+    letterSpacing: 0.2,
   },
   tryOnChipText: {
     color: '#8C5A69',
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: '#F4ECDF',
   },
   columnWrapper: {
     justifyContent: 'space-between',

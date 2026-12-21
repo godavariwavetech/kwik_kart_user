@@ -84,7 +84,7 @@ export default function ExhibitionHomeSkeleton() {
 export function StallPageSkeleton() {
   return (
     <View>
-      <Skeleton width="100%" height={170} radius={24} style={[TONE, { marginBottom: 14 }]} />
+      <Skeleton width="100%" height={196} radius={28} style={[TONE, { marginBottom: 14 }]} />
       <View style={styles.chips}>
         <Skeleton width={80} height={34} radius={17} style={TONE} />
         <Skeleton width={104} height={34} radius={17} style={TONE} />
