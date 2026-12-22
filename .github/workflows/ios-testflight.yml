@@ -1,8 +1,11 @@
 name: iOS TestFlight
 
-# Manual only: Actions -> "iOS TestFlight" -> Run workflow (branch ios-deploy).
+# Builds and uploads to TestFlight on every push to ios-deploy (never other branches), like city_coupons_app's
+# ios branch. Also runnable by hand (Actions -> "iOS TestFlight" -> Run workflow) once this file is on main.
 # Same Apple Developer account and the same secret names as city_coupons_app.
 on:
+  push:
+    branches: [ios-deploy]
   workflow_dispatch:
 
 concurrency:
