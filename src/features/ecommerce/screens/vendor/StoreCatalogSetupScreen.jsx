@@ -144,8 +144,13 @@ export default function StoreCatalogSetupScreen({ navigation, route }) {
         if (!saving) finish();
         return true;
       });
-      return () => sub.remove();
-    }, [onboarding, saving, finish]),
+      // iOS has no hardware back: its swipe-back gesture would skip finish(), so turn it off here.
+      navigation.setOptions({ gestureEnabled: false });
+      return () => {
+        sub.remove();
+        navigation.setOptions({ gestureEnabled: true });
+      };
+    }, [onboarding, saving, finish, navigation]),
   );
 
   // ---- selection rules ----

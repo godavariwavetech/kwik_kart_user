@@ -83,8 +83,13 @@ export default function ContestVoteScreen() {
     useCallback(() => {
       if (!fromLink) return undefined;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
-      return () => sub.remove();
-    }, [fromLink, leave]),
+      // iOS has no hardware back: its swipe-back gesture would skip leave(), so turn it off here.
+      navigation.setOptions({ gestureEnabled: false });
+      return () => {
+        sub.remove();
+        navigation.setOptions({ gestureEnabled: true });
+      };
+    }, [fromLink, leave, navigation]),
   );
 
   const vote = async () => {

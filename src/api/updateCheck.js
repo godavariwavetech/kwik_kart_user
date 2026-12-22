@@ -21,6 +21,9 @@ export function checkAppVersion(headers) {
   // here keeps every comparison below false rather than blocking the app on a missing value.
   const min = Number(headers["x-app-min-version"]) || 0;
   const latest = Number(headers["x-app-latest-version"]) || 0;
+  // The same version number is sent by both apps. On iOS with no App Store id there is nothing to
+  // open, so a prompt -- worst of all the blocking one -- would be a dead end: skip it.
+  if (Platform.OS === "ios" && !APP_STORE_ID) return;
   const blocking = APP_VERSION_CODE < min;
 
   if (!blocking) {
