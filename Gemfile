@@ -14,3 +14,6 @@ gem 'bigdecimal'
 gem 'logger'
 gem 'benchmark'
 gem 'mutex_m'
+
+# TestFlight / App Store uploads (fastlane/Fastfile, .github/workflows/ios-testflight.yml).
+gem 'fastlane', '~> 2.226'
