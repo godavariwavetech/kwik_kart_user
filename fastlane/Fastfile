@@ -1,20 +1,42 @@
 # Apple credentials are NEVER stored in this repo. They come from environment variables
-# (GitHub Actions secrets in CI, or exported in your shell on a Mac):
-#   ASC_KEY_ID, ASC_ISSUER_ID   App Store Connect API key id / issuer id
-#   ASC_KEY_P8                  contents of AuthKey_<id>.p8 (the whole file, BEGIN/END lines included)
-#   MATCH_PASSWORD, MATCH_GIT_URL, MATCH_GIT_BASIC_AUTHORIZATION (base64 "user:token" for a private repo)
-#   APPLE_TEAM_ID
+# (GitHub Actions secrets in CI, or exported in your shell on a Mac). Same account and the same secret
+# names as city_coupons_app, so the secrets can be shared (set them once at the org level):
+#   APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID   App Store Connect API key id / issuer id
+#   APP_STORE_CONNECT_KEY_CONTENT                           AuthKey_<id>.p8, base64 encoded (a raw PEM also works)
+#   MATCH_GIT_URL, MATCH_PASSWORD, MATCH_GIT_BASIC_AUTHORIZATION   optional: certificates in a private git repo
+#                                                           (without MATCH_GIT_URL, Xcode signs automatically via the API key)
+# The older ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 names are still accepted.
+require "base64"
+require "tmpdir"
+
 default_platform(:ios)
 
-BUNDLE_ID = "com.kwikkart.user".freeze
+BUNDLE_ID  = "com.kwikkart.user".freeze
+TEAM_ID    = "3387GM7U6B".freeze # the same Apple Developer team as city_coupons_app (an id, not a secret)
+SCHEME     = "KwikKartUser".freeze
+XCODEPROJ  = "ios/KwikKartUser.xcodeproj".freeze
+WORKSPACE  = "ios/KwikKartUser.xcworkspace".freeze
+
+def env_first(*names)
+  names.map { |n| ENV[n].to_s }.find { |v| !v.empty? } || UI.user_error!("Missing #{names.first} (set it as a secret)")
+end
 
 platform :ios do
+  def asc_creds
+    {
+      key_id: env_first("APP_STORE_CONNECT_KEY_ID", "ASC_KEY_ID"),
+      issuer_id: env_first("APP_STORE_CONNECT_ISSUER_ID", "ASC_ISSUER_ID"),
+      key_content: env_first("APP_STORE_CONNECT_KEY_CONTENT", "ASC_KEY_P8"),
+    }
+  end
+
   def asc_api_key
+    c = asc_creds
     app_store_connect_api_key(
-      key_id: ENV.fetch("ASC_KEY_ID"),
-      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      key_content: ENV.fetch("ASC_KEY_P8"),
-      is_key_content_base64: !ENV.fetch("ASC_KEY_P8").include?("BEGIN PRIVATE KEY"),
+      key_id: c[:key_id],
+      issuer_id: c[:issuer_id],
+      key_content: c[:key_content],
+      is_key_content_base64: !c[:key_content].include?("BEGIN PRIVATE KEY"),
       in_house: false
     )
   end
@@ -34,51 +56,73 @@ platform :ios do
 
   desc "Create/refresh the App Store signing certificate and profile in the match repo"
   lane :signing do
-    match(type: "appstore", api_key: asc_api_key, readonly: false)
+    match(type: "appstore", app_identifier: BUNDLE_ID, api_key: asc_api_key, readonly: false)
   end
 
   desc "Build a release IPA and upload it to TestFlight"
   lane :beta do
     api_key = asc_api_key
+    c = asc_creds
     setup_ci if ENV["CI"]
-    match(type: "appstore", api_key: api_key, readonly: is_ci)
 
     # Each upload needs a build number higher than the last one TestFlight has.
-    build = latest_testflight_build_number(api_key: api_key, app_identifier: BUNDLE_ID) + 1
-    increment_build_number(build_number: build, xcodeproj: "ios/KwikKartUser.xcodeproj")
+    build = latest_testflight_build_number(api_key: api_key, app_identifier: BUNDLE_ID, initial_build_number: 0) + 1
+    increment_build_number(build_number: build, xcodeproj: XCODEPROJ)
 
     # Firebase config: bundled only when the file is present (CI writes it from a secret). Adding the
     # reference here, not in the committed project, keeps the build working without it.
     plist = "ios/KwikKartUser/GoogleService-Info.plist"
     if File.exist?(plist)
       require "xcodeproj"
-      proj = Xcodeproj::Project.open("ios/KwikKartUser.xcodeproj")
+      proj = Xcodeproj::Project.open(XCODEPROJ)
       group = proj.main_group["KwikKartUser"]
       unless group.files.any? { |f| File.basename(f.path) == "GoogleService-Info.plist" }
         ref = group.new_file("KwikKartUser/GoogleService-Info.plist")
-        proj.targets.find { |t| t.name == "KwikKartUser" }.add_resources([ref])
+        proj.targets.find { |t| t.name == SCHEME }.add_resources([ref])
         proj.save
       end
     end
 
-    profile = ENV["sigh_#{BUNDLE_ID}_appstore_profile-name"]
-    update_code_signing_settings(
-      use_automatic_signing: false,
-      path: "ios/KwikKartUser.xcodeproj",
-      team_id: ENV.fetch("APPLE_TEAM_ID"),
-      code_sign_identity: "iPhone Distribution",
-      profile_name: profile,
-      targets: ["KwikKartUser"]
-    )
+    xcargs = nil
+    export_options = { method: "app-store" }
+    if ENV["MATCH_GIT_URL"].to_s.empty?
+      # No match repo: let Xcode create/download the distribution certificate and profile itself through the
+      # App Store Connect API key (the key needs Admin access). Same fallback city_coupons_app uses.
+      UI.important("MATCH_GIT_URL not set - using Xcode automatic signing via the API key")
+      update_code_signing_settings(use_automatic_signing: true, path: XCODEPROJ, team_id: TEAM_ID, targets: [SCHEME])
+      key_file = File.join(Dir.tmpdir, "AuthKey_#{c[:key_id]}.p8")
+      pem = c[:key_content].include?("BEGIN PRIVATE KEY") ? c[:key_content] : Base64.decode64(c[:key_content])
+      File.write(key_file, pem)
+      xcargs = "-allowProvisioningUpdates " \
+               "-authenticationKeyPath #{key_file} " \
+               "-authenticationKeyID #{c[:key_id]} " \
+               "-authenticationKeyIssuerID #{c[:issuer_id]}"
+    else
+      # Fetches (or, on the first run, creates) the App Store distribution certificate + profile. Set the
+      # MATCH_READONLY repo variable to true once they exist.
+      match(type: "appstore", app_identifier: BUNDLE_ID, api_key: api_key, readonly: ENV["IOS_MATCH_READONLY"] == "true")
+      profile = lane_context[SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][BUNDLE_ID]
+      update_code_signing_settings(
+        use_automatic_signing: false,
+        path: XCODEPROJ,
+        team_id: TEAM_ID,
+        code_sign_identity: "Apple Distribution",
+        profile_name: profile,
+        targets: [SCHEME]
+      )
+      export_options = { method: "app-store", provisioningProfiles: { BUNDLE_ID => profile } }
+    end
 
     build_app(
-      workspace: "ios/KwikKartUser.xcworkspace",
-      scheme: "KwikKartUser",
+      workspace: WORKSPACE,
+      scheme: SCHEME,
       configuration: "Release",
       export_method: "app-store",
-      export_options: { provisioningProfiles: { BUNDLE_ID => profile } },
+      export_options: export_options,
       output_directory: "build",
-      clean: true
+      output_name: "#{SCHEME}.ipa",
+      clean: true,
+      xcargs: xcargs
     )
 
     upload_to_testflight(

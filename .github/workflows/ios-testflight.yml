@@ -1,27 +1,40 @@
 name: iOS TestFlight
 
 # Manual only: Actions -> "iOS TestFlight" -> Run workflow (branch ios-deploy).
+# Same Apple Developer account and the same secret names as city_coupons_app.
 on:
   workflow_dispatch:
 
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
 jobs:
   testflight:
-    runs-on: macos-15
-    timeout-minutes: 60
+    name: TestFlight
+    # Only build/upload from the ios-deploy branch.
+    if: github.ref == 'refs/heads/ios-deploy'
+    runs-on: macos-26
+    timeout-minutes: 90
     env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_CONTENT: ${{ secrets.APP_STORE_CONNECT_KEY_CONTENT }}
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
       MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      IOS_MATCH_READONLY: ${{ vars.MATCH_READONLY }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
     steps:
       - uses: actions/checkout@v4
 
-      - uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      - name: Check required secrets are set
+        run: |
+          for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_CONTENT; do
+            if [ -z "${!v}" ]; then echo "::error title=Missing secret::$v is empty"; missing=1; fi
+          done
+          [ -z "$missing" ]
 
       - uses: actions/setup-node@v4
         with:
@@ -29,7 +42,7 @@ jobs:
           cache: npm
 
       - name: Install JS dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       # .env is git-ignored; it holds the keys babel inlines into the bundle (react-native-dotenv).
       - name: Write .env
@@ -49,9 +62,51 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: true
 
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ hashFiles('ios/Podfile', 'package-lock.json') }}
+          restore-keys: pods-
+
       - name: Install pods
         working-directory: ios
-        run: bundle exec pod install
+        run: |
+          set -o pipefail
+          bundle exec pod install 2>&1 | tee ../ci-output.log
 
       - name: Build and upload to TestFlight
-        run: bundle exec fastlane ios beta
+        run: |
+          set -o pipefail
+          bundle exec fastlane ios beta 2>&1 | tee ci-output.log
+
+      - name: Report error
+        if: failure()
+        run: |
+          # Surface the tail of the log as an annotation so it is visible without opening the logs
+          [ -f ci-output.log ] || exit 0
+          tail -n 80 ci-output.log | sed 's/\x1b\[[0-9;]*m//g' > tail.txt
+          msg=$(sed -e 's/%/%25/g' tail.txt | awk '{printf "%s%%0A", $0}')
+          echo "::error title=build failed::$msg"
+
+      - name: Upload IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kwikkart-user-ipa
+          path: build/*.ipa
+          retention-days: 14
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kwikkart-user-build-logs
+          path: |
+            /Users/runner/Library/Logs/gym
+            /Users/runner/Library/Logs/fastlane
+          retention-days: 7
