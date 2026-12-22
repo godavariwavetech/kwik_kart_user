@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIndicator, Alert, StatusBar, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -9,6 +9,7 @@ import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
+import ContestTryOnGallerySheet, { useContestTryOns } from '../../components/ContestTryOnGallerySheet';
 import { resolveImage } from '../../imageUrl';
 import { activeBookings } from '../../contestBookings';
 import { showToast } from '../../toast';
@@ -38,6 +39,16 @@ export default function ContestProductsScreen() {
   const [sheetQueue, setSheetQueue] = useState([]); // Try & Buy products still to choose size/colour for
   const [preparing, setPreparing] = useState(false);
   const [credits, setCredits] = useState(null); // { balance, perTry } for Virtual Try-On
+  // Virtual Try-On: the customer's earlier try-ons (from this contest or a product page) can be entered as they are.
+  const earlier = useContestTryOns(id, orgId);
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  const onPickEarlier = (g) => {
+    setEarlierOpen(false);
+    navigation.navigate('UserContestSubmit', {
+      orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', outfitFlow: true,
+      tryonResultId: g.id, photoUri: g.result_image_url,
+    });
+  };
 
   const load = useCallback(() => {
     setError(null);
@@ -164,6 +175,7 @@ export default function ContestProductsScreen() {
         price: product.price,
         productImage: product.image_url,
       });
+      setProduct(null); // closes the sheet so it does not stay open over the next screen
     } else {
       navigation.navigate('UserContestSubmit', { ...base, method });
     }
@@ -175,7 +187,7 @@ export default function ContestProductsScreen() {
   const showSheet = isAi && !!product;
   const cost = credits?.perTry || 1;
   const after = credits ? credits.balance - cost : null;
-  const footerH = showSheet ? 330 : 90;
+  const footerH = 90;
 
   return (
     <View style={styles.container}>
@@ -191,15 +203,19 @@ export default function ContestProductsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + footerH + 16 }]}>
-        {isAi && credits ? (
-          <View style={styles.credits}>
-            <View style={styles.coin}><Icon name="logo-bitcoin" size={20} color="#FFFFFF" /></View>
-            <View style={styles.flex}>
-              <Text style={styles.creditsLabel}>Available Credits</Text>
-              <Text style={styles.creditsNum}>{credits.balance}</Text>
-            </View>
-            <View style={styles.perTry}><Text style={styles.perTryText}>{cost} credit{cost === 1 ? '' : 's'} / try-on</Text></View>
-          </View>
+        {isAi && earlier.length ? (
+          <TouchableOpacity style={styles.uploadCard} activeOpacity={0.85} onPress={() => setEarlierOpen(true)}>
+            <View style={styles.uploadIcon}><Icon name="images-outline" size={16} color={PURPLE} /></View>
+            <Text style={styles.uploadTitle} numberOfLines={1}>Choose from your earlier Try-Ons ({earlier.length})</Text>
+            <Icon name="chevron-forward" size={16} color="#B3A6A1" />
+          </TouchableOpacity>
+        ) : null}
+        {isAi ? (
+          <TouchableOpacity style={styles.uploadCard} activeOpacity={0.85} onPress={() => navigation.navigate('UserContestOutfitPhotos', { orgId, id, title })}>
+            <View style={styles.uploadIcon}><Icon name="cloud-upload-outline" size={16} color={PURPLE} /></View>
+            <Text style={styles.uploadTitle} numberOfLines={1}>Upload your own outfit photo</Text>
+            <Icon name="chevron-forward" size={16} color="#B3A6A1" />
+          </TouchableOpacity>
         ) : null}
         {isTry ? <Text style={styles.hint}>Choose one or more products from one seller to book Try & Buy.</Text> : null}
 
@@ -226,7 +242,11 @@ export default function ContestProductsScreen() {
         )}
       </ScrollView>
 
-      {showSheet ? (
+      {/* The selected outfit: a bottom sheet over the page; tapping outside it closes it (clears the pick). */}
+      <Modal visible={showSheet} transparent animationType="slide" onRequestClose={() => setProduct(null)}>
+        <View style={styles.backdrop}>
+          <TouchableOpacity style={styles.backdropTap} activeOpacity={1} onPress={() => setProduct(null)} />
+          {showSheet ? (
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
           <View style={styles.grab} />
           <View style={styles.selRow}>
@@ -254,15 +274,19 @@ export default function ContestProductsScreen() {
             <Text style={styles.ctaText}>Continue</Text>
           </TouchableOpacity>
         </View>
-      ) : (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-          <TouchableOpacity style={[styles.cta, (!ready || preparing) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={preparing}>
-            {preparing ? <ActivityIndicator color="#FFFFFF" /> : (
-              <Text style={styles.ctaText}>{isTry ? `Add to Try & Buy cart${picked.length ? ` (${picked.length})` : ''}` : 'Continue'}</Text>
-            )}
-          </TouchableOpacity>
+          ) : null}
         </View>
-      )}
+      </Modal>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <TouchableOpacity style={[styles.cta, (!ready || preparing) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={preparing}>
+          {preparing ? <ActivityIndicator color="#FFFFFF" /> : (
+            <Text style={styles.ctaText}>{isTry ? `Add to Try & Buy cart${picked.length ? ` (${picked.length})` : ''}` : 'Continue'}</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      <ContestTryOnGallerySheet visible={earlierOpen} images={earlier} onClose={() => setEarlierOpen(false)} onPick={onPickEarlier} />
 
       {sheetQueue.length ? (
         <TryBuySelectSheet
@@ -292,6 +316,11 @@ const styles = StyleSheet.create({
   perTry: { backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   perTryText: { fontSize: 11.5, fontWeight: '700', color: '#2B1A1F' },
   hint: { fontSize: 13, color: '#7D6F70', marginBottom: 12 },
+  uploadCard: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 8, borderWidth: 1, borderColor: PURPLE, borderStyle: 'dashed' },
+  uploadIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  uploadTitle: { flex: 1, fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  backdropTap: { flex: 1 },
   centerBox: { alignItems: 'center', paddingVertical: 40, gap: 8 },
   muted: { fontSize: 13, color: '#7D6F70', textAlign: 'center' },
   link: { color: PURPLE, fontWeight: '700', fontSize: 13 },
@@ -303,7 +332,7 @@ const styles = StyleSheet.create({
   productPrice: { fontSize: 13, fontWeight: '700', color: PURPLE, marginTop: 2, marginHorizontal: 4, marginBottom: 4 },
   tick: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 14, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, elevation: 18, shadowColor: '#2B1A1F', shadowOpacity: 0.15, shadowRadius: 12 },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, elevation: 18, shadowColor: '#2B1A1F', shadowOpacity: 0.15, shadowRadius: 12 },
   grab: { alignSelf: 'flex-start', width: 36, height: 4, borderRadius: 2, backgroundColor: '#F3E6EA', marginBottom: 12 },
   selRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   selImg: { width: 48, height: 60, borderRadius: 8, backgroundColor: PURPLE_SOFT },

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { launchImageLibrary, launchCamera } from 'react-native-image-picker';
+import ContestTryOnGallerySheet, { useContestTryOns } from '../../components/ContestTryOnGallerySheet';
 import { showToast } from '../../toast';
 import { LightHeader, PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
@@ -78,23 +79,39 @@ export default function ContestOutfitPhotosScreen() {
   const [outfitName, setOutfitName] = useState('');
   const ready = !!outfit && !!person && stallNumber.trim().length > 0 && outfitName.trim().length > 0;
 
+  // Earlier Try-On images for this contest: the shortcut only exists when there are some.
+  const gallery = useContestTryOns(id, orgId);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+
   const go = () => {
     if (!outfit) return showToast('Add the outfit you like from the store');
     if (!stallNumber.trim()) return showToast('Enter the stall number');
-    if (!outfitName.trim()) return showToast('Enter the outfit name');
+    if (!outfitName.trim()) return showToast('Enter the stall name');
     if (!person) return showToast('Add your own photo');
     navigation.navigate('UserContestOutfitTryOn', {
       orgId, id, title, outfit, person, stallNumber: stallNumber.trim(), outfitName: outfitName.trim(),
     });
   };
-  // Already made a look for this store before: go straight to the gallery of those images.
-  const onUseGallery = () =>
-    navigation.navigate('UserContestSubmit', { orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', outfitFlow: true, openGallery: true });
+  // Picking an earlier Try-On image goes on to the entry page with it; closing the sheet stays here.
+  const onPickEarlier = (g) => {
+    setGalleryOpen(false);
+    navigation.navigate('UserContestSubmit', {
+      orgId, id, title, method: 'virtual_tryon', productName: 'Store outfit', outfitFlow: true,
+      tryonResultId: g.id, photoUri: g.result_image_url,
+      stallNumber: stallNumber.trim(), outfitName: outfitName.trim(),
+    });
+  };
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <LightHeader title="Try Your Favourite Store Outfit" subtitle={title || 'Fashion Contest'} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 110 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {gallery.length ? (
+          <TouchableOpacity style={styles.galleryLink} onPress={() => setGalleryOpen(true)} activeOpacity={0.8}>
+            <Icon name="images-outline" size={16} color={PURPLE} />
+            <Text style={styles.galleryLinkText}>Use an earlier Try-On image</Text>
+          </TouchableOpacity>
+        ) : null}
         <Text style={styles.sub}>Choose an outfit you like from the store and upload your photo to see how it looks on you.</Text>
         <Slot index={1} title="Favourite Store Outfit" hint="Take a picture of the outfit you like in the store, or pick one." value={outfit} onChange={setOutfit} />
 
@@ -102,21 +119,18 @@ export default function ContestOutfitPhotosScreen() {
           <View style={styles.slotHead}>
             <View style={styles.num}><Text style={styles.numText}>2</Text></View>
             <View style={styles.flex}>
-              <Text style={styles.slotTitle}>Outfit Details <Text style={styles.req}>*</Text></Text>
-              <Text style={styles.slotHint}>Where is it, and what is it called?</Text>
+              <Text style={styles.slotTitle}>Stall Details <Text style={styles.req}>*</Text></Text>
+              <Text style={styles.slotHint}>Which stall is the outfit at?</Text>
             </View>
           </View>
           <TextInput style={styles.input} value={stallNumber} onChangeText={setStallNumber} placeholder="Stall number *" placeholderTextColor="#B3A6A1" maxLength={30} autoCapitalize="characters" />
-          <TextInput style={styles.input} value={outfitName} onChangeText={setOutfitName} placeholder="Outfit name *" placeholderTextColor="#B3A6A1" maxLength={100} autoCapitalize="words" />
+          <TextInput style={styles.input} value={outfitName} onChangeText={setOutfitName} placeholder="Stall name *" placeholderTextColor="#B3A6A1" maxLength={100} autoCapitalize="words" />
         </View>
 
         <Slot index={3} title="Your Photo" hint="A clear, full-body photo of you." value={person} onChange={setPerson} camera="front" />
-
-        <TouchableOpacity style={styles.galleryLink} onPress={onUseGallery} activeOpacity={0.8}>
-          <Icon name="images-outline" size={16} color={PURPLE} />
-          <Text style={styles.galleryLinkText}>Use an earlier Try-On image</Text>
-        </TouchableOpacity>
       </ScrollView>
+
+      <ContestTryOnGallerySheet visible={galleryOpen} images={gallery} onClose={() => setGalleryOpen(false)} onPick={onPickEarlier} />
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <TouchableOpacity style={[styles.cta, !ready && styles.ctaOff]} activeOpacity={0.9} onPress={go}>
           <Text style={styles.ctaText}>Continue</Text>
@@ -148,7 +162,7 @@ const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   outBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 10, backgroundColor: '#FFFFFF' },
   outBtnText: { color: PURPLE, fontSize: 13.5, fontWeight: '800' },
-  galleryLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 18 },
+  galleryLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 12, marginBottom: 14, backgroundColor: '#FFFFFF' },
   galleryLinkText: { fontSize: 13.5, fontWeight: '800', color: PURPLE },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
   cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },

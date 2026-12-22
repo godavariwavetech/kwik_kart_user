@@ -134,7 +134,7 @@ export default function ContestSubmitScreen() {
     if (photoRequired && !shown) return showToast(method === 'virtual_tryon' ? 'Make your try-on first' : 'Add a photo of your look');
     if (needsRequest && !requestId) return showToast('Pick your Try & Buy request');
     if (outfitFlow && !stallNumber.trim()) return showToast('Enter the stall number');
-    if (outfitFlow && !outfitName.trim()) return showToast('Enter the outfit name');
+    if (outfitFlow && !outfitName.trim()) return showToast('Enter the stall name');
     if (fullName.trim().length < 2) return showToast('Enter your name');
     if (!terms) return showToast('Please agree to the terms to enter');
     setBusy(true);
@@ -209,8 +209,8 @@ export default function ContestSubmitScreen() {
                 <TextInput style={styles.vNameInput} value={stallNumber} onChangeText={setStallNumber} placeholder="e.g. A-12" placeholderTextColor="#B3A6A1" maxLength={30} autoCapitalize="characters" />
               </View>
               <View style={[styles.vRow, styles.vRowLast]}>
-                <Text style={styles.vLabel}>Outfit name <Text style={styles.req}>*</Text></Text>
-                <TextInput style={styles.vNameInput} value={outfitName} onChangeText={setOutfitName} placeholder="Outfit name" placeholderTextColor="#B3A6A1" maxLength={100} autoCapitalize="words" />
+                <Text style={styles.vLabel}>Stall name <Text style={styles.req}>*</Text></Text>
+                <TextInput style={styles.vNameInput} value={outfitName} onChangeText={setOutfitName} placeholder="Stall name" placeholderTextColor="#B3A6A1" maxLength={100} autoCapitalize="words" />
               </View>
             </View>
           ) : null}

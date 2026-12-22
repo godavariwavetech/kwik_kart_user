@@ -38,7 +38,12 @@ export default function ContestParticipateScreen() {
     if (m.key === 'virtual_tryon' && virtualTryOn === false) return false;
     return !noProducts || m.key === 'virtual_tryon';
   });
-  useEffect(() => { if (noProducts && methods.length === 1) setMethod('virtual_tryon'); }, [noProducts, methods.length]);
+  // Only Virtual Try-On is possible (no products at all): there is nothing to choose, so go straight to the
+  // upload screen. replace() so Back returns to the contest, not to this empty choice.
+  const goStraight = noProducts && methods.length === 1 && methods[0].key === 'virtual_tryon';
+  useEffect(() => {
+    if (goStraight) navigation.replace('UserContestOutfitPhotos', { orgId, id, title });
+  }, [goStraight, navigation, orgId, id, title]);
 
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
@@ -74,11 +79,11 @@ export default function ContestParticipateScreen() {
         </View>
 
         <Text style={styles.section}>Choose How You Want to Participate</Text>
-        {productCount === null ? <ActivityIndicator color={PURPLE} style={{ marginTop: 24 }} /> : null}
+        {productCount === null || goStraight ? <ActivityIndicator color={PURPLE} style={{ marginTop: 24 }} /> : null}
         {noProducts && !methods.length ? (
           <Text style={styles.methodText}>Virtual Try-On is not available for this store right now.</Text>
         ) : null}
-        {productCount === null ? null : methods.map((m) => {
+        {productCount === null || goStraight ? null : methods.map((m) => {
           const on = method === m.key;
           return (
             <TouchableOpacity key={m.key} style={[styles.method, on && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>

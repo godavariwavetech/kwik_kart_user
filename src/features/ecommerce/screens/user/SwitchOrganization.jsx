@@ -255,7 +255,9 @@ export default function MyOrganizationsScreen({ navigation }) {
       // the navigator re-mounts on the activeOrgId change and lands on Discovery Home by itself
     }
   };
-  const onVisitorHome = !activeOrgId && !activeEventId; // already there
+  // The card is never disabled: with no store/event active the user can still be inside an exhibition
+  // (its Home is a route, not stored state), so "no active org" doesn't mean they're on Discovery Home.
+  // Tapping it while already there just resets to Discovery Home again.
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -310,9 +312,8 @@ export default function MyOrganizationsScreen({ navigation }) {
           {SHOW_DISCOVERY_HOME ? (
             <TouchableOpacity
               activeOpacity={0.85}
-              style={[styles.orgCard, styles.visitorCard, !activeOrgId && styles.activeOrgCard]}
+              style={[styles.orgCard, !activeOrgId && styles.activeOrgCard, styles.visitorCard]}
               onPress={goVisitorHome}
-              disabled={onVisitorHome}
             >
               <View style={[styles.orgLogoBox, styles.visitorIcon]}>
                 <Icon name="compass-outline" size={22} color="#FFFFFF" />
@@ -321,7 +322,7 @@ export default function MyOrganizationsScreen({ navigation }) {
                 <Text style={styles.visitorTitle}>Visitor Home</Text>
                 <Text style={styles.visitorSub}>Discover stores, exhibitions and fashion contests</Text>
               </View>
-              {!activeOrgId ? <Text style={styles.visitorCurrent}>Current</Text> : <Icon name="chevron-forward" size={18} color="#7D6F70" />}
+              {!activeOrgId ? <Text style={styles.visitorCurrent}>Current</Text> : <Icon name="chevron-forward" size={18} color="#FFFFFF" />}
             </TouchableOpacity>
           ) : null}
           {orgs.map((org) => {
@@ -569,11 +570,12 @@ export default function MyOrganizationsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   // Visitor Home row (2026-12-29)
-  visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  visitorIcon: { backgroundColor: '#BD96A1', alignItems: 'center', justifyContent: 'center' },
-  visitorTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
-  visitorSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
-  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
+  // Solid brand colour so the card always reads as tappable (the pale tint looked disabled).
+  visitorCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#641E32', borderColor: '#641E32' },
+  visitorIcon: { backgroundColor: 'rgba(255,255,255,0.2)', borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  visitorTitle: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
+  visitorSub: { fontSize: 12, color: '#F1DDE3', marginTop: 2 },
+  visitorCurrent: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
