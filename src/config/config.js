@@ -11,10 +11,11 @@
 // export const baseURL = "https://api.kwikkart.in/public_app";
 
 // Local backend (staging DB) on this PC, reached from a USB phone via `adb reverse tcp:2407 tcp:2407`.
-// export const baseURL = "https://stagingapi.kwikkart.in/public_app";
+// iOS TestFlight builds (ios-deploy) talk to the staging API -- a device can't reach 127.0.0.1, and iOS blocks plain http.
+export const baseURL = "https://stagingapi.kwikkart.in/public_app";
 
 // Exhibition Mode testing (2026-12-10): the exhibition API is only on the exhibition-user-api branch.
- export const baseURL = "http://127.0.0.1:2407/public_app";
+// export const baseURL = "http://127.0.0.1:2407/public_app";
 
 // Same local backend over Wi-Fi (this PC's LAN IP), so a flaky USB cable doesn't cut the app off.
 // export const baseURL = "http://192.168.0.122:2407/public_app";
