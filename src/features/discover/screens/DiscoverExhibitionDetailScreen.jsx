@@ -6,6 +6,7 @@ import { accessMeta } from '../../ecommerce/accessTypes';
 import { resolveImage } from '../../ecommerce/imageUrl';
 import { showToast, confirm } from '../../ecommerce/toast';
 import { C, ActionButton, EmptyState, fmtRange, fmtDay } from '../DiscoverUi';
+import CodeJoinModal from '../CodeJoinModal';
 import { DetailHero, DetailSheet, DetailTitle, MetaRow, InfoTiles, Notice, SectionTitle, AboutText, OrganiserCard, DetailBar, CancelButton, DetailSkeleton, DetailTopBar, detailPage } from '../DetailUi';
 
 const fmtLong = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? '' : `${fmtDay(d)} ${d.getFullYear()}`; };
@@ -17,6 +18,7 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
   const [e, setE] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false); // invite-only: the code popup, no other screen
 
   const load = useCallback(async () => {
     try {
@@ -47,7 +49,7 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
     if (e.action === 'open') return navigation.navigate('ExhibitionHome', { exhibitionId: e.id });
     if (e.action === 'join') return run(() => discoverApi.joinExhibition(e.id), () => navigation.navigate('ExhibitionHome', { exhibitionId: e.id }));
     if (e.action === 'request') return run(() => discoverApi.requestExhibition(e.id), async () => { showToast('Request sent. We will notify you.'); await load(); });
-    if (e.action === 'code') return navigation.navigate('JoinExhibition');
+    if (e.action === 'code') return setCodeOpen(true);
     if (e.action === 'pending') {
       return confirm({ title: 'Cancel request?', message: 'The organiser will no longer see your request. You can send a new one later.', confirmText: 'Cancel request', cancelText: 'Keep it', destructive: true })
         .then((ok) => ok && run(() => discoverApi.cancelExhibitionRequest(e.id), async () => { showToast('Request cancelled'); await load(); }));
@@ -118,6 +120,7 @@ export default function DiscoverExhibitionDetailScreen({ navigation, route }) {
           <ActionButton action={e.action} noun="exhibition" onPress={onPrimary} busy={busy} />
         )}
       </DetailBar>
+      <CodeJoinModal target={codeOpen ? { kind: 'exhibition', item: { id: e.id, title: e.title } } : null} onClose={() => setCodeOpen(false)} onJoined={load} />
     </View>
   );
 }

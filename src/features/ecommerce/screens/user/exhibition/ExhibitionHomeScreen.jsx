@@ -56,6 +56,15 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [viewMode, setViewMode] = useState('STALLS'); // 'STALLS' | 'PRODUCTS'
   const [activeTab, setActiveTab] = useState('Stalls');
+  // Opening an exhibition lands on its Contests tab first (once per open, only if Fashion Contests is on).
+  const openedContestsRef = useRef(false);
+  useEffect(() => {
+    // Contests is the exhibition's home when Fashion Contests is on: that screen REPLACES this one and has its
+    // own bottom bar; its Stalls tab returns here with skipContests so this doesn't bounce back.
+    if (route?.params?.skipContests || openedContestsRef.current || !data?.exhibition?.fashion_contest_enabled) return;
+    openedContestsRef.current = true;
+    navigation?.replace('UserFashionContests', { exhibitionId, orgName: data.exhibition.name });
+  }, [data, exhibitionId, navigation, route?.params?.skipContests]);
   const load = useCallback(async () => {
     try {
       const [d, st, mine] = await Promise.all([
@@ -106,6 +115,8 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       id: e.id,
       name: e.title,
       code: e.code,
+      // Image the organiser uploaded while creating the exhibition; none -> the plain orange hero card.
+      banner: e.banner_image ? resolveImage(e.banner_image) : null,
       dates: fmtRange(e.start_date, e.end_date),
       venue: e.venue_address || 'Venue to be announced',
       status: e.phase,
@@ -190,7 +201,11 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
     });
   }, [productRows, searchQuery, selectedCategory]);
 
-  if (!exhibition) {
+  // The effect above is about to replace this screen with Contests: keep the skeleton up meanwhile so the
+  // Stalls tab never flashes for a moment first.
+  const redirectingToContests = !route?.params?.skipContests && !!data?.exhibition?.fashion_contest_enabled;
+
+  if (!exhibition || redirectingToContests) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {error ? (
@@ -507,11 +522,11 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       <SafeAreaView edges={['bottom']} style={styles.bottomBarSafe}>
         <View style={styles.bottomBar}>
           {[
-            { key: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
-            // Only when the organizer switched Fashion Contests on for this exhibition.
+            // Contests first (only when the organizer switched Fashion Contests on), then Stalls.
             ...(data?.exhibition?.fashion_contest_enabled
               ? [{ key: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }]
               : []),
+            { key: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
             { key: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
             { key: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
             { key: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },

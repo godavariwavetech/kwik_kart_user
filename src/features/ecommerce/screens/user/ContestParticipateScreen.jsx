@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { showToast } from '../../toast';
 import { PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
@@ -19,12 +20,35 @@ export default function ContestParticipateScreen() {
   const { orgId, id, title, prize, when, entries, virtualTryOn } = useRoute().params || {};
   // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access)
   // (and, for an exhibition contest, the exhibition has it on too). Try & Buy is offered in both modes.
-  const methods = METHODS.filter((m) => m.key !== 'virtual_tryon' || virtualTryOn !== false);
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
+  // How many products this store has for the contest. null = still loading, undefined = could not tell
+  // (then everything behaves as before). 0 = a store with no products: only Virtual Try-On is offered,
+  // using the customer's own outfit photo.
+  const [productCount, setProductCount] = useState(null);
+  useEffect(() => {
+    let live = true;
+    contestApi.listProducts(id, orgId)
+      .then((r) => { if (live) setProductCount((r.data?.products || []).length); })
+      .catch(() => { if (live) setProductCount(undefined); });
+    return () => { live = false; };
+  }, [id, orgId]);
+  const noProducts = productCount === 0;
+  const methods = METHODS.filter((m) => {
+    if (m.key === 'virtual_tryon' && virtualTryOn === false) return false;
+    return !noProducts || m.key === 'virtual_tryon';
+  });
+  // Only Virtual Try-On is possible (no products at all): there is nothing to choose, so go straight to the
+  // upload screen. replace() so Back returns to the contest, not to this empty choice.
+  const goStraight = noProducts && methods.length === 1 && methods[0].key === 'virtual_tryon';
+  useEffect(() => {
+    if (goStraight) navigation.replace('UserContestOutfitPhotos', { orgId, id, title });
+  }, [goStraight, navigation, orgId, id, title]);
 
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
+    // A store with no products: its own screen for the outfit photos + stall number and name.
+    if (noProducts && method === 'virtual_tryon') return navigation.navigate('UserContestOutfitPhotos', { orgId, id, title });
     navigation.navigate('UserContestProducts', { orgId, id, title, method });
   };
 
@@ -55,7 +79,11 @@ export default function ContestParticipateScreen() {
         </View>
 
         <Text style={styles.section}>Choose How You Want to Participate</Text>
-        {methods.map((m) => {
+        {productCount === null || goStraight ? <ActivityIndicator color={PURPLE} style={{ marginTop: 24 }} /> : null}
+        {noProducts && !methods.length ? (
+          <Text style={styles.methodText}>Virtual Try-On is not available for this store right now.</Text>
+        ) : null}
+        {productCount === null || goStraight ? null : methods.map((m) => {
           const on = method === m.key;
           return (
             <TouchableOpacity key={m.key} style={[styles.method, on && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>
@@ -73,7 +101,7 @@ export default function ContestParticipateScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity style={[styles.cta, !method && styles.ctaOff]} activeOpacity={0.9} onPress={next}>
+        <TouchableOpacity style={[styles.cta, (!method || productCount === null) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={productCount === null}>
           <Text style={styles.ctaText}>Continue</Text>
         </TouchableOpacity>
       </View>

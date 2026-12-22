@@ -257,6 +257,12 @@ export default function YourOrdersScreen({ navigation, route }) {
     </View>
   );
 
+  // Empty-state button: back to the store's Home tab; inside an exhibition (no such tab) just go back.
+  const goShopping = () => {
+    if (!exhibitionId && navigation.getState?.()?.routeNames?.includes('StoreHome')) navigation.navigate('StoreHome');
+    else navigation.goBack();
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.headerGreen} />
@@ -303,7 +309,15 @@ export default function YourOrdersScreen({ navigation, route }) {
           renderItem={renderRentalEntry}
           contentContainerStyle={[styles.listContainer, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={<Text style={styles.emptyText}>No rental orders yet.</Text>}
+          ListEmptyComponent={
+            <EmptyOrders
+              icon="home-outline"
+              title="No rental orders yet"
+              message="Items you rent will show up here with their rent, dates and return options."
+              cta="Browse rentals"
+              onPress={goShopping}
+            />
+          }
         />
       ) : (
       <FlatList
@@ -316,11 +330,32 @@ export default function YourOrdersScreen({ navigation, route }) {
           orders === null ? (
             <OrderCardsSkeleton />
           ) : (
-            <Text style={styles.emptyText}>No orders yet.</Text>
+            <EmptyOrders
+              icon="receipt-outline"
+              title="No orders yet"
+              message="When you place an order, you can track it and see all its details here."
+              cta="Start shopping"
+              onPress={goShopping}
+            />
           )
         }
       />
       )}
+    </View>
+  );
+}
+
+function EmptyOrders({ icon, title, message, cta, onPress }) {
+  return (
+    <View style={styles.emptyWrap}>
+      <View style={styles.emptyCircle}>
+        <Icon name={icon} size={44} color={ECOM.primary} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyMsg}>{message}</Text>
+      <TouchableOpacity style={styles.emptyBtn} activeOpacity={0.85} onPress={onPress}>
+        <Text style={styles.emptyBtnText}>{cta}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -391,6 +426,15 @@ const styles = StyleSheet.create({
   listContainer: {
     padding: 16,
   },
+  emptyWrap: { alignItems: 'center', paddingTop: 70, paddingHorizontal: 32 },
+  emptyCircle: {
+    width: 96, height: 96, borderRadius: 48, backgroundColor: '#EEE4D6',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 18,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#641E32', marginBottom: 6 },
+  emptyMsg: { fontSize: 13, color: '#7D6F70', textAlign: 'center', lineHeight: 19, marginBottom: 22 },
+  emptyBtn: { backgroundColor: '#641E32', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 24 },
+  emptyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   emptyText: { textAlign: 'center', color: COLORS.textGray, marginTop: 40, fontSize: 13 },
   card: {
     backgroundColor: COLORS.cardBg,

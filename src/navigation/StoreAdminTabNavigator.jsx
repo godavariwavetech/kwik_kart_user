@@ -30,8 +30,8 @@ export default function StoreAdminTabNavigator({ route }) {
       initialRouteName="StoreAdminHome"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: ECOM.accent,
-        tabBarInactiveTintColor: "#7D6F70",
+        tabBarActiveTintColor: ECOM.primary,
+        tabBarInactiveTintColor: "#9A8E8F",
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         tabBarStyle: styles.tabBar,
         tabBarIcon: ({ focused, color, size }) =>

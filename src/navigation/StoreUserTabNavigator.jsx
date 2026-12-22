@@ -80,9 +80,9 @@ export default function StoreUserTabNavigator({ route }) {
         initialRouteName="StoreHome"
         screenOptions={({ route }) => ({
           headerShown: false,
-          tabBarActiveTintColor: ECOM.accent,
-          tabBarInactiveTintColor: "#7D6F70",
-          tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+          tabBarActiveTintColor: ECOM.primary,
+          tabBarInactiveTintColor: "#9A8E8F",
+          tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
           tabBarItemStyle: { flex: 1 },
           tabBarStyle: fashion
             ? {
