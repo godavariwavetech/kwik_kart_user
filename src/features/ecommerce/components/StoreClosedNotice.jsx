@@ -14,7 +14,7 @@ export default function StoreClosedNotice({ reopenAt, name, compact, style }) {
   return (
     <View style={[styles.box, compact && styles.boxCompact, style]} accessibilityRole="alert">
       <View style={[styles.iconWrap, compact && styles.iconWrapCompact]}>
-        <Icon name="time-outline" size={compact ? 16 : 20} color="#B45309" />
+        <Icon name="time-outline" size={compact ? 16 : 20} color="#8C5A69" />
       </View>
       <View style={styles.body}>
         <Text style={[styles.title, compact && styles.titleCompact]}>
@@ -32,26 +32,26 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF7E6',
+    backgroundColor: '#F1E3E7',
     borderWidth: 1,
-    borderColor: '#F5D9A8',
-    borderRadius: 14,
+    borderColor: '#BD96A1',
+    borderRadius: 16,
     padding: 14,
   },
-  boxCompact: { borderRadius: 10, paddingVertical: 9, paddingHorizontal: 10 },
+  boxCompact: { borderRadius: 12, paddingVertical: 9, paddingHorizontal: 10 },
   iconWrap: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#FDEBC8',
+    backgroundColor: '#F1E3E7',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  iconWrapCompact: { width: 28, height: 28, borderRadius: 14, marginRight: 9 },
+  iconWrapCompact: { width: 28, height: 28, borderRadius: 16, marginRight: 9 },
   body: { flex: 1 },
-  title: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  title: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   titleCompact: { fontSize: 13, fontWeight: '700' },
-  line: { fontSize: 14, fontWeight: '700', color: '#B45309', marginTop: 2 },
+  line: { fontSize: 14, fontWeight: '700', color: '#8C5A69', marginTop: 2 },
   lineCompact: { fontSize: 12 },
 });

@@ -14,10 +14,10 @@ import { LightHeader, PURPLE, PURPLE_SOFT, shareEntry, fmtDate, EntryProgress, e
 // voting status and the leaderboard, with a Share Voting Link button. Data: GET
 // /my/fashion-contests/:id/leaderboard (+ the contest itself for its closing date).
 const STATUS = {
-  approved: { label: 'Approved · Live', color: '#2E7D32', bg: '#E3F5E8' },
-  pending: { label: 'Pending Review', color: '#8A5A00', bg: '#FFF1BF' },
-  awaiting_photo: { label: 'Awaiting Photo', color: '#2F6FDB', bg: '#EAF1FC' },
-  rejected: { label: 'Not Approved', color: '#C62828', bg: '#FDECEC' },
+  approved: { label: 'Approved · Live', color: '#4E7D5B', bg: '#EAF1EA' },
+  pending: { label: 'Pending Review', color: '#8C5A69', bg: '#BD96A1' },
+  awaiting_photo: { label: 'Awaiting Photo', color: '#2B1A1F', bg: '#F1E3E7' },
+  rejected: { label: 'Not Approved', color: '#B3402F', bg: '#F8E9E6' },
 };
 
 export default function ContestLeaderboardScreen() {
@@ -140,17 +140,17 @@ export default function ContestLeaderboardScreen() {
                 </View>
 
                 <View style={styles.tiles}>
-                  <View style={[styles.tile, { backgroundColor: '#F1EBFF', borderColor: '#E2D8FA' }]}>
+                  <View style={[styles.tile, { backgroundColor: '#F3E6EA', borderColor: '#F3E6EA' }]}>
                     <Icon name="heart-outline" size={18} color={PURPLE} />
                     <Text style={styles.tileNum}>{cur.votes_count ?? 0}</Text>
                     <Text style={styles.tileLabel}>Total Votes</Text>
                   </View>
-                  <View style={[styles.tile, { backgroundColor: '#FFF4D6', borderColor: '#F3DFA4' }]}>
-                    <Icon name="trophy-outline" size={18} color="#B7791F" />
+                  <View style={[styles.tile, { backgroundColor: '#F1E3E7', borderColor: '#BD96A1' }]}>
+                    <Icon name="trophy-outline" size={18} color="#8C5A69" />
                     <Text style={styles.tileNum}>{cur.rank ? `#${cur.rank}` : '-'}</Text>
                     <Text style={styles.tileLabel}>Current Rank</Text>
                   </View>
-                  <View style={[styles.tile, { backgroundColor: '#F1EBFF', borderColor: '#E2D8FA' }]}>
+                  <View style={[styles.tile, { backgroundColor: '#F3E6EA', borderColor: '#F3E6EA' }]}>
                     <Icon name="people-outline" size={18} color={PURPLE} />
                     <Text style={styles.tileNum}>{data.entries_count ?? 0}</Text>
                     <Text style={styles.tileLabel}>Total Entries</Text>
@@ -181,7 +181,7 @@ export default function ContestLeaderboardScreen() {
               </>
             ) : !pending.length && !mine.length ? (
               <View style={styles.noEntry}>
-                <Icon name="trophy-outline" size={38} color="#B5B5B5" />
+                <Icon name="trophy-outline" size={38} color="#B3A6A1" />
                 <Text style={styles.noEntryTitle}>You haven't entered this contest yet</Text>
                 <Text style={styles.muted}>Join the contest to see your votes and rank here.</Text>
               </View>
@@ -203,7 +203,7 @@ export default function ContestLeaderboardScreen() {
                   <Text style={[styles.boardName, b.is_mine && styles.boardNameMine]} numberOfLines={1}>
                     {b.is_mine ? `You · ${b.user_name || myName}` : b.user_name || 'Customer'}
                   </Text>
-                  <Icon name="heart-outline" size={14} color={b.is_mine ? PURPLE : '#6B7280'} />
+                  <Icon name="heart-outline" size={14} color={b.is_mine ? PURPLE : '#7D6F70'} />
                   <Text style={[styles.boardVotes, b.is_mine && { color: PURPLE }]}>{b.votes_count}</Text>
                 </TouchableOpacity>
               ))}
@@ -232,56 +232,56 @@ export default function ContestLeaderboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
   body: { padding: 16 },
-  muted: { fontSize: 12.5, color: '#6B7280', textAlign: 'center' },
-  link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
-  pendingCard: { backgroundColor: '#F8F5FF', borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#ECE6FA' },
-  pendingTitle: { fontSize: 13.5, fontWeight: '800', color: '#1F2937' },
-  hint: { fontSize: 12, color: '#6B7280', marginTop: 10, textAlign: 'center', lineHeight: 17 },
-  wideBtn: { marginTop: 10, alignItems: 'center', backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 11 },
-  wideBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  muted: { fontSize: 12.5, color: '#7D6F70', textAlign: 'center' },
+  link: { color: PURPLE, fontWeight: '700', fontSize: 13.5 },
+  pendingCard: { backgroundColor: '#F3E6EA', borderRadius: 16, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#F3E6EA' },
+  pendingTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
+  hint: { fontSize: 12, color: '#7D6F70', marginTop: 10, textAlign: 'center', lineHeight: 17 },
+  wideBtn: { marginTop: 10, alignItems: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 11 },
+  wideBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   chips: { gap: 8, paddingBottom: 12 },
-  chip: { maxWidth: 160, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: PURPLE_SOFT, borderWidth: 1, borderColor: '#E2D8FA' },
+  chip: { maxWidth: 160, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: PURPLE_SOFT, borderWidth: 1, borderColor: '#F3E6EA' },
   chipOn: { backgroundColor: PURPLE, borderColor: PURPLE },
-  chipText: { fontSize: 12.5, fontWeight: '700', color: '#4B3A8C' },
+  chipText: { fontSize: 12.5, fontWeight: '700', color: '#641E32' },
   chipTextOn: { color: '#FFFFFF' },
-  entryCard: { flexDirection: 'row', gap: 14, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: '#E2D8FA' },
-  entryImg: { width: 82, height: 104, borderRadius: 10, backgroundColor: PURPLE_SOFT },
-  entryTitle: { fontSize: 18, fontWeight: '800', color: '#111827' },
-  entryMeta: { fontSize: 12.5, color: '#6B7280', marginTop: 4 },
+  entryCard: { flexDirection: 'row', gap: 14, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
+  entryImg: { width: 82, height: 104, borderRadius: 12, backgroundColor: PURPLE_SOFT },
+  entryTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  entryMeta: { fontSize: 12.5, color: '#7D6F70', marginTop: 4 },
   statusPill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
-  statusText: { fontSize: 11.5, fontWeight: '800' },
+  statusText: { fontSize: 11.5, fontWeight: '700' },
   tiles: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  tile: { flex: 1, borderRadius: 14, borderWidth: 1, padding: 12 },
-  tileNum: { fontSize: 22, fontWeight: '800', color: '#111827', marginTop: 8 },
-  tileLabel: { fontSize: 11.5, color: '#6B7280', marginTop: 2 },
-  voting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, borderRadius: 14, borderWidth: 1, borderColor: '#ECE6FA', padding: 14 },
-  vLabel: { fontSize: 12, color: '#6B7280' },
-  vPill: { alignSelf: 'flex-start', backgroundColor: '#E3F5E8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
-  vPillOff: { backgroundColor: '#F0F0F0' },
-  vPillText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
-  vPillTextOff: { color: '#6B6B6B' },
+  tile: { flex: 1, borderRadius: 16, borderWidth: 1, padding: 12 },
+  tileNum: { fontSize: 22, fontWeight: '700', color: '#2B1A1F', marginTop: 8 },
+  tileLabel: { fontSize: 11.5, color: '#7D6F70', marginTop: 2 },
+  voting: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, borderRadius: 16, borderWidth: 1, borderColor: '#F3E6EA', padding: 14 },
+  vLabel: { fontSize: 12, color: '#7D6F70' },
+  vPill: { alignSelf: 'flex-start', backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 3, marginTop: 6 },
+  vPillOff: { backgroundColor: '#EEE4D6' },
+  vPillText: { fontSize: 12, fontWeight: '700', color: '#4E7D5B' },
+  vPillTextOff: { color: '#7D6F70' },
   vRight: { alignItems: 'flex-end' },
-  vDate: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 6 },
+  vDate: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 6 },
   twoBtns: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  outBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: PURPLE, borderRadius: 12, paddingVertical: 13 },
-  outBtnText: { color: PURPLE, fontSize: 14, fontWeight: '800' },
+  outBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 13 },
+  outBtnText: { color: PURPLE, fontSize: 14, fontWeight: '700' },
   noEntry: { alignItems: 'center', paddingVertical: 24, gap: 6 },
-  noEntryTitle: { fontSize: 15, fontWeight: '800', color: '#1F2937', marginTop: 6 },
-  boardCard: { marginTop: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 14 },
-  boardTitle: { fontSize: 17, fontWeight: '800', color: '#111827', marginBottom: 6 },
-  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10 },
-  boardMine: { backgroundColor: '#EDE5FF' },
-  rankDot: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F1EBFF', alignItems: 'center', justifyContent: 'center' },
+  noEntryTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F', marginTop: 6 },
+  boardCard: { marginTop: 16, borderRadius: 18, borderWidth: 1, borderColor: '#F3E6EA', padding: 14 },
+  boardTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
+  boardRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 12 },
+  boardMine: { backgroundColor: '#F3E6EA' },
+  rankDot: { width: 28, height: 28, borderRadius: 16, backgroundColor: '#F3E6EA', alignItems: 'center', justifyContent: 'center' },
   rankDotMine: { backgroundColor: PURPLE },
-  rankText: { fontSize: 12.5, fontWeight: '800', color: '#4B3A8C' },
-  boardName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#1F2937' },
-  boardNameMine: { fontWeight: '800' },
-  boardVotes: { fontSize: 14, fontWeight: '800', color: '#374151', minWidth: 28, textAlign: 'right' },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
-  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  rankText: { fontSize: 12.5, fontWeight: '700', color: '#641E32' },
+  boardName: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
+  boardNameMine: { fontWeight: '700' },
+  boardVotes: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', minWidth: 28, textAlign: 'right' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 16 },
+  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

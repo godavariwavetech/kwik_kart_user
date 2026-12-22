@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, Modal, StatusBar, RefreshControl, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TextInput, TouchableOpacity, Modal, StatusBar, RefreshControl, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as discoverApi from '../../../api/endpoints/discover';
+import { ListSkeleton } from '../DiscoverSkeleton';
 import { C, ItemCard, EmptyState, DiscoverNav, runItemAction, screenStyles as S } from '../DiscoverUi';
 
 const ACCESS_CHIPS = [['', 'All'], ['public', 'Public'], ['private', 'Private'], ['invite_only', 'Invite only']];
@@ -86,7 +87,7 @@ export default function DiscoverExhibitionsScreen({ navigation, route }) {
       {/* flex:1 so the bottom bar stays at the bottom while loading / on error, not under the spinner */}
       {rows === null ? (
         <View style={{ flex: 1 }}>
-          {error ? <EmptyState icon="cloud-offline-outline" title="Couldn't load exhibitions" text={error} /> : <ActivityIndicator style={{ marginTop: 40 }} color={C.orange} />}
+          {error ? <EmptyState icon="cloud-offline-outline" title="Couldn't load exhibitions" text={error} /> : <ListSkeleton />}
         </View>
       ) : null}
       {rows ? (
@@ -140,9 +141,9 @@ const styles = StyleSheet.create({
   sheet: { backgroundColor: C.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 18, paddingBottom: 28 },
   sheetHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
   clear: { color: C.deep, fontWeight: '700', fontSize: 13 },
-  label: { fontSize: 11, fontWeight: '800', color: C.slate, letterSpacing: 1, marginTop: 14, marginBottom: 8 },
+  label: { fontSize: 11, fontWeight: '700', color: C.slate, letterSpacing: 1, marginTop: 14, marginBottom: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cityInput: { borderWidth: 1, borderColor: C.mist, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: C.ink },
-  apply: { backgroundColor: C.orange, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  applyText: { color: C.white, fontWeight: '800', fontSize: 15 },
+  cityInput: { borderWidth: 1, borderColor: C.mist, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, color: C.ink },
+  apply: { backgroundColor: C.orange, borderRadius: 16, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+  applyText: { color: C.white, fontWeight: '700', fontSize: 15 },
 });

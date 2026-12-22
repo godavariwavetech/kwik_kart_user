@@ -35,7 +35,7 @@ export default function ContestParticipateScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={22} color="#1F2937" />
+          <Icon name="chevron-back" size={22} color="#2B1A1F" />
         </TouchableOpacity>
         <View style={styles.flex}>
           <Text style={styles.headerTitle}>Participate in Contest</Text>
@@ -47,7 +47,7 @@ export default function ContestParticipateScreen() {
           <Text style={styles.bannerTitle} numberOfLines={2}>{title}</Text>
           {prize ? (
             <View style={styles.prizePill}>
-              <Icon name="trophy-outline" size={13} color="#7A4B00" />
+              <Icon name="trophy-outline" size={13} color="#8C5A69" />
               <Text style={styles.prizeText}>Win {prize}</Text>
             </View>
           ) : null}
@@ -66,7 +66,7 @@ export default function ContestParticipateScreen() {
                 <Text style={styles.methodTitle}>{m.title}</Text>
                 <Text style={styles.methodText}>{m.text}</Text>
               </View>
-              <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? PURPLE : '#C9C2E3'} />
+              <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? PURPLE : '#B3A6A1'} />
             </TouchableOpacity>
           );
         })}
@@ -82,27 +82,27 @@ export default function ContestParticipateScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
-  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  headerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   body: { padding: 16 },
-  banner: { backgroundColor: '#4A1FB8', borderRadius: 18, padding: 18, minHeight: 110, justifyContent: 'flex-end' },
-  bannerTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#FFD64D', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
-  prizeText: { fontSize: 12, fontWeight: '800', color: '#7A4B00' },
-  bannerSub: { fontSize: 12.5, color: '#E4DAFF', marginTop: 8 },
-  section: { fontSize: 20, fontWeight: '800', color: '#111827', marginTop: 22, marginBottom: 14 },
-  method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#ECE6FA' },
+  banner: { backgroundColor: '#641E32', borderRadius: 20, padding: 18, minHeight: 110, justifyContent: 'flex-end' },
+  bannerTitle: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
+  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  prizeText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
+  bannerSub: { fontSize: 12.5, color: '#F3E6EA', marginTop: 8 },
+  section: { fontSize: 20, fontWeight: '700', color: '#2B1A1F', marginTop: 22, marginBottom: 14 },
+  method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#F3E6EA' },
   methodOn: { borderColor: PURPLE, backgroundColor: PURPLE_SOFT },
-  methodIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  methodIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   methodIconOn: { backgroundColor: PURPLE },
-  methodTitle: { fontSize: 15.5, fontWeight: '800', color: '#1F2937' },
-  methodText: { fontSize: 12.5, color: '#6B7280', marginTop: 3, lineHeight: 17 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
+  methodTitle: { fontSize: 15.5, fontWeight: '700', color: '#2B1A1F' },
+  methodText: { fontSize: 12.5, color: '#7D6F70', marginTop: 3, lineHeight: 17 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 16 },
   ctaOff: { opacity: 0.5 },
-  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

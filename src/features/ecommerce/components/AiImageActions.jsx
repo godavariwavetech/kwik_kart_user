@@ -83,7 +83,7 @@ export async function downloadAll(uris, prefix = 'kwikkart-ai') {
   return saved;
 }
 
-export default function AiImageActions({ base64, prefix, compact, color = '#1B8A3A' }) {
+export default function AiImageActions({ base64, prefix, compact, color = '#4E7D5B' }) {
   const [busy, setBusy] = useState(null);
   if (!base64) return null;
 
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
     paddingVertical: 9,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
   },
   btnCompact: { flex: 0, paddingVertical: 5, paddingHorizontal: 10 },
   label: { fontSize: 14, fontWeight: '600' },

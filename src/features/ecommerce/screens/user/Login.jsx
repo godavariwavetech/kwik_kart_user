@@ -9,7 +9,6 @@ import {
   Platform,
   ScrollView,
   StatusBar,
-  ImageBackground,
   Image,
   Keyboard,
 } from 'react-native';
@@ -23,14 +22,14 @@ import * as authApi from '../../../../api/endpoints/auth';
 import { verifyOtp } from '../../../../store/slices/authSlice';
 
 const COLORS = {
-  primaryGreen: '#2E9E47',
-  textDark: '#1E2530',
-  textMuted: '#687385',
-  border: '#E8ECF2',
+  primaryGreen: '#641E32',
+  textDark: '#641E32',
+  textMuted: '#7D6F70',
+  border: '#EADFD0',
   inputBg: '#FFFFFF',
-  cardShadow: '#000000',
-  linkGreen: '#2E9E47',
-  iconBgGreen: '#EAF7EE',
+  cardShadow: '#641E32',
+  linkGreen: '#8C5A69',
+  iconBgGreen: '#EEE4D6',
 };
 
 const MOBILE_RE = /^[6-9]\d{9}$/;
@@ -121,11 +120,7 @@ export default function LoginScreen({ navigation }) {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
-      <ImageBackground
-        source={require('../../../../assets/loginbg.png')}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-      >
+      <View style={styles.backgroundImage}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
           <KeyboardAvoidingView
             style={styles.keyboardView}
@@ -190,7 +185,7 @@ export default function LoginScreen({ navigation }) {
                     <TextInput
                       style={styles.mobileInput}
                       placeholder="Enter your mobile number"
-                      placeholderTextColor="#9AA4B2"
+                      placeholderTextColor="#B3A6A1"
                       keyboardType="phone-pad"
                       maxLength={10}
                       value={phoneNumber}
@@ -294,7 +289,7 @@ export default function LoginScreen({ navigation }) {
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
-      </ImageBackground>
+      </View>
     </View>
   );
 }
@@ -302,7 +297,7 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4ECDF',
   },
   backgroundImage: {
     flex: 1,
@@ -383,7 +378,7 @@ const styles = StyleSheet.create({
   },
   mainHeading: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 6,
   },
@@ -411,7 +406,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#D4EED8',
+    borderColor: '#EADFD0',
     elevation: 2,
     shadowColor: COLORS.cardShadow,
     shadowOffset: { width: 0, height: 2 },
@@ -432,7 +427,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 52,
     backgroundColor: COLORS.inputBg,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -549,7 +544,7 @@ const styles = StyleSheet.create({
   otpCell: {
     width: 55,
     height: 52,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',

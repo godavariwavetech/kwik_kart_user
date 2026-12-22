@@ -20,14 +20,14 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#005D28',
-  brightGreen: '#23C148',
-  textDark: '#12301D',
-  textSecondary: '#5A6E60',
-  textMuted: '#687E71',
-  cardGreenBg: '#F3FAF5',
-  cardBorder: '#E5F3EB',
-  actionCircleBg: '#D5F3DF',
+  primaryGreen: '#641E32',
+  brightGreen: '#BD96A1',
+  textDark: '#641E32',
+  textSecondary: '#7D6F70',
+  textMuted: '#7D6F70',
+  cardGreenBg: '#EEE4D6',
+  cardBorder: '#EAF1EA',
+  actionCircleBg: '#EAF1EA',
   white: '#FFFFFF',
 };
 
@@ -90,7 +90,7 @@ export default function SuccessfullyJoinedScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
       {/* Background (gradient — no local background asset shipped for this screen) */}
-      <LinearGradient colors={['#EAF7EE', '#FFFFFF']} style={styles.backgroundImage}>
+      <LinearGradient colors={['#EAF1EA', '#FFFFFF']} style={styles.backgroundImage}>
         <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   },
   mainTitle: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     letterSpacing: -0.3,
     marginBottom: 4,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.cardGreenBg,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     paddingHorizontal: 12,
@@ -294,12 +294,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
     borderWidth: 1,
-    borderColor: '#E6EFEA',
+    borderColor: '#EAF1EA',
     padding: 2,
   },
   logoNameText: {
     fontSize: 9,
-    fontWeight: '900',
+    fontWeight: '700',
     color: COLORS.primaryGreen,
     marginTop: 1,
   },
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   },
   storeHeading: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 2,
   },
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     fontStyle: 'italic',
     fontWeight: '600',
-    color: '#288846',
+    color: '#4E7D5B',
     letterSpacing: 0.5,
   },
 
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   actionsCard: {
     width: '100%',
     backgroundColor: COLORS.cardGreenBg,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     paddingHorizontal: 14,
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
   },
   actionsCardHeading: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 12,
   },
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 52,
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 10,
+    borderRadius: 12,
     elevation: 3,
     shadowColor: COLORS.primaryGreen,
     shadowOffset: { width: 0, height: 3 },

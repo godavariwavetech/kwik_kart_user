@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   // solid maroon tile, matching the boxed time chips it sits above in the timeline.
   chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   dayLabel: { fontSize: 10, fontWeight: "500", color: colors.textMuted },
-  date: { fontSize: 18, fontWeight: "800", color: colors.ink },
+  date: { fontSize: 18, fontWeight: "700", color: colors.ink },
   month: { fontSize: 11, fontWeight: "600", color: colors.textMuted },
   weekday: { fontSize: 11, color: colors.textMuted },
   textOn: { color: "#FFFFFF" },

@@ -52,7 +52,7 @@ export default function OrgCard({ org, onPress, index = 0 }) {
           </View>
         ) : null}
       </View>
-      <Icon name="chevron-forward" size={18} color="#B9B2A8" />
+      <Icon name="chevron-forward" size={18} color="#B3A6A1" />
     </Press>
   );
 }
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     gap: spacing.m,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#EFE9E0",
+    borderColor: "#F1E3E7",
     borderRadius: radius.m,
     padding: 12,
     marginBottom: spacing.m,
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     ...elevation.soft,
   },
   logo: { width: 56, height: 56, borderRadius: radius.m, backgroundColor: colors.border },
-  placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#F3E7E8" },
+  placeholder: { alignItems: "center", justifyContent: "center", backgroundColor: "#F8E9E6" },
   initial: { fontSize: 24, fontWeight: "700", color: colors.primary },
   info: { flex: 1, gap: 3 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
@@ -80,13 +80,13 @@ const styles = StyleSheet.create({
   meta: { fontSize: type.small, color: colors.textMuted },
   badge: {
     alignSelf: "flex-start",
-    backgroundColor: "#F3E7E8",
-    borderRadius: 10,
+    backgroundColor: "#F8E9E6",
+    borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 2,
     marginTop: 2,
   },
-  badgePending: { backgroundColor: "#FDF1DC" },
+  badgePending: { backgroundColor: "#F1E3E7" },
   badgeText: { fontSize: 10, fontWeight: "700", color: colors.primary },
-  badgeTextPending: { color: "#96660B" },
+  badgeTextPending: { color: "#8C5A69" },
 });

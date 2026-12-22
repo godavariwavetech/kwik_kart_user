@@ -9,12 +9,18 @@ import { showToast } from '../ecommerce/toast';
 import * as discoverApi from '../../api/endpoints/discover';
 import { openStore } from './openStore';
 
-// Design system from User_App_UI_UX_Design_Proposal (v2): orange brand, Ink for private, violet for invite only.
+// Kwickart premium palette: burgundy brand (orange = the primary action fill), deep ink text,
+// champagne gold for highlights and invite-only, cream ground, white cards.
 export const C = {
-  orange: '#F97316', deep: '#C2410C', blush: '#FFF7ED', ink: '#0F172A', slate: '#64748B', mist: '#E2E8F0',
-  ok: '#2E7D32', pending: '#B45309', rejected: '#B42318', teal: '#0F766E', surface: '#F8FAFC', white: '#FFFFFF',
-  invite: '#6D28D9', inviteBg: '#F5F3FF',
+  orange: '#641E32', deep: '#641E32', blush: '#F3E6EA', ink: '#2B1A1F', slate: '#7D6F70', mist: '#EADFD0',
+  ok: '#4E7D5B', pending: '#8C5A69', rejected: '#B3402F', teal: '#641E32', surface: '#F4ECDF', white: '#FFFFFF',
+  invite: '#8C5A69', inviteBg: '#F1E3E7', gold: '#BD96A1',
 };
+
+// Banner height of a full-width card (the Exhibitions / Contests lists); rail cards use a shorter one.
+export const FULL_COVER_H = 188;
+// Contest banners are fashion imagery, so they get a taller (closer to 4:3) frame.
+export const CONTEST_COVER_H = 224;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const d2 = (v) => { const d = new Date(v); return isNaN(d.getTime()) ? null : d; };
@@ -36,8 +42,8 @@ export const ACTION = {
   code: { label: () => 'Enter Code', tone: 'invite' },
 };
 const TONE = {
-  orange: { bg: C.orange, fg: C.white }, ink: { bg: C.ink, fg: C.white }, invite: { bg: C.invite, fg: C.white },
-  ok: { bg: '#EAF8EE', fg: C.ok }, pending: { bg: '#FFF4D6', fg: C.pending }, rejected: { bg: '#FDECEC', fg: C.rejected },
+  orange: { bg: C.orange, fg: C.white }, ink: { bg: '#4A1424', fg: C.white }, invite: { bg: C.invite, fg: C.white },
+  ok: { bg: '#EAF1EA', fg: C.ok }, pending: { bg: '#F1E3E7', fg: C.pending }, rejected: { bg: '#F8E9E6', fg: C.rejected },
 };
 
 export function ActionButton({ action, noun, onPress, busy, small, style }) {
@@ -72,7 +78,7 @@ function Cover({ uri, access, height, children }) {
 }
 
 // kind: 'exhibition' | 'contest' | 'org'. onAction runs the join / request / open logic; onPress opens the detail.
-export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
+export function ItemCard({ kind, item, width, onPress, onAction, busy, coverHeight }) {
   const title = kind === 'org' ? item.org_name : item.title;
   const meta = kind === 'org'
     ? [item.city, item.state].filter(Boolean).join(', ')
@@ -81,7 +87,7 @@ export function ItemCard({ kind, item, width, onPress, onAction, busy }) {
   const cover = kind === 'org' ? (item.banner_image || item.logo) : item.banner_image;
   return (
     <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.card, width ? { width } : null]}>
-      <Cover uri={cover} access={item.access_type} height={kind === 'org' ? 84 : 110}>
+      <Cover uri={cover} access={item.access_type} height={coverHeight || (width === '100%' ? FULL_COVER_H : kind === 'org' ? 96 : 132)}>
         {item.phase === 'LIVE' ? <View style={styles.live}><Text style={styles.liveText}>Live now</Text></View> : null}
       </Cover>
       <Text style={styles.cardTitle} numberOfLines={2}>{title}</Text>
@@ -198,40 +204,40 @@ export function useBusyId() {
 }
 
 const styles = StyleSheet.create({
-  btn: { borderRadius: 14, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  btnSmall: { paddingVertical: 8, borderRadius: 12 },
-  btnText: { fontSize: 14, fontWeight: '700' },
+  btn: { borderRadius: 99, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  btnSmall: { paddingVertical: 9, borderRadius: 99 },
+  btnText: { fontSize: 14, fontWeight: '600', letterSpacing: 0.3 },
   cover: { borderRadius: 14, overflow: 'hidden', backgroundColor: C.mist, justifyContent: 'flex-end' },
   coverBadge: { position: 'absolute', left: 8, top: 8 },
   live: { position: 'absolute', right: 8, top: 8, backgroundColor: C.ok, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 },
-  liveText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  card: { width: 220, backgroundColor: C.white, borderRadius: 20, padding: 10, borderWidth: 1, borderColor: C.mist, shadowColor: C.ink, shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 10 },
-  cardMeta: { fontSize: 12, color: C.slate, marginTop: 2 },
+  liveText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
+  card: { width: 236, backgroundColor: C.white, borderRadius: 22, padding: 10, borderWidth: 1, borderColor: C.mist, shadowColor: C.ink, shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: C.ink, marginTop: 12, letterSpacing: 0.1 },
+  cardMeta: { fontSize: 12, color: C.slate, marginTop: 3 },
   secHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  secTitle: { fontSize: 18, fontWeight: '800', color: C.ink },
-  secSub: { fontSize: 12, color: C.slate, marginTop: 2 },
-  viewAll: { fontSize: 13, fontWeight: '700', color: C.deep },
+  secTitle: { fontSize: 20, fontWeight: '700', color: C.ink, letterSpacing: 0.1 },
+  secSub: { fontSize: 12.5, color: C.slate, marginTop: 3 },
+  viewAll: { fontSize: 13, fontWeight: '600', color: C.deep, letterSpacing: 0.3 },
   empty: { alignItems: 'center', padding: 32, gap: 6 },
   emptyTitle: { fontSize: 15, fontWeight: '700', color: C.ink },
   emptyText: { fontSize: 13, color: C.slate, textAlign: 'center' },
-  nav: { flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.mist, paddingTop: 8, paddingBottom: 10 },
+  nav: { flexDirection: 'row', backgroundColor: C.white, borderTopWidth: 1, borderTopColor: C.mist, paddingTop: 10, paddingBottom: 10 },
   navItem: { flex: 1, alignItems: 'center', gap: 2 },
-  navText: { fontSize: 10, color: C.slate },
+  navText: { fontSize: 10.5, color: C.slate, letterSpacing: 0.2 },
 });
 
 // Shared by the screens below.
 export const screenStyles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: C.surface },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.white },
-  back: { width: 36, height: 36, borderRadius: 18, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '800', color: C.ink },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: C.surface },
+  back: { width: 38, height: 38, borderRadius: 20, backgroundColor: C.white, borderWidth: 1, borderColor: C.mist, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 20, fontWeight: '700', color: C.ink },
   sub: { fontSize: 12, color: C.slate },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 10 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 99, borderWidth: 1, borderColor: C.mist, paddingHorizontal: 12, marginHorizontal: 16, marginTop: 10 },
   searchInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: C.ink },
   chips: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 99, borderWidth: 1, borderColor: C.mist, backgroundColor: C.white },
-  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  chipOn: { backgroundColor: C.orange, borderColor: C.orange },
   chipText: { fontSize: 12.5, color: C.ink, fontWeight: '600' },
   chipTextOn: { color: C.white },
 });

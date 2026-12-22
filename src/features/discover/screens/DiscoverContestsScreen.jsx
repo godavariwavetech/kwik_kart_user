@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, FlatList, TextInput, TouchableOpacity, StatusBar, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TextInput, TouchableOpacity, StatusBar, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as discoverApi from '../../../api/endpoints/discover';
-import { C, ItemCard, EmptyState, DiscoverNav, runItemAction, screenStyles as S } from '../DiscoverUi';
+import { ListSkeleton } from '../DiscoverSkeleton';
+import { C, CONTEST_COVER_H, ItemCard, EmptyState, DiscoverNav, runItemAction, screenStyles as S } from '../DiscoverUi';
 
 const SEG = [['', 'All'], ['public', 'Public'], ['private', 'Private']];
 
@@ -68,7 +69,7 @@ export default function DiscoverContestsScreen({ navigation, route }) {
       {/* flex:1 so the bottom bar stays at the bottom while loading / on error, not under the spinner */}
       {rows === null ? (
         <View style={{ flex: 1 }}>
-          {error ? <EmptyState icon="cloud-offline-outline" title="Couldn't load contests" text={error} /> : <ActivityIndicator style={{ marginTop: 40 }} color={C.orange} />}
+          {error ? <EmptyState icon="cloud-offline-outline" title="Couldn't load contests" text={error} /> : <ListSkeleton coverHeight={CONTEST_COVER_H} />}
         </View>
       ) : null}
       {rows ? (
@@ -84,6 +85,7 @@ export default function DiscoverContestsScreen({ navigation, route }) {
               kind="contest"
               item={item}
               width="100%"
+              coverHeight={CONTEST_COVER_H}
               busy={busyId === item.id}
               onPress={() => navigation.navigate('DiscoverContestDetail', { id: item.id })}
               onAction={() => act(item)}

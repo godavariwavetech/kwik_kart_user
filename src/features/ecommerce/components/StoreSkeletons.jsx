@@ -5,7 +5,7 @@ import { spacing, radius } from "../../../theme";
 
 // Placeholders drawn at the size of the real Orders card and Wishlist card, so nothing shifts
 // when the data lands.
-const TONE = { backgroundColor: "#EBEBEB" };
+const TONE = { backgroundColor: "#EADFD0" };
 const CARD_WIDTH = (Dimensions.get("window").width - 44) / 2;
 
 // Mirrors CategoryGrid (wide-tile row, then four across) plus the banner slot after the first
@@ -179,9 +179,9 @@ const styles = StyleSheet.create({
   homeRow: { flexDirection: "row", gap: HOME_GAP, marginBottom: HOME_GAP },
   homeBanner: { marginBottom: 24 },
   orderCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: "#EADFD0",
     padding: 16,
     marginBottom: 16,
     backgroundColor: "#FFFFFF",
@@ -200,10 +200,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#EEF2F0",
+    borderColor: "#EEE4D6",
     gap: 12,
   },
   orgInfo: { flex: 1, gap: 6 },
@@ -213,9 +213,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 16,
     backgroundColor: "#FFFFFF",
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: "#EADFD0",
     padding: 16,
   },
   checkoutBlock: { marginTop: 0 },
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderColor: "#E0E0E0",
+    borderColor: "#EADFD0",
   },
   pdFooterPrice: { gap: 6 },
 });

@@ -31,7 +31,7 @@ function CenterButton({ onPress }) {
   return (
     <View style={styles.centerWrap} pointerEvents="box-none">
       <TouchableOpacity style={styles.centerBtn} activeOpacity={0.85} onPress={onPress}>
-        <Icon name="add" size={34} color="#FFFFFF" />
+        <Icon name="add" size={34} color="#BD96A1" />
       </TouchableOpacity>
     </View>
   );
@@ -81,7 +81,7 @@ export default function StoreUserTabNavigator({ route }) {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarActiveTintColor: ECOM.accent,
-          tabBarInactiveTintColor: "#8A8A8A",
+          tabBarInactiveTintColor: "#7D6F70",
           tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
           tabBarItemStyle: { flex: 1 },
           tabBarStyle: fashion
@@ -95,14 +95,14 @@ export default function StoreUserTabNavigator({ route }) {
                 paddingBottom: 6,
                 borderRadius: 32,
                 elevation: 10,
-                shadowColor: "#000",
+                shadowColor: "#2B1A1F",
                 shadowOffset: { width: 0, height: 3 },
                 shadowOpacity: 0.12,
                 shadowRadius: 10,
               }
             : {
                 backgroundColor: "#FFFFFF",
-                borderTopColor: "#EAEAEA",
+                borderTopColor: "#EADFD0",
                 borderTopLeftRadius: 24,
                 borderTopRightRadius: 24,
               },
@@ -180,18 +180,18 @@ export default function StoreUserTabNavigator({ route }) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   contestLabel: { fontSize: 11, fontWeight: "600", color: CONTEST_PURPLE },
-  contestLabelOn: { fontWeight: "800" },
+  contestLabelOn: { fontWeight: "700" },
   centerWrap: { flex: 1, alignItems: "center" },
   centerBtn: {
     top: -22,
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: ECOM.accent,
+    backgroundColor: "#641E32",
     alignItems: "center",
     justifyContent: "center",
     elevation: 6,
-    shadowColor: "#000",
+    shadowColor: "#2B1A1F",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,

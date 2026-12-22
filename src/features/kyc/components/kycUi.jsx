@@ -21,7 +21,7 @@ export function KycHeader({ title, step, right }) {
           borderless
           scale={0.85}
         >
-          <Icon name="arrow-back" size={22} color="#8A0F14" />
+          <Icon name="arrow-back" size={22} color="#B3402F" />
         </Press>
         <View>
           <Text style={styles.headerTitle}>{title}</Text>
@@ -59,7 +59,7 @@ export function NoteCard({ icon, title, body, tone = "info" }) {
   return (
     <View style={[styles.note, warn && styles.noteWarn]}>
       <View style={[styles.noteBadge, warn && styles.noteBadgeWarn]}>
-        <Icon name={icon} size={18} color={warn ? "#B8860B" : colors.primary} />
+        <Icon name={icon} size={18} color={warn ? "#8C5A69" : colors.primary} />
       </View>
       <View style={styles.noteBody}>
         <Text style={[styles.noteTitle, warn && styles.noteTitleWarn]}>{title}</Text>
@@ -82,7 +82,7 @@ export function ReviewRow({ icon, label, value, onPress }) {
           {value || "—"}
         </Text>
       </View>
-      {onPress ? <Icon name="chevron-forward" size={16} color="#9A9A9A" /> : null}
+      {onPress ? <Icon name="chevron-forward" size={16} color="#7D6F70" /> : null}
     </Press>
   );
 }
@@ -96,8 +96,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   headerLeft: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#8A0F14" },
-  headerStep: { fontSize: 12, color: "#444444", marginTop: 2 },
+  headerTitle: { fontSize: 16, fontWeight: "700", color: "#B3402F" },
+  headerStep: { fontSize: 12, color: "#2B1A1F", marginTop: 2 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
@@ -107,28 +107,28 @@ const styles = StyleSheet.create({
     borderRadius: radius.s,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: "#FEF9F3",
+    backgroundColor: "#F1E3E7",
     overflow: "hidden",
   },
   pillText: { fontSize: 12, fontWeight: "500", color: colors.ink },
 
-  fieldLabel: { fontSize: 14, fontWeight: "700", color: "#1f1f1f", marginBottom: spacing.s },
+  fieldLabel: { fontSize: 14, fontWeight: "700", color: "#2B1A1F", marginBottom: spacing.s },
   req: { color: colors.primary },
 
   note: {
     flexDirection: "row",
     gap: 12,
-    backgroundColor: "#FFF5F5",
+    backgroundColor: "#F8E9E6",
     borderRadius: radius.m,
     padding: 12,
   },
-  noteWarn: { backgroundColor: "#FFFBED" },
-  noteBadge: { backgroundColor: "#F7E3E5", borderRadius: radius.pill, padding: 6, alignSelf: "flex-start" },
-  noteBadgeWarn: { backgroundColor: "#FBEFCE" },
+  noteWarn: { backgroundColor: "#F1E3E7" },
+  noteBadge: { backgroundColor: "#F8E9E6", borderRadius: radius.pill, padding: 6, alignSelf: "flex-start" },
+  noteBadgeWarn: { backgroundColor: "#F1E3E7" },
   noteBody: { flex: 1, gap: 3 },
   noteTitle: { fontSize: 14, fontWeight: "700", color: colors.primary },
-  noteTitleWarn: { color: "#8A6100" },
-  noteText: { fontSize: 12, color: "#575757", lineHeight: 17 },
+  noteTitleWarn: { color: "#8C5A69" },
+  noteText: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
 
   reviewRow: {
     flexDirection: "row",
@@ -138,9 +138,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.hairline,
   },
-  reviewBadge: { backgroundColor: "#FFF5F5", borderRadius: radius.s, padding: 7 },
+  reviewBadge: { backgroundColor: "#F8E9E6", borderRadius: radius.s, padding: 7 },
   reviewBody: { flex: 1, gap: 2 },
-  reviewLabel: { fontSize: 11, color: "#7B7B7B" },
+  reviewLabel: { fontSize: 11, color: "#7D6F70" },
   reviewValue: { fontSize: 14, fontWeight: "500", color: colors.ink },
 });
 

@@ -127,7 +127,7 @@ export default function JoinMartScreen({ navigation, route }) {
             <TextInput
               style={styles.input}
               placeholder="Enter code"
-              placeholderTextColor="#7B7B7B"
+              placeholderTextColor="#7D6F70"
               autoCapitalize="characters"
               value={code}
               onChangeText={(v) => setCode(normalizeCode(v))}
@@ -176,20 +176,20 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 64,
     height: 4,
-    backgroundColor: '#7B7B7B',
+    backgroundColor: '#7D6F70',
     borderRadius: 2.5,
   },
   introGroup: { alignItems: 'center', gap: 12 },
   badge: {
-    backgroundColor: '#E7F7ED',
+    backgroundColor: '#EAF1EA',
     borderRadius: 32,
     padding: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   textGroup: { gap: 4, alignItems: 'center' },
-  title: { fontSize: 24, fontWeight: '700', color: '#000000', textAlign: 'center' },
-  subtitle: { fontSize: 14, color: '#7B7B7B', textAlign: 'center' },
+  title: { fontSize: 24, fontWeight: '700', color: '#2B1A1F', textAlign: 'center' },
+  subtitle: { fontSize: 14, color: '#7D6F70', textAlign: 'center' },
   formGroup: { gap: 16 },
   inputRow: {
     flexDirection: 'row',
@@ -197,17 +197,17 @@ const styles = StyleSheet.create({
     gap: 16,
     borderWidth: 0.5,
     borderColor: ECOM.primary,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 8,
     backgroundColor: '#FFFFFF',
   },
-  input: { flex: 1, fontSize: 14, color: '#1F1F1F' },
+  input: { flex: 1, fontSize: 14, color: '#2B1A1F' },
   joinBtn: { borderRadius: radius.m, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: ECOM.primary },
   joinBtnLabel: { fontSize: 16, fontWeight: '700' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#D9D9D9' },
-  dividerText: { fontSize: 14, color: '#A7A7A7' },
+  dividerLine: { flex: 1, height: 1, backgroundColor: '#EADFD0' },
+  dividerText: { fontSize: 14, color: '#B3A6A1' },
   scanBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -215,13 +215,13 @@ const styles = StyleSheet.create({
     gap: 12,
     borderWidth: 0.5,
     borderColor: ECOM.primary,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 8,
     backgroundColor: '#FFFFFF',
   },
   scanBadge: {
-    backgroundColor: '#E7F7ED',
+    backgroundColor: '#EAF1EA',
     borderRadius: 15.059,
     padding: 7.529,
     alignItems: 'center',

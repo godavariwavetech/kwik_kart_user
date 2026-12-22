@@ -44,7 +44,7 @@ export default function ExhibitionOrgsSection({ navigation }) {
                 {e.roles.map((r) => <Text key={r} style={styles.role}>{ROLE_LABEL[r]}</Text>)}
               </View>
             </View>
-            {approved ? <Icon name="chevron-forward" size={18} color="#9AA4B2" /> : null}
+            {approved ? <Icon name="chevron-forward" size={18} color="#B3A6A1" /> : null}
           </TouchableOpacity>
         );
       })}
@@ -54,13 +54,13 @@ export default function ExhibitionOrgsSection({ navigation }) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 14 },
-  heading: { fontSize: 13, fontWeight: '800', color: '#112F1C', marginBottom: 8 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: X.orangeBorder, padding: 12, marginBottom: 10 },
-  icon: { width: 42, height: 42, borderRadius: 12, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 13.5, fontWeight: '800', color: '#112F1C' },
-  sub: { fontSize: 11, color: '#667D70', marginTop: 1 },
+  heading: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 8 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.orangeBorder, padding: 12, marginBottom: 10 },
+  icon: { width: 42, height: 42, borderRadius: 14, backgroundColor: X.orangeBg, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
+  sub: { fontSize: 11, color: '#7D6F70', marginTop: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   pillText: { fontSize: 10.5, fontWeight: '700' },
-  role: { fontSize: 10.5, fontWeight: '700', color: '#1E5B2E' },
+  role: { fontSize: 10.5, fontWeight: '700', color: '#4E7D5B' },
 });

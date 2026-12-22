@@ -109,14 +109,14 @@ function Field({ label, required, style, ...input }) {
           {required ? <Text style={styles.star}> *</Text> : null}
         </Text>
       ) : null}
-      <TextInput style={styles.input} placeholderTextColor="#9A9A9A" {...input} />
+      <TextInput style={styles.input} placeholderTextColor="#7D6F70" {...input} />
     </View>
   );
 }
 
 // onAddImage(index): the screen opens its camera/gallery picker and appends to that card.
 // onRemoveColour(index): the screen confirms removing an already-saved colour.
-export default function ProductColourCards({ colours, onChange, onAddImage, onRemoveColour, accent = '#327C15' }) {
+export default function ProductColourCards({ colours, onChange, onAddImage, onRemoveColour, accent = '#4E7D5B' }) {
   const patch = (ci, p) => onChange(colours.map((c, i) => (i === ci ? { ...c, ...p } : c)));
   const patchOption = (ci, oi, p) =>
     patch(ci, { options: colours[ci].options.map((o, i) => (i === oi ? { ...o, ...p } : o)) });
@@ -193,7 +193,7 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
                     onPress={() => patch(ci, { options: c.options.filter((_, k) => k !== oi) })}
                     hitSlop={8}
                   >
-                    <Icon name="trash-outline" size={16} color="#DC2626" />
+                    <Icon name="trash-outline" size={16} color="#B3402F" />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -261,15 +261,15 @@ export default function ProductColourCards({ colours, onChange, onAddImage, onRe
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: '#1A1A1A', marginBottom: 8, marginTop: 4 },
-  card: { borderWidth: 1, borderColor: '#E3E3E3', borderRadius: 10, padding: 12, marginBottom: 12 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 8, marginTop: 4 },
+  card: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 12, padding: 12, marginBottom: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  cardTitle: { fontSize: 13, fontWeight: '800', color: '#1A1A1A' },
+  cardTitle: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   removeColour: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#B3402F',
     borderRadius: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -277,17 +277,17 @@ const styles = StyleSheet.create({
   removeColourText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
 
   field: { marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '700', color: '#1A1A1A', marginBottom: 6 },
+  label: { fontSize: 12, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
   noMargin: { marginBottom: 0 },
-  star: { color: '#D32F2F' },
+  star: { color: '#B3402F' },
   input: {
     borderWidth: 1,
-    borderColor: '#d6d6d6',
+    borderColor: '#B3A6A1',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
     fontSize: 14,
-    color: '#1A1A1A',
+    color: '#2B1A1F',
     backgroundColor: '#FFFFFF',
   },
   row: { flexDirection: 'row', gap: 10 },
@@ -295,15 +295,15 @@ const styles = StyleSheet.create({
 
   imagesRow: { marginBottom: 14 },
   imageTile: { width: 64, height: 64, borderRadius: 8, marginRight: 10 },
-  imageThumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: '#EAF7EC' },
+  imageThumb: { width: 64, height: 64, borderRadius: 8, backgroundColor: '#EAF1EA' },
   imageRemove: {
     position: 'absolute',
     top: -6,
     right: -6,
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: '#DC2626',
+    borderRadius: 12,
+    backgroundColor: '#B3402F',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#D9D9D9',
+    borderColor: '#EADFD0',
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
@@ -322,18 +322,18 @@ const styles = StyleSheet.create({
 
   optionsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   addLink: { fontSize: 12, fontWeight: '700' },
-  hint: { fontSize: 11, color: '#8A8A8A', marginTop: 4, marginBottom: 8 },
+  hint: { fontSize: 11, color: '#7D6F70', marginTop: 4, marginBottom: 8 },
   optionBox: {
     borderWidth: 1,
-    borderColor: '#E3E3E3',
-    backgroundColor: '#FAFAFA',
+    borderColor: '#EADFD0',
+    backgroundColor: '#F4ECDF',
     borderRadius: 8,
     padding: 10,
     paddingBottom: 0,
     marginBottom: 8,
   },
   optionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  optionTag: { fontSize: 10, fontWeight: '800', color: '#555555', letterSpacing: 0.5 },
+  optionTag: { fontSize: 10, fontWeight: '700', color: '#7D6F70', letterSpacing: 0.5 },
   addColour: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 12 },
   addSize: {
     flexDirection: 'row',

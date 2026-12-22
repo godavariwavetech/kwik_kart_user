@@ -50,15 +50,15 @@ import { showStoreExists, storeForNumber } from '../../createStoreGuard';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  primaryGreen: '#005D28',
-  darkGreenBtn: '#005D28',
-  lightGreenBg: '#EAF7EE',
-  stepCompletedGreen: '#005D28',
-  border: '#E3E9E5',
+  primaryGreen: '#641E32',
+  darkGreenBtn: '#641E32',
+  lightGreenBg: '#EEE4D6',
+  stepCompletedGreen: '#641E32',
+  border: '#EADFD0',
   inputBg: '#FFFFFF',
-  textDark: '#12301D',
-  textSecondary: '#5A6E60',
-  textMuted: '#7D8E82',
+  textDark: '#641E32',
+  textSecondary: '#7D6F70',
+  textMuted: '#7D6F70',
   white: '#FFFFFF',
 };
 
@@ -1239,7 +1239,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
                   radius={mapRadiusKm * 1000}
                   strokeColor={COLORS.primaryGreen}
                   strokeWidth={1.5}
-                  fillColor="rgba(0, 93, 40, 0.12)"
+                  fillColor="rgba(100, 30, 50, 0.12)"
                 />
               ) : null}
             </MapView>
@@ -1765,7 +1765,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
@@ -1791,14 +1791,14 @@ const styles = StyleSheet.create({
   },
   superMartLabel: {
     fontSize: 9.5,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.primaryGreen,
     letterSpacing: 0.8,
     marginBottom: 2,
   },
   mainHeadline: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 2,
   },
@@ -1833,7 +1833,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#EBF1ED',
+    backgroundColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
   stepConnectorLine: {
     flex: 1,
     height: 1.5,
-    backgroundColor: '#E3E9E5',
+    backgroundColor: '#EADFD0',
     marginBottom: 16,
   },
   stepConnectorLineActive: {
@@ -1893,7 +1893,7 @@ const styles = StyleSheet.create({
   },
   textInput: {
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -1906,7 +1906,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -1927,8 +1927,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.2,
     borderColor: COLORS.border,
     borderStyle: 'dashed',
-    borderRadius: 10,
-    backgroundColor: '#FBFDFB',
+    borderRadius: 12,
+    backgroundColor: '#EAF1EA',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -1987,7 +1987,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 10,
@@ -2003,7 +2003,7 @@ const styles = StyleSheet.create({
   phoneTextInput: {
     flex: 1,
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -2018,7 +2018,7 @@ const styles = StyleSheet.create({
   },
   addressTextInput: {
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -2055,8 +2055,8 @@ const styles = StyleSheet.create({
   },
   mapCard: {
     height: 180,
-    borderRadius: 10,
-    backgroundColor: '#EAF4EF',
+    borderRadius: 12,
+    backgroundColor: '#EAF1EA',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
@@ -2066,7 +2066,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(0, 93, 40, 0.12)',
+    backgroundColor: 'rgba(100, 30, 50, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2115,7 +2115,7 @@ const styles = StyleSheet.create({
   },
   sliderTrack: {
     height: 4,
-    backgroundColor: '#E3E9E5',
+    backgroundColor: '#EADFD0',
     borderRadius: 2,
     position: 'relative',
     justifyContent: 'center',
@@ -2194,7 +2194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.inputBg,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingHorizontal: 12,
@@ -2281,7 +2281,7 @@ const styles = StyleSheet.create({
   },
   reviewCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
     padding: 12,

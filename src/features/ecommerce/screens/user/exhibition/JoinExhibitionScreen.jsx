@@ -7,8 +7,8 @@ import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { PHASE, fmtRange } from './exhibitionUi';
 import AccessBadge from '../../../components/AccessBadge';
 
-const GREEN = '#44A114';
-const DARK_GREEN = '#1E5B2E';
+const GREEN = '#641E32';
+const DARK_GREEN = '#4E7D5B';
 
 // Join an Exhibition (static): members join with a code only. The exhibition admin shares a link;
 // opening it lands here with the code already filled in (route.params.code) and the visitor just
@@ -66,7 +66,7 @@ export default function JoinExhibitionScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity style={styles.back} activeOpacity={0.7} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={20} color="#1A1A1A" />
+          <Icon name="chevron-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Join an Exhibition</Text>
@@ -89,7 +89,7 @@ export default function JoinExhibitionScreen({ navigation, route }) {
           <View style={styles.card}>
             <Text style={styles.label}>Exhibition code</Text>
             <View style={[styles.inputRow, !!error && styles.inputRowError]}>
-              <MaterialCommunityIcons name="link-variant" size={18} color="#9AA4B2" />
+              <MaterialCommunityIcons name="link-variant" size={18} color="#B3A6A1" />
               <TextInput
                 style={styles.input}
                 value={code}
@@ -100,7 +100,7 @@ export default function JoinExhibitionScreen({ navigation, route }) {
                   if (fromLink) setFromLink(false);
                 }}
                 placeholder="e.g. EXPO27"
-                placeholderTextColor="#9AA4B2"
+                placeholderTextColor="#B3A6A1"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 onSubmitEditing={find}
@@ -134,19 +134,19 @@ export default function JoinExhibitionScreen({ navigation, route }) {
                 </View>
               </View>
               <View style={styles.row}>
-                <Icon name="calendar-outline" size={15} color="#6B7280" />
+                <Icon name="calendar-outline" size={15} color="#7D6F70" />
                 <Text style={styles.rowText}>{fmtRange(found.start_date, found.end_date)}</Text>
               </View>
               <View style={styles.row}>
-                <Icon name="location-outline" size={15} color="#6B7280" />
+                <Icon name="location-outline" size={15} color="#7D6F70" />
                 <Text style={styles.rowText}>{found.venue_address || 'Venue to be announced'}</Text>
               </View>
               <View style={styles.row}>
-                <Icon name="storefront-outline" size={15} color="#6B7280" />
+                <Icon name="storefront-outline" size={15} color="#7D6F70" />
                 <Text style={styles.rowText}>{found.stalls} stalls</Text>
               </View>
               <View style={styles.roleNote}>
-                <Icon name="person-circle-outline" size={18} color="#2E7D32" />
+                <Icon name="person-circle-outline" size={18} color="#4E7D5B" />
                 <Text style={styles.roleText}>You'll join as a Member (visitor). You can request a stall later if you want to sell.</Text>
               </View>
               <TouchableOpacity style={[styles.primary, busy && { opacity: 0.6 }]} activeOpacity={0.85} onPress={confirm} disabled={busy}>
@@ -156,7 +156,7 @@ export default function JoinExhibitionScreen({ navigation, route }) {
           ) : null}
 
           <View style={styles.help}>
-            <Icon name="help-circle-outline" size={18} color="#6B7280" />
+            <Icon name="help-circle-outline" size={18} color="#7D6F70" />
             <Text style={styles.helpText}>Don't have a code? Ask the exhibition organiser to share their link or code with you.</Text>
           </View>
         </ScrollView>
@@ -166,37 +166,37 @@ export default function JoinExhibitionScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#F6F8F4' },
+  bg: { flex: 1, backgroundColor: '#EAF1EA' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  back: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1A1A1A' },
-  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  back: { width: 36, height: 36, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', elevation: 2, shadowColor: '#2B1A1F', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  headerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   body: { padding: 16, paddingBottom: 32, gap: 16 },
   hero: { alignItems: 'center', paddingTop: 8 },
-  heroIcon: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#EAF5E4', alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: '#1A1A1A', marginTop: 12 },
-  heroSub: { fontSize: 13, color: '#6B7280', textAlign: 'center', lineHeight: 19, marginTop: 6, paddingHorizontal: 12 },
-  card: { backgroundColor: 'rgba(234, 245, 228, 0.92)', borderRadius: 18, padding: 16 },
+  heroIcon: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
+  heroTitle: { fontSize: 20, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
+  heroSub: { fontSize: 13, color: '#7D6F70', textAlign: 'center', lineHeight: 19, marginTop: 6, paddingHorizontal: 12 },
+  card: { backgroundColor: 'rgba(234, 245, 228, 0.92)', borderRadius: 20, padding: 16 },
   label: { fontSize: 13, fontWeight: '700', color: DARK_GREEN, marginBottom: 8 },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E3E8E0', paddingHorizontal: 12, height: 52 },
-  inputRowError: { borderColor: '#D93025' },
-  input: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: 2, color: '#1A1A1A', marginLeft: 10, padding: 0 },
-  error: { fontSize: 12, color: '#D93025', marginTop: 6 },
-  linkHint: { fontSize: 12, color: '#2E7D32', marginTop: 6 },
-  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: GREEN, borderRadius: 12, height: 50, marginTop: 14 },
-  primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  preview: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#D5E8CB' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0', paddingHorizontal: 12, height: 52 },
+  inputRowError: { borderColor: '#B3402F' },
+  input: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: 2, color: '#2B1A1F', marginLeft: 10, padding: 0 },
+  error: { fontSize: 12, color: '#B3402F', marginTop: 6 },
+  linkHint: { fontSize: 12, color: '#4E7D5B', marginTop: 6 },
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: GREEN, borderRadius: 14, height: 50, marginTop: 14 },
+  primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  preview: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#4E7D5B' },
   previewTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 8 },
-  thumb: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#EAF5E4', alignItems: 'center', justifyContent: 'center' },
-  pName: { fontSize: 16, fontWeight: '800', color: '#111827' },
-  pOrg: { fontSize: 12, color: '#6B7280', marginTop: 2 },
+  thumb: { width: 48, height: 48, borderRadius: 14, backgroundColor: '#EAF1EA', alignItems: 'center', justifyContent: 'center' },
+  pName: { fontSize: 16, fontWeight: '700', color: '#2B1A1F' },
+  pOrg: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 6 },
-  rowText: { flex: 1, fontSize: 13, color: '#4B5563' },
-  roleNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF5E4', borderRadius: 10, padding: 10, marginTop: 12 },
-  roleText: { flex: 1, fontSize: 12.5, color: '#1E5B2E', lineHeight: 18 },
+  rowText: { flex: 1, fontSize: 13, color: '#7D6F70' },
+  roleNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF1EA', borderRadius: 12, padding: 10, marginTop: 12 },
+  roleText: { flex: 1, fontSize: 12.5, color: '#4E7D5B', lineHeight: 18 },
   help: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-  helpText: { flex: 1, fontSize: 12.5, color: '#6B7280', lineHeight: 18 },
+  helpText: { flex: 1, fontSize: 12.5, color: '#7D6F70', lineHeight: 18 },
 });

@@ -131,7 +131,7 @@ export default function AddressFormScreen({ navigation, route }) {
   );
 
   return (
-    <Screen title={existing ? "Edit address" : "Add address"} back bg="#fff">
+    <Screen title={existing ? "Edit address" : "Add address"} back bg="#FFFFFF">
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -258,9 +258,9 @@ const styles = StyleSheet.create({
   },
   mapBtnText: { fontSize: 13, fontWeight: "600", color: ECOM.primary },
   mapHint: { fontSize: 12, color: colors.textMuted, marginTop: -spacing.s, marginBottom: spacing.m },
-  sectionTitle: { fontSize: 14, fontWeight: "800", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
   fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.text, marginBottom: 6 },
-  req: { color: "#D32F2F" },
+  req: { color: "#B3402F" },
   input: {
     borderWidth: 1,
     borderColor: colors.hairline,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  chipActive: { borderColor: ECOM.primary, backgroundColor: "#F4FAF0" },
+  chipActive: { borderColor: ECOM.primary, backgroundColor: "#EAF1EA" },
   chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
   chipTextActive: { color: ECOM.primary },
   defaultRow: {
@@ -300,17 +300,17 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     padding: 3,
-    backgroundColor: "#C4C9D1",
+    backgroundColor: "#B3A6A1",
     justifyContent: "center",
   },
   toggleOn: { backgroundColor: ECOM.primary },
   toggleThumb: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: "#FFFFFF",
     elevation: 2,
-    shadowColor: "#000",
+    shadowColor: "#2B1A1F",
     shadowOpacity: 0.2,
     shadowRadius: 2,
     shadowOffset: { width: 0, height: 1 },

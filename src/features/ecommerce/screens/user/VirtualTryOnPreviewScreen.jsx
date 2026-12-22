@@ -39,13 +39,13 @@ import * as tryOnStore from '../../tryOnStore';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import { vtUsable } from '../../vtCredits';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_SOFT = '#F3ECFF';
-const GREEN = '#0F8A3C';
-const GREEN_SOFT = '#E8F6EC';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
-const BORDER = '#DADADA';
+const PURPLE = '#641E32';
+const PURPLE_SOFT = '#F1E3E7';
+const GREEN = '#4E7D5B';
+const GREEN_SOFT = '#EAF1EA';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
+const BORDER = '#EADFD0';
 
 const RECENT_KEY = 'vto_recent_photos';
 const MAX_RECENT = 4;
@@ -258,7 +258,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10}>
@@ -284,7 +284,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
             {productImages[productIdx] ? (
               <Image source={{ uri: productImages[productIdx] }} style={styles.productThumbImg} />
             ) : (
-              <Icon name="image-outline" size={26} color="#B0B0B0" />
+              <Icon name="image-outline" size={26} color="#B3A6A1" />
             )}
           </View>
           <View style={styles.flex1}>
@@ -311,7 +311,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
             {used ? (
               <View style={[styles.usedChip, used.free ? styles.usedChipFree : styles.usedChipPlain]}>
-                <Icon name={used.free ? 'gift-outline' : 'sparkles-outline'} size={14} color={used.free ? GREEN : '#444444'} />
+                <Icon name={used.free ? 'gift-outline' : 'sparkles-outline'} size={14} color={used.free ? GREEN : '#641E32'} />
                 <Text style={[styles.usedChipText, used.free ? styles.usedTextFree : styles.usedTextPlain]}>
                   {used.free
                     ? `FREE try used · ${used.freeLeft}${used.perCycle ? ` of ${used.perCycle}` : ''} free ${used.freeLeft === 1 ? 'try' : 'tries'} left`
@@ -382,7 +382,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
                   <Image source={{ uri: person.uri }} style={styles.pickPreviewImg} resizeMode="cover" />
                 ) : (
                   <>
-                    <Icon name="person-outline" size={28} color="#B8A6E8" />
+                    <Icon name="person-outline" size={28} color="#2B1A1F" />
                     <Text style={styles.pickPreviewText}>No photo yet</Text>
                   </>
                 )}
@@ -473,7 +473,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
               ) : null}
             </View>
             <TouchableOpacity style={[styles.ctaWrap, busy && styles.ctaBusy]} activeOpacity={0.9} onPress={tryOn} disabled={busy}>
-              <LinearGradient colors={[PURPLE, '#A259FF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
+              <LinearGradient colors={[PURPLE, '#641E32']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
                 {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name="sparkles" size={17} color="#FFFFFF" />}
                 <Text style={styles.ctaText}>
                   {busy ? 'Creating your look…' : info && !(left > 0) ? 'Get try-ons' : freeNext ? 'Try on for free' : 'Try it on me'}
@@ -542,7 +542,7 @@ export default function VirtualTryOnPreviewScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#F6F4FB' },
+  container: { flex: 1, backgroundColor: '#F1E3E7' },
   header: {
     backgroundColor: '#FFFFFF',
     flexDirection: 'row',
@@ -551,20 +551,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#EEEAF6',
+    borderBottomColor: '#F1E3E7',
   },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: '800', color: DARK },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: DARK },
   betaTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     backgroundColor: PURPLE_SOFT,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   betaTagFree: { backgroundColor: GREEN_SOFT },
-  betaTagText: { fontSize: 11, fontWeight: '800', color: PURPLE },
+  betaTagText: { fontSize: 11, fontWeight: '700', color: PURPLE },
   betaTagTextFree: { color: GREEN },
 
   body: { padding: 16, paddingBottom: 24 },
@@ -574,9 +574,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#EEE9FA',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -588,27 +588,27 @@ const styles = StyleSheet.create({
   productThumb: {
     width: 56,
     height: 70,
-    borderRadius: 12,
-    backgroundColor: '#F1EDF8',
+    borderRadius: 14,
+    backgroundColor: '#F1E3E7',
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   productThumbImg: { width: '100%', height: '100%', resizeMode: 'cover' },
-  productBrand: { fontSize: 10, fontWeight: '800', color: LIGHT, letterSpacing: 0.5, marginBottom: 1 },
+  productBrand: { fontSize: 10, fontWeight: '700', color: LIGHT, letterSpacing: 0.5, marginBottom: 1 },
   productName: { fontSize: 14, fontWeight: '700', color: DARK },
   productDetail: { fontSize: 12, color: LIGHT, marginTop: 3 },
 
-  sectionTitle: { fontSize: 14, fontWeight: '800', color: DARK, marginTop: 18, marginBottom: 10 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: DARK, marginTop: 18, marginBottom: 10 },
 
   // compact photo picker
   pickCard: {
     flexDirection: 'row',
     gap: 12,
     padding: 12,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#EEE9FA',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     shadowColor: PURPLE,
     shadowOpacity: 0.08,
@@ -619,10 +619,10 @@ const styles = StyleSheet.create({
   pickPreview: {
     width: 84,
     height: 108,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#CDBDF2',
+    borderColor: '#641E32',
     backgroundColor: PURPLE_SOFT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -640,16 +640,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DCCFFA',
+    borderColor: '#F1E3E7',
     backgroundColor: PURPLE_SOFT,
   },
   pickBtnText: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
 
   thumbScroll: { marginTop: 10 },
   thumbRow: { gap: 8 },
-  thumb: { width: 52, height: 66, borderRadius: 12, borderWidth: 2, borderColor: BORDER, overflow: 'hidden' },
+  thumb: { width: 52, height: 66, borderRadius: 14, borderWidth: 2, borderColor: BORDER, overflow: 'hidden' },
   thumbOn: { borderColor: PURPLE },
   thumbImg: { width: '100%', height: '100%' },
   thumbCheck: {
@@ -664,37 +664,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  savedNote: { flexDirection: 'row', gap: 6, marginTop: 12, alignItems: 'flex-start', padding: 10, borderRadius: 10, backgroundColor: GREEN_SOFT },
+  savedNote: { flexDirection: 'row', gap: 6, marginTop: 12, alignItems: 'flex-start', padding: 10, borderRadius: 12, backgroundColor: GREEN_SOFT },
   savedText: { flex: 1, fontSize: 11, color: GREEN, lineHeight: 16 },
-  pendingBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: PURPLE_SOFT },
-  pendingTitle: { fontSize: 12.5, fontWeight: '800', color: DARK },
+  pendingBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 12, borderRadius: 14, backgroundColor: PURPLE_SOFT },
+  pendingTitle: { fontSize: 12.5, fontWeight: '700', color: DARK },
   pendingSub: { fontSize: 11, color: LIGHT, marginTop: 2 },
-  pendingBtn: { backgroundColor: PURPLE, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  pendingBtnText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
+  pendingBtn: { backgroundColor: PURPLE, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
+  pendingBtnText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' },
   note: { flexDirection: 'row', gap: 6, marginTop: 12, alignItems: 'flex-start' },
   noteText: { flex: 1, fontSize: 11, color: LIGHT, lineHeight: 16 },
 
   // generating
   loadingBox: {
     minHeight: 230,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E7DDFB',
-    backgroundColor: '#FBF9FF',
+    borderColor: '#F1E3E7',
+    backgroundColor: '#F1E3E7',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     padding: 20,
   },
-  loadingThumb: { width: 70, height: 90, borderRadius: 10, opacity: 0.85 },
-  loadingTitle: { fontSize: 14, fontWeight: '800', color: DARK },
+  loadingThumb: { width: 70, height: 90, borderRadius: 12, opacity: 0.85 },
+  loadingTitle: { fontSize: 14, fontWeight: '700', color: DARK },
   loadingSub: { fontSize: 11.5, color: LIGHT, textAlign: 'center' },
 
   // result
   resultBox: {
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E7DDFB',
+    borderColor: '#F1E3E7',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     shadowColor: PURPLE,
@@ -710,15 +710,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     marginTop: 10,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
   usedChipFree: { backgroundColor: GREEN_SOFT },
-  usedChipPlain: { backgroundColor: '#EEEEEE' },
+  usedChipPlain: { backgroundColor: '#EADFD0' },
   usedChipText: { fontSize: 11.5, fontWeight: '700' },
   usedTextFree: { color: GREEN },
-  usedTextPlain: { color: '#444444' },
+  usedTextPlain: { color: '#2B1A1F' },
   resultActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   actionBtn: {
     flex: 1,
@@ -727,16 +727,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 11,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E6E1F2',
+    borderColor: '#EADFD0',
     backgroundColor: '#FFFFFF',
   },
   actionBtnPrimary: { borderColor: PURPLE, backgroundColor: PURPLE_SOFT },
   actionText: { fontSize: 12.5, fontWeight: '700', color: DARK },
   actionTextPrimary: { color: PURPLE },
 
-  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, shadowColor: '#2B1A1F', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
   usesRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   usesText: { flex: 1, fontSize: 11.5, color: LIGHT },
   freePill: {
@@ -744,41 +744,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: GREEN_SOFT,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  freePillText: { fontSize: 11, fontWeight: '800', color: GREEN },
-  ctaWrap: { marginTop: 8, borderRadius: 14, shadowColor: PURPLE, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  freePillText: { fontSize: 11, fontWeight: '700', color: GREEN },
+  ctaWrap: { marginTop: 8, borderRadius: 16, shadowColor: PURPLE, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   cta: {
-    borderRadius: 14,
+    borderRadius: 16,
     paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   ctaBusy: { opacity: 0.7 },
-  backBtn: { paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#D9D2EE', backgroundColor: '#FAF8FF', alignItems: 'center' },
-  backBtnText: { fontSize: 14, fontWeight: '800', color: DARK },
+  backBtn: { paddingVertical: 12, borderRadius: 16, borderWidth: 1, borderColor: '#641E32', backgroundColor: '#F1E3E7', alignItems: 'center' },
+  backBtnText: { fontSize: 14, fontWeight: '700', color: DARK },
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   backdropTap: { flex: 1 },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, paddingTop: 12, paddingBottom: 26 },
-  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#D9D9D9', marginBottom: 14 },
+  sheetHandle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#EADFD0', marginBottom: 14 },
   sheetIcon: { alignSelf: 'center', width: 60, height: 60, borderRadius: 30, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: DARK, textAlign: 'center', marginTop: 14 },
+  sheetTitle: { fontSize: 18, fontWeight: '700', color: DARK, textAlign: 'center', marginTop: 14 },
   sheetSub: { fontSize: 13, color: LIGHT, textAlign: 'center', marginTop: 8, lineHeight: 18 },
-  sheetBox: { marginTop: 16, padding: 14, borderRadius: 14, backgroundColor: '#F6F2FF', borderWidth: 1, borderColor: '#E3D8FB' },
+  sheetBox: { marginTop: 16, padding: 14, borderRadius: 16, backgroundColor: '#F1E3E7', borderWidth: 1, borderColor: '#F1E3E7' },
   sheetRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   sheetLabel: { fontSize: 13, color: LIGHT },
-  sheetValue: { fontSize: 13, fontWeight: '800', color: DARK },
+  sheetValue: { fontSize: 13, fontWeight: '700', color: DARK },
   sheetValueAccent: { color: PURPLE },
   sheetSafe: { flexDirection: 'row', gap: 8, marginTop: 14, alignItems: 'center' },
   sheetSafeText: { flex: 1, fontSize: 12, color: LIGHT },
-  sheetPrimary: { marginTop: 16, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  sheetPrimaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  sheetPrimary: { marginTop: 16, backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  sheetPrimaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   sheetCancel: { alignItems: 'center', paddingVertical: 13 },
   sheetCancelText: { fontSize: 14, fontWeight: '700', color: LIGHT },
 });

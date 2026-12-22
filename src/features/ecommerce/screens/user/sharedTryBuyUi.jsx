@@ -7,10 +7,10 @@ import { TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 // Shared Try & Buy (2026-11-17) -- bits used by the store page, the shared cart and the normal
 // Try & Buy cart's "Share Try & Buy".
 
-export const SHARE_GREEN = '#0F8A3C';
-export const SHARE_PINK = '#E91E63';
+export const SHARE_GREEN = '#4E7D5B';
+export const SHARE_PINK = '#641E32';
 
-const AVATAR_COLORS = ['#0F8A3C', '#2F6FED', '#8E44AD', '#D9480F', '#0E7490', '#B5179E'];
+const AVATAR_COLORS = ['#4E7D5B', '#641E32', '#641E32', '#BD96A1', '#641E32', '#641E32'];
 
 export const initialsOf = (name) => {
   const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
@@ -121,7 +121,7 @@ export async function shareTryBuyOrder({ vendorOrder, ownerName }) {
 
 const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  avatarText: { color: '#FFFFFF', fontWeight: '800' },
+  avatarText: { color: '#FFFFFF', fontWeight: '700' },
   stack: { flexDirection: 'row', alignItems: 'center' },
   stackItem: {},
 });

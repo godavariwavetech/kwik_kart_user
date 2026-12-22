@@ -1,27 +1,26 @@
+// Kwickart premium palette: burgundy + cream (#F4ECDF) + dusty rose (#BD96A1) + white.
+// Text is a deep burgundy-brown ink; the rose is the selected / premium accent.
 export const colors = {
-  primary: "#870B18",
-  primaryDark: "#5C0710",
-  bg: "#FFFFFF",
-  surface: "#F7F4F0",
-  cream: "#FDF8EC",
-  text: "#1F2937",
-  textMuted: "#6B7280",
-  border: "#E5E7EB",
-  skeleton: "#E7DFD2", // placeholder fill — reads as a tint of cream, not grey on grey
-  success: "#16A34A",
-  danger: "#DC2626",
-  // Temple brass. The app's world is gold leaf on maroon, but gold only ever appeared
-  // once (the date-strip border). `gold` is dark enough to read as a rule or a label on
-  // cream; `goldLight` is the decorative tint already used on the programme cards.
-  gold: "#B4832B",
-  goldLight: "#F3E0BE",
-  // Near-black with maroon in it — pure #000 headings sit outside the palette and are
-  // what make a warm screen look like a default template.
-  ink: "#3B0A0F",
-  // The rule around a card. Grey borders (#E5E7EB) on a cream page are what made cards
-  // read as pasted-on rectangles; this is the same value warmed into the palette, and it
-  // is the only border colour a card should use (2026-08-01).
-  hairline: "#F0E6D6",
+  primary: "#641E32", // burgundy: primary buttons, headers
+  primaryDark: "#4A1424",
+  bg: "#FFFFFF", // white: cards, sheets, inputs
+  surface: "#EEE4D6", // light neutral fill
+  cream: "#F4ECDF", // screen background
+  ivory: "#F4ECDF",
+  text: "#2B1A1F", // deep burgundy-brown ink
+  textMuted: "#7D6F70",
+  border: "#EADFD0",
+  skeleton: "#EADFD0",
+  success: "#4E7D5B",
+  danger: "#B3402F",
+  gold: "#BD96A1", // dusty rose accent (kept as `gold` so existing references resolve)
+  goldLight: "#F1E3E7",
+  ink: "#2B1A1F",
+  hairline: "#EADFD0", // the one border colour for cards
+  beige: "#EADFD0",
+  grey: "#EEE4D6",
+  burgundy: "#641E32",
+  burgundyTint: "#F3E6EA",
 };
 
 export const spacing = { xs: 4, s: 8, m: 16, l: 24, xl: 32 };
@@ -36,12 +35,12 @@ export const display = { section: 17, amount: 40, prefix: 22 };
 // no fontFamily lets each OS use its own UI face: SF Pro on iOS, Roboto on Android.
 export const serifBold = { fontWeight: "700" };
 
-export const radius = { s: 8, m: 12, l: 16, xl: 24, pill: 999 };
+export const radius = { s: 10, m: 14, l: 18, xl: 26, pill: 999 };
 
 // Shadow tint: a very dark maroon, not black. On the cream body a pure-black shadow
 // greys the warm palette; #2B0409 keeps the shade inside the brand hue. Android only
 // reads `elevation` (colour comes from the OS), so both sets must be declared.
-const SHADOW = "#2B0409";
+const SHADOW = "#2B1A1F";
 export const elevation = {
   // Barely there, and wide. A card with no shadow at all reads as pasted onto the page
   // ("sticky and flat", client 2026-08-01) while `low` reads as a UI control lifting off

@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#EFE9E0",
+    borderColor: "#F1E3E7",
     borderRadius: radius.l,
     paddingHorizontal: spacing.m,
     ...elevation.soft,
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.l,
     overflow: "hidden",
   },
-  avatarText: { fontSize: 36, fontWeight: "800", color: "#FFFFFF" },
+  avatarText: { fontSize: 36, fontWeight: "700", color: "#FFFFFF" },
   avatarPhoto: { width: "100%", height: "100%" },
   cameraBadge: {
     position: "absolute",
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.m, paddingVertical: spacing.m - 2, borderBottomWidth: 1, borderBottomColor: "#F1ECE4" },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: spacing.m, paddingVertical: spacing.m - 2, borderBottomWidth: 1, borderBottomColor: "#F1E3E7" },
   rowLast: { borderBottomWidth: 0 },
   rowLabel: { color: colors.textMuted, fontSize: type.body },
   rowValue: { color: colors.text, fontSize: type.body, fontWeight: "600", flexShrink: 1, textAlign: "right" },

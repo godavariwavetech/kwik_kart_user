@@ -46,7 +46,7 @@ export default function ScanCodeScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: "#000000" },
+  flex: { flex: 1, backgroundColor: "#641E32" },
   backBtn: {
     position: "absolute",
     top: 48,
