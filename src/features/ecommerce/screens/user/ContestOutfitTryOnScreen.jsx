@@ -35,7 +35,7 @@ export default function ContestOutfitTryOnScreen() {
     if (busy) return;
     if (info && !(balance > 0)) {
       showToast('You are out of credits. Pick a plan to continue.');
-      return navigation.navigate('VirtualTryOnPlans', { productName: 'Store outfit' });
+      return navigation.navigate('VirtualTryOnPlans', { productName: 'Store outfit', contestId: id, orgId });
     }
     setConfirmOpen(true);
   };
@@ -58,7 +58,7 @@ export default function ContestOutfitTryOnScreen() {
       // The same key is kept, so tapping Generate again returns the picture the server already made (no second charge).
       if (e.status === 402) {
         showToast('You are out of credits. Pick a plan to continue.');
-        navigation.navigate('VirtualTryOnPlans', { productName: 'Store outfit' });
+        navigation.navigate('VirtualTryOnPlans', { productName: 'Store outfit', contestId: id, orgId });
       } else {
         Alert.alert('Try-on failed', e.message || 'Please try again.');
       }

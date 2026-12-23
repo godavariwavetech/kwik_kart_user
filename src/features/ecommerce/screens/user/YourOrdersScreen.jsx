@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 
@@ -341,6 +342,9 @@ export default function YourOrdersScreen({ navigation, route }) {
         }
       />
       )}
+      {exhibitionId && route?.name === 'EcommerceYourOrders' ? (
+        <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Orders" contests={!!route?.params?.contests} />
+      ) : null}
     </View>
   );
 }
@@ -372,7 +376,7 @@ function RentalRow({ label, value }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F4ECDF',
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tryBadge: {
@@ -400,21 +404,28 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 24,
     backgroundColor: COLORS.headerGreen,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
   },
   backButton: {
-    marginRight: 16,
-    padding: 4,
+    marginRight: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   headerTextContainer: {
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#F4ECDF',
     marginBottom: 2,
   },
   headerSubtitle: {
@@ -438,11 +449,14 @@ const styles = StyleSheet.create({
   emptyText: { textAlign: 'center', color: COLORS.textGray, marginTop: 40, fontSize: 13 },
   card: {
     backgroundColor: COLORS.cardBg,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderColor,
+    borderRadius: 20,
     padding: 16,
-    marginBottom: 16,
+    marginBottom: 14,
+    shadowColor: '#641E32',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
 
   cardTop: {
@@ -549,12 +563,12 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     padding: 4,
-    borderRadius: 12,
+    borderRadius: 999,
     backgroundColor: COLORS.btnGray,
     borderWidth: 1,
     borderColor: COLORS.borderColor,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 8 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 999 },
   tabActive: { backgroundColor: COLORS.badgeGreen },
   tabText: { fontSize: 13, fontWeight: '600', color: COLORS.textGray },
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },

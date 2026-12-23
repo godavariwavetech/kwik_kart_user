@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Switch,
   Platform,
+  Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -35,6 +36,8 @@ import StoreClosedNotice from '../../components/StoreClosedNotice';
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { placeRentOnlineOrder } from '../../rentAutoPayFlow';
 import { ECOM } from '../../palette';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
+import { SuccessBurst, Confetti, Reveal } from '../../components/OrderPlacedAnimation';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
 import DeliverySlotSheet from '../../components/DeliverySlotSheet';
@@ -1148,6 +1151,11 @@ export default function CheckoutScreen({ navigation, route }) {
     );
   }
 
+  // The exhibition's bottom bar (Cart highlighted) when this checkout was opened from an exhibition.
+  const exhibitionBar = route?.params?.exhibitionId && !isRent ? (
+    <ExhibitionTabBar navigation={navigation} exhibitionId={route.params.exhibitionId} active="Cart" contests={!!route.params.contests} />
+  ) : null;
+
   // Empty cart: while the first fetch is still running show the checkout skeleton, afterwards the empty
   // state. (A placed order empties the cart too -- its success sheet below must still show, so skip then.)
   if (!isRent && !placedOrder && cart.items.length === 0) {
@@ -1187,6 +1195,7 @@ export default function CheckoutScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
         )}
+        {exhibitionBar}
       </View>
     );
   }
@@ -1780,7 +1789,7 @@ export default function CheckoutScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, { paddingBottom: route?.params?.exhibitionId && !isRent ? 14 : Math.max(insets.bottom, 16) }]}>
         {isRent ? (
           // Rent footer: why it can't be placed (if so), Cash on Delivery, and the same Place Order button.
           <>
@@ -2094,16 +2103,15 @@ export default function CheckoutScreen({ navigation, route }) {
       <Modal visible={!!placedOrder} transparent animationType="fade" onRequestClose={viewPlacedOrder}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <View style={styles.successRing}>
-              <View style={styles.successCircle}>
-                <Icon name="checkmark" size={40} color="#FFFFFF" />
-              </View>
-            </View>
-            <Text style={styles.successTitle}>Order Placed Successfully!</Text>
-            <Text style={styles.modalMessage}>
-              Thank you for your order. The store has been notified and will start preparing it soon.
-            </Text>
+            <SuccessBurst color={ECOM.success || '#4E7D5B'} />
+            <Reveal delay={350}>
+              <Text style={[styles.successTitle, { textAlign: 'center' }]}>Order Placed Successfully!</Text>
+              <Text style={styles.modalMessage}>
+                Thank you for your order. The store has been notified and will start preparing it soon.
+              </Text>
+            </Reveal>
             {placedOrder ? (
+              <Reveal delay={550} style={{ alignSelf: 'stretch' }}>
               <View style={styles.successDetails}>
                 {placedOrder.number ? (
                   <View style={styles.successRow}>
@@ -2122,16 +2130,21 @@ export default function CheckoutScreen({ navigation, route }) {
                   </Text>
                 </View>
               </View>
+              </Reveal>
             ) : null}
-            <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
-              <Text style={styles.modalPrimaryText}>View Order</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>
-              <Text style={[styles.modalSecondaryText, { color: COLORS.primaryGreen }]}>Continue Shopping</Text>
-            </TouchableOpacity>
+            <Reveal delay={750} style={{ alignSelf: 'stretch' }}>
+              <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
+                <Text style={styles.modalPrimaryText}>View Order</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>
+                <Text style={[styles.modalSecondaryText, { color: COLORS.primaryGreen }]}>Continue Shopping</Text>
+              </TouchableOpacity>
+            </Reveal>
           </View>
+          <Confetti originY={Dimensions.get('window').height / 2 - 150} />
         </View>
       </Modal>
+      {exhibitionBar}
       {renderCouponSheet()}
       <DeliverySlotSheet
         visible={slotSheetVendor !== null}

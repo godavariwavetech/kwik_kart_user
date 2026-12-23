@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import ExhibitionTabBar from '../../../components/ExhibitionTabBar';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
@@ -44,13 +45,18 @@ const STATUS_META = {
   COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
+const HOME_CACHE = {}; // exhibitionId -> { data, stallRows, names }
+
 const ExhibitionHomeScreen = ({ navigation, route }) => {
   const exhibitionId = route?.params?.exhibitionId;
   const dispatch = useDispatch();
   const cartCount = useSelector((st) => st.ecommerce.cart?.items?.length || 0);
-  const [data, setData] = useState(null); // { exhibition, stats, roles }
-  const [stallRows, setStallRows] = useState(null);
-  const [myStallNames, setMyStallNames] = useState({}); // stall id -> the name my stall goes by (shop name for a pooled seller)
+  // What this exhibition last loaded, kept for the session: coming back to Stalls from another tab shows it at
+  // once and refreshes quietly, instead of a full-page skeleton (this screen is rebuilt each time).
+  const cached = HOME_CACHE[exhibitionId];
+  const [data, setData] = useState(cached ? cached.data : null); // { exhibition, stats, roles }
+  const [stallRows, setStallRows] = useState(cached ? cached.stallRows : null);
+  const [myStallNames, setMyStallNames] = useState(cached ? cached.names : {}); // stall id -> the name my stall goes by (shop name for a pooled seller)
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -79,6 +85,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       setMyStallNames(names);
       setData(d.data);
       setStallRows(st.data.stalls);
+      HOME_CACHE[exhibitionId] = { data: d.data, stallRows: st.data.stalls, names };
       setError(null);
       return true;
     } catch (e) {
@@ -216,6 +223,10 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             <TouchableOpacity onPress={load}><Text style={styles.retry}>Try again</Text></TouchableOpacity>
           </View>
         ) : <ExhibitionHomeSkeleton />}
+        {/* Switching here from another exhibition tab: keep the bottom bar up while the page loads. */}
+        {route?.params?.skipContests && !error ? (
+          <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Stalls" contests={!!route?.params?.contests} />
+        ) : null}
       </SafeAreaView>
     );
   }
@@ -518,46 +529,14 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         }
       />
 
-      {/* Bottom Tab Bar */}
-      <SafeAreaView edges={['bottom']} style={styles.bottomBarSafe}>
-        <View style={styles.bottomBar}>
-          {[
-            // Contests first (only when the organizer switched Fashion Contests on), then Stalls.
-            ...(data?.exhibition?.fashion_contest_enabled
-              ? [{ key: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }]
-              : []),
-            { key: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
-            { key: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
-            { key: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
-            { key: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
-          ].map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                style={styles.tabItem}
-                onPress={() => {
-                  if (tab.key === 'Cart') return openCart();
-                  // Only THIS exhibition's orders (the screen filters by exhibition_id, not by store).
-                  if (tab.key === 'Orders') return navigation?.navigate('EcommerceYourOrders', { exhibitionId });
-                  // The user's own profile (the same screen Store Mode has as its Profile tab).
-                  if (tab.key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId });
-                  // Reuses the store's Fashion Contests list, scoped to THIS exhibition only.
-                  if (tab.key === 'Contests') {
-                    return navigation?.navigate('UserFashionContests', { exhibitionId, orgName: exhibition.name });
-                  }
-                  setActiveTab(tab.key);
-                  if (tab.key === 'Stalls') setSelectedCategory('all');
-                }}
-              >
-                <Icon name={isActive ? tab.icon : tab.inactiveIcon} size={22} color={isActive ? '#641E32' : '#7D6F70'} />
-                <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{tab.key}</Text>
-                {isActive ? <View style={styles.tabDot} /> : <View style={styles.tabDotOff} />}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </SafeAreaView>
+      {/* Bottom Tab Bar (shared with Contests / Cart / Orders / Profile) */}
+      <ExhibitionTabBar
+        navigation={navigation}
+        exhibitionId={exhibitionId}
+        active="Stalls"
+        contests={!!data?.exhibition?.fashion_contest_enabled}
+        orgName={exhibition.name}
+      />
     </SafeAreaView>
   );
 };
@@ -594,7 +573,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.2 },
   modeLabel: { fontSize: 10, fontWeight: '700', color: '#8C5A69', letterSpacing: 1.6, marginTop: 2 },
 
-  listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 28 },
+  listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 12 },
 
   heroCard: {
     backgroundColor: BUR,

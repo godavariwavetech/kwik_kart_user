@@ -23,7 +23,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import EmptyState from '../../../../components/ui/EmptyState';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { ECOM } from '../../palette';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
@@ -677,7 +677,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         {header}
         {sharesBanner}
-        <EmptyState
+        <PremiumEmpty
           icon="shirt-outline"
           title={label}
           text={`No products added for ${label} yet.`}

@@ -34,10 +34,10 @@ export default function ContestTryOnScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false); // "N credits will be used" before every try-on
   const key = useRef(null);
 
-  const refresh = useCallback(() => aiApi.getPlans(productId).then((r) => { setInfo(r.data); return r.data; }).catch(() => null), [productId]);
+  const refresh = useCallback(() => aiApi.getPlans(productId, undefined, { contestId: id, orgId }).then((r) => { setInfo(r.data); return r.data; }).catch(() => null), [productId, id, orgId]);
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
-  const balance = info?.balance?.total;
+  const balance = info?.usable_total ?? info?.balance?.total;
   const perTry = info?.credits_per_try || 1;
 
   const onAsset = (r) => {
@@ -63,7 +63,7 @@ export default function ContestTryOnScreen() {
     if (!person) return showToast('Add your photo first');
     if (info && !(balance > 0)) {
       showToast('You are out of credits. Pick a plan to continue.');
-      return navigation.navigate('VirtualTryOnPlans', { productId, productName });
+      return navigation.navigate('VirtualTryOnPlans', { productId, productName, contestId: id, orgId });
     }
     setConfirmOpen(true);
   };
@@ -80,7 +80,8 @@ export default function ContestTryOnScreen() {
       console.log('[contest-tryon] response', JSON.stringify(out));
       if (!out?.result_image_url) throw new Error(`The server replied without an image (${JSON.stringify(out)})`);
       key.current = null;
-      const after = (await refresh())?.balance?.total;
+      const fresh = await refresh();
+      const after = fresh?.usable_total ?? fresh?.balance?.total;
       const used = out.cached === true || before == null || after == null ? 0 : Math.max(before - after, 0);
       setResult({ url: out.result_image_url, used: used || (out.cached === true ? 0 : perTry), left: after ?? (before != null ? before - perTry : null) });
     } catch (e) {
@@ -89,7 +90,7 @@ export default function ContestTryOnScreen() {
       // (no second charge).
       if (e.status === 402) {
         showToast('You are out of credits. Pick a plan to continue.');
-        navigation.navigate('VirtualTryOnPlans', { productId, productName });
+        navigation.navigate('VirtualTryOnPlans', { productId, productName, contestId: id, orgId });
       } else {
         Alert.alert('Try-on failed', e.message || 'Please try again.');
       }

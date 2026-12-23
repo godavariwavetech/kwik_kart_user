@@ -811,8 +811,8 @@ function SingleOrderView({ navigation, route }) {
 
           <View style={styles.divider} />
           <View style={styles.billRow}>
-            <Text style={[styles.billRowLabel, { fontWeight: '700', color: COLORS.textDark }]}>Grand total</Text>
-            <Text style={[styles.billRowValue, { fontWeight: '700' }]}>
+            <Text style={[styles.billRowLabel, { fontWeight: '800', color: '#2B1A1F', fontSize: 16 }]}>Grand total</Text>
+            <Text style={[styles.billRowValue, { fontWeight: '800', fontSize: 18, color: '#641E32' }]}>
               ₹{Number(order.grand_total).toFixed(2)}
             </Text>
           </View>
@@ -826,17 +826,14 @@ function SingleOrderView({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
 
   // ---- parent (multi-vendor) view ----
   vendorHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  vendorHeadName: { flex: 1, fontSize: 13, fontWeight: 'bold', color: COLORS.textDark },
-  vendorStatusPill: { backgroundColor: '#EAF1EA', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  vendorHeadName: { flex: 1, fontSize: 15, fontWeight: '800', color: '#2B1A1F' },
+  vendorStatusPill: { backgroundColor: '#F1E3E7', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
   vendorStatusPillCancelled: { backgroundColor: '#F8E9E6' },
-  vendorStatusText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
+  vendorStatusText: { fontSize: 11, fontWeight: '800', color: '#641E32' },
   vendorStatusTextCancelled: { color: '#B3402F' },
   vendorTotalLabel: { fontWeight: '700', color: COLORS.textDark },
   // Delivery OTP is highlighted in red so the customer spots it when the partner asks.
@@ -850,7 +847,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     overflow: 'hidden',
   },
-  otpCard: { borderWidth: 1.5, borderColor: '#B3402F', backgroundColor: '#F8E9E6' },
+  otpCard: { borderWidth: 1.5, borderColor: '#B3402F', backgroundColor: '#FBEFEC' },
   otpTitle: { color: '#B3402F' },
   otpRow: { flexDirection: 'row', justifyContent: 'center', gap: 12, marginTop: 4 },
   otpBox: {
@@ -866,32 +863,24 @@ const styles = StyleSheet.create({
   otpDigit: { fontSize: 24, fontWeight: '700', color: '#B3402F' },
   otpHint: { fontSize: 12, color: '#B3402F', textAlign: 'center', marginTop: 12, fontWeight: '600' },
   trackBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10 },
-  trackBtnText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen },
+  trackBtnText: { fontSize: 13, fontWeight: '800', color: COLORS.primaryGreen },
 
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    backgroundColor: COLORS.headerGreen,
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 26,
+    backgroundColor: COLORS.headerGreen, borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
   },
   backButton: {
-    marginRight: 16,
-    padding: 4,
+    marginRight: 14, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-  },
+  headerTitle: { fontSize: 20, fontWeight: '800', color: '#F4ECDF', letterSpacing: 0.2 },
 
-  scrollContent: {
-    paddingBottom: 40,
-  },
+  scrollContent: { paddingBottom: 40, paddingTop: 6 },
 
   topInfoContainer: {
-    paddingTop: 16,
-    paddingHorizontal: 16,
+    marginHorizontal: 16, marginTop: 14, marginBottom: 14, backgroundColor: '#FFFFFF', borderRadius: 22,
+    paddingTop: 16, paddingHorizontal: 18, paddingBottom: 6,
+    shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
   tryOrderText: { fontSize: 12, fontWeight: '700', color: TRY_COLORS.main, marginTop: 4 },
   tryShareBtn: {
@@ -919,43 +908,18 @@ const styles = StyleSheet.create({
   },
   meetBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   orderIdText: {
-    fontSize: 12,
-    color: COLORS.textGray,
-    marginBottom: 12,
+    alignSelf: 'flex-start', fontSize: 13, fontWeight: '700', color: '#641E32', backgroundColor: '#F1E3E7',
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, overflow: 'hidden', marginBottom: 14, letterSpacing: 0.3,
   },
-  dividerFull: {
-    height: 1,
-    backgroundColor: COLORS.borderColor,
-    marginHorizontal: -16,
-    marginBottom: 12,
-  },
-  itemsCountText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-    marginBottom: 12,
-  },
+  dividerFull: { height: 1, backgroundColor: '#EFE5D8', marginHorizontal: 0, marginBottom: 14 },
+  itemsCountText: { fontSize: 12, fontWeight: '800', color: '#8C5A69', marginBottom: 4, letterSpacing: 1.2, textTransform: 'uppercase' },
 
   card: {
-    backgroundColor: COLORS.cardBg,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.borderColor,
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 16,
+    backgroundColor: '#FFFFFF', borderRadius: 22, marginHorizontal: 16, marginBottom: 14, padding: 18,
+    shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
-  cardTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-    marginBottom: 16,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: COLORS.borderColor,
-    marginVertical: 16,
-  },
+  cardTitle: { fontSize: 16, fontWeight: '800', color: '#2B1A1F', marginBottom: 16 },
+  divider: { height: 1, backgroundColor: '#EFE5D8', marginVertical: 14 },
 
   productRow: {
     flexDirection: 'row',
@@ -965,14 +929,8 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingRight: 12,
   },
-  productTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: COLORS.textDark,
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  qtyText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginLeft: 6 },
+  productTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F', lineHeight: 21, marginBottom: 8 },
+  qtyText: { fontSize: 13, fontWeight: '700', color: '#8C5A69', marginLeft: 8 },
   qtyOld: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through', marginLeft: 6 },
   revisedNote: { fontSize: 11, color: '#BD96A1', marginTop: 4 },
   struck: { textDecorationLine: 'line-through', color: COLORS.textLight },
@@ -980,27 +938,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  priceText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.priceGreen,
-    marginRight: 6,
-  },
-  mrpText: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    textDecorationLine: 'line-through',
-  },
-  productImageCol: {
-    alignItems: 'center',
-    width: 64,
-  },
-  productImage: {
-    width: 64,
-    height: 64,
-    borderRadius: 8,
-    backgroundColor: '#EADFD0',
-  },
+  priceText: { fontSize: 16, fontWeight: '800', color: COLORS.priceGreen, marginRight: 8 },
+  mrpText: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through' },
+  productImageCol: { alignItems: 'center', width: 78 },
+  productImage: { width: 78, height: 78, borderRadius: 16, backgroundColor: '#EEE4D6' },
   starsRow: {
     flexDirection: 'row',
   },
@@ -1008,52 +949,23 @@ const styles = StyleSheet.create({
   feedbackSection: {
     marginTop: 16,
   },
-  feedbackInputContainer: {
-    backgroundColor: COLORS.inputBg,
-    borderRadius: 8,
-    padding: 12,
-    minHeight: 60,
-    marginBottom: 16,
-  },
-  feedbackInput: {
-    fontSize: 12,
-    color: COLORS.textDark,
-    padding: 0,
-  },
+  feedbackInputContainer: { backgroundColor: '#F4ECDF', borderRadius: 14, padding: 14, minHeight: 64, marginBottom: 16 },
+  feedbackInput: { fontSize: 14, color: '#2B1A1F', padding: 0 },
   rateOrderContainer: {
     alignItems: 'center',
   },
   largeStarsRow: {
     marginBottom: 6,
   },
-  rateOrderText: {
-    fontSize: 11,
-    color: COLORS.textLight,
-  },
+  rateOrderText: { fontSize: 12, color: '#8C5A69', fontWeight: '600' },
 
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 16,
-  },
-  infoIcon: {
-    marginTop: 2,
-    marginRight: 12,
-  },
+  infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },
+  infoIcon: { marginRight: 14, width: 38, height: 38, borderRadius: 12, textAlign: 'center', textAlignVertical: 'center', lineHeight: 38, backgroundColor: '#F1E3E7', overflow: 'hidden' },
   infoTextContainer: {
     flex: 1,
   },
-  infoLabel: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    marginBottom: 2,
-    textTransform: 'uppercase',
-  },
-  infoValue: {
-    fontSize: 12,
-    color: COLORS.textDark,
-    lineHeight: 18,
-  },
+  infoLabel: { fontSize: 10, color: '#8C5A69', marginBottom: 2, textTransform: 'uppercase', letterSpacing: 1, fontWeight: '700' },
+  infoValue: { fontSize: 14, color: '#2B1A1F', lineHeight: 20, fontWeight: '500' },
 
   timelineContainer: {
     paddingTop: 4,
@@ -1061,100 +973,39 @@ const styles = StyleSheet.create({
   timelineRow: {
     flexDirection: 'row',
   },
-  timelineIconCol: {
-    width: 24,
-    alignItems: 'center',
-  },
+  timelineIconCol: { width: 30, alignItems: 'center' },
   timelineIconContainer: {
-    width: 20,
-    height: 20,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: COLORS.primaryGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    zIndex: 2,
+    width: 26, height: 26, borderRadius: 13, backgroundColor: '#F1E3E7', borderWidth: 1.5, borderColor: '#BD96A1',
+    alignItems: 'center', justifyContent: 'center', zIndex: 2,
   },
   timelineLineContainer: {
     flex: 1,
     width: 2,
     alignItems: 'center',
   },
-  timelineDashedLine: {
-    width: 1,
-    flex: 1,
-    borderWidth: 1,
-    borderColor: COLORS.textLight,
-    borderStyle: 'dashed',
-    marginVertical: 2,
-  },
-  timelineTextCol: {
-    flex: 1,
-    paddingLeft: 12,
-    paddingBottom: 24,
-  },
-  timelineTitle: {
-    fontSize: 12,
-    color: COLORS.textDark,
-    marginBottom: 2,
-    marginTop: 2,
-  },
-  timelineTime: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    lineHeight: 14,
-    marginTop: 2,
-  },
+  timelineDashedLine: { width: 1, flex: 1, borderWidth: 1, borderColor: '#BD96A1', borderStyle: 'dashed', marginVertical: 2 },
+  timelineTextCol: { flex: 1, paddingLeft: 14, paddingBottom: 24 },
+  timelineTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginBottom: 2, marginTop: 3 },
+  timelineTime: { fontSize: 12, color: '#7D6F70', lineHeight: 16, marginTop: 2 },
 
   invoiceBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.primaryGreen,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 16, marginTop: 12,
+    paddingVertical: 14, borderRadius: 999, borderWidth: 1.5, borderColor: COLORS.primaryGreen, backgroundColor: '#FFFFFF',
   },
   invoiceBtnDisabled: { opacity: 0.6 },
-  invoiceBtnText: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
+  invoiceBtnText: { fontSize: 14, fontWeight: '800', color: COLORS.primaryGreen },
 
-  billRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
+  billRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   billRowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  billRowLabel: {
-    fontSize: 12,
-    color: COLORS.textLight,
-    marginLeft: 8,
-  },
+  billRowLabel: { fontSize: 14, color: '#7D6F70', marginLeft: 8 },
   billRowRight: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  billRowValue: {
-    fontSize: 13,
-    color: COLORS.textDark,
-    fontWeight: '500',
-  },
-  discountLabel: {
-    fontSize: 12,
-    color: COLORS.primaryGreen,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  discountValue: {
-    fontSize: 13,
-    color: COLORS.primaryGreen,
-    fontWeight: '600',
-  },
+  billRowValue: { fontSize: 14, color: '#2B1A1F', fontWeight: '600' },
+  discountLabel: { fontSize: 14, color: '#4E7D5B', fontWeight: '600', marginLeft: 8 },
+  discountValue: { fontSize: 14, color: '#4E7D5B', fontWeight: '700' },
 });

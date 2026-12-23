@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import EmptyState from '../../../../components/ui/EmptyState';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { ECOM } from '../../palette';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
@@ -221,12 +221,10 @@ export default function TryBuyRequestsScreen({ navigation }) {
           }
           ListEmptyComponent={
             error ? null : (
-              <EmptyState
+              <PremiumEmpty
                 icon="receipt-outline"
                 title="No bookings yet"
                 text={`Your ${TRY_LABEL} bookings will appear here.`}
-                accent={TRY_COLORS.main}
-                accentSoft={TRY_COLORS.soft}
               />
             )
           }

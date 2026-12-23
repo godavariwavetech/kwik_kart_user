@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, FlatList, StatusBar, Activity
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
@@ -94,7 +95,7 @@ export default function WalletScreen({ navigation }) {
               <Text style={styles.balanceHint}>Use your coins at checkout on your next order, from any store.</Text>
             </View>
           }
-          ListEmptyComponent={<Text style={styles.empty}>No wallet transactions yet</Text>}
+          ListEmptyComponent={<PremiumEmpty icon="wallet-outline" title="No transactions yet" text="Coins you earn and spend will show up here." />}
         />
       )}
     </View>

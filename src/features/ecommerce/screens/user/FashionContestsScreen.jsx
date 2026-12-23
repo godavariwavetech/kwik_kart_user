@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
@@ -179,50 +181,25 @@ export default function FashionContestsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         ListEmptyComponent={
           items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
-            <View style={styles.empty}>
-              <Icon name="trophy-outline" size={40} color="#B3A6A1" />
-              <Text style={styles.emptyTitle}>
-                {enabled
+            <PremiumEmpty icon="trophy-outline" title={enabled
                   ? (tab === 'mine' ? "You haven't joined a contest yet"
                     : exhibitionId && (items || []).length === 0 ? 'No fashion contests yet' : 'No contests here')
-                  : 'Not available'}
-              </Text>
-              <Text style={styles.emptyText}>
-                {enabled
+                  : 'Not available'} text={enabled
                   ? (exhibitionId && (items || []).length === 0
                     ? 'This exhibition has no fashion contests right now. Check back soon.'
                     : 'Check the other tabs, or come back soon for new contests.')
-                  : (exhibitionId ? 'Fashion Contests are not enabled for this exhibition.' : 'Fashion Contest is available for clothing stores.')}
-              </Text>
-            </View>
+                  : (exhibitionId ? 'Fashion Contests are not enabled for this exhibition.' : 'Fashion Contest is available for clothing stores.')} />
           )
         }
       />
       {exhibitionId ? (
-        <View style={[styles.exBar, { paddingBottom: insets.bottom }]}>
-          {[
-            ['Contests', 'trophy', 'trophy-outline', null],
-            ['Stalls', 'storefront', 'storefront-outline', () => navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true })],
-            ['Cart', 'cart', 'cart-outline', () => navigation.navigate('EcommerceCheckout', { exhibitionId })],
-            ['Orders', 'receipt', 'receipt-outline', () => navigation.navigate('EcommerceYourOrders', { exhibitionId })],
-            ['Profile', 'person', 'person-outline', () => navigation.navigate('MartProfile', { showBack: true, exhibitionId })],
-          ].map(([label, on, off, go]) => (
-            <TouchableOpacity key={label} style={styles.exTab} activeOpacity={0.8} onPress={go || undefined} disabled={!go}>
-              <Icon name={!go ? on : off} size={22} color={!go ? '#641E32' : '#7D6F70'} />
-              <Text style={[styles.exTabText, !go && styles.exTabTextOn]}>{label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Contests" contests orgName={params.orgName} />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  exBar: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
-  exTab: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
-  exTabText: { fontSize: 11, fontWeight: '600', color: '#7D6F70', marginTop: 3 },
-  exTabTextOn: { color: '#641E32', fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#F3E6EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },

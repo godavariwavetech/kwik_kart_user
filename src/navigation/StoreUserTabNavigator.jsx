@@ -1,22 +1,20 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, TouchableOpacity, StyleSheet } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useSelector } from "react-redux";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "react-native-vector-icons/Ionicons";
 import EcommerceScreen from "../features/ecommerce/screens/user/EcommerceScreen";
 import YourOrdersScreen from "../features/ecommerce/screens/user/YourOrdersScreen";
 import WishlistScreen from "../features/ecommerce/screens/user/Wishlist";
 import UserProfileScreen from "../features/ecommerce/screens/user/UserProfile";
-import { ECOM } from "../features/ecommerce/palette";
 import FashionContestsScreen from "../features/ecommerce/screens/user/FashionContestsScreen";
-import { CONTEST_PURPLE } from "../features/ecommerce/components/FashionContestCard";
 import { useIsFashionStore } from "../features/ecommerce/fashionStore";
 import { openVendorDashboard } from "../features/ecommerce/vendorFlow";
 import { SHOW_SELLER_ADMIN_VIEW, SHOW_PROFILE_TAB } from "../features/ecommerce/featureFlags";
 import { useSupermartNotificationPrompt } from "../lib/push";
 import { useSupermartLocation } from "../features/ecommerce/location";
 import LocationGate from "../features/ecommerce/components/LocationGate";
+import GlowTabBar from "../components/ui/GlowTabBar";
 
 const Tab = createBottomTabNavigator();
 
@@ -27,13 +25,45 @@ const Tab = createBottomTabNavigator();
 // intro is the safe fallback (submitting there is still validated server-side).
 const Placeholder = () => null;
 
+// The centre "+": a rose button standing on the bar like the active tab's circle (burgundy plus).
 function CenterButton({ onPress }) {
   return (
     <View style={styles.centerWrap} pointerEvents="box-none">
-      <TouchableOpacity style={styles.centerBtn} activeOpacity={0.85} onPress={onPress}>
-        <Icon name="add" size={34} color="#BD96A1" />
+      <TouchableOpacity style={styles.centerBtn} activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel="Start selling">
+        <Icon name="add" size={32} color="#641E32" />
       </TouchableOpacity>
     </View>
+  );
+}
+
+// The store's tabs drawn with the shared glow bar. Presses go through the navigator the usual way
+// (tabPress event, then navigate), so listeners and nested navigators behave as with the stock bar.
+function StoreTabBar({ state, descriptors, navigation, orgId }) {
+  const items = state.routes.map((r, i) => {
+    const { options } = descriptors[r.key];
+    if (r.name === "StoreAdd") {
+      return { key: r.key, render: () => <CenterButton onPress={() => openVendorDashboard(navigation, orgId)} /> };
+    }
+    const icons = ICONS[r.name] || ["ellipse", "ellipse-outline"];
+    return {
+      key: r.key,
+      label: options.title || r.name,
+      icon: icons[0],
+      inactiveIcon: icons[1],
+      flex: r.name === "StoreContests" ? 2 : 1, // the long "Fashion Contest" label gets two slots, keeping "+" centred
+    };
+  });
+  const activeKey = state.routes[state.index]?.key;
+  return (
+    <GlowTabBar
+      items={items}
+      activeKey={activeKey}
+      onPress={(key) => {
+        const r = state.routes.find((x) => x.key === key);
+        const e = navigation.emit({ type: "tabPress", target: r.key, canPreventDefault: true });
+        if (key !== activeKey && !e.defaultPrevented) navigation.navigate(r.name, r.params);
+      }}
+    />
   );
 }
 
@@ -70,7 +100,6 @@ export default function StoreUserTabNavigator({ route }) {
   // Fashion (Clothing) stores: Home, Orders, "+" and a Fashion Contest tab -- Wishlist and Profile
   // move to the Home header. Every other store keeps the five original tabs.
   const fashion = useIsFashionStore(orgId);
-  const insets = useSafeAreaInsets();
   // Never answered for this store yet (first time ever, e.g. right after switching to it): show
   // nothing for that instant instead of the wrong set of tabs. The splash normally learns it first.
   if (fashion === undefined) return <View style={styles.root} />;
@@ -78,39 +107,8 @@ export default function StoreUserTabNavigator({ route }) {
     <View style={styles.root}>
       <Tab.Navigator
         initialRouteName="StoreHome"
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          tabBarActiveTintColor: ECOM.primary,
-          tabBarInactiveTintColor: "#9A8E8F",
-          tabBarLabelStyle: { fontSize: 11, fontWeight: "700" },
-          tabBarItemStyle: { flex: 1 },
-          tabBarStyle: fashion
-            ? {
-                backgroundColor: "#FFFFFF",
-                borderTopWidth: 0,
-                marginHorizontal: 14,
-                marginBottom: insets.bottom + 8, // clear of Android's own nav buttons / gesture bar
-                height: 64,
-                paddingTop: 6,
-                paddingBottom: 6,
-                borderRadius: 32,
-                elevation: 10,
-                shadowColor: "#2B1A1F",
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 0.12,
-                shadowRadius: 10,
-              }
-            : {
-                backgroundColor: "#FFFFFF",
-                borderTopColor: "#EADFD0",
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-              },
-          tabBarIcon: ({ focused, color, size }) =>
-            ICONS[route.name] ? (
-              <Icon name={ICONS[route.name][focused ? 0 : 1]} size={size} color={color} />
-            ) : null,
-        })}
+        tabBar={(props) => <StoreTabBar {...props} orgId={orgId} />}
+        screenOptions={{ headerShown: false, animation: "shift" }}
       >
         <Tab.Screen
           name="StoreHome"
@@ -139,20 +137,7 @@ export default function StoreUserTabNavigator({ route }) {
           <Tab.Screen
             name="StoreContests"
             component={FashionContestsScreen}
-            options={{
-              title: "Fashion Contest",
-              // Two of the five equal slots (Home, Orders, "+" are one each), so "+" sits exactly
-              // in the middle of the bar and the long label has room. Always purple, as designed.
-              tabBarItemStyle: { flex: 2 },
-              tabBarLabel: ({ focused }) => (
-                <Text style={[styles.contestLabel, focused && styles.contestLabelOn]} numberOfLines={1}>
-                  Fashion Contest
-                </Text>
-              ),
-              tabBarIcon: ({ focused }) => (
-                <Icon name={focused ? "trophy" : "trophy-outline"} size={24} color={CONTEST_PURPLE} />
-              ),
-            }}
+            options={{ title: "Fashion Contest" }}
             initialParams={{ orgId, orgName, tab: true }}
           />
         ) : null}
@@ -179,15 +164,15 @@ export default function StoreUserTabNavigator({ route }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  contestLabel: { fontSize: 11, fontWeight: "600", color: CONTEST_PURPLE },
-  contestLabelOn: { fontWeight: "700" },
   centerWrap: { flex: 1, alignItems: "center" },
   centerBtn: {
-    top: -22,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#641E32",
+    top: -12,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: "#BD96A1",
+    borderWidth: 4,
+    borderColor: "#F4ECDF",
     alignItems: "center",
     justifyContent: "center",
     elevation: 6,

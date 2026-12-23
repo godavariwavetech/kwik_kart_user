@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { showToast } from '../../toast';
 import * as notificationsApi from '../../../../api/endpoints/notifications';
 import { ECOM } from '../../palette';
@@ -133,11 +134,7 @@ export default function MyNotificationsScreen() {
         }
         ListEmptyComponent={
           items === null ? null : (
-            <View style={styles.empty}>
-              <Icon name="notifications-outline" size={44} color="#B3A6A1" />
-              <Text style={styles.emptyTitle}>No notifications yet</Text>
-              <Text style={styles.emptyText}>Offers and updates from your stores will show up here.</Text>
-            </View>
+            <PremiumEmpty icon="notifications-outline" title="No notifications yet" text="Offers and updates from your stores will show up here." />
           )
         }
       />
