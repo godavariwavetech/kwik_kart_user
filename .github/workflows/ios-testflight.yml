@@ -67,7 +67,7 @@ jobs:
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: "26.2"
 
       - name: Cache CocoaPods
         uses: actions/cache@v4
@@ -90,9 +90,13 @@ jobs:
       - name: Report error
         if: failure()
         run: |
-          # Surface the tail of the log as an annotation so it is visible without opening the logs
+          # Surface the first compiler errors plus the log tail as an annotation, visible without opening the logs
           [ -f ci-output.log ] || exit 0
-          tail -n 80 ci-output.log | sed 's/\x1b\[[0-9;]*m//g' > tail.txt
+          {
+            grep -h -E 'error:|fatal error|ld: ' /Users/runner/Library/Logs/gym/*.log ci-output.log 2>/dev/null | head -n 25
+            echo '----'
+            tail -n 40 ci-output.log
+          } | sed 's/[[0-9;]*m//g' > tail.txt
           msg=$(sed -e 's/%/%25/g' tail.txt | awk '{printf "%s%%0A", $0}')
           echo "::error title=build failed::$msg"
 
