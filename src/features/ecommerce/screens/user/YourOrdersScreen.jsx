@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 
@@ -341,6 +342,9 @@ export default function YourOrdersScreen({ navigation, route }) {
         }
       />
       )}
+      {exhibitionId && route?.name === 'EcommerceYourOrders' ? (
+        <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Orders" contests={!!route?.params?.contests} />
+      ) : null}
     </View>
   );
 }

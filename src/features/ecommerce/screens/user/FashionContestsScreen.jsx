@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import GlowTabBar from '../../../../components/ui/GlowTabBar';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
@@ -200,23 +200,7 @@ export default function FashionContestsScreen() {
         }
       />
       {exhibitionId ? (
-        <GlowTabBar
-          activeKey="Contests"
-          items={[
-            { key: 'Contests', label: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' },
-            { key: 'Stalls', label: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
-            { key: 'Cart', label: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
-            { key: 'Orders', label: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
-            { key: 'Profile', label: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
-          ]}
-          onPress={(key) => {
-            if (key === 'Stalls') return navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true });
-            if (key === 'Cart') return navigation.navigate('EcommerceCheckout', { exhibitionId });
-            if (key === 'Orders') return navigation.navigate('EcommerceYourOrders', { exhibitionId });
-            if (key === 'Profile') return navigation.navigate('MartProfile', { showBack: true, exhibitionId, contests: true });
-            return null;
-          }}
-        />
+        <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Contests" contests orgName={params.orgName} />
       ) : null}
     </View>
   );

@@ -646,7 +646,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommercePackageDetail" component={PackageDetailScreen} />
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
-            <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
+            <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen
               name="UserFashionContestDetail"
               component={UserFashionContestDetailScreen}
@@ -679,7 +679,7 @@ export default function RootNavigator() {
             {/* Store notifications the customer received (2026-11-06). */}
             <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
             <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />
-            <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
+            <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
             <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
             <Stack.Screen name="EcommerceVideoCalls" component={VideoCallsScreen} />
@@ -691,7 +691,7 @@ export default function RootNavigator() {
             />
             <Stack.Screen name="SharedTryBuyStore" component={SharedTryBuyStoreScreen} />
             <Stack.Screen name="SharedTryBuyCart" component={SharedTryBuyCartScreen} />
-            <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
+            <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
             <Stack.Screen name="EcommerceWallet" component={WalletScreen} />
             <Stack.Screen name="EcommerceAddresses" component={AddressListScreen} />
@@ -724,7 +724,7 @@ export default function RootNavigator() {
             <Stack.Screen name="CreateExhibition" component={CreateExhibitionScreen} />
             <Stack.Screen name="JoinExhibition" component={JoinExhibitionScreen} />
             <Stack.Screen name="MyExhibitions" component={MyExhibitionsScreen} />
-            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} />
+            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="ExhibitionStall" component={ExhibitionStallScreen} />
             <Stack.Screen name="ExhibitionAddStall" component={ExhibitionAddStallScreen} />
             <Stack.Screen name="ExhibitionProduct" component={ExhibitionProductScreen} />

@@ -35,6 +35,7 @@ import StoreClosedNotice from '../../components/StoreClosedNotice';
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { placeRentOnlineOrder } from '../../rentAutoPayFlow';
 import { ECOM } from '../../palette';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
 import DeliverySlotSheet from '../../components/DeliverySlotSheet';
@@ -1148,6 +1149,11 @@ export default function CheckoutScreen({ navigation, route }) {
     );
   }
 
+  // The exhibition's bottom bar (Cart highlighted) when this checkout was opened from an exhibition.
+  const exhibitionBar = route?.params?.exhibitionId && !isRent ? (
+    <ExhibitionTabBar navigation={navigation} exhibitionId={route.params.exhibitionId} active="Cart" contests={!!route.params.contests} />
+  ) : null;
+
   // Empty cart: while the first fetch is still running show the checkout skeleton, afterwards the empty
   // state. (A placed order empties the cart too -- its success sheet below must still show, so skip then.)
   if (!isRent && !placedOrder && cart.items.length === 0) {
@@ -1187,6 +1193,7 @@ export default function CheckoutScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
         )}
+        {exhibitionBar}
       </View>
     );
   }
@@ -1780,7 +1787,7 @@ export default function CheckoutScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, { paddingBottom: route?.params?.exhibitionId && !isRent ? 14 : Math.max(insets.bottom, 16) }]}>
         {isRent ? (
           // Rent footer: why it can't be placed (if so), Cash on Delivery, and the same Place Order button.
           <>
@@ -2132,6 +2139,7 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
         </View>
       </Modal>
+      {exhibitionBar}
       {renderCouponSheet()}
       <DeliverySlotSheet
         visible={slotSheetVendor !== null}
