@@ -173,7 +173,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
               </View>
               <View style={styles.balanceBottom}>
                 <Text style={styles.balanceSub}>
-                  {data.free?.configured ? `Free tries: ${freeLeft} of ${perCycle || freeLeft} left` : ' '}
+                  {data.free?.configured && freeLeft > 0 ? `Free tries: ${freeLeft} of ${perCycle || freeLeft} left` : ' '}
                 </Text>
                 <Text style={styles.balanceSub}>
                   1 try-on = {perTry} credit{perTry === 1 ? '' : 's'}
