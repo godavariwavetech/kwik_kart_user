@@ -93,7 +93,7 @@ jobs:
           # Surface the first compiler errors plus the log tail as an annotation, visible without opening the logs
           [ -f ci-output.log ] || exit 0
           {
-            grep -h -E 'error:|fatal error|ld: ' /Users/runner/Library/Logs/gym/*.log ci-output.log 2>/dev/null | head -n 25
+            grep -h -E '^(\[[0-9:]+\]: ▸ )?/[^ ]+: (fatal )?error:|^ld: |^clang: error' /Users/runner/Library/Logs/gym/*.log ci-output.log 2>/dev/null | cut -c1-300 | awk '!seen[$0]++' | head -n 25
             echo '----'
             tail -n 40 ci-output.log
           } | perl -pe 's/\e\[[0-9;]*m//g' > tail.txt
