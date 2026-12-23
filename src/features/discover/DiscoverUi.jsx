@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image, FlatList, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import GlowTabBar from '../../components/ui/GlowTabBar';
 import AccessBadge from '../ecommerce/components/AccessBadge';
 import { accessMeta } from '../ecommerce/accessTypes';
 import { resolveImage } from '../ecommerce/imageUrl';
@@ -145,24 +146,11 @@ export function EmptyState({ icon = 'compass-outline', title, text }) {
 // The bottom bar of Discovery Home and its list screens (PDF: Home, Exhibitions, Contests, Requests, Profile).
 export function DiscoverNav({ navigation, active }) {
   const items = [
-    ['DiscoveryHome', 'Home', 'home-outline'], ['DiscoverExhibitions', 'Exhibitions', 'business-outline'],
-    ['DiscoverContests', 'Contests', 'trophy-outline'], ['MyRequests', 'Requests', 'time-outline'], ['MartProfile', 'Profile', 'person-outline'],
-  ];
-  // The screens only inset the top, so clear the phone's own bottom bar / gesture area here.
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.nav, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {items.map(([route, label, icon]) => {
-        const on = route === active;
-        return (
-          <TouchableOpacity key={route} style={styles.navItem} activeOpacity={0.7} onPress={() => (on ? null : navigation.navigate(route))}>
-            <Icon name={icon} size={20} color={on ? C.orange : C.slate} />
-            <Text style={[styles.navText, on && { color: C.orange, fontWeight: '700' }]}>{label}</Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
-  );
+    ['DiscoveryHome', 'Home', 'home'], ['DiscoverExhibitions', 'Exhibitions', 'business'],
+    ['DiscoverContests', 'Contests', 'trophy'], ['MyRequests', 'Requests', 'time'], ['MartProfile', 'Profile', 'person'],
+  ].map(([key, label, icon]) => ({ key, label, icon, inactiveIcon: icon + '-outline' }));
+  // The shared glow bar clears the phone's own bottom bar / gesture area itself.
+  return <GlowTabBar items={items} activeKey={active} onPress={(route) => (route === active ? null : navigation.navigate(route))} />;
 }
 
 // Runs the tap on an item's action button. Returns after it is done so the caller can refresh.

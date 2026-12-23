@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import GlowTabBar from '../../../../../components/ui/GlowTabBar';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFocusEffect } from '@react-navigation/native';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
@@ -518,46 +519,33 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
         }
       />
 
-      {/* Bottom Tab Bar */}
-      <SafeAreaView edges={['bottom']} style={styles.bottomBarSafe}>
-        <View style={styles.bottomBar}>
-          {[
-            // Contests first (only when the organizer switched Fashion Contests on), then Stalls.
-            ...(data?.exhibition?.fashion_contest_enabled
-              ? [{ key: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }]
-              : []),
-            { key: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
-            { key: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
-            { key: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
-            { key: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
-          ].map((tab) => {
-            const isActive = activeTab === tab.key;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                style={styles.tabItem}
-                onPress={() => {
-                  if (tab.key === 'Cart') return openCart();
-                  // Only THIS exhibition's orders (the screen filters by exhibition_id, not by store).
-                  if (tab.key === 'Orders') return navigation?.navigate('EcommerceYourOrders', { exhibitionId });
-                  // The user's own profile (the same screen Store Mode has as its Profile tab).
-                  if (tab.key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId });
-                  // Reuses the store's Fashion Contests list, scoped to THIS exhibition only.
-                  if (tab.key === 'Contests') {
-                    return navigation?.navigate('UserFashionContests', { exhibitionId, orgName: exhibition.name });
-                  }
-                  setActiveTab(tab.key);
-                  if (tab.key === 'Stalls') setSelectedCategory('all');
-                }}
-              >
-                <Icon name={isActive ? tab.icon : tab.inactiveIcon} size={22} color={isActive ? '#641E32' : '#7D6F70'} />
-                <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>{tab.key}</Text>
-                {isActive ? <View style={styles.tabDot} /> : <View style={styles.tabDotOff} />}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </SafeAreaView>
+      {/* Bottom Tab Bar (shared glow bar) */}
+      <GlowTabBar
+        activeKey={activeTab}
+        items={[
+          // Contests first (only when the organizer switched Fashion Contests on), then Stalls.
+          ...(data?.exhibition?.fashion_contest_enabled
+            ? [{ key: 'Contests', label: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }]
+            : []),
+          { key: 'Stalls', label: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
+          { key: 'Cart', label: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
+          { key: 'Orders', label: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
+          { key: 'Profile', label: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
+        ]}
+        onPress={(key) => {
+          if (key === 'Cart') return openCart();
+          // Only THIS exhibition's orders (the screen filters by exhibition_id, not by store).
+          if (key === 'Orders') return navigation?.navigate('EcommerceYourOrders', { exhibitionId });
+          // The user's own profile (the same screen Store Mode has as its Profile tab).
+          if (key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId });
+          // Reuses the store's Fashion Contests list, scoped to THIS exhibition only.
+          if (key === 'Contests') {
+            return navigation?.navigate('UserFashionContests', { exhibitionId, orgName: exhibition.name });
+          }
+          setActiveTab(key);
+          if (key === 'Stalls') setSelectedCategory('all');
+        }}
+      />
     </SafeAreaView>
   );
 };

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import GlowTabBar from '../../../../components/ui/GlowTabBar';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
@@ -199,30 +200,29 @@ export default function FashionContestsScreen() {
         }
       />
       {exhibitionId ? (
-        <View style={[styles.exBar, { paddingBottom: insets.bottom }]}>
-          {[
-            ['Contests', 'trophy', 'trophy-outline', null],
-            ['Stalls', 'storefront', 'storefront-outline', () => navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true })],
-            ['Cart', 'cart', 'cart-outline', () => navigation.navigate('EcommerceCheckout', { exhibitionId })],
-            ['Orders', 'receipt', 'receipt-outline', () => navigation.navigate('EcommerceYourOrders', { exhibitionId })],
-            ['Profile', 'person', 'person-outline', () => navigation.navigate('MartProfile', { showBack: true, exhibitionId })],
-          ].map(([label, on, off, go]) => (
-            <TouchableOpacity key={label} style={styles.exTab} activeOpacity={0.8} onPress={go || undefined} disabled={!go}>
-              <Icon name={!go ? on : off} size={22} color={!go ? '#641E32' : '#7D6F70'} />
-              <Text style={[styles.exTabText, !go && styles.exTabTextOn]}>{label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <GlowTabBar
+          activeKey="Contests"
+          items={[
+            { key: 'Contests', label: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' },
+            { key: 'Stalls', label: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
+            { key: 'Cart', label: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
+            { key: 'Orders', label: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
+            { key: 'Profile', label: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
+          ]}
+          onPress={(key) => {
+            if (key === 'Stalls') return navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true });
+            if (key === 'Cart') return navigation.navigate('EcommerceCheckout', { exhibitionId });
+            if (key === 'Orders') return navigation.navigate('EcommerceYourOrders', { exhibitionId });
+            if (key === 'Profile') return navigation.navigate('MartProfile', { showBack: true, exhibitionId });
+            return null;
+          }}
+        />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  exBar: { flexDirection: 'row', justifyContent: 'space-around', paddingTop: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
-  exTab: { alignItems: 'center', justifyContent: 'center', minWidth: 64 },
-  exTabText: { fontSize: 11, fontWeight: '600', color: '#7D6F70', marginTop: 3 },
-  exTabTextOn: { color: '#641E32', fontWeight: '700' },
   container: { flex: 1, backgroundColor: '#F3E6EA' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
   back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
