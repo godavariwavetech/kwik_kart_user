@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { useTryBuyBookings, isDelivered } from './useTryBuyBookings';
@@ -189,7 +190,7 @@ export default function ContestLeaderboardScreen() {
 
             <View style={styles.boardCard}>
               <Text style={styles.boardTitle}>Contest Leaderboard</Text>
-              {shown.length === 0 ? <Text style={[styles.muted, { marginTop: 12 }]}>No approved entries yet. Check back soon.</Text> : null}
+              {shown.length === 0 ? <PremiumEmpty icon="podium-outline" title="No entries yet" text="Approved entries will appear on the leaderboard. Check back soon." style={{ paddingTop: 20 }} /> : null}
               {shown.map((b) => (
                 <TouchableOpacity
                   key={b.entry_id}

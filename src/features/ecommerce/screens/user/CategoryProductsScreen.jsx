@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { isNotServiceable } from '../../components/NotServiceableBadge';
@@ -604,13 +605,15 @@ export default function CategoryProductsScreen({ navigation, route }) {
               }}
               ListEmptyComponent={
                 <View style={styles.emptyWrap}>
-                  <Text style={styles.emptyText}>
-                    {anyFilter
+                  <PremiumEmpty
+                    icon={anyFilter || debouncedQuery ? 'search-outline' : 'bag-handle-outline'}
+                    title={anyFilter ? 'No matches' : debouncedQuery ? 'No results' : 'Nothing here yet'}
+                    text={anyFilter
                       ? 'No products match these filters.'
                       : debouncedQuery
                         ? `No products found for "${debouncedQuery}".`
                         : 'No products in this category yet.'}
-                  </Text>
+                  />
                   {anyFilter ? (
                     <TouchableOpacity onPress={() => setFilters(NO_FILTERS)} style={styles.filterClear}>
                       <Text style={styles.filterClearText}>Clear filters</Text>

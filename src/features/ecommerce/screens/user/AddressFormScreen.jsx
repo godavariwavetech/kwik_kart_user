@@ -131,12 +131,14 @@ export default function AddressFormScreen({ navigation, route }) {
   );
 
   return (
-    <Screen title={existing ? "Edit address" : "Add address"} back bg="#FFFFFF">
+    <Screen title={existing ? "Edit address" : "Add address"} back bg="#F4ECDF">
       <ScrollView
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: spacing.xl }}
+        contentContainerStyle={{ paddingBottom: spacing.m, paddingTop: 2 }}
       >
+        <View style={styles.card}>
         <Press
           style={styles.mapBtn}
           scale={0.97}
@@ -157,7 +159,9 @@ export default function AddressFormScreen({ navigation, route }) {
             <Text style={styles.req}>* </Text>Required: pick the exact delivery location on the map
           </Text>
         ) : null}
+        </View>
 
+        <View style={styles.card}>
         <Text style={styles.sectionTitle}>Address details</Text>
         <Text style={styles.fieldLabel}>
           House / Flat / Floor No. <Text style={styles.req}>*</Text>
@@ -186,6 +190,9 @@ export default function AddressFormScreen({ navigation, route }) {
           onChangeText: (v) => set("pincode", v.replace(/\D/g, "")),
         })}
 
+        </View>
+
+        <View style={styles.card}>
         <Text style={styles.sectionTitle}>Receiver details</Text>
         {field("contact_name", "Receiver's name")}
         {field("contact_phone", "Receiver's phone number", {
@@ -194,6 +201,9 @@ export default function AddressFormScreen({ navigation, route }) {
           onChangeText: (v) => set("contact_phone", v.replace(/\D/g, "")),
         })}
 
+        </View>
+
+        <View style={styles.card}>
         <Text style={styles.sectionTitle}>Save address as</Text>
         <View style={styles.chipsRow}>
           {LABELS.map((l) => {
@@ -237,83 +247,53 @@ export default function AddressFormScreen({ navigation, route }) {
           </Press>
         </View>
 
-        <Button title="Save address" onPress={save} loading={saving} style={{ marginTop: spacing.m, backgroundColor: ECOM.primary }} />
+        </View>
       </ScrollView>
+      {/* Pinned to the bottom: always reachable without scrolling the form. */}
+      <View style={styles.saveBar}>
+        <Button title="Save address" onPress={save} loading={saving} style={{ backgroundColor: ECOM.primary, borderRadius: 999 }} />
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  mapBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: ECOM.primary,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    marginBottom: spacing.m,
+  card: {
+    backgroundColor: "#FFFFFF", borderRadius: 18, padding: 14, marginBottom: 10,
+    shadowColor: "#641E32", shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2,
   },
-  mapBtnText: { fontSize: 13, fontWeight: "600", color: ECOM.primary },
-  mapHint: { fontSize: 12, color: colors.textMuted, marginTop: -spacing.s, marginBottom: spacing.m },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.text, marginTop: spacing.s, marginBottom: spacing.s },
-  fieldLabel: { fontSize: 12.5, fontWeight: "600", color: colors.text, marginBottom: 6 },
+  saveBar: { paddingTop: 8, paddingBottom: 6, backgroundColor: "#F4ECDF" },
+  mapBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1.5, borderStyle: "dashed",
+    borderColor: "#BD96A1", backgroundColor: "#F8ECEF", borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10,
+  },
+  mapBtnText: { fontSize: 13, fontWeight: "800", color: ECOM.primary },
+  mapHint: { fontSize: 11, color: "#8C5A69", marginTop: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: "#2B1A1F", marginBottom: 10 },
+  fieldLabel: { fontSize: 11, fontWeight: "700", color: "#8C5A69", marginBottom: 4, letterSpacing: 0.3 },
   req: { color: "#B3402F" },
   input: {
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderRadius: radius.s,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: type.body,
-    color: colors.text,
-    marginBottom: spacing.s + 4,
+    borderWidth: 1, borderColor: "#EADFD0", backgroundColor: "#FBF7F1", borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 8, fontSize: 13.5, color: "#2B1A1F", marginBottom: 10,
   },
-  inputMultiline: { minHeight: 64, textAlignVertical: "top" },
+  inputMultiline: { minHeight: 56, textAlignVertical: "top" },
   row: { flexDirection: "row", gap: spacing.s },
   col: { flex: 1 },
-  chipsRow: { flexDirection: "row", gap: 10, marginBottom: spacing.s + 4 },
+  chipsRow: { flexDirection: "row", gap: 10, marginBottom: 4 },
   chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderColor: colors.hairline,
-    borderRadius: radius.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1.5, borderColor: "#EADFD0",
+    backgroundColor: "#FBF7F1", borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7,
   },
-  chipActive: { borderColor: ECOM.primary, backgroundColor: "#EAF1EA" },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
+  chipActive: { borderColor: ECOM.primary, backgroundColor: "#F1E3E7" },
+  chipText: { fontSize: 12, fontWeight: "700", color: "#7D6F70" },
   chipTextActive: { color: ECOM.primary },
-  defaultRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: spacing.s,
-  },
-  defaultLabel: { fontSize: 13.5, color: colors.text, fontWeight: "600" },
-  toggle: {
-    width: 46,
-    height: 26,
-    borderRadius: 13,
-    padding: 3,
-    backgroundColor: "#B3A6A1",
-    justifyContent: "center",
-  },
+  defaultRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#EFE5D8" },
+  defaultLabel: { fontSize: 13, color: "#2B1A1F", fontWeight: "700" },
+  toggle: { width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: "#CDBFB8", justifyContent: "center" },
   toggleOn: { backgroundColor: ECOM.primary },
   toggleThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
-    elevation: 2,
-    shadowColor: "#2B1A1F",
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    shadowOffset: { width: 0, height: 1 },
+    width: 22, height: 22, borderRadius: 11, backgroundColor: "#FFFFFF", elevation: 2,
+    shadowColor: "#2B1A1F", shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 },
   },
   toggleThumbOn: { alignSelf: "flex-end" },
 });

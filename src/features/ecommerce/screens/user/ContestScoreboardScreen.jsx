@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { View, Text, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -51,7 +52,7 @@ export default function ContestScoreboardScreen() {
           {!done ? <Podium entries={data.leaderboard.slice(0, 3)} /> : null}
           <SectionTitle count={data.leaderboard.length}>{done ? 'Final Rankings' : 'Current Rankings'}</SectionTitle>
           <View style={b.card}>
-            {data.leaderboard.length === 0 ? <Text style={b.empty}>No approved entries yet. Check back soon.</Text> : null}
+            {data.leaderboard.length === 0 ? <PremiumEmpty icon="podium-outline" title="No entries yet" text="Approved entries will appear here. Check back soon." style={{ paddingTop: 20 }} /> : null}
             {data.leaderboard.map((r) => (
               <Row
                 key={r.entry_id}

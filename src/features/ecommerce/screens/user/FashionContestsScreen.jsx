@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
@@ -180,22 +181,14 @@ export default function FashionContestsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
         ListEmptyComponent={
           items === null ? <ContestCardsSkeleton rows={3} style={{ padding: 0 }} /> : (
-            <View style={styles.empty}>
-              <Icon name="trophy-outline" size={40} color="#B3A6A1" />
-              <Text style={styles.emptyTitle}>
-                {enabled
+            <PremiumEmpty icon="trophy-outline" title={enabled
                   ? (tab === 'mine' ? "You haven't joined a contest yet"
                     : exhibitionId && (items || []).length === 0 ? 'No fashion contests yet' : 'No contests here')
-                  : 'Not available'}
-              </Text>
-              <Text style={styles.emptyText}>
-                {enabled
+                  : 'Not available'} text={enabled
                   ? (exhibitionId && (items || []).length === 0
                     ? 'This exhibition has no fashion contests right now. Check back soon.'
                     : 'Check the other tabs, or come back soon for new contests.')
-                  : (exhibitionId ? 'Fashion Contests are not enabled for this exhibition.' : 'Fashion Contest is available for clothing stores.')}
-              </Text>
-            </View>
+                  : (exhibitionId ? 'Fashion Contests are not enabled for this exhibition.' : 'Fashion Contest is available for clothing stores.')} />
           )
         }
       />

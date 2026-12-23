@@ -40,7 +40,7 @@ const creditsOf = (p) => (p.unlimited ? null : p.credits || null);
 const creditsText = (p) => (p.unlimited ? 'Unlimited try-ons' : p.credits ? `${p.credits} credits` : null);
 
 export default function VirtualTryOnPlansScreen({ navigation, route }) {
-  const { productId, productName, planId } = route?.params || {}; // planId: pack picked on the paywall sheet
+  const { productId, productName, planId, exhibitionId, contestId, orgId } = route?.params || {}; // planId: pack picked on the paywall sheet
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -49,7 +49,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const res = await aiApi.getPlans(productId);
+      const res = await aiApi.getPlans(productId, exhibitionId, contestId ? { contestId, orgId } : undefined);
       setData(res.data);
       setSelected(
         (cur) =>
@@ -61,7 +61,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
     } catch (e) {
       setError(e.message || 'Could not load plans');
     }
-  }, [productId, planId]);
+  }, [productId, planId, exhibitionId, contestId, orgId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,6 +70,9 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
   );
 
   const balance = data?.balance;
+  // What a try-on can really spend: the exhibition / store credits given to this customer plus their own.
+  const usable = data?.usable_total ?? balance?.total ?? 0;
+  const grants = (data?.grants || []).filter((g) => Number(g.remaining) > 0);
   const freeLeft = balance?.free || 0;
   const perCycle = data?.free?.per_cycle || 0;
   const perTry = data?.credits_per_try || 1;
@@ -168,9 +171,20 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                 <Icon name="sparkles" size={18} color="#FFFFFF" />
               </View>
               <View style={styles.balanceRow}>
-                <Text style={styles.balanceNum}>{balance?.total || 0}</Text>
-                <Text style={styles.balanceUnit}>credit{(balance?.total || 0) === 1 ? '' : 's'}</Text>
+                <Text style={styles.balanceNum}>{usable}</Text>
+                <Text style={styles.balanceUnit}>credit{usable === 1 ? '' : 's'}</Text>
               </View>
+              {grants.length ? (
+                <View style={{ marginBottom: 8 }}>
+                  {grants.map((g) => (
+                    <Text key={g.id} style={styles.balanceSub}>
+                      {g.scope_type === 'exhibition' ? 'Exhibition credits' : g.scope_type === 'stall' ? 'Stall credits' : 'Store credits'}
+                      {g.scope_name ? ` · ${g.scope_name}` : ''}: {g.remaining}
+                    </Text>
+                  ))}
+                  <Text style={styles.balanceSub}>Your own credits: {balance?.total || 0}</Text>
+                </View>
+              ) : null}
               <View style={styles.balanceBottom}>
                 <Text style={styles.balanceSub}>
                   {data.free?.configured && freeLeft > 0 ? `Free tries: ${freeLeft} of ${perCycle || freeLeft} left` : ' '}

@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, ActivityIn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { useDispatch, useSelector } from 'react-redux';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
@@ -227,7 +228,7 @@ export default function ContestProductsScreen() {
         ) : !data ? (
           <ContestPageSkeleton />
         ) : data.products.length === 0 ? (
-          <View style={styles.centerBox}><Text style={styles.muted}>No products are open for this contest yet.</Text></View>
+          <PremiumEmpty icon="shirt-outline" title="No products yet" text="No products are open for this contest yet. Check back soon." />
         ) : (
           <View style={styles.grid}>
             {data.products.map((p) => (

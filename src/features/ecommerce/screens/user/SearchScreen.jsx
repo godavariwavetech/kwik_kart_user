@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import {
   View,
   Text,
@@ -472,7 +473,7 @@ export default function SearchScreen({ navigation, route }) {
         }
         ListEmptyComponent={
           showingSuggestions ? null : (
-            <Text style={styles.empty}>Your recent searches will appear here.</Text>
+            <PremiumEmpty icon="search-outline" title="Search products" text="Your recent searches will appear here." />
           )
         }
       />

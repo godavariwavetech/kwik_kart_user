@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 19, fontWeight: '700', color: INK, letterSpacing: 0.2 },
   modeLabel: { fontSize: 10, fontWeight: '700', color: '#8C5A69', letterSpacing: 1.6, marginTop: 2 },
 
-  listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 28 },
+  listContent: { paddingHorizontal: HORIZONTAL_PADDING, paddingTop: 4, paddingBottom: 12 },
 
   heroCard: {
     backgroundColor: BUR,

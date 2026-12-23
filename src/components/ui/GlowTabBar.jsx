@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import LinearGradient from 'react-native-linear-gradient';
 
 // The app's bottom bar: a solid burgundy bar where the active tab sits in a white circle that rises
 // above the bar, its label bold underneath; the other tabs are plain outline icons.
@@ -93,26 +94,24 @@ export default function GlowTabBar({ items, activeKey, onPress }) {
     return undefined;
   };
   return (
-    <View style={styles.outer}>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+    <View style={styles.outer} pointerEvents="box-none">
+      <LinearGradient colors={['#7C2A42', '#641E32', '#4A1424']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
         {items.map((it) => (it.render
           ? <View key={it.key} style={styles.item}>{it.render()}</View>
           : <Item key={it.key} item={it} active={it.key === sel} onPress={() => choose(it.key)} />))}
-      </View>
+      </LinearGradient>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // The top strip is part of the bar's own box and takes the page colour, so the raised circle reads
-  // as sitting between page and bar.
-  outer: { backgroundColor: PAGE, paddingTop: LIFT },
+  // The strip above the bar holds the raised circle. It is pulled up over the screen's content (marginTop)
+  // instead of taking room of its own, so the content runs right down to the bar with no gap, and it
+  // lets touches through (box-none) so nothing under it is blocked.
+  outer: { paddingTop: LIFT, marginTop: -LIFT },
   bar: {
     flexDirection: 'row',
-    backgroundColor: BAR,
     paddingTop: 8,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
     elevation: 12,
     shadowColor: '#2B1A1F',
     shadowOpacity: 0.25,
