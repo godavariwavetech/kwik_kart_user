@@ -17,7 +17,7 @@ jobs:
     name: TestFlight
     # Only build/upload from the ios-deploy branch.
     if: github.ref == 'refs/heads/ios-deploy'
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 90
     env:
       APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
