@@ -68,9 +68,9 @@ export default function ProfileScreen({ navigation, route }) {
   const user = useSelector((st) => st.auth.user) || {};
   // Set when this profile was opened from an exhibition's home (Store Mode's Profile tab has none).
   const exhibitionId = route?.params?.exhibitionId || null;
-  // Dark status-bar icons on this pale header (the previous screen may have left them white).
+  // Light status-bar icons on this burgundy header (the previous screen may have left them white).
   useFocusEffect(useCallback(() => {
-    StatusBar.setBarStyle('dark-content');
+    StatusBar.setBarStyle('light-content');
   }, []));
   const mobile = user.mobile ? `+91 ${user.mobile}` : null;
 
@@ -85,7 +85,7 @@ export default function ProfileScreen({ navigation, route }) {
   };
 
   const renderIcon = (iconName, type) => {
-    return <MaterialCommunityIcons name={iconName} size={17} color={COLORS.primaryGreen} />;
+    return <MaterialCommunityIcons name={iconName} size={20} color={COLORS.primaryGreen} />;
   };
 
   const renderMenuItem = (item, index, array) => (
@@ -110,64 +110,53 @@ export default function ProfileScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Header: a centred profile card on the page colour -- avatar in a soft ring, name, contact chips. */}
-        <View style={[styles.headerContainer, { paddingTop: insets.top + 10 }]}>
+        {/* Header (after the reference): solid burgundy band, avatar left with its name and contacts, and
+            a white card straddling the band's bottom edge. */}
+        <View style={[styles.headerContainer, { paddingTop: insets.top + 12 }]}>
+          <View style={styles.watermark} pointerEvents="none" />
           {/* Opened from the exhibition home (not as a Store Mode tab): needs its own way back. */}
           {route?.params?.showBack ? (
             <TouchableOpacity style={styles.backBtn} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-              <Icon name="arrow-back" size={20} color={COLORS.primaryGreen} />
+              <Icon name="arrow-back" size={20} color="#FFFFFF" />
             </TouchableOpacity>
-          ) : <View style={styles.backSpacer} />}
-
-          <View style={styles.avatarRing}>
-            <View style={styles.avatarBorder}>
-              {user.profile_image ? (
-                <Image source={{ uri: user.profile_image }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <Text style={styles.avatarInitial}>
-                    {(user.name || '?').charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-              )}
+          ) : null}
+          <View style={styles.profileRow}>
+            <View style={styles.avatarRing}>
+              <View style={styles.avatarBorder}>
+                {user.profile_image ? (
+                  <Image source={{ uri: user.profile_image }} style={styles.avatar} />
+                ) : (
+                  <View style={[styles.avatar, styles.avatarFallback]}>
+                    <Text style={styles.avatarInitial}>
+                      {(user.name || '?').charAt(0).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
-            <TouchableOpacity style={styles.avatarEdit} activeOpacity={0.85} onPress={() => navigation.navigate('MartEditProfile')} accessibilityLabel="Edit profile">
-              <Icon name="pencil" size={13} color="#FFFFFF" />
-            </TouchableOpacity>
+            <View style={styles.profileTextCol}>
+              <Text style={styles.userName} numberOfLines={2}>{user.name || 'Guest'}</Text>
+              {user.email ? <Text style={styles.contactInfo} numberOfLines={1}>{user.email}</Text> : null}
+              {mobile ? <Text style={styles.contactInfo}>{mobile}</Text> : null}
+            </View>
           </View>
-
-          <Text style={styles.userName} numberOfLines={2}>{user.name || 'Guest'}</Text>
-          <View style={styles.chipRow}>
-            {mobile ? (
-              <View style={styles.chip}>
-                <Icon name="call" size={12} color={COLORS.gold} />
-                <Text style={styles.chipText}>{mobile}</Text>
-              </View>
-            ) : null}
-            {user.email ? (
-              <View style={[styles.chip, styles.chipShrink]}>
-                <Icon name="mail" size={12} color={COLORS.gold} />
-                <Text style={styles.chipText} numberOfLines={1}>{user.email}</Text>
-              </View>
-            ) : null}
-          </View>
-          <TouchableOpacity
-            style={styles.editProfileBtn}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('MartEditProfile')}
-          >
-            <Icon name="create-outline" size={15} color="#F4ECDF" />
-            <Text style={styles.editProfileText}>Edit Profile</Text>
-          </TouchableOpacity>
         </View>
+
+        <TouchableOpacity style={styles.editCard} activeOpacity={0.85} onPress={() => navigation.navigate('MartEditProfile')}>
+          <View style={styles.editIcon}><Icon name="create-outline" size={20} color={COLORS.primaryGreen} /></View>
+          <View style={styles.flex1}>
+            <Text style={styles.editTitle}>Edit Profile</Text>
+            <Text style={styles.editSub}>Update your name, email and photo</Text>
+          </View>
+          <Icon name="chevron-forward" size={18} color={COLORS.chevron} />
+        </TouchableOpacity>
 
         {/* Content Section */}
         <View style={styles.bodyContent}>
           {/* General Section */}
-          <Text style={styles.sectionHeader}>GENERAL</Text>
           <View style={styles.card}>
             {GENERAL_MENU.map((item, index) => renderMenuItem(item, index, GENERAL_MENU))}
           </View>
@@ -219,40 +208,37 @@ const styles = StyleSheet.create({
   avatarInitial: { fontSize: 24, fontWeight: '700', color: ECOM.primary },
 
   // Header
-  headerContainer: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 22, backgroundColor: '#F1E3E7', borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  flex1: { flex: 1 },
+  headerContainer: { backgroundColor: COLORS.primaryGreen, paddingHorizontal: 18, paddingBottom: 60, overflow: 'hidden' },
+  watermark: {
+    position: 'absolute', right: -60, top: -50, width: 230, height: 230, borderRadius: 115,
+    borderWidth: 26, borderColor: 'rgba(244,236,223,0.07)',
+  },
   backBtn: {
-    alignSelf: 'flex-start', width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF',
-    alignItems: 'center', justifyContent: 'center', shadowColor: '#2B1A1F', shadowOpacity: 0.1, shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    alignSelf: 'flex-start', width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
   },
-  backSpacer: { height: 4 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 4 },
   avatarRing: {
-    width: 104, height: 104, borderRadius: 52, marginTop: 6, padding: 4, backgroundColor: '#FFFFFF',
-    borderWidth: 2, borderColor: COLORS.gold, shadowColor: '#641E32', shadowOpacity: 0.18, shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 }, elevation: 5,
+    width: 84, height: 84, borderRadius: 42, padding: 3, borderWidth: 2, borderColor: COLORS.gold,
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
-  avatarBorder: { flex: 1, borderRadius: 48, overflow: 'hidden', backgroundColor: '#EADFD0' },
+  avatarBorder: { flex: 1, borderRadius: 40, overflow: 'hidden', backgroundColor: '#EADFD0' },
   avatar: { width: '100%', height: '100%', resizeMode: 'cover' },
-  avatarEdit: {
-    position: 'absolute', right: -2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.primaryGreen,
-    borderWidth: 3, borderColor: '#F4ECDF', alignItems: 'center', justifyContent: 'center',
+  profileTextCol: { flex: 1 },
+  userName: { fontSize: 22, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2, marginBottom: 4 },
+  contactInfo: { fontSize: 13, color: '#E6CFD5', marginTop: 2 },
+  editCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 20,
+    marginHorizontal: 16, marginTop: -36, paddingHorizontal: 14, paddingVertical: 14, borderWidth: 1, borderColor: '#EADFD0',
+    shadowColor: '#2B1A1F', shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 5,
   },
-  userName: { fontSize: 21, fontWeight: '700', color: '#2B1A1F', letterSpacing: 0.2, marginTop: 12, textAlign: 'center' },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
-  chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 999,
-    paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#EADFD0',
-  },
-  chipShrink: { flexShrink: 1 },
-  chipText: { fontSize: 12, color: '#2B1A1F', flexShrink: 1 },
-  editProfileBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 22, paddingVertical: 9,
-    borderRadius: 999, backgroundColor: COLORS.primaryGreen,
-  },
-  editProfileText: { fontSize: 13, color: '#F4ECDF', fontWeight: '600', letterSpacing: 0.4 },
+  editIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: COLORS.iconBg, alignItems: 'center', justifyContent: 'center' },
+  editTitle: { fontSize: 15, fontWeight: '700', color: COLORS.textDark },
+  editSub: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
 
   // Body
-  bodyContent: { paddingHorizontal: 16, paddingTop: 16 },
+  bodyContent: { paddingHorizontal: 16, paddingTop: 18 },
   sectionHeader: { fontSize: 11, fontWeight: '700', color: COLORS.goldDeep, letterSpacing: 1.4, marginBottom: 8, marginLeft: 4 },
   card: {
     backgroundColor: '#FFFFFF',
@@ -267,18 +253,18 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 1,
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13 },
   iconCol: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     backgroundColor: COLORS.iconBg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
-  menuTitle: { flex: 1, fontSize: 13.5, fontWeight: '500', color: COLORS.textDark },
-  rowDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 42 },
+  menuTitle: { flex: 1, fontSize: 15, fontWeight: '500', color: COLORS.textDark },
+  rowDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 54 },
   logoutRow: {
     flexDirection: 'row',
     alignItems: 'center',
