@@ -96,7 +96,7 @@ jobs:
             grep -h -E 'error:|fatal error|ld: ' /Users/runner/Library/Logs/gym/*.log ci-output.log 2>/dev/null | head -n 25
             echo '----'
             tail -n 40 ci-output.log
-          } | sed 's/[[0-9;]*m//g' > tail.txt
+          } | perl -pe 's/e[[0-9;]*m//g' > tail.txt
           msg=$(sed -e 's/%/%25/g' tail.txt | awk '{printf "%s%%0A", $0}')
           echo "::error title=build failed::$msg"
 
