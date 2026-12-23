@@ -94,6 +94,14 @@ jobs:
           [ -f ci-output.log ] || exit 0
           {
             grep -h -E '^(\[[0-9:]+\]: ▸ )?/[^ ]+: (fatal )?error:|^ld: |^clang: error' /Users/runner/Library/Logs/gym/*.log ci-output.log 2>/dev/null | cut -c1-300 | awk '!seen[$0]++' | head -n 25
+            echo '---- context around the first error'
+            first=$(grep -n -m1 -E ': (fatal )?error:' ci-output.log | cut -d: -f1)
+            if [ -n "$first" ]; then
+              start=$((first > 12 ? first - 12 : 1))
+              sed -n "${start},$((first + 8))p" ci-output.log | cut -c1-260
+            fi
+            echo '---- targets with errors'
+            grep -o "in target '[^']*'" ci-output.log | sort | uniq -c | sort -rn | head -n 8
             echo '----'
             tail -n 40 ci-output.log
           } | perl -pe 's/\e\[[0-9;]*m//g' > tail.txt
