@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -67,6 +68,10 @@ export default function ProfileScreen({ navigation, route }) {
   const user = useSelector((st) => st.auth.user) || {};
   // Set when this profile was opened from an exhibition's home (Store Mode's Profile tab has none).
   const exhibitionId = route?.params?.exhibitionId || null;
+  // Dark status-bar icons on this pale header (the previous screen may have left them white).
+  useFocusEffect(useCallback(() => {
+    StatusBar.setBarStyle('dark-content');
+  }, []));
   const mobile = user.mobile ? `+91 ${user.mobile}` : null;
 
   // Same confirm() + logout() action as the main app's ProfileScreen -- this store-tab
@@ -105,42 +110,19 @@ export default function ProfileScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryGreen} translucent />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Curved Header */}
-        <View style={[styles.headerContainer, { paddingTop: insets.top + 8 }]}>
+        {/* Header: a centred profile card on the page colour -- avatar in a soft ring, name, contact chips. */}
+        <View style={[styles.headerContainer, { paddingTop: insets.top + 10 }]}>
           {/* Opened from the exhibition home (not as a Store Mode tab): needs its own way back. */}
           {route?.params?.showBack ? (
-            <TouchableOpacity style={{ alignSelf: 'flex-start', padding: 6, marginBottom: 6 }} activeOpacity={0.7} onPress={() => navigation.goBack()}>
-              <Icon name="chevron-back" size={24} color="#FFFFFF" />
+            <TouchableOpacity style={styles.backBtn} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+              <Icon name="arrow-back" size={20} color={COLORS.primaryGreen} />
             </TouchableOpacity>
-          ) : null}
-          <View style={styles.profileRow}>
-            <View style={styles.profileTextCol}>
-              <Text style={styles.userName} numberOfLines={2}>{user.name || 'Guest'}</Text>
-              {mobile ? (
-                <View style={styles.contactRow}>
-                  <Icon name="call-outline" size={13} color={COLORS.gold} />
-                  <Text style={styles.contactInfo}>{mobile}</Text>
-                </View>
-              ) : null}
-              {user.email ? (
-                <View style={styles.contactRow}>
-                  <Icon name="mail-outline" size={13} color={COLORS.gold} />
-                  <Text style={styles.contactInfo} numberOfLines={1}>{user.email}</Text>
-                </View>
-              ) : null}
-              <TouchableOpacity
-                style={styles.editProfileBtn}
-                activeOpacity={0.7}
-                onPress={() => navigation.navigate('MartEditProfile')}
-              >
-                <Icon name="create-outline" size={14} color={COLORS.gold} />
-                <Text style={styles.editProfileText}>Edit Profile</Text>
-              </TouchableOpacity>
-            </View>
+          ) : <View style={styles.backSpacer} />}
 
+          <View style={styles.avatarRing}>
             <View style={styles.avatarBorder}>
               {user.profile_image ? (
                 <Image source={{ uri: user.profile_image }} style={styles.avatar} />
@@ -152,7 +134,34 @@ export default function ProfileScreen({ navigation, route }) {
                 </View>
               )}
             </View>
+            <TouchableOpacity style={styles.avatarEdit} activeOpacity={0.85} onPress={() => navigation.navigate('MartEditProfile')} accessibilityLabel="Edit profile">
+              <Icon name="pencil" size={13} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
+
+          <Text style={styles.userName} numberOfLines={2}>{user.name || 'Guest'}</Text>
+          <View style={styles.chipRow}>
+            {mobile ? (
+              <View style={styles.chip}>
+                <Icon name="call" size={12} color={COLORS.gold} />
+                <Text style={styles.chipText}>{mobile}</Text>
+              </View>
+            ) : null}
+            {user.email ? (
+              <View style={[styles.chip, styles.chipShrink]}>
+                <Icon name="mail" size={12} color={COLORS.gold} />
+                <Text style={styles.chipText} numberOfLines={1}>{user.email}</Text>
+              </View>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            style={styles.editProfileBtn}
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('MartEditProfile')}
+          >
+            <Icon name="create-outline" size={15} color="#F4ECDF" />
+            <Text style={styles.editProfileText}>Edit Profile</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Content Section */}
@@ -210,42 +219,37 @@ const styles = StyleSheet.create({
   avatarInitial: { fontSize: 24, fontWeight: '700', color: ECOM.primary },
 
   // Header
-  headerContainer: {
-    backgroundColor: COLORS.primaryGreen,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+  headerContainer: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 22, backgroundColor: '#F1E3E7', borderBottomLeftRadius: 36, borderBottomRightRadius: 36 },
+  backBtn: {
+    alignSelf: 'flex-start', width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center', shadowColor: '#2B1A1F', shadowOpacity: 0.1, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 }, elevation: 2,
   },
-  backButton: { alignSelf: 'flex-start', marginBottom: 12 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 2 },
-  profileTextCol: { flex: 1, paddingRight: 14 },
-  userName: { fontSize: 19, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.2, marginBottom: 5 },
-  contactRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  contactInfo: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
-  editProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    marginTop: 10,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: COLORS.gold,
+  backSpacer: { height: 4 },
+  avatarRing: {
+    width: 104, height: 104, borderRadius: 52, marginTop: 6, padding: 4, backgroundColor: '#FFFFFF',
+    borderWidth: 2, borderColor: COLORS.gold, shadowColor: '#641E32', shadowOpacity: 0.18, shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 }, elevation: 5,
   },
-  editProfileText: { fontSize: 11.5, color: COLORS.gold, fontWeight: '600', letterSpacing: 0.4 },
-  avatarBorder: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2,
-    borderColor: COLORS.gold,
-    overflow: 'hidden',
-    backgroundColor: '#EADFD0',
-  },
+  avatarBorder: { flex: 1, borderRadius: 48, overflow: 'hidden', backgroundColor: '#EADFD0' },
   avatar: { width: '100%', height: '100%', resizeMode: 'cover' },
+  avatarEdit: {
+    position: 'absolute', right: -2, bottom: 2, width: 30, height: 30, borderRadius: 15, backgroundColor: COLORS.primaryGreen,
+    borderWidth: 3, borderColor: '#F4ECDF', alignItems: 'center', justifyContent: 'center',
+  },
+  userName: { fontSize: 21, fontWeight: '700', color: '#2B1A1F', letterSpacing: 0.2, marginTop: 12, textAlign: 'center' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
+  chip: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: '#EADFD0',
+  },
+  chipShrink: { flexShrink: 1 },
+  chipText: { fontSize: 12, color: '#2B1A1F', flexShrink: 1 },
+  editProfileBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14, paddingHorizontal: 22, paddingVertical: 9,
+    borderRadius: 999, backgroundColor: COLORS.primaryGreen,
+  },
+  editProfileText: { fontSize: 13, color: '#F4ECDF', fontWeight: '600', letterSpacing: 0.4 },
 
   // Body
   bodyContent: { paddingHorizontal: 16, paddingTop: 16 },
