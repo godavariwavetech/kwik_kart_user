@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -76,12 +76,28 @@ function Item({ item, active, onPress }) {
 
 export default function GlowTabBar({ items, activeKey, onPress }) {
   const insets = useSafeAreaInsets();
+  // The bar answers the tap at once (the circle starts springing in this very frame) and only then
+  // hands over to navigation, whose screen mounting can keep the JS thread busy for a moment. Without
+  // this the bounce waited for the new screen to be ready, which felt like lag.
+  const [sel, setSel] = useState(activeKey);
+  const latest = useRef(activeKey);
+  latest.current = activeKey;
+  useEffect(() => { setSel(activeKey); }, [activeKey]);
+  const choose = (key) => {
+    if (key === latest.current) return onPress(key);
+    setSel(key);
+    // Let the animation start on screen first, then navigate.
+    requestAnimationFrame(() => requestAnimationFrame(() => onPress(key)));
+    // If navigation did not actually move to that tab (blocked / cancelled), fall back to the real one.
+    setTimeout(() => setSel(latest.current), 900);
+    return undefined;
+  };
   return (
     <View style={styles.outer}>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
         {items.map((it) => (it.render
           ? <View key={it.key} style={styles.item}>{it.render()}</View>
-          : <Item key={it.key} item={it} active={it.key === activeKey} onPress={() => onPress(it.key)} />))}
+          : <Item key={it.key} item={it} active={it.key === sel} onPress={() => choose(it.key)} />))}
       </View>
     </View>
   );
