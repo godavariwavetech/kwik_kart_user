@@ -704,12 +704,12 @@ export default function RootNavigator() {
                 MartHome. CreateYourStore/SuccessFullyJoined are reached from both. */}
             <Stack.Screen name="MartHome" component={MartHomeScreen} />
             {/* Discovery Home (2026-12-29): the visitor home + its list / detail / requests screens. */}
-            <Stack.Screen name="DiscoveryHome" component={DiscoveryHomeScreen} />
-            <Stack.Screen name="DiscoverExhibitions" component={DiscoverExhibitionsScreen} />
+            <Stack.Screen name="DiscoveryHome" component={DiscoveryHomeScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="DiscoverExhibitions" component={DiscoverExhibitionsScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="DiscoverExhibitionDetail" component={DiscoverExhibitionDetailScreen} />
-            <Stack.Screen name="DiscoverContests" component={DiscoverContestsScreen} />
+            <Stack.Screen name="DiscoverContests" component={DiscoverContestsScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="DiscoverContestDetail" component={DiscoverContestDetailScreen} />
-            <Stack.Screen name="MyRequests" component={MyRequestsScreen} />
+            <Stack.Screen name="MyRequests" component={MyRequestsScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="DiscoverStoreDetail" component={DiscoverStoreDetailScreen} />
             <Stack.Screen name="MyMarts" component={MyMartsScreen} />
             <Stack.Screen

@@ -108,7 +108,7 @@ export default function StoreUserTabNavigator({ route }) {
       <Tab.Navigator
         initialRouteName="StoreHome"
         tabBar={(props) => <StoreTabBar {...props} orgId={orgId} />}
-        screenOptions={{ headerShown: false }}
+        screenOptions={{ headerShown: false, animation: "shift" }}
       >
         <Tab.Screen
           name="StoreHome"
