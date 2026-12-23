@@ -743,7 +743,7 @@ export default function RootNavigator() {
             {/* MartHome has no tab bar of its own (unlike the Ecommerce route, whose
                 StoreProfile tab renders this same component) — this is its only path to
                 account/logout. */}
-            <Stack.Screen name="MartProfile" component={MartProfileScreen} />
+            <Stack.Screen name="MartProfile" component={MartProfileScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="MartEditProfile" component={MartEditProfileScreen} />
 
             <Stack.Screen name="Profile" component={ProfileScreen} />

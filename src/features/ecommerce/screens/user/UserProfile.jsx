@@ -13,6 +13,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { ECOM } from '../../palette';
+import { DiscoverNav } from '../../../discover/DiscoverUi';
+import GlowTabBar from '../../../../components/ui/GlowTabBar';
 import { t } from '../../../../i18n';
 import { confirm } from '../../toast';
 import { logout } from '../../../../store/slices/authSlice';
@@ -174,6 +176,28 @@ export default function ProfileScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      {/* Opened as its own screen (the Profile tab of the visitor home / an exhibition), so it keeps
+          that flow's bottom bar with Profile highlighted. As Store Mode's Profile tab it has none here. */}
+      {route?.name === 'MartProfile' && !exhibitionId ? <DiscoverNav navigation={navigation} active="MartProfile" /> : null}
+      {route?.name === 'MartProfile' && exhibitionId ? (
+        <GlowTabBar
+          activeKey="Profile"
+          items={[
+            ...(route?.params?.contests ? [{ key: 'Contests', label: 'Contests', icon: 'trophy', inactiveIcon: 'trophy-outline' }] : []),
+            { key: 'Stalls', label: 'Stalls', icon: 'storefront', inactiveIcon: 'storefront-outline' },
+            { key: 'Cart', label: 'Cart', icon: 'cart', inactiveIcon: 'cart-outline' },
+            { key: 'Orders', label: 'Orders', icon: 'receipt', inactiveIcon: 'receipt-outline' },
+            { key: 'Profile', label: 'Profile', icon: 'person', inactiveIcon: 'person-outline' },
+          ]}
+          onPress={(key) => {
+            if (key === 'Contests') return navigation.navigate('UserFashionContests', { exhibitionId });
+            if (key === 'Stalls') return navigation.navigate('ExhibitionHome', { exhibitionId });
+            if (key === 'Cart') return navigation.navigate('EcommerceCheckout', { exhibitionId });
+            if (key === 'Orders') return navigation.navigate('EcommerceYourOrders', { exhibitionId });
+            return null;
+          }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -537,7 +537,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
           // Only THIS exhibition's orders (the screen filters by exhibition_id, not by store).
           if (key === 'Orders') return navigation?.navigate('EcommerceYourOrders', { exhibitionId });
           // The user's own profile (the same screen Store Mode has as its Profile tab).
-          if (key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId });
+          if (key === 'Profile') return navigation?.navigate('MartProfile', { showBack: true, exhibitionId, contests: !!data?.exhibition?.fashion_contest_enabled });
           // Reuses the store's Fashion Contests list, scoped to THIS exhibition only.
           if (key === 'Contests') {
             return navigation?.navigate('UserFashionContests', { exhibitionId, orgName: exhibition.name });

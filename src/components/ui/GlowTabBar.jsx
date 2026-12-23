@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 
 // The app's bottom bar: a solid burgundy bar where the active tab sits in a white circle that rises
 // above the bar, its label bold underneath; the other tabs are plain outline icons. The circle
-// glides to the tab you press (and its icon pops in), so switching tabs is felt, not just seen.
+// glides to the tab you press, so switching tabs is felt, not just seen.
 // Used by the store tabs, the visitor Discover screens and the exhibition screens.
 //
 // items: [{ key, label, icon, inactiveIcon, flex?, badge?, render? }]  (a `render` item is a special
@@ -36,15 +36,16 @@ export default function GlowTabBar({ items, activeKey, onPress }) {
       placed.current = true;
       return;
     }
-    Animated.spring(x, { toValue: target, useNativeDriver: true, friction: 8, tension: 90 }).start();
+    // A smooth glide that settles without overshooting (no bounce).
+    Animated.timing(x, { toValue: target, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [target, x]);
 
   // The icon inside the circle pops each time the active tab changes.
   useEffect(() => {
     if (lastKey.current === activeKey) return;
     lastKey.current = activeKey;
-    pop.setValue(0.4);
-    Animated.timing(pop, { toValue: 1, duration: 260, easing: Easing.out(Easing.back(2)), useNativeDriver: true }).start();
+    pop.setValue(0.85);
+    Animated.timing(pop, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [activeKey, pop]);
 
   const onLayout = (key) => (e) => {

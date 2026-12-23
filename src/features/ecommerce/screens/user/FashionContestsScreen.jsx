@@ -213,7 +213,7 @@ export default function FashionContestsScreen() {
             if (key === 'Stalls') return navigation.navigate('ExhibitionHome', { exhibitionId, skipContests: true });
             if (key === 'Cart') return navigation.navigate('EcommerceCheckout', { exhibitionId });
             if (key === 'Orders') return navigation.navigate('EcommerceYourOrders', { exhibitionId });
-            if (key === 'Profile') return navigation.navigate('MartProfile', { showBack: true, exhibitionId });
+            if (key === 'Profile') return navigation.navigate('MartProfile', { showBack: true, exhibitionId, contests: true });
             return null;
           }}
         />
