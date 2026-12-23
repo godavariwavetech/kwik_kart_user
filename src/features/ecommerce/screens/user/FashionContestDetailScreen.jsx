@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, View, Text as RNText, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import { Platform, Alert, View, Text as RNText, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -60,6 +60,12 @@ export default function FashionContestDetailScreen() {
     return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
   }, [id, orgId, joinFirst]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Dark status-bar icons (time, battery) on this pale page. Set when the screen gains focus, so they
+  // are not left white by the previous screen's burgundy header.
+  useFocusEffect(useCallback(() => {
+    StatusBar.setBarStyle('dark-content');
+    if (Platform.OS === 'android') { StatusBar.setTranslucent(true); StatusBar.setBackgroundColor('transparent'); }
+  }, []));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -119,7 +125,7 @@ export default function FashionContestDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG} translucent={false} />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
           <Icon name="arrow-back" size={20} color={BURG} />
