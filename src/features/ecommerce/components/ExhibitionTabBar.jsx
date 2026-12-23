@@ -18,7 +18,7 @@ export default function ExhibitionTabBar({ navigation, exhibitionId, active, con
     const to = (name, params) => (navigation.popTo ? navigation.popTo(name, params) : navigation.navigate(name, params));
     switch (key) {
       case 'Contests': return to('UserFashionContests', { exhibitionId, orgName, contests: true });
-      case 'Stalls': return to('ExhibitionHome', { exhibitionId, skipContests: true });
+      case 'Stalls': return to('ExhibitionHome', { exhibitionId, skipContests: true, contests: !!contests });
       case 'Cart': return to('EcommerceCheckout', { exhibitionId, contests: !!contests });
       case 'Orders': return to('EcommerceYourOrders', { exhibitionId, contests: !!contests });
       case 'Profile': return to('MartProfile', { showBack: true, exhibitionId, contests: !!contests });

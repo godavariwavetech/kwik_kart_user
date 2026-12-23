@@ -45,13 +45,18 @@ const STATUS_META = {
   COMPLETED: { label: 'COMPLETED', dotColor: '#B3A6A1', bgColor: 'rgba(51, 65, 85, 0.92)' },
 };
 
+const HOME_CACHE = {}; // exhibitionId -> { data, stallRows, names }
+
 const ExhibitionHomeScreen = ({ navigation, route }) => {
   const exhibitionId = route?.params?.exhibitionId;
   const dispatch = useDispatch();
   const cartCount = useSelector((st) => st.ecommerce.cart?.items?.length || 0);
-  const [data, setData] = useState(null); // { exhibition, stats, roles }
-  const [stallRows, setStallRows] = useState(null);
-  const [myStallNames, setMyStallNames] = useState({}); // stall id -> the name my stall goes by (shop name for a pooled seller)
+  // What this exhibition last loaded, kept for the session: coming back to Stalls from another tab shows it at
+  // once and refreshes quietly, instead of a full-page skeleton (this screen is rebuilt each time).
+  const cached = HOME_CACHE[exhibitionId];
+  const [data, setData] = useState(cached ? cached.data : null); // { exhibition, stats, roles }
+  const [stallRows, setStallRows] = useState(cached ? cached.stallRows : null);
+  const [myStallNames, setMyStallNames] = useState(cached ? cached.names : {}); // stall id -> the name my stall goes by (shop name for a pooled seller)
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -80,6 +85,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       setMyStallNames(names);
       setData(d.data);
       setStallRows(st.data.stalls);
+      HOME_CACHE[exhibitionId] = { data: d.data, stallRows: st.data.stalls, names };
       setError(null);
       return true;
     } catch (e) {
@@ -217,6 +223,10 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
             <TouchableOpacity onPress={load}><Text style={styles.retry}>Try again</Text></TouchableOpacity>
           </View>
         ) : <ExhibitionHomeSkeleton />}
+        {/* Switching here from another exhibition tab: keep the bottom bar up while the page loads. */}
+        {route?.params?.skipContests && !error ? (
+          <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Stalls" contests={!!route?.params?.contests} />
+        ) : null}
       </SafeAreaView>
     );
   }
