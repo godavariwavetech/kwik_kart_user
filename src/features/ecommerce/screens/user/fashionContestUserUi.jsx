@@ -167,6 +167,6 @@ const styles = StyleSheet.create({
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
   chipTextLg: { fontSize: 14.5 },
-  chipDot: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  chipDot: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
   dotMark: { width: 8, height: 8, borderRadius: 4 },
 });

@@ -109,6 +109,8 @@ export default function FashionContestDetailScreen() {
   const alreadyEntered = mine.some((m) => m.status !== 'awaiting_photo');
   const showParticipate = c?.status === 'active' && mineLoaded && !alreadyEntered; // wait for the backend answer: no flash of Participate
 
+  // View Score Board only once somebody is taking part (an entry at the store, or one of mine).
+  const hasParticipants = (total ?? 0) > 0 || mine.length > 0;
   const banner = c?.banner_image ? resolveImage(c.banner_image) : null;
   const when = c ? timeLine(c) : null;
   const first = c?.prizes?.[0];
@@ -117,21 +119,20 @@ export default function FashionContestDetailScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={BG} />
+      <StatusBar barStyle="dark-content" backgroundColor={BG} translucent={false} />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
           <Icon name="arrow-back" size={20} color={BURG} />
         </TouchableOpacity>
         <View style={styles.flex}>
-          <Text style={styles.headerTitle}>Contest Summary</Text>
-          <Text style={styles.headerSub} numberOfLines={1}>{c?.title || 'Fashion Contest'}</Text>
+          <Text style={styles.headerTitle}>Contest Overview</Text>
         </View>
       </View>
       {!c ? (
         <ContestPageSkeleton />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate ? 170 : 100) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate && hasParticipants ? 170 : showParticipate || hasParticipants ? 100 : 30) }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BURG]} />}
         >
           {banner ? (
@@ -335,7 +336,7 @@ export default function FashionContestDetailScreen() {
 
         </ScrollView>
       )}
-      {c ? (
+      {c && (showParticipate || hasParticipants) ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           {showParticipate ? (
             <TouchableOpacity activeOpacity={0.9} onPress={participate}>
@@ -346,14 +347,16 @@ export default function FashionContestDetailScreen() {
               </LinearGradient>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
-            style={[styles.outline, showParticipate && styles.outlineGap]}
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
-          >
-            <Icon name="stats-chart" size={16} color={BURG} />
-            <Text style={styles.outlineText}>View Score Board</Text>
-          </TouchableOpacity>
+          {hasParticipants ? (
+            <TouchableOpacity
+              style={[styles.outline, showParticipate && styles.outlineGap]}
+              activeOpacity={0.9}
+              onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
+            >
+              <Icon name="stats-chart" size={16} color={BURG} />
+              <Text style={styles.outlineText}>View Score Board</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
     </View>
