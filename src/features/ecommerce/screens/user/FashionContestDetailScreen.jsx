@@ -3,7 +3,6 @@ import { Alert, View, Text as RNText, StyleSheet, ScrollView, Image, RefreshCont
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
-import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import LinearGradient from 'react-native-linear-gradient';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
@@ -241,38 +240,6 @@ export default function FashionContestDetailScreen() {
             </View>
           ) : null}
 
-          {c.description ? (
-            <View style={styles.infoCard}>
-              <MaterialCommunityIcons name="tshirt-crew-outline" size={72} color="#E9C4CD" style={styles.infoArt} />
-              <View style={styles.cardHead}>
-                <View style={styles.headIcon}><Icon name="information" size={15} color="#FFFFFF" /></View>
-                <View style={styles.flex}>
-                  <Text style={styles.h2}>About the Contest</Text>
-                  <Text style={styles.about}>{c.description}</Text>
-                </View>
-              </View>
-            </View>
-          ) : null}
-
-          {rules.length ? (
-            <View style={styles.rulesCard}>
-              <View style={styles.cardHead}>
-                <View style={styles.headIcon}><Icon name="stats-chart" size={13} color="#FFFFFF" /></View>
-                <View style={styles.flex}>
-                  <Text style={styles.h2}>Contest Rules</Text>
-                  <View style={styles.rules}>
-                    {rules.map((r, i) => (
-                      <View key={i} style={styles.ruleRow}>
-                        <Icon name="checkmark-circle" size={18} color={BURG} />
-                        <Text style={styles.ruleText}>{r}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            </View>
-          ) : null}
-
           {c.prizes?.length ? (
             <>
               <View style={styles.prizeHead}>
@@ -294,6 +261,37 @@ export default function FashionContestDetailScreen() {
                 ))}
               </View>
             </>
+          ) : null}
+
+          {c.description ? (
+            <View style={styles.plainBlock}>
+              <View style={styles.cardHead}>
+                <Icon name="information-circle-outline" size={18} color={BURG} style={styles.miniIcon} />
+                <View style={styles.flex}>
+                  <Text style={styles.h3}>About the Contest</Text>
+                  <Text style={styles.about}>{c.description}</Text>
+                </View>
+              </View>
+            </View>
+          ) : null}
+
+          {rules.length ? (
+            <View style={styles.plainBlock}>
+              <View style={styles.cardHead}>
+                <Icon name="list-outline" size={18} color={BURG} style={styles.miniIcon} />
+                <View style={styles.flex}>
+                  <Text style={styles.h3}>Contest Rules</Text>
+                  <View style={styles.rules}>
+                    {rules.map((r, i) => (
+                      <View key={i} style={styles.ruleRow}>
+                        <Icon name="checkmark" size={14} color={BURG} />
+                        <Text style={styles.ruleText}>{r}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            </View>
           ) : null}
 
           {c.winners?.length ? (
@@ -378,10 +376,10 @@ const styles = StyleSheet.create({
   typeIcon: { width: 32, height: 32, borderRadius: 18, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   typeVal: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
   h2: { fontSize: 17, fontWeight: '700', color: BURG },
-  about: { fontSize: 13, color: '#2B1A1F', lineHeight: 19, marginTop: 4, marginRight: 56 },
-  rules: { marginTop: 8, gap: 6 },
+  about: { fontSize: 12.5, color: '#7D6F70', lineHeight: 18, marginTop: 3 },
+  rules: { marginTop: 6, gap: 4 },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ruleText: { flex: 1, fontSize: 13, color: '#2B1A1F', lineHeight: 18 },
+  ruleText: { flex: 1, fontSize: 12.5, color: '#7D6F70', lineHeight: 17 },
   hero: { width: '100%', height: 160, backgroundColor: '#F6D6DC' },
   card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -442,11 +440,14 @@ const styles = StyleSheet.create({
   infoCard: { backgroundColor: '#FBE7EB', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12, overflow: 'hidden' },
   infoArt: { position: 'absolute', right: 12, bottom: -6 },
   rulesCard: { backgroundColor: '#FDF0F2', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12 },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   headIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: BURG, alignItems: 'center', justifyContent: 'center' },
   prizeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, marginHorizontal: 12 },
   prizeLine: { flex: 1, height: 1, backgroundColor: '#EBCFD6' },
   prizeHeadText: { fontSize: 17, fontWeight: '700', color: BURG },
   prizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginHorizontal: 12, marginTop: 10 },
   prizeCard: { flexGrow: 1, flexBasis: '47%', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 10, shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  plainBlock: { marginHorizontal: 16, marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5CBD2' },
+  miniIcon: { marginTop: 1 },
+  h3: { fontSize: 14.5, fontWeight: '700', color: BURG },
 });
