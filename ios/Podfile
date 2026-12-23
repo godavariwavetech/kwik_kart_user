@@ -10,9 +10,10 @@ prepare_react_native_project!
 
 # @react-native-firebase/messaging pulls in Firebase 11, whose Swift pods (FirebaseCoreInternal, ...)
 # depend on Objective-C pods; with static-library linking CocoaPods needs those to expose module
-# maps or `pod install` fails with "does not define modules". This is the setting the
-# react-native-firebase docs call for when Frameworks are not used.
-use_modular_headers!
+# maps or `pod install` fails with "does not define modules". A global `use_modular_headers!` fixes that
+# but also gives React-jsitooling and React-RuntimeCore (same header_dir react/runtime) a module map each,
+# both named `react_runtime`, which breaks the React Native 0.83 build ("Redefinition of module"). So
+# modular headers are enabled per pod, for the Firebase dependency chain only (see the target below).
 
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
@@ -22,6 +23,16 @@ end
 
 target 'KwikKartUser' do
   config = use_native_modules!
+
+  pod 'GoogleUtilities', :modular_headers => true
+  pod 'FirebaseCore', :modular_headers => true
+  pod 'FirebaseCoreInternal', :modular_headers => true
+  pod 'FirebaseCoreExtension', :modular_headers => true
+  pod 'FirebaseInstallations', :modular_headers => true
+  pod 'FirebaseMessaging', :modular_headers => true
+  pod 'GoogleDataTransport', :modular_headers => true
+  pod 'nanopb', :modular_headers => true
+  pod 'PromisesObjC', :modular_headers => true
 
   use_react_native!(
     :path => config[:reactNativePath],
