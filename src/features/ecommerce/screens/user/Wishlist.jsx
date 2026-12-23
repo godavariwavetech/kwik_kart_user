@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Image,
   StatusBar,
   Dimensions,
+  Animated,
+  Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
@@ -23,7 +25,7 @@ import { resolveImage } from '../../imageUrl';
 const { width } = Dimensions.get('window');
 
 const COLORS = {
-  background: '#FFFFFF',
+  background: '#F4ECDF',
   textDark: '#641E32',
   textLight: '#7D6F70',
   border: '#EADFD0',
@@ -47,6 +49,57 @@ const VegIcon = () => (
     <View style={styles.vegIconInner} />
   </View>
 );
+
+// Empty state: a heart that gently beats inside soft rose rings, a few drifting sparkles, and a way
+// into the store (same destination as the cart's "Continue Shopping").
+function EmptyWishlist({ onBrowse }) {
+  const beat = useRef(new Animated.Value(0)).current;
+  const drift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(beat, { toValue: 1, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(beat, { toValue: 0, duration: 650, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      Animated.delay(500),
+    ]));
+    const b = Animated.loop(Animated.sequence([
+      Animated.timing(drift, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(drift, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    a.start();
+    b.start();
+    return () => { a.stop(); b.stop(); };
+  }, [beat, drift]);
+  const heartScale = beat.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] });
+  const ringScale = beat.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] });
+  const up = drift.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
+  const down = drift.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
+  return (
+    <View style={styles.emptyWrap}>
+      <View style={styles.emptyArt}>
+        <Animated.View style={[styles.ringOuter, { transform: [{ scale: ringScale }] }]} />
+        <View style={styles.ringInner} />
+        <Animated.View style={[styles.heartCircle, { transform: [{ scale: heartScale }] }]}>
+          <Icon name="heart" size={44} color={ECOM.primary} />
+        </Animated.View>
+        <Animated.View style={[styles.spark, { top: 6, right: 14, transform: [{ translateY: up }] }]}>
+          <Icon name="sparkles" size={20} color="#BD96A1" />
+        </Animated.View>
+        <Animated.View style={[styles.spark, { bottom: 16, left: 6, transform: [{ translateY: down }] }]}>
+          <Icon name="heart" size={16} color="#BD96A1" />
+        </Animated.View>
+        <Animated.View style={[styles.spark, { top: 40, left: 0, transform: [{ translateY: down }] }]}>
+          <Icon name="sparkles-outline" size={14} color="#8C5A69" />
+        </Animated.View>
+      </View>
+      <Text style={styles.emptyTitle}>Your Wishlist is Empty</Text>
+      <Text style={styles.emptySub}>Tap the heart on any product you love and it will be saved here for later.</Text>
+      <TouchableOpacity style={styles.emptyBtn} activeOpacity={0.85} onPress={onBrowse}>
+        <Icon name="search" size={17} color="#F4ECDF" />
+        <Text style={styles.emptyBtnText}>Start Browsing</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function WishlistScreen({ navigation, route }) {
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
@@ -171,13 +224,17 @@ export default function WishlistScreen({ navigation, route }) {
         numColumns={2}
         renderItem={renderWishlistItem}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={items && items.length === 0 ? styles.listEmpty : styles.listContent}
         columnWrapperStyle={styles.columnWrapper}
         ListEmptyComponent={
           items === null ? (
             <WishlistGridSkeleton />
           ) : (
-            <Text style={styles.emptyText}>Your wishlist is empty.</Text>
+            <EmptyWishlist
+              onBrowse={() => (exhibitionId
+                ? navigation.navigate('ExhibitionHome', { exhibitionId })
+                : navigation.navigate('Ecommerce'))}
+            />
           )
         }
       />
@@ -216,7 +273,23 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 24,
   },
-  emptyText: { textAlign: 'center', color: COLORS.textLight, marginTop: 48, fontSize: 13 },
+  listEmpty: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingBottom: 60 },
+  emptyWrap: { alignItems: 'center' },
+  emptyArt: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
+  ringOuter: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: '#F8ECEF' },
+  ringInner: { position: 'absolute', width: 140, height: 140, borderRadius: 70, backgroundColor: '#F1E3E7' },
+  heartCircle: {
+    width: 92, height: 92, borderRadius: 46, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#641E32', shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6,
+  },
+  spark: { position: 'absolute' },
+  emptyTitle: { fontSize: 22, fontWeight: '700', color: '#2B1A1F', textAlign: 'center' },
+  emptySub: { fontSize: 14, color: COLORS.textLight, textAlign: 'center', lineHeight: 21, marginTop: 8, maxWidth: 290 },
+  emptyBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 26, backgroundColor: ECOM.primary,
+    borderRadius: 999, paddingVertical: 14, paddingHorizontal: 34,
+  },
+  emptyBtnText: { fontSize: 15, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
   columnWrapper: {
     justifyContent: 'space-between',
   },
