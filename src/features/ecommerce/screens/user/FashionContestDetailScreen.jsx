@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import { Alert, View, Text as RNText, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -14,6 +14,7 @@ import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtDate, timeLine, Entry
 
 // One Fashion Contest: banner, status, dates, prizes, rules, and (once entries are approved) the
 // top looks at this store and its winners. Everything comes from GET /my/fashion-contests/:id.
+const Text = (p) => <RNText allowFontScaling={false} {...p} />; // fixed size: same look on every phone, whatever its font setting
 const BURG = '#641E32';
 const BG = '#FDF4F5';
 const ordinal = (n) => {
@@ -120,7 +121,7 @@ export default function FashionContestDetailScreen() {
       <StatusBar barStyle="dark-content" backgroundColor={BG} />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={22} color={BURG} />
+          <Icon name="arrow-back" size={20} color={BURG} />
         </TouchableOpacity>
         <View style={styles.flex}>
           <Text style={styles.headerTitle}>Contest Summary</Text>
@@ -142,7 +143,7 @@ export default function FashionContestDetailScreen() {
 
           <View style={styles.mainCard}>
             <View style={styles.titleRow}>
-              <View style={styles.trophyCircle}><Icon name="trophy" size={28} color="#C9873B" /></View>
+              <View style={styles.trophyCircle}><Icon name="trophy" size={22} color="#C9873B" /></View>
               <View style={styles.flex}>
                 <Text style={styles.title} numberOfLines={2}>{c.title}</Text>
                 <View style={styles.idPill}>
@@ -154,24 +155,24 @@ export default function FashionContestDetailScreen() {
 
             <View style={styles.statRow}>
               <View style={styles.stat}>
-                <View style={styles.statHead}><Icon name="calendar-outline" size={17} color={BURG} /><Text style={styles.statLabel}>Start date</Text></View>
-                <Text style={styles.statVal}>{fmtDate(c.start_date)}</Text>
+                <View style={styles.statHead}><Icon name="calendar-outline" size={14} color={BURG} /><Text style={styles.statLabel}>Start date</Text></View>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{fmtDate(c.start_date)}</Text>
               </View>
               <View style={styles.vDivider} />
               <View style={styles.stat}>
                 <View style={styles.statHead}><Icon name="calendar-outline" size={17} color={BURG} /><Text style={styles.statLabel}>End date</Text></View>
-                <Text style={styles.statVal}>{fmtDate(c.end_date)}</Text>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{fmtDate(c.end_date)}</Text>
               </View>
               <View style={styles.vDivider} />
               <View style={styles.stat}>
-                <View style={styles.statHead}><Icon name="ticket-outline" size={17} color={BURG} /><Text style={styles.statLabel}>Prize amount</Text></View>
-                <Text style={styles.statVal}>{topPrize ? topPrize : '-'}</Text>
+                <View style={styles.statHead}><Icon name="ticket-outline" size={14} color={BURG} /><Text style={styles.statLabel}>Prize amount</Text></View>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{topPrize ? topPrize : '-'}</Text>
               </View>
             </View>
             <View style={styles.hDivider} />
             <View style={styles.statRow2}>
               <View style={[styles.stat2, styles.flex]}>
-                <View style={styles.circleIcon}><Icon name="people" size={22} color={BURG} /></View>
+                <View style={styles.circleIcon}><Icon name="people" size={18} color={BURG} /></View>
                 <View style={styles.flex}>
                   <Text style={styles.statLabel2}>Participation type</Text>
                   <Text style={styles.statVal2}>{noProducts ? 'Virtual Try-On' : 'Virtual Try-On · Shop Visit · Try & Buy'}</Text>
@@ -179,7 +180,7 @@ export default function FashionContestDetailScreen() {
               </View>
               <View style={styles.vDivider2} />
               <View style={[styles.stat2, styles.entriesCol]}>
-                <View style={styles.circleIcon}><Icon name="reader-outline" size={22} color={BURG} /></View>
+                <View style={styles.circleIcon}><Icon name="reader-outline" size={18} color={BURG} /></View>
                 <View>
                   <Text style={styles.statLabel2}>Total entries</Text>
                   <Text style={styles.statVal2}>{total ?? '-'}</Text>
@@ -188,7 +189,7 @@ export default function FashionContestDetailScreen() {
             </View>
             {when ? (
               <View style={styles.whenPill}>
-                <Icon name="time-outline" size={20} color={BURG} />
+                <Icon name="time-outline" size={17} color={BURG} />
                 <Text style={styles.whenText}>{when}</Text>
               </View>
             ) : null}
@@ -242,9 +243,9 @@ export default function FashionContestDetailScreen() {
 
           {c.description ? (
             <View style={styles.infoCard}>
-              <MaterialCommunityIcons name="tshirt-crew-outline" size={92} color="#E9C4CD" style={styles.infoArt} />
+              <MaterialCommunityIcons name="tshirt-crew-outline" size={72} color="#E9C4CD" style={styles.infoArt} />
               <View style={styles.cardHead}>
-                <View style={styles.headIcon}><Icon name="information" size={18} color="#FFFFFF" /></View>
+                <View style={styles.headIcon}><Icon name="information" size={15} color="#FFFFFF" /></View>
                 <View style={styles.flex}>
                   <Text style={styles.h2}>About the Contest</Text>
                   <Text style={styles.about}>{c.description}</Text>
@@ -256,13 +257,13 @@ export default function FashionContestDetailScreen() {
           {rules.length ? (
             <View style={styles.rulesCard}>
               <View style={styles.cardHead}>
-                <View style={styles.headIcon}><Icon name="stats-chart" size={16} color="#FFFFFF" /></View>
+                <View style={styles.headIcon}><Icon name="stats-chart" size={13} color="#FFFFFF" /></View>
                 <View style={styles.flex}>
                   <Text style={styles.h2}>Contest Rules</Text>
                   <View style={styles.rules}>
                     {rules.map((r, i) => (
                       <View key={i} style={styles.ruleRow}>
-                        <Icon name="checkmark-circle" size={22} color={BURG} />
+                        <Icon name="checkmark-circle" size={18} color={BURG} />
                         <Text style={styles.ruleText}>{r}</Text>
                       </View>
                     ))}
@@ -276,7 +277,7 @@ export default function FashionContestDetailScreen() {
             <>
               <View style={styles.prizeHead}>
                 <View style={styles.prizeLine} />
-                <Icon name="trophy" size={20} color={BURG} />
+                <Icon name="trophy" size={17} color={BURG} />
                 <Text style={styles.prizeHeadText}>Prizes</Text>
                 <View style={styles.prizeLine} />
               </View>
@@ -288,7 +289,7 @@ export default function FashionContestDetailScreen() {
                       <Text style={styles.itemTitle} numberOfLines={2}>{p.title}</Text>
                       <Text style={styles.muted} numberOfLines={1}>{ordinal(Number(p.rank))} place{p.description ? ` · ${p.description}` : ''}</Text>
                     </View>
-                    <Icon name="gift" size={36} color="#C9873B" />
+                    <Icon name="gift" size={28} color="#C9873B" />
                   </View>
                 ))}
               </View>
@@ -341,9 +342,9 @@ export default function FashionContestDetailScreen() {
           {showParticipate ? (
             <TouchableOpacity activeOpacity={0.9} onPress={participate}>
               <LinearGradient colors={['#641E32', '#7E2A40']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
-                <Icon name="sparkles" size={20} color="#FFFFFF" />
+                <Icon name="sparkles" size={17} color="#FFFFFF" />
                 <Text style={styles.ctaText}>Continue to Participate</Text>
-                <Icon name="arrow-forward" size={20} color="#FFFFFF" />
+                <Icon name="arrow-forward" size={17} color="#FFFFFF" />
               </LinearGradient>
             </TouchableOpacity>
           ) : null}
@@ -352,7 +353,7 @@ export default function FashionContestDetailScreen() {
             activeOpacity={0.9}
             onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
           >
-            <Icon name="stats-chart" size={19} color={BURG} />
+            <Icon name="stats-chart" size={16} color={BURG} />
             <Text style={styles.outlineText}>View Score Board</Text>
           </TouchableOpacity>
         </View>
@@ -366,9 +367,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: BG },
-  back: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 14, shadowColor: '#641E32', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  headerTitle: { fontSize: 22, fontWeight: '700', color: BURG },
-  headerSub: { fontSize: 15, color: '#7D6F70', marginTop: 1 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 14, shadowColor: '#641E32', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: BURG },
+  headerSub: { fontSize: 12.5, color: '#7D6F70', marginTop: 1 },
   titleBlock: { paddingHorizontal: 16, marginTop: 16 },
   summary: { backgroundColor: '#F3E6EA', borderRadius: 20, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#F3E6EA' },
   sumRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
@@ -376,15 +377,15 @@ const styles = StyleSheet.create({
   typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   typeIcon: { width: 32, height: 32, borderRadius: 18, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   typeVal: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
-  h2: { fontSize: 22, fontWeight: '700', color: BURG },
-  about: { fontSize: 16, color: '#2B1A1F', lineHeight: 23, marginTop: 6, marginRight: 70 },
-  rules: { marginTop: 10, gap: 8 },
+  h2: { fontSize: 17, fontWeight: '700', color: BURG },
+  about: { fontSize: 13, color: '#2B1A1F', lineHeight: 19, marginTop: 4, marginRight: 56 },
+  rules: { marginTop: 8, gap: 6 },
   ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ruleText: { flex: 1, fontSize: 16, color: '#2B1A1F', lineHeight: 22 },
-  hero: { width: '100%', height: 190, backgroundColor: '#F6D6DC' },
+  ruleText: { flex: 1, fontSize: 13, color: '#2B1A1F', lineHeight: 18 },
+  hero: { width: '100%', height: 160, backgroundColor: '#F6D6DC' },
   card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontSize: 22, fontWeight: '700', color: BURG },
+  title: { fontSize: 17, fontWeight: '700', color: BURG },
   tag: { fontSize: 13, fontWeight: '700', color: PURPLE, marginTop: 6 },
   dates: { flexDirection: 'row', gap: 10, marginTop: 12 },
   dateBox: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 14, padding: 10 },
@@ -394,15 +395,15 @@ const styles = StyleSheet.create({
   text: { fontSize: 13.5, color: '#2B1A1F', lineHeight: 20, marginTop: 10 },
   section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 18, marginHorizontal: 16 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  rank: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
-  rankText: { fontSize: 18, fontWeight: '700', color: BURG },
+  rank: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
+  rankText: { fontSize: 14, fontWeight: '700', color: BURG },
   pos: { width: 18, fontWeight: '700', color: '#7D6F70', textAlign: 'center' },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
-  muted: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
+  itemTitle: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
+  muted: { fontSize: 11, color: '#7D6F70', marginTop: 2 },
   value: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
   thumb: { width: 44, height: 44, borderRadius: 12, backgroundColor: PURPLE_SOFT },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 10, backgroundColor: BG },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 999, paddingVertical: 18 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, backgroundColor: BG },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 999, paddingVertical: 13 },
   progressCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#F3E6EA' },
   progressHead: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 10, marginTop: 10 },
@@ -413,39 +414,39 @@ const styles = StyleSheet.create({
   joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF1EA', borderRadius: 14, padding: 12, marginHorizontal: 16, marginTop: 12 },
   joinedTitle: { fontSize: 13.5, fontWeight: '700', color: '#4E7D5B' },
   joinedSub: { fontSize: 12, color: '#4E7D5B', marginTop: 2 },
-  outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 2, borderColor: BURG, borderRadius: 999, paddingVertical: 15, backgroundColor: '#FFFFFF' },
+  outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: BURG, borderRadius: 999, paddingVertical: 11, backgroundColor: '#FFFFFF' },
   outlineGap: { marginTop: 10 },
-  outlineText: { color: BURG, fontSize: 18, fontWeight: '700' },
-  ctaText: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  mainCard: { backgroundColor: '#FFFFFF', borderRadius: 26, padding: 16, marginHorizontal: 12, marginTop: -26, shadowColor: '#641E32', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  outlineText: { color: BURG, fontSize: 15, fontWeight: '700' },
+  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  mainCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 14, marginHorizontal: 12, marginTop: -22, shadowColor: '#641E32', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  trophyCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#FBE5D5', alignItems: 'center', justifyContent: 'center' },
-  idPill: { alignSelf: 'flex-start', backgroundColor: '#F8DDE3', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 6 },
-  idText: { fontSize: 14, fontWeight: '700', color: BURG },
-  statRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
+  trophyCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FBE5D5', alignItems: 'center', justifyContent: 'center' },
+  idPill: { alignSelf: 'flex-start', backgroundColor: '#F8DDE3', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 },
+  idText: { fontSize: 11.5, fontWeight: '700', color: BURG },
+  statRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
   stat: { flex: 1, paddingHorizontal: 4 },
   statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statLabel: { fontSize: 13.5, color: '#7D6F70' },
-  statVal: { fontSize: 19, fontWeight: '700', color: '#2B1A1F', marginTop: 6 },
+  statLabel: { fontSize: 11, color: '#7D6F70' },
+  statVal: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F', marginTop: 4 },
   vDivider: { width: 1, alignSelf: 'stretch', backgroundColor: '#EADFD0', marginHorizontal: 6 },
-  hDivider: { height: 1, backgroundColor: '#EADFD0', marginVertical: 16 },
+  hDivider: { height: 1, backgroundColor: '#EADFD0', marginVertical: 12 },
   statRow2: { flexDirection: 'row', alignItems: 'center' },
-  stat2: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stat2: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   entriesCol: { paddingLeft: 12 },
-  vDivider2: { width: 1, height: 52, backgroundColor: '#EADFD0', marginHorizontal: 6 },
-  circleIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
-  statLabel2: { fontSize: 14, color: '#7D6F70' },
-  statVal2: { fontSize: 18, fontWeight: '700', color: '#2B1A1F', marginTop: 3 },
-  whenPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#F8DDE3', borderRadius: 14, paddingVertical: 14, marginTop: 16 },
-  whenText: { fontSize: 17, fontWeight: '700', color: BURG },
-  infoCard: { backgroundColor: '#FBE7EB', borderRadius: 22, borderWidth: 1, borderColor: '#F3D3DA', padding: 16, marginHorizontal: 12, marginTop: 16, overflow: 'hidden' },
+  vDivider2: { width: 1, height: 40, backgroundColor: '#EADFD0', marginHorizontal: 6 },
+  circleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
+  statLabel2: { fontSize: 11.5, color: '#7D6F70' },
+  statVal2: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
+  whenPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#F8DDE3', borderRadius: 12, paddingVertical: 10, marginTop: 12 },
+  whenText: { fontSize: 14, fontWeight: '700', color: BURG },
+  infoCard: { backgroundColor: '#FBE7EB', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12, overflow: 'hidden' },
   infoArt: { position: 'absolute', right: 12, bottom: -6 },
-  rulesCard: { backgroundColor: '#FDF0F2', borderRadius: 22, borderWidth: 1, borderColor: '#F3D3DA', padding: 16, marginHorizontal: 12, marginTop: 16 },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
-  headIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: BURG, alignItems: 'center', justifyContent: 'center' },
-  prizeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 26, marginHorizontal: 12 },
+  rulesCard: { backgroundColor: '#FDF0F2', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12 },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
+  headIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: BURG, alignItems: 'center', justifyContent: 'center' },
+  prizeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, marginHorizontal: 12 },
   prizeLine: { flex: 1, height: 1, backgroundColor: '#EBCFD6' },
-  prizeHeadText: { fontSize: 21, fontWeight: '700', color: BURG },
-  prizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginHorizontal: 12, marginTop: 12 },
-  prizeCard: { flexGrow: 1, flexBasis: '47%', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 12, shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  prizeHeadText: { fontSize: 17, fontWeight: '700', color: BURG },
+  prizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginHorizontal: 12, marginTop: 10 },
+  prizeCard: { flexGrow: 1, flexBasis: '47%', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 10, shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
 });
