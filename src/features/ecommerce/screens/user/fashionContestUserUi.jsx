@@ -113,11 +113,12 @@ export function LightHeader({ title, subtitle, onBack }) {
   );
 }
 
-export function StatusChip({ status }) {
+export function StatusChip({ status, dot = false, large = false }) {
   const s = CONTEST_STATUS[status] || { label: status, color: '#7D6F70', bg: '#EEE4D6' };
   return (
-    <View style={[styles.chip, { backgroundColor: s.bg }]}>
-      <Text style={[styles.chipText, { color: s.color }]}>{s.label}</Text>
+    <View style={[styles.chip, { backgroundColor: s.bg }, dot && styles.chipDot]}>
+      {dot ? <View style={[styles.dotMark, { backgroundColor: s.color }]} /> : null}
+      <Text style={[styles.chipText, { color: s.color }, large && styles.chipTextLg]}>{s.label}</Text>
     </View>
   );
 }
@@ -165,4 +166,7 @@ const styles = StyleSheet.create({
   headerSub: { color: '#F3E6EA', fontSize: 12, marginTop: 2 },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
+  chipTextLg: { fontSize: 14.5 },
+  chipDot: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  dotMark: { width: 8, height: 8, borderRadius: 4 },
 });
