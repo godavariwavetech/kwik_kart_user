@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Easing } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, Pressable, StyleSheet, Animated, Easing } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 
 // The app's bottom bar: a solid burgundy bar where the active tab sits in a white circle that rises
-// above the bar, its label bold underneath; the other tabs are plain outline icons. The circle
-// glides to the tab you press, so switching tabs is felt, not just seen.
-// Used by the store tabs, the visitor Discover screens and the exhibition screens.
+// above the bar, its label bold underneath; the other tabs are plain outline icons.
+//
+// Feel (taken from the reference video): pressing a tab dips its icon, then the old circle shrinks
+// away on the spot while the new tab's circle springs up from below with a small bounce. There is no
+// slide between tabs -- each tab owns its circle.
 //
 // items: [{ key, label, icon, inactiveIcon, flex?, badge?, render? }]  (a `render` item is a special
 // button, such as the store's "+", that takes a slot but never becomes the active tab.)
@@ -16,79 +18,70 @@ const SOFT = '#E6CFD5';
 const CIRCLE = 54;
 const LIFT = 22; // how far the circle rises above the bar
 
+function Item({ item, active, onPress }) {
+  const pop = useRef(new Animated.Value(active ? 1 : 0)).current; // 0 = no circle, 1 = full circle
+  const press = useRef(new Animated.Value(1)).current; // the icon's dip while a finger is down
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (active) {
+      // Springs past 1 and settles: the little bounce.
+      Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 4.5, tension: 150 }).start();
+    } else {
+      Animated.timing(pop, { toValue: 0, duration: 150, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+    }
+  }, [active, pop]);
+
+  const circleStyle = {
+    opacity: pop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' }),
+    transform: [
+      { translateY: pop.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) },
+      { scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }) },
+    ],
+  };
+  // The bar icon is only there while there is no circle.
+  const iconOpacity = pop.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' });
+
+  const down = () => Animated.timing(press, { toValue: 0.72, duration: 90, useNativeDriver: true }).start();
+  const up = () => Animated.spring(press, { toValue: 1, useNativeDriver: true, friction: 3.5, tension: 220 }).start();
+
+  return (
+    <Pressable
+      style={[styles.item, item.flex ? { flex: item.flex } : null]}
+      onPress={onPress}
+      onPressIn={down}
+      onPressOut={up}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={item.label}
+    >
+      <View style={styles.slot}>
+        <Animated.View style={{ opacity: iconOpacity, transform: [{ scale: press }] }}>
+          <Icon name={item.inactiveIcon || item.icon} size={22} color={SOFT} />
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.circle, circleStyle]}>
+          <Animated.View style={{ transform: [{ scale: press }] }}>
+            <Icon name={item.icon} size={24} color={BAR} />
+          </Animated.View>
+        </Animated.View>
+        {item.badge ? (
+          <View style={styles.badge}><Text style={styles.badgeText}>{item.badge > 9 ? '9+' : item.badge}</Text></View>
+        ) : null}
+      </View>
+      <Text style={[styles.label, active && styles.labelOn]} numberOfLines={1}>{item.label}</Text>
+    </Pressable>
+  );
+}
+
 export default function GlowTabBar({ items, activeKey, onPress }) {
   const insets = useSafeAreaInsets();
-  const [layouts, setLayouts] = useState({}); // key -> { x, w } inside the bar row
-  const x = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(1)).current;
-  const placed = useRef(false);
-  const lastKey = useRef(activeKey);
-
-  const active = items.find((i) => i.key === activeKey && !i.render);
-  const lay = layouts[activeKey];
-  const target = lay ? lay.x + lay.w / 2 - CIRCLE / 2 : null;
-
-  // Glide the circle to the pressed tab; the first placement is instant (no slide in from the left).
-  useEffect(() => {
-    if (target == null) return;
-    if (!placed.current) {
-      x.setValue(target);
-      placed.current = true;
-      return;
-    }
-    // A smooth glide that settles without overshooting (no bounce).
-    Animated.timing(x, { toValue: target, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [target, x]);
-
-  // The icon inside the circle pops each time the active tab changes.
-  useEffect(() => {
-    if (lastKey.current === activeKey) return;
-    lastKey.current = activeKey;
-    pop.setValue(0.85);
-    Animated.timing(pop, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [activeKey, pop]);
-
-  const onLayout = (key) => (e) => {
-    const { x: lx, width } = e.nativeEvent.layout;
-    setLayouts((cur) => (cur[key] && cur[key].x === lx && cur[key].w === width ? cur : { ...cur, [key]: { x: lx, w: width } }));
-  };
-
   return (
     <View style={styles.outer}>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-        {active && target != null ? (
-          <Animated.View pointerEvents="none" style={[styles.circle, { transform: [{ translateX: x }] }]}>
-            <Animated.View style={{ transform: [{ scale: pop }] }}>
-              <Icon name={active.icon} size={24} color={BAR} />
-            </Animated.View>
-          </Animated.View>
-        ) : null}
-        {items.map((it) => {
-          if (it.render) {
-            return <View key={it.key} style={styles.item} onLayout={onLayout(it.key)}>{it.render()}</View>;
-          }
-          const on = it.key === activeKey;
-          return (
-            <TouchableOpacity
-              key={it.key}
-              style={[styles.item, it.flex ? { flex: it.flex } : null]}
-              activeOpacity={0.8}
-              onLayout={onLayout(it.key)}
-              onPress={() => onPress(it.key)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={it.label}
-            >
-              <View style={styles.slot}>
-                <Icon name={it.inactiveIcon || it.icon} size={22} color={SOFT} style={on ? styles.hidden : null} />
-                {it.badge ? (
-                  <View style={styles.badge}><Text style={styles.badgeText}>{it.badge > 9 ? '9+' : it.badge}</Text></View>
-                ) : null}
-              </View>
-              <Text style={[styles.label, on && styles.labelOn]} numberOfLines={1}>{it.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
+        {items.map((it) => (it.render
+          ? <View key={it.key} style={styles.item}>{it.render()}</View>
+          : <Item key={it.key} item={it} active={it.key === activeKey} onPress={() => onPress(it.key)} />))}
       </View>
     </View>
   );
@@ -112,11 +105,9 @@ const styles = StyleSheet.create({
   },
   item: { flex: 1, alignItems: 'center', paddingBottom: 2 },
   slot: { height: 30, width: 60, alignItems: 'center', justifyContent: 'center' },
-  hidden: { opacity: 0 },
   circle: {
     position: 'absolute',
-    left: 0,
-    top: -LIFT + 6,
+    top: -LIFT - 2,
     width: CIRCLE,
     height: CIRCLE,
     borderRadius: CIRCLE / 2,
