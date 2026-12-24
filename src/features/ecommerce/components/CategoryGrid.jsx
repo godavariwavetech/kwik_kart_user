@@ -11,7 +11,7 @@ const ROW_PATTERNS = [
   { weights: [1.75, 1, 1.05], height: 122 },
   { weights: [1.1, 1, 1, 1], height: 108 },
 ];
-const TILE_BG = "#F2F2F2";
+const TILE_BG = "#EEE4D6";
 
 function buildRows(tiles) {
   const rows = [];
@@ -127,8 +127,8 @@ const GAP = spacing.s + 2;
 const styles = StyleSheet.create({
   section: { marginBottom: spacing.l },
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: "800",
+    fontSize: 20,
+    fontWeight: "700",
     color: ECOM.ink,
     marginBottom: spacing.m,
   },

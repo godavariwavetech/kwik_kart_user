@@ -18,6 +18,8 @@ export default function Card({ level = "low", style, onPress, children, ...props
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.bg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
     borderRadius: radius.l,
     padding: spacing.m,
   },

@@ -27,7 +27,7 @@ import {
 } from '../../../../../store/slices/ecommerceSlice';
 import { addToCartWithStoreCheck } from '../../../addToCart';
 import { ECOM } from '../../../palette';
-import { ProductDetailSkeleton } from '../../../components/StoreSkeletons';
+import { ExhibitionProductSkeleton } from './ExhibitionSkeletons';
 import { isNotServiceable } from '../../../components/NotServiceableBadge';
 import StoreClosedNotice from '../../../components/StoreClosedNotice';
 import { isOutOfStock } from '../../../stockStatus';
@@ -44,12 +44,12 @@ const { width } = Dimensions.get('window');
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  textDark: '#1A1A1A',
-  textLight: '#666666',
-  border: '#E0E0E0',
-  background: '#FFFFFF',
-  imageBg: '#EEEEEE',
-  offBlue: '#1E63D6',
+  textDark: '#2B1A1F',
+  textLight: '#7D6F70',
+  border: '#EADFD0',
+  background: '#F4ECDF',
+  imageBg: '#EEE4D6',
+  offBlue: '#641E32',
   addPink: ECOM.primary,
 };
 
@@ -419,11 +419,11 @@ export default function ExhibitionProductScreen({ navigation, route }) {
     return (
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
-        <ProductDetailSkeleton bottomInset={insets.bottom} />
+        <ExhibitionProductSkeleton bottomInset={insets.bottom} />
         {/* Back stays usable while loading (or if the fetch fails). */}
         <SafeAreaView edges={['top']} style={styles.headerOverlay}>
           <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
-            <Icon name="arrow-back" size={24} color="#1A1A1A" />
+            <Icon name="arrow-back" size={22} color="#2B1A1F" />
           </TouchableOpacity>
         </SafeAreaView>
       </View>
@@ -510,13 +510,13 @@ export default function ExhibitionProductScreen({ navigation, route }) {
           />
           <SafeAreaView edges={['top']} style={styles.headerOverlay}>
             <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
-              <Icon name="arrow-back" size={24} color="#1A1A1A" />
+              <Icon name="arrow-back" size={22} color="#2B1A1F" />
             </TouchableOpacity>
             <TouchableOpacity style={styles.iconBtn} onPress={toggleWishlist}>
               <Icon
                 name={wishlisted ? 'heart' : 'heart-outline'}
-                size={24}
-                color={wishlisted ? '#D32F2F' : '#1A1A1A'}
+                size={22}
+                color={wishlisted ? '#B3402F' : '#641E32'}
               />
             </TouchableOpacity>
           </SafeAreaView>
@@ -585,7 +585,7 @@ export default function ExhibitionProductScreen({ navigation, route }) {
                       {opt.image_url ? (
                         <Image source={{ uri: resolveImage(opt.image_url) }} style={styles.colourImage} />
                       ) : (
-                        <Icon name="image-outline" size={22} color="#B0B0B0" />
+                        <Icon name="image-outline" size={22} color="#B3A6A1" />
                       )}
                       {loading ? (
                         <View style={styles.colourLoading}>
@@ -643,9 +643,9 @@ export default function ExhibitionProductScreen({ navigation, route }) {
           ) : null}
 
           {isOutOfStock(product) ? (
-            <View style={[styles.deliveryRow, { backgroundColor: '#FDECEA' }]}>
-              <Icon name="close-circle" size={16} color="#C62828" />
-              <Text style={[styles.deliveryValue, { color: '#C62828' }]}>Out of Stock</Text>
+            <View style={[styles.deliveryRow, { backgroundColor: '#F8E9E6' }]}>
+              <Icon name="close-circle" size={16} color="#B3402F" />
+              <Text style={[styles.deliveryValue, { color: '#B3402F' }]}>Out of Stock</Text>
             </View>
           ) : null}
 
@@ -667,9 +667,9 @@ export default function ExhibitionProductScreen({ navigation, route }) {
               <Icon
                 name={tryDest.shared ? 'people' : 'person'}
                 size={14}
-                color={tryDest.shared ? '#0F8A3C' : TRY_COLORS.main}
+                color={tryDest.shared ? '#4E7D5B' : TRY_COLORS.main}
               />
-              <Text style={[styles.destText, { color: tryDest.shared ? '#0F8A3C' : TRY_COLORS.main }]}>
+              <Text style={[styles.destText, { color: tryDest.shared ? '#4E7D5B' : TRY_COLORS.main }]}>
                 {tryDest.text}
               </Text>
             </View>
@@ -714,7 +714,7 @@ export default function ExhibitionProductScreen({ navigation, route }) {
             <View style={styles.vtCard}>
               <View style={styles.vtTop}>
                 <View style={styles.vtIconCircle}>
-                  <Icon name="sparkles" size={22} color="#7B2FF7" />
+                  <Icon name="sparkles" size={22} color="#F4ECDF" />
                 </View>
                 <View style={styles.vtTextCol}>
                   <View style={styles.vtTitleRow}>
@@ -734,9 +734,9 @@ export default function ExhibitionProductScreen({ navigation, route }) {
                     <Icon
                       name={vtChip.free ? 'gift-outline' : 'sparkles-outline'}
                       size={14}
-                      color={vtChip.free ? '#0F8A3C' : '#666666'}
+                      color={vtChip.free ? '#4E7D5B' : '#7D6F70'}
                     />
-                    <Text style={[styles.vtChipText, { color: vtChip.free ? '#0F8A3C' : '#444444' }]}>{vtChip.text}</Text>
+                    <Text style={[styles.vtChipText, { color: vtChip.free ? '#4E7D5B' : '#641E32' }]}>{vtChip.text}</Text>
                   </View>
                   {/* Where grant credits come from (exhibition / seller / store) and when they end. */}
                   {vtChip.note ? <Text style={styles.vtChipNote}>{vtChip.note}</Text> : null}
@@ -957,11 +957,14 @@ const styles = StyleSheet.create({
 
   heroContainer: {
     width: '100%',
-    height: 320,
+    height: 400,
     backgroundColor: COLORS.imageBg,
     position: 'relative',
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: 'hidden',
   },
-  heroImage: { width, height: 320, resizeMode: 'contain' },
+  heroImage: { width, height: 400, resizeMode: 'cover' },
   headerOverlay: {
     position: 'absolute',
     top: 0,
@@ -973,126 +976,129 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: 'rgba(255,255,255,0.94)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
-  heroRating: { position: 'absolute', left: 12, bottom: 14 },
-  heroRatingAboveTry: { bottom: 52 }, // the TRY & BUY ribbon takes the bottom-left corner
+  heroRating: { position: 'absolute', left: 16, bottom: 22 },
+  heroRatingAboveTry: { bottom: 62 }, // the TRY & BUY ribbon takes the bottom-left corner
   expiryBadge: {
     position: 'absolute',
-    right: 12,
-    bottom: 14,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    right: 16,
+    bottom: 22,
+    backgroundColor: 'rgba(43,26,31,0.7)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   expiryText: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
   dotsRow: {
     position: 'absolute',
-    bottom: 44,
+    bottom: 58,
     left: 0,
     right: 0,
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 6,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.2)' },
-  dotActive: { backgroundColor: COLORS.primaryGreen, width: 16 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.65)' },
+  dotActive: { backgroundColor: '#BD96A1', width: 20 },
 
   ratingBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
     backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     elevation: 2,
   },
   ratingBadgeText: { fontSize: 11, fontWeight: '700', color: COLORS.textDark },
   ratingBadgeCount: { fontSize: 11, color: COLORS.textLight, marginLeft: 2 },
 
-  contentPadding: { paddingHorizontal: 16, paddingTop: 16 },
-  productTitle: { fontSize: 18, fontWeight: '700', color: COLORS.textDark },
-  soldBy: { fontSize: 12, color: COLORS.textLight, marginTop: 4 },
+  contentPadding: { paddingHorizontal: 20, paddingTop: 24 },
+  productTitle: { fontSize: 24, fontWeight: '700', color: COLORS.textDark, lineHeight: 31, letterSpacing: 0.1 },
+  soldBy: { fontSize: 13, color: COLORS.textLight, marginTop: 5 },
   // Red "% off" pill, same as the list card (2026-11-17).
   offPill: {
-    backgroundColor: '#E31B23',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    backgroundColor: '#F1E3E7',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     marginLeft: 2,
   },
-  offPillText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
+  offPillText: { fontSize: 12.5, fontWeight: '700', color: '#641E32', letterSpacing: 0.3 },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
-    marginBottom: 18,
+    gap: 10,
+    marginTop: 14,
+    marginBottom: 20,
   },
   otherPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     alignSelf: 'flex-start',
-    backgroundColor: '#F4F4F4',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     marginTop: -8,
-    marginBottom: 18,
+    marginBottom: 20,
   },
   otherPriceText: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
-  otherPriceValue: { fontWeight: '800', color: COLORS.textDark },
-  mrpText: {
-    fontSize: 14,
-    color: COLORS.textLight,
-    textDecorationLine: 'line-through',
-  },
-  priceText: { fontSize: 26, fontWeight: '800', color: COLORS.textDark },
+  otherPriceValue: { fontWeight: '700', color: COLORS.textDark },
+  mrpText: { fontSize: 15, color: COLORS.textLight, textDecorationLine: 'line-through' },
+  priceText: { fontSize: 30, fontWeight: '700', color: '#641E32' },
 
-  quantityHeading: { fontSize: 14, color: COLORS.textDark, fontWeight: '600', marginBottom: 10 },
-  quantityValue: { fontWeight: '700' },
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
+  quantityHeading: { fontSize: 11.5, color: '#8C5A69', fontWeight: '700', marginBottom: 12, letterSpacing: 1.1, textTransform: 'uppercase' },
+  quantityValue: { fontWeight: '700', color: COLORS.textDark, textTransform: 'none', letterSpacing: 0.2 },
+  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 24 },
   chip: {
-    minWidth: 92,
+    minWidth: 84,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    borderColor: COLORS.border,
+    borderRadius: 999,
+    paddingHorizontal: 18,
     paddingVertical: 10,
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
   },
-  chipSelected: { backgroundColor: '#111111', borderColor: '#111111' },
-  chipDisabled: { backgroundColor: '#F3F3F3', borderStyle: 'dashed', borderColor: '#C8C8C8' },
-  chipName: { fontSize: 15, fontWeight: '700', color: COLORS.textDark },
-  chipNameSelected: { color: '#FFFFFF' },
-  chipTextDisabled: { color: '#B0B0B0' },
+  chipSelected: { backgroundColor: '#641E32', borderColor: '#641E32' },
+  chipDisabled: { backgroundColor: '#EEE4D6', borderStyle: 'dashed', borderColor: '#B3A6A1' },
+  chipName: { fontSize: 14, fontWeight: '600', color: COLORS.textDark },
+  chipNameSelected: { color: '#F4ECDF' },
+  chipTextDisabled: { color: '#B3A6A1' },
 
   // Colour picker (2026-11-12) -- same black selected border as the quantity chips.
-  colourSection: { paddingHorizontal: 16, paddingTop: 14 },
+  colourSection: { paddingHorizontal: 20, paddingTop: 20 },
   colourRow: { gap: 10 },
   colourItem: { width: 64, alignItems: 'center' },
   colourThumb: {
     width: 60,
     height: 60,
-    borderRadius: 10,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#D5D5D5',
+    borderColor: COLORS.border,
     backgroundColor: COLORS.imageBg,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  colourThumbSelected: { borderWidth: 2, borderColor: '#111111' },
+  colourThumbSelected: { borderWidth: 2, borderColor: '#641E32' },
   colourImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   colourLoading: {
     position: 'absolute',
@@ -1105,64 +1111,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   colourName: { fontSize: 11, color: COLORS.textLight, marginTop: 4, fontWeight: '600' },
-  colourNameSelected: { color: COLORS.textDark, fontWeight: '700' },
+  colourNameSelected: { color: '#641E32', fontWeight: '700' },
 
-  description: { fontSize: 12, color: COLORS.textLight, lineHeight: 18, marginBottom: 24 },
+  description: { fontSize: 14, color: COLORS.textLight, lineHeight: 22, marginBottom: 26 },
   manufacturerSection: { marginBottom: 24 },
-  manufacturerTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark, marginBottom: 6 },
-  manufacturerText: { fontSize: 12, color: COLORS.textLight, lineHeight: 18 },
-  detailsSection: { marginBottom: 24 },
+  manufacturerTitle: { fontSize: 17, fontWeight: '700', color: COLORS.textDark, marginBottom: 8, letterSpacing: 0.1 },
+  manufacturerText: { fontSize: 13.5, color: COLORS.textLight, lineHeight: 21 },
+  detailsSection: { marginBottom: 26, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
   detailRow: {
     flexDirection: 'row',
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#E6E6E6',
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: COLORS.border,
   },
-  detailLabel: { width: '42%', fontSize: 12, color: COLORS.textLight, paddingRight: 8 },
-  detailValue: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.textDark, lineHeight: 17 },
+  detailLabel: { width: '40%', fontSize: 12.5, color: COLORS.textLight, paddingRight: 8 },
+  detailValue: { flex: 1, fontSize: 12.5, fontWeight: '600', color: COLORS.textDark, lineHeight: 18 },
 
   similarSection: { marginTop: 4 },
-  similarHeading: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textDark,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  similarList: { paddingHorizontal: 12, gap: 12 },
-  similarCard: { width: 138 },
-  similarImageWrap: {
-    width: '100%',
-    height: 138,
-    borderRadius: 12,
-    backgroundColor: COLORS.imageBg,
-    marginBottom: 14,
-  },
-  similarImage: { width: '100%', height: '100%', borderRadius: 12 },
+  similarHeading: { fontSize: 19, fontWeight: '700', color: COLORS.textDark, paddingHorizontal: 20, marginBottom: 14, letterSpacing: 0.1 },
+  similarList: { paddingHorizontal: 16, gap: 14 },
+  similarCard: { width: 148 },
+  similarImageWrap: { width: '100%', height: 148, borderRadius: 20, backgroundColor: COLORS.imageBg, marginBottom: 16 },
+  similarImage: { width: '100%', height: '100%', borderRadius: 20 },
   similarRating: { position: 'absolute', left: 6, bottom: 6 },
   similarAdd: {
     position: 'absolute',
-    right: 6,
-    bottom: -12,
+    right: 8,
+    bottom: -13,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.addPink,
-    borderRadius: 8,
+    borderRadius: 999,
     paddingHorizontal: 18,
     paddingVertical: 5,
     elevation: 2,
   },
   similarStepper: {
     position: 'absolute',
-    right: 6,
-    bottom: -12,
-    width: 92,
+    right: 8,
+    bottom: -13,
+    width: 96,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: COLORS.addPink,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 999,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     elevation: 2,
   },
@@ -1170,21 +1164,14 @@ const styles = StyleSheet.create({
   stepperBtnText: { fontSize: 16, fontWeight: '700', color: '#FFFFFF', lineHeight: 18 },
   stepperQty: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
   similarAddText: { color: COLORS.addPink, fontWeight: '700', fontSize: 13 },
-  weightPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F1F1F1',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 6,
-  },
+  weightPill: { alignSelf: 'flex-start', backgroundColor: '#EEE4D6', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, marginBottom: 6 },
   weightPillText: { fontSize: 11, color: COLORS.textDark, fontWeight: '600' },
   similarName: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, lineHeight: 17 },
   similarSeller: { fontSize: 11, fontWeight: '600', color: COLORS.textLight, marginTop: 2 },
   similarOffRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   similarOff: { fontSize: 11, fontWeight: '700', color: COLORS.offBlue },
   similarMrp: { fontSize: 11, color: COLORS.textLight, textDecorationLine: 'line-through' },
-  similarPrice: { fontSize: 15, fontWeight: '800', color: COLORS.textDark, marginTop: 2 },
+  similarPrice: { fontSize: 15, fontWeight: '700', color: '#641E32', marginTop: 2 },
   bottomSpacer: { height: 110 },
 
   footer: {
@@ -1195,35 +1182,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 5,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    shadowColor: '#2B1A1F',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 10,
   },
   footerPriceCol: { flex: 1 },
   footerPriceRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
-  footerPrice: { fontSize: 18, fontWeight: 'bold', color: COLORS.textDark, marginRight: 8 },
-  footerMrp: { fontSize: 12, color: COLORS.textLight, textDecorationLine: 'line-through' },
-  footerTaxes: { fontSize: 10, color: COLORS.textLight },
+  footerPrice: { fontSize: 20, fontWeight: '700', color: '#641E32', marginRight: 8 },
+  footerMrp: { fontSize: 12.5, color: COLORS.textLight, textDecorationLine: 'line-through' },
+  footerTaxes: { fontSize: 10.5, color: COLORS.textLight },
   addToCartBtn: {
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 8,
-    paddingHorizontal: 32,
-    paddingVertical: 14,
+    borderRadius: 999,
+    paddingHorizontal: 34,
+    paddingVertical: 15,
     marginLeft: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  addToCartBtnOff: { backgroundColor: '#B0B0B0' },
-  addToCartText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  addToCartBtnOff: { backgroundColor: '#B3A6A1' },
+  addToCartText: { color: '#F4ECDF', fontWeight: '700', fontSize: 15, letterSpacing: 0.3 },
   // Try & Buy next to Add to cart (2026-11-12): outlined purple vs solid green, so which list a
   // tap goes to is clear at a glance.
-  addToCartBtnCompact: { paddingHorizontal: 16, marginLeft: 8 },
-  addToCartBtnClosed: { backgroundColor: '#9CA3AF' },
+  addToCartBtnCompact: { paddingHorizontal: 18, marginLeft: 8 },
+  addToCartBtnClosed: { backgroundColor: '#B3A6A1' },
   storeClosedNotice: { marginTop: 8 },
   destBanner: {
     flexDirection: 'row',
@@ -1233,111 +1222,103 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: TRY_COLORS.soft,
   },
-  destBannerShared: { backgroundColor: '#EEF8F1' },
+  destBannerShared: { backgroundColor: '#EAF1EA' },
   destText: { fontSize: 12, fontWeight: '700' },
   tryBtn: {
     borderWidth: 1.5,
     borderColor: TRY_COLORS.main,
-    backgroundColor: TRY_COLORS.soft,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12.5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 13.5,
     marginLeft: 12,
   },
   tryBtnText: { color: TRY_COLORS.main, fontWeight: '700', fontSize: 14 },
   heroTryRibbon: {
     position: 'absolute',
-    left: 0,
-    bottom: 14,
-    backgroundColor: '#7B2FF7',
-    borderTopRightRadius: 10,
-    borderBottomRightRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    left: 16,
+    bottom: 22,
+    backgroundColor: '#641E32',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
   },
-  heroTryRibbonText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  heroTryRibbonText: { fontSize: 11.5, fontWeight: '700', color: '#F4ECDF', letterSpacing: 1 },
   heroTryOnBtn: {
     position: 'absolute',
-    right: 12,
-    bottom: 14,
+    right: 16,
+    bottom: 22,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#7B2FF7',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    elevation: 3,
+    gap: 6,
+    backgroundColor: '#641E32',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    elevation: 4,
   },
-  heroTryOnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  heroTryOnText: { fontSize: 12, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
 
   // Virtual Try-On card (design VT01)
   vtCard: {
-    marginTop: 16,
-    marginBottom: 16,
-    padding: 14,
-    borderRadius: 16,
+    marginTop: 4,
+    marginBottom: 24,
+    padding: 18,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#DCCFFA',
-    backgroundColor: '#FAF7FF',
+    borderColor: '#E5CBD2',
+    backgroundColor: '#FFFFFF',
   },
   vtTop: { flexDirection: 'row', gap: 12 },
-  vtIconCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: '#EFE7FF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  vtIconCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#641E32', alignItems: 'center', justifyContent: 'center' },
   vtTextCol: { flex: 1 },
   vtTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  vtTitle: { fontSize: 16, fontWeight: '800', color: '#1A1A1A' },
-  vtOptional: { backgroundColor: '#ECECEC', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
-  vtOptionalText: { fontSize: 11, fontWeight: '600', color: '#666666' },
-  vtDesc: { fontSize: 13, color: '#666666', marginTop: 4, lineHeight: 18 },
+  vtTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F', letterSpacing: 0.1 },
+  vtOptional: { backgroundColor: '#F1E3E7', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  vtOptionalText: { fontSize: 11, fontWeight: '600', color: '#8C5A69' },
+  vtDesc: { fontSize: 13, color: '#7D6F70', marginTop: 4, lineHeight: 18 },
   vtChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginTop: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  vtChipFree: { backgroundColor: '#E8F6EC' },
-  vtChipPlain: { backgroundColor: '#EEEEEE' },
+  vtChipFree: { backgroundColor: '#EAF1EA' },
+  vtChipPlain: { backgroundColor: '#EADFD0' },
   vtChipText: { fontSize: 12.5, fontWeight: '700' },
-  vtChipNote: { fontSize: 11.5, color: '#6B7280', marginTop: 6, marginBottom: 2, lineHeight: 16 },
+  vtChipNote: { fontSize: 11.5, color: '#7D6F70', marginTop: 6, marginBottom: 2, lineHeight: 16 },
   vtBtn: {
-    marginTop: 14,
-    backgroundColor: '#7B2FF7',
-    borderRadius: 12,
-    paddingVertical: 13,
+    marginTop: 16,
+    backgroundColor: '#641E32',
+    borderRadius: 999,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  vtBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  vtBtnText: { color: '#F4ECDF', fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
 
   // Delivery serviceability (2026-10-03)
   deliveryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     marginTop: -6,
-    marginBottom: 16,
+    marginBottom: 18,
     gap: 4,
   },
-  deliveryRowOk: { backgroundColor: '#EEF8E8' },
+  deliveryRowOk: { backgroundColor: '#EAF1EA' },
   deliveryLabel: { fontSize: 12.5, fontWeight: '600', color: COLORS.textDark },
   deliveryValue: { fontSize: 12.5, fontWeight: '700', flexShrink: 1 },
 });

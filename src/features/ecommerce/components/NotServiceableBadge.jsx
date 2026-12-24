@@ -11,7 +11,7 @@ export default function NotServiceableBadge({ item, style }) {
   if (!isNotServiceable(item)) return null;
   return (
     <View style={[styles.badge, style]}>
-      <Icon name="close-circle" size={11} color="#C62828" />
+      <Icon name="close-circle" size={11} color="#B3402F" />
       <Text style={styles.text}>Not Deliverable</Text>
     </View>
   );
@@ -23,11 +23,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-start",
     gap: 3,
-    backgroundColor: "#FDECEA",
+    backgroundColor: "#F8E9E6",
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
     marginBottom: 4,
   },
-  text: { fontSize: 10, fontWeight: "700", color: "#C62828" },
+  text: { fontSize: 10, fontWeight: "700", color: "#B3402F" },
 });

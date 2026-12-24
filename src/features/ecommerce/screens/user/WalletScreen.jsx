@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, FlatList, StatusBar, Activity
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
@@ -14,11 +15,11 @@ import { fmtMoney } from '../../orderQty';
 // be used at checkout with any store. Read-only; GET /ecommerce/wallet.
 const COLORS = {
   primary: ECOM.primary,
-  textDark: '#1A1A1A',
-  textGray: '#8A8A8A',
-  borderColor: '#EAEAEA',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  borderColor: '#EADFD0',
   credit: ECOM.primary,
-  debit: '#DC2626',
+  debit: '#B3402F',
 };
 
 const SOURCE_LABEL = {
@@ -94,7 +95,7 @@ export default function WalletScreen({ navigation }) {
               <Text style={styles.balanceHint}>Use your coins at checkout on your next order, from any store.</Text>
             </View>
           }
-          ListEmptyComponent={<Text style={styles.empty}>No wallet transactions yet</Text>}
+          ListEmptyComponent={<PremiumEmpty icon="wallet-outline" title="No transactions yet" text="Coins you earn and spend will show up here." />}
         />
       )}
     </View>
@@ -102,7 +103,7 @@ export default function WalletScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
     backgroundColor: COLORS.primary,
     flexDirection: 'row',
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '700', color: '#FFFFFF' },
   loader: { marginTop: 40 },
   balanceCard: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.borderColor,
     padding: 16,
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   balanceLabel: { fontSize: 12, color: COLORS.textGray },
-  balanceCoins: { fontSize: 32, fontWeight: '800', color: COLORS.primary, marginTop: 4 },
+  balanceCoins: { fontSize: 32, fontWeight: '700', color: COLORS.primary, marginTop: 4 },
   balanceValue: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, marginTop: 2 },
   balanceHint: { fontSize: 11, color: COLORS.textGray, marginTop: 8, textAlign: 'center' },
   txnRow: {
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   },
   list: { padding: 16 },
   txnIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  txnIconCredit: { backgroundColor: 'rgba(68,161,20,0.12)' },
+  txnIconCredit: { backgroundColor: 'rgba(100, 30, 50, 0.12)' },
   txnIconDebit: { backgroundColor: 'rgba(220,38,38,0.1)' },
   txnBody: { flex: 1 },
   txnTitle: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },

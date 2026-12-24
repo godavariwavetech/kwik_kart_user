@@ -25,18 +25,18 @@ import { MART_ORG_TYPE, SHOW_CREATE_STORE } from '../../../../config/config';
 import ExhibitionModeSection from './exhibition/ExhibitionModeSection';
 
 const THEME = {
-  primaryGreen: '#44A114',
-  darkGreen: '#1E5B2E',
-  greenText: '#2E7D32',
+  primaryGreen: '#641E32',
+  darkGreen: '#BD96A1',
+  greenText: '#BD96A1',
   greenCardBg: 'rgba(234, 245, 228, 0.92)',
-  greenIconBg: '#DDEFD5',
-  orange: '#E0600F',
+  greenIconBg: '#EEE4D6',
+  orange: '#BD96A1',
   orangeCardBg: 'rgba(255, 244, 232, 0.95)',
-  orangeBorder: '#FBE3C8',
-  orangeIconBg: '#FDE3CC',
-  textDark: '#1A1A1A',
-  textGray: '#6B7280',
-  border: '#E3E8E0',
+  orangeBorder: '#F1E3E7',
+  orangeIconBg: '#F1E3E7',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  border: '#EADFD0',
 };
 
 const FEATURES = [
@@ -337,11 +337,11 @@ export default function JoinSupermartScreen({ navigation, route }) {
               </View>
 
               <View style={[styles.inputRow, !!error && styles.inputRowError]}>
-                <MaterialCommunityIcons name="link-variant" size={18} color="#9AA4B2" />
+                <MaterialCommunityIcons name="link-variant" size={18} color="#B3A6A1" />
                 <TextInput
                   style={styles.input}
                   placeholder="Enter join code"
-                  placeholderTextColor="#9AA4B2"
+                  placeholderTextColor="#B3A6A1"
                   autoCapitalize="characters"
                   autoCorrect={false}
                   value={code}
@@ -442,7 +442,7 @@ export default function JoinSupermartScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#FFFFFF' },
+  bg: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   dim: { opacity: 0.7 },
   scroll: {
@@ -460,12 +460,12 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 2,
-    shadowColor: '#000',
+    shadowColor: '#2B1A1F',
     shadowOpacity: 0.08,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
@@ -478,13 +478,13 @@ const styles = StyleSheet.create({
   heroText: { flex: 1 },
   kicker: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 2,
     color: THEME.greenText,
   },
   heroTitle: {
     fontSize: 26,
-    fontWeight: '800',
+    fontWeight: '700',
     color: THEME.textDark,
     marginTop: 2,
   },
@@ -523,8 +523,8 @@ const styles = StyleSheet.create({
   // Store Mode / Exhibition Mode switch
   modeSwitch: {
     flexDirection: 'row',
-    backgroundColor: '#EEF3EA',
-    borderRadius: 14,
+    backgroundColor: '#EAF1EA',
+    borderRadius: 16,
     padding: 4,
     marginTop: 8,
     marginBottom: 16,
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   cardIcon: {
     width: 46,
     height: 46,
-    borderRadius: 12,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -577,14 +577,14 @@ const styles = StyleSheet.create({
   // Join card
   joinCard: {
     backgroundColor: THEME.greenCardBg,
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 16,
   },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: THEME.border,
     paddingHorizontal: 12,
@@ -592,12 +592,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   inputRowError: {
-    borderColor: '#D93025',
+    borderColor: '#B3402F',
     marginBottom: 6,
   },
   errorText: {
     fontSize: 12,
-    color: '#D93025',
+    color: '#B3402F',
     marginBottom: 10,
   },
   inviteHint: {
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: THEME.darkGreen,
     marginBottom: 14,
   },
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: THEME.border,
     paddingHorizontal: 12,
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
     height: 1,
     borderTopWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#C9CFD6',
+    borderColor: '#B3A6A1',
   },
   orPill: {
     width: 34,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   // Create card
   createCard: {
     backgroundColor: THEME.orangeCardBg,
-    borderRadius: 18,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: THEME.orangeBorder,
     padding: 16,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: THEME.orange,
   },
 });

@@ -10,9 +10,15 @@ import { store } from "../../store";
 //   tryOn(...)           multipart; the server debits free -> plan -> purchased credits
 // exhibitionId (optional): the exhibition the customer joined, so only that exhibition's credit grants
 // are reported -- the server also re-checks they joined it and the product's stall is in it.
-export const getPlans = (productId, exhibitionId) =>
+// contest: { contestId, orgId } -- a contest outfit try-on has no product; the contest's store supplies its credit grants.
+export const getPlans = (productId, exhibitionId, contest) =>
   api.get("/my/ai/plans", {
-    params: { ...(productId ? { product_id: productId } : {}), ...(exhibitionId ? { exhibition_id: exhibitionId } : {}) },
+    params: {
+      ...(productId ? { product_id: productId } : {}),
+      ...(exhibitionId ? { exhibition_id: exhibitionId } : {}),
+      ...(contest?.contestId ? { contest_id: contest.contestId } : {}),
+      ...(contest?.orgId ? { org_id: contest.orgId } : {}),
+    },
   });
 export const getBalance = () => api.get("/my/ai/balance");
 export const startTrial = (planId) => api.post(`/my/ai/plans/${planId}/trial`);

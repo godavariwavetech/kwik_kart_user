@@ -10,7 +10,7 @@ import { CONTEST_STATUS } from '../../fashionContest';
 
 // Shared bits of the customer Fashion Contest screens (purple, after the Fashion Star reference).
 export const PURPLE = CONTEST_PURPLE;
-export const PURPLE_SOFT = '#F1EBFF';
+export const PURPLE_SOFT = '#F3E6EA';
 
 // Where a customer's entry is on its way to being live -- a step tracker (Try & Buy has the longest
 // road: booked -> delivered -> photo uploaded -> live). `request` is the entry's Try & Buy request
@@ -48,18 +48,18 @@ export function EntryProgress({ entry, request }) {
     <View style={progressStyles.row}>
       {steps.map((s, i) => {
         const active = i === current;
-        const color = s.bad ? '#C62828' : s.done ? '#2E7D32' : active ? PURPLE : '#C9CED6';
+        const color = s.bad ? '#B3402F' : s.done ? '#4E7D5B' : active ? PURPLE : '#B3A6A1';
         const nextOn = steps[i + 1] && (steps[i + 1].done || i + 1 === current);
         return (
           <View key={s.label} style={progressStyles.step}>
             <View style={progressStyles.top}>
-              <View style={[progressStyles.line, i === 0 && progressStyles.none, { backgroundColor: s.done || active ? color : '#E5E7EB' }]} />
+              <View style={[progressStyles.line, i === 0 && progressStyles.none, { backgroundColor: s.done || active ? color : '#EADFD0' }]} />
               <View style={[progressStyles.dot, { borderColor: color, backgroundColor: s.done || s.bad ? color : '#FFFFFF' }]}>
                 {s.done ? <Icon name="checkmark" size={11} color="#FFFFFF" /> : s.bad ? <Icon name="close" size={11} color="#FFFFFF" /> : null}
               </View>
-              <View style={[progressStyles.line, i === steps.length - 1 && progressStyles.none, { backgroundColor: nextOn ? color : '#E5E7EB' }]} />
+              <View style={[progressStyles.line, i === steps.length - 1 && progressStyles.none, { backgroundColor: nextOn ? color : '#EADFD0' }]} />
             </View>
-            <Text style={[progressStyles.label, { color: s.done || active ? '#1F2937' : '#9CA3AF', fontWeight: active ? '800' : '600' }]} numberOfLines={2}>
+            <Text style={[progressStyles.label, { color: s.done || active ? '#641E32' : '#B3A6A1', fontWeight: active ? '800' : '600' }]} numberOfLines={2}>
               {s.label}
             </Text>
           </View>
@@ -74,7 +74,7 @@ const progressStyles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', width: '100%' },
   line: { flex: 1, height: 3, borderRadius: 2 },
   none: { opacity: 0 },
-  dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 20, height: 20, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, textAlign: 'center', marginTop: 5, paddingHorizontal: 2 },
 });
 
@@ -103,7 +103,7 @@ export function LightHeader({ title, subtitle, onBack }) {
     <View style={[styles.lhead, { paddingTop: insets.top + 12 }]}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <TouchableOpacity style={styles.lback} activeOpacity={0.8} onPress={onBack || (() => navigation.goBack())}>
-        <Icon name="chevron-back" size={22} color="#1F2937" />
+        <Icon name="chevron-back" size={22} color="#2B1A1F" />
       </TouchableOpacity>
       <View style={styles.titleCol}>
         <Text style={styles.lTitle}>{title}</Text>
@@ -113,11 +113,12 @@ export function LightHeader({ title, subtitle, onBack }) {
   );
 }
 
-export function StatusChip({ status }) {
-  const s = CONTEST_STATUS[status] || { label: status, color: '#6B6B6B', bg: '#F0F0F0' };
+export function StatusChip({ status, dot = false, large = false }) {
+  const s = CONTEST_STATUS[status] || { label: status, color: '#7D6F70', bg: '#EEE4D6' };
   return (
-    <View style={[styles.chip, { backgroundColor: s.bg }]}>
-      <Text style={[styles.chipText, { color: s.color }]}>{s.label}</Text>
+    <View style={[styles.chip, { backgroundColor: s.bg }, dot && styles.chipDot]}>
+      {dot ? <View style={[styles.dotMark, { backgroundColor: s.color }]} /> : null}
+      <Text style={[styles.chipText, { color: s.color }, large && styles.chipTextLg]}>{s.label}</Text>
     </View>
   );
 }
@@ -158,11 +159,14 @@ const styles = StyleSheet.create({
   back: { marginRight: 12 },
   titleCol: { flex: 1 },
   lhead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  lTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
-  lSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
-  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
-  headerSub: { color: '#E4DAFF', fontSize: 12, marginTop: 2 },
+  lback: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  lTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  lSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
+  headerTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  headerSub: { color: '#F3E6EA', fontSize: 12, marginTop: 2 },
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   chipText: { fontSize: 11, fontWeight: '700' },
+  chipTextLg: { fontSize: 14.5 },
+  chipDot: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  dotMark: { width: 8, height: 8, borderRadius: 4 },
 });

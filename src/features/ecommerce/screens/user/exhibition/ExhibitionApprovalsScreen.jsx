@@ -42,7 +42,7 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {shown.length === 0 ? (
           <View style={styles.empty}>
-            <Icon name="checkmark-done-outline" size={40} color="#B5B5B5" />
+            <Icon name="checkmark-done-outline" size={40} color="#B3A6A1" />
             <Text style={styles.emptyText}>Nothing here</Text>
           </View>
         ) : null}
@@ -54,8 +54,8 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
                 <Text style={styles.meta}>Store type: {r.type}</Text>
                 <Text style={styles.meta}>Owner: {r.owner} · {r.phone}</Text>
               </View>
-              {r.status === 'approved' ? <Pill label={`Stall ${r.stallNo}`} color="#2E7D32" bg="#EAF8EE" icon="checkmark-circle" /> : null}
-              {r.status === 'rejected' ? <Pill label="Rejected" color="#B42318" bg="#FDECEA" icon="close-circle" /> : null}
+              {r.status === 'approved' ? <Pill label={`Stall ${r.stallNo}`} color="#4E7D5B" bg="#EAF1EA" icon="checkmark-circle" /> : null}
+              {r.status === 'rejected' ? <Pill label="Rejected" color="#B3402F" bg="#F8E9E6" icon="close-circle" /> : null}
             </View>
             {r.note ? <Text style={styles.note}>{r.note}</Text> : null}
             {r.status === 'rejected' ? <Text style={styles.reason}>Reason: {r.reason}</Text> : null}
@@ -67,12 +67,12 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
                   value={stallNo[r.id] || ''}
                   onChangeText={(v) => setStallNo((p) => ({ ...p, [r.id]: v }))}
                   placeholder="e.g. 12"
-                  placeholderTextColor="#9AA4B2"
+                  placeholderTextColor="#B3A6A1"
                   keyboardType="default"
                 />
                 <View style={styles.actions}>
                   <Btn label="Approve" color={X.green} style={{ flex: 1, height: 44 }} onPress={() => approve(r)} />
-                  <Btn label="Reject" color="#B42318" outline style={{ flex: 1, height: 44 }} onPress={() => setRejecting(r)} />
+                  <Btn label="Reject" color="#B3402F" outline style={{ flex: 1, height: 44 }} onPress={() => setRejecting(r)} />
                 </View>
               </View>
             ) : null}
@@ -90,13 +90,13 @@ export default function ExhibitionApprovalsScreen({ navigation, route }) {
               value={reason}
               onChangeText={setReason}
               placeholder="e.g. Stalls for this category are full"
-              placeholderTextColor="#9AA4B2"
+              placeholderTextColor="#B3A6A1"
               multiline
               textAlignVertical="top"
             />
             <View style={styles.actions}>
-              <Btn label="Cancel" color="#6B7280" outline style={{ flex: 1, height: 44 }} onPress={() => { setRejecting(null); setReason(''); }} />
-              <Btn label="Reject" color="#B42318" style={{ flex: 1, height: 44 }} onPress={reject} />
+              <Btn label="Cancel" color="#7D6F70" outline style={{ flex: 1, height: 44 }} onPress={() => { setRejecting(null); setReason(''); }} />
+              <Btn label="Reject" color="#B3402F" style={{ flex: 1, height: 44 }} onPress={reject} />
             </View>
           </View>
         </View>
@@ -109,20 +109,20 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#FFFFFF' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 34, borderRadius: 999, backgroundColor: X.orangeBg, borderWidth: 1, borderColor: X.orangeBorder },
   tabOn: { backgroundColor: X.orange, borderColor: X.orange },
-  tabText: { fontSize: 12, fontWeight: '800', color: '#7A4B00' },
+  tabText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
   body: { padding: 16, paddingBottom: 32, gap: 12 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1, borderColor: X.border, padding: 14 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  shop: { fontSize: 16, fontWeight: '800', color: X.ink },
+  shop: { fontSize: 16, fontWeight: '700', color: X.ink },
   meta: { fontSize: 12.5, color: X.gray, marginTop: 2 },
-  note: { fontSize: 13, color: '#4B5563', marginTop: 10, lineHeight: 19 },
-  reason: { fontSize: 12.5, color: '#B42318', marginTop: 8 },
-  label: { fontSize: 12.5, fontWeight: '700', color: '#374151', marginTop: 12, marginBottom: 6 },
+  note: { fontSize: 13, color: '#7D6F70', marginTop: 10, lineHeight: 19 },
+  reason: { fontSize: 12.5, color: '#B3402F', marginTop: 8 },
+  label: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F', marginTop: 12, marginBottom: 6 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
   empty: { alignItems: 'center', paddingTop: 50 },
   emptyText: { fontSize: 14, color: X.gray, marginTop: 10 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 18 },
-  sheetTitle: { fontSize: 17, fontWeight: '800', color: X.ink },
+  sheetTitle: { fontSize: 17, fontWeight: '700', color: X.ink },
   sheetSub: { fontSize: 12.5, color: X.gray, marginTop: 2, marginBottom: 12 },
 });

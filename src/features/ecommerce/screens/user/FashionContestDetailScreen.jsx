@@ -1,8 +1,9 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, View, Text, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import { Platform, Alert, View, Text as RNText, StyleSheet, ScrollView, Image, RefreshControl, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import LinearGradient from 'react-native-linear-gradient';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
@@ -12,6 +13,9 @@ import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtDate, timeLine, Entry
 
 // One Fashion Contest: banner, status, dates, prizes, rules, and (once entries are approved) the
 // top looks at this store and its winners. Everything comes from GET /my/fashion-contests/:id.
+const Text = (p) => <RNText allowFontScaling={false} {...p} />; // fixed size: same look on every phone, whatever its font setting
+const BURG = '#641E32';
+const BG = '#FDF4F5';
 const ordinal = (n) => {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
@@ -34,6 +38,7 @@ export default function FashionContestDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [mine, setMine] = useState([]); // the customer's own entries in this contest
   const [mineLoaded, setMineLoaded] = useState(false);
+  const [noProducts, setNoProducts] = useState(false);
   const [total, setTotal] = useState(null); // entries in this contest at the store
   const { pending, requests } = useTryBuyBookings(id, mine, orgId, c?.title);
 
@@ -49,10 +54,18 @@ export default function FashionContestDetailScreen() {
         showToast(e.message || 'Could not join this store');
       }
     }
+    // A store with no products can only run Virtual Try-On entries (outfit photo), so the types shown follow that.
+    contestApi.listProducts(id, orgId).then((r) => { const l = r.data?.products || r.data?.items || r.data; setNoProducts(Array.isArray(l) && l.length === 0); }).catch(() => {});
     contestApi.getLeaderboard(id, orgId).then((r) => { setMine(r.data.mine || []); setTotal(r.data.entries_count ?? null); setMineLoaded(true); }).catch(() => { setMineLoaded(true); });
     return contestApi.getContest(id, orgId).then((res) => setC(res.data)).catch((e) => showToast(e.message));
   }, [id, orgId, joinFirst]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  // Dark status-bar icons (time, battery) on this pale page. Set when the screen gains focus, so they
+  // are not left white by the previous screen's burgundy header.
+  useFocusEffect(useCallback(() => {
+    StatusBar.setBarStyle('dark-content');
+    if (Platform.OS === 'android') { StatusBar.setTranslucent(true); StatusBar.setBackgroundColor('transparent'); }
+  }, []));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -102,6 +115,8 @@ export default function FashionContestDetailScreen() {
   const alreadyEntered = mine.some((m) => m.status !== 'awaiting_photo');
   const showParticipate = c?.status === 'active' && mineLoaded && !alreadyEntered; // wait for the backend answer: no flash of Participate
 
+  // View Score Board only once somebody is taking part (an entry at the store, or one of mine).
+  const hasParticipants = (total ?? 0) > 0 || mine.length > 0;
   const banner = c?.banner_image ? resolveImage(c.banner_image) : null;
   const when = c ? timeLine(c) : null;
   const first = c?.prizes?.[0];
@@ -110,28 +125,81 @@ export default function FashionContestDetailScreen() {
 
   return (
     <View style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={22} color="#1F2937" />
+          <Icon name="arrow-back" size={20} color={BURG} />
         </TouchableOpacity>
         <View style={styles.flex}>
-          <Text style={styles.headerTitle}>Contest Summary</Text>
-          <Text style={styles.headerSub} numberOfLines={1}>{c?.title || 'Fashion Contest'}</Text>
+          <Text style={styles.headerTitle}>Contest Overview</Text>
         </View>
       </View>
       {!c ? (
         <ContestPageSkeleton />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate ? 160 : 90) }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[PURPLE]} />}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (showParticipate && hasParticipants ? 170 : showParticipate || hasParticipants ? 100 : 30) }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[BURG]} />}
         >
           {banner ? (
             <Image source={{ uri: banner }} style={styles.hero} />
           ) : (
-            <View style={[styles.hero, styles.centered]}><Icon name="trophy" size={48} color={PURPLE} /></View>
+            <View style={[styles.hero, styles.centered]}><Icon name="trophy" size={48} color={BURG} /></View>
           )}
+
+          <View style={styles.mainCard}>
+            <View style={styles.titleRow}>
+              <View style={styles.trophyCircle}><Icon name="trophy" size={22} color="#C9873B" /></View>
+              <View style={styles.flex}>
+                <Text style={styles.title} numberOfLines={2}>{c.title}</Text>
+                <View style={styles.idPill}>
+                  <Text style={styles.idText}>Contest ID  FC-{c.id}{c.hashtag ? ` · ${c.hashtag}` : ''}</Text>
+                </View>
+              </View>
+              <StatusChip status={c.status} dot large />
+            </View>
+
+            <View style={styles.statRow}>
+              <View style={styles.stat}>
+                <View style={styles.statHead}><Icon name="calendar-outline" size={14} color={BURG} /><Text style={styles.statLabel}>Start date</Text></View>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{fmtDate(c.start_date)}</Text>
+              </View>
+              <View style={styles.vDivider} />
+              <View style={styles.stat}>
+                <View style={styles.statHead}><Icon name="calendar-outline" size={17} color={BURG} /><Text style={styles.statLabel}>End date</Text></View>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{fmtDate(c.end_date)}</Text>
+              </View>
+              <View style={styles.vDivider} />
+              <View style={styles.stat}>
+                <View style={styles.statHead}><Icon name="ticket-outline" size={14} color={BURG} /><Text style={styles.statLabel}>Prize amount</Text></View>
+                <Text style={styles.statVal} numberOfLines={1} adjustsFontSizeToFit>{topPrize ? topPrize : '-'}</Text>
+              </View>
+            </View>
+            <View style={styles.hDivider} />
+            <View style={styles.statRow2}>
+              <View style={[styles.stat2, styles.flex]}>
+                <View style={styles.circleIcon}><Icon name="people" size={18} color={BURG} /></View>
+                <View style={styles.flex}>
+                  <Text style={styles.statLabel2}>Participation type</Text>
+                  <Text style={styles.statVal2}>{noProducts ? 'Virtual Try-On' : 'Virtual Try-On · Shop Visit · Try & Buy'}</Text>
+                </View>
+              </View>
+              <View style={styles.vDivider2} />
+              <View style={[styles.stat2, styles.entriesCol]}>
+                <View style={styles.circleIcon}><Icon name="reader-outline" size={18} color={BURG} /></View>
+                <View>
+                  <Text style={styles.statLabel2}>Total entries</Text>
+                  <Text style={styles.statVal2}>{total ?? '-'}</Text>
+                </View>
+              </View>
+            </View>
+            {when ? (
+              <View style={styles.whenPill}>
+                <Icon name="time-outline" size={17} color={BURG} />
+                <Text style={styles.whenText}>{when}</Text>
+              </View>
+            ) : null}
+          </View>
 
           {mine.length ? (
             <TouchableOpacity
@@ -139,7 +207,7 @@ export default function FashionContestDetailScreen() {
               activeOpacity={0.85}
               onPress={() => navigation.navigate('UserContestLeaderboard', { orgId, id, title: c.title })}
             >
-              <Icon name="checkmark-circle" size={20} color="#2E7D32" />
+              <Icon name="checkmark-circle" size={20} color="#4E7D5B" />
               <View style={styles.flex}>
                 <Text style={styles.joinedTitle}>You're participating in this contest</Text>
                 <Text style={styles.joinedSub}>
@@ -148,7 +216,7 @@ export default function FashionContestDetailScreen() {
                   {mine.some((m) => m.status === 'awaiting_photo') ? `, ${mine.filter((m) => m.status === 'awaiting_photo').length} need your photo` : ''}
                 </Text>
               </View>
-              <Icon name="chevron-forward" size={18} color="#2E7D32" />
+              <Icon name="chevron-forward" size={18} color="#4E7D5B" />
             </TouchableOpacity>
           ) : null}
           {mine.length || pending.length ? (
@@ -179,82 +247,58 @@ export default function FashionContestDetailScreen() {
             </View>
           ) : null}
 
-          <View style={styles.titleBlock}>
-            <View style={styles.row}>
-              <Text style={styles.title}>{c.title}</Text>
-              <StatusChip status={c.status} />
-            </View>
-            <Text style={styles.tag}>Contest ID FC-{c.id}{c.hashtag ? ` · ${c.hashtag}` : ''}</Text>
-          </View>
-
-          <View style={styles.summary}>
-            <View style={styles.sumRow}>
-              <View style={styles.flex}>
-                <Text style={styles.dateLabel}>Start date</Text>
-                <Text style={styles.sumVal}>{fmtDate(c.start_date)}</Text>
+          {c.prizes?.length ? (
+            <>
+              <View style={styles.prizeHead}>
+                <View style={styles.prizeLine} />
+                <Icon name="trophy" size={17} color={BURG} />
+                <Text style={styles.prizeHeadText}>Prizes</Text>
+                <View style={styles.prizeLine} />
               </View>
-              <View style={styles.flex}>
-                <Text style={styles.dateLabel}>End date</Text>
-                <Text style={styles.sumVal}>{fmtDate(c.end_date)}</Text>
+              <View style={styles.prizeGrid}>
+                {c.prizes.map((p) => (
+                  <View key={p.id} style={styles.prizeCard}>
+                    <View style={styles.rank}><Text style={styles.rankText}>{p.rank}</Text></View>
+                    <View style={styles.flex}>
+                      <Text style={styles.itemTitle} numberOfLines={2}>{p.title}</Text>
+                      <Text style={styles.muted} numberOfLines={1}>{ordinal(Number(p.rank))} place{p.description ? ` · ${p.description}` : ''}</Text>
+                    </View>
+                    <Icon name="gift" size={28} color="#C9873B" />
+                  </View>
+                ))}
               </View>
-            </View>
-            <View style={styles.sumRow}>
-              <View style={styles.flex}>
-                <Text style={styles.dateLabel}>Prize amount</Text>
-                <Text style={styles.sumVal}>{topPrize ? topPrize : '-'}</Text>
-              </View>
-              <View style={styles.flex}>
-                <Text style={styles.dateLabel}>Total entries</Text>
-                <Text style={styles.sumVal}>{total ?? '-'}</Text>
-              </View>
-            </View>
-            <View style={styles.typeBox}>
-              <View style={styles.typeIcon}><Icon name="sparkles-outline" size={16} color={PURPLE} /></View>
-              <View style={styles.flex}>
-                <Text style={styles.dateLabel}>Participation type</Text>
-                <Text style={styles.typeVal}>Virtual Try-On · Shop Visit · Try &amp; Buy</Text>
-              </View>
-            </View>
-            {when ? <Text style={styles.when}>{when}</Text> : null}
-          </View>
+            </>
+          ) : null}
 
           {c.description ? (
-            <>
-              <Text style={styles.h2}>About the Contest</Text>
-              <Text style={styles.about}>{c.description}</Text>
-            </>
+            <View style={styles.plainBlock}>
+              <View style={styles.cardHead}>
+                <Icon name="information-circle-outline" size={18} color={BURG} style={styles.miniIcon} />
+                <View style={styles.flex}>
+                  <Text style={styles.h3}>About the Contest</Text>
+                  <Text style={styles.about}>{c.description}</Text>
+                </View>
+              </View>
+            </View>
           ) : null}
 
           {rules.length ? (
-            <>
-              <Text style={styles.h2}>Contest Rules</Text>
-              <View style={styles.rules}>
-                {rules.map((r, i) => (
-                  <View key={i} style={styles.ruleRow}>
-                    <Icon name="checkmark" size={16} color="#2E7D32" />
-                    <Text style={styles.ruleText}>{r}</Text>
+            <View style={styles.plainBlock}>
+              <View style={styles.cardHead}>
+                <Icon name="list-outline" size={18} color={BURG} style={styles.miniIcon} />
+                <View style={styles.flex}>
+                  <Text style={styles.h3}>Contest Rules</Text>
+                  <View style={styles.rules}>
+                    {rules.map((r, i) => (
+                      <View key={i} style={styles.ruleRow}>
+                        <Icon name="checkmark" size={14} color={BURG} />
+                        <Text style={styles.ruleText}>{r}</Text>
+                      </View>
+                    ))}
                   </View>
-                ))}
+                </View>
               </View>
-            </>
-          ) : null}
-
-          {c.prizes?.length ? (
-            <>
-              <Text style={styles.section}>Prizes</Text>
-              <View style={styles.card}>
-                {c.prizes.map((p) => (
-                  <View key={p.id} style={styles.item}>
-                    <View style={styles.rank}><Text style={styles.rankText}>{p.rank}</Text></View>
-                    <View style={styles.flex}>
-                      <Text style={styles.itemTitle}>{p.title}</Text>
-                      <Text style={styles.muted}>{ordinal(Number(p.rank))} place{p.description ? ` · ${p.description}` : ''}</Text>
-                    </View>
-                    {p.value ? <Text style={styles.value}>₹{Number(p.value).toLocaleString('en-IN')}</Text> : null}
-                  </View>
-                ))}
-              </View>
-            </>
+            </View>
           ) : null}
 
           {c.winners?.length ? (
@@ -298,26 +342,27 @@ export default function FashionContestDetailScreen() {
 
         </ScrollView>
       )}
-      {c ? (
+      {c && (showParticipate || hasParticipants) ? (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           {showParticipate ? (
-            <TouchableOpacity
-              style={styles.cta}
-              activeOpacity={0.9}
-              onPress={participate}
-            >
-              <Icon name="sparkles" size={18} color="#FFFFFF" />
-              <Text style={styles.ctaText}>Continue to Participate</Text>
+            <TouchableOpacity activeOpacity={0.9} onPress={participate}>
+              <LinearGradient colors={['#641E32', '#7E2A40']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.cta}>
+                <Icon name="sparkles" size={17} color="#FFFFFF" />
+                <Text style={styles.ctaText}>Continue to Participate</Text>
+                <Icon name="arrow-forward" size={17} color="#FFFFFF" />
+              </LinearGradient>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity
-            style={[styles.outline, showParticipate && styles.outlineGap]}
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
-          >
-            <Icon name="podium-outline" size={18} color={PURPLE} />
-            <Text style={styles.outlineText}>View Score Board</Text>
-          </TouchableOpacity>
+          {hasParticipants ? (
+            <TouchableOpacity
+              style={[styles.outline, showParticipate && styles.outlineGap]}
+              activeOpacity={0.9}
+              onPress={() => navigation.navigate('UserContestScoreboard', { orgId, id, title: c.title })}
+            >
+              <Icon name="stats-chart" size={16} color={BURG} />
+              <Text style={styles.outlineText}>View Score Board</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
     </View>
@@ -325,59 +370,93 @@ export default function FashionContestDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F5FC' },
+  container: { flex: 1, backgroundColor: BG },
   flex: { flex: 1 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
-  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: BG },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 14, shadowColor: '#641E32', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: BURG },
+  headerSub: { fontSize: 12.5, color: '#7D6F70', marginTop: 1 },
   titleBlock: { paddingHorizontal: 16, marginTop: 16 },
-  summary: { backgroundColor: '#F1EBFF', borderRadius: 18, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#E2D8FA' },
+  summary: { backgroundColor: '#F3E6EA', borderRadius: 20, padding: 16, marginHorizontal: 16, marginTop: 14, borderWidth: 1, borderColor: '#F3E6EA' },
   sumRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
-  sumVal: { fontSize: 16, fontWeight: '800', color: '#111827', marginTop: 3 },
-  typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#E2D8FA' },
-  typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  typeVal: { fontSize: 14, fontWeight: '800', color: '#111827', marginTop: 2 },
-  h2: { fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 22, marginHorizontal: 16 },
-  about: { fontSize: 14, color: '#4B5563', lineHeight: 21, marginTop: 8, marginHorizontal: 16 },
-  rules: { marginTop: 10, marginHorizontal: 16, gap: 10 },
-  ruleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  ruleText: { flex: 1, fontSize: 14, color: '#374151', lineHeight: 20 },
-  hero: { width: '100%', height: 190, backgroundColor: PURPLE_SOFT },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  sumVal: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 3 },
+  typeBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#F3E6EA' },
+  typeIcon: { width: 32, height: 32, borderRadius: 18, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  typeVal: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
+  h2: { fontSize: 17, fontWeight: '700', color: BURG },
+  about: { fontSize: 12.5, color: '#7D6F70', lineHeight: 18, marginTop: 3 },
+  rules: { marginTop: 6, gap: 4 },
+  ruleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ruleText: { flex: 1, fontSize: 12.5, color: '#7D6F70', lineHeight: 17 },
+  hero: { width: '100%', height: 160, backgroundColor: '#F6D6DC' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#1F2937' },
+  title: { fontSize: 17, fontWeight: '700', color: BURG },
   tag: { fontSize: 13, fontWeight: '700', color: PURPLE, marginTop: 6 },
   dates: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  dateBox: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 12, padding: 10 },
-  dateLabel: { fontSize: 11, color: '#6B7280', fontWeight: '600' },
-  dateVal: { fontSize: 14, fontWeight: '800', color: PURPLE, marginTop: 2 },
-  when: { fontSize: 13, fontWeight: '700', color: '#2E7D32', marginTop: 10 },
-  text: { fontSize: 13.5, color: '#374151', lineHeight: 20, marginTop: 10 },
-  section: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 18, marginHorizontal: 16 },
+  dateBox: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 14, padding: 10 },
+  dateLabel: { fontSize: 11, color: '#7D6F70', fontWeight: '600' },
+  dateVal: { fontSize: 14, fontWeight: '700', color: PURPLE, marginTop: 2 },
+  when: { fontSize: 13, fontWeight: '700', color: '#4E7D5B', marginTop: 10 },
+  text: { fontSize: 13.5, color: '#2B1A1F', lineHeight: 20, marginTop: 10 },
+  section: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 18, marginHorizontal: 16 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  rank: { width: 30, height: 30, borderRadius: 15, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  rankText: { fontWeight: '800', color: PURPLE },
-  pos: { width: 18, fontWeight: '800', color: '#6B7280', textAlign: 'center' },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: '#1F2937' },
-  muted: { fontSize: 12, color: '#6B7280', marginTop: 2 },
-  value: { fontSize: 12.5, fontWeight: '800', color: PURPLE },
-  thumb: { width: 44, height: 44, borderRadius: 10, backgroundColor: PURPLE_SOFT },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15 },
-  progressCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#ECE6FA' },
-  progressHead: { fontSize: 13.5, fontWeight: '800', color: '#1F2937' },
-  uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 10, marginTop: 10 },
-  uploadText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  rank: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
+  rankText: { fontSize: 14, fontWeight: '700', color: BURG },
+  pos: { width: 18, fontWeight: '700', color: '#7D6F70', textAlign: 'center' },
+  itemTitle: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
+  muted: { fontSize: 11, color: '#7D6F70', marginTop: 2 },
+  value: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
+  thumb: { width: 44, height: 44, borderRadius: 12, backgroundColor: PURPLE_SOFT },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 8, backgroundColor: BG },
+  cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 999, paddingVertical: 13 },
+  progressCard: { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginHorizontal: 16, marginTop: 10, borderWidth: 1, borderColor: '#F3E6EA' },
+  progressHead: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
+  uploadBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 10, marginTop: 10 },
+  uploadText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   progressItem: { marginTop: 10 },
-  progressTitle: { fontSize: 12.5, fontWeight: '700', color: '#4B5563' },
-  progressHint: { fontSize: 12, color: '#6B7280', marginTop: 8, textAlign: 'center', lineHeight: 17 },
-  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF8EE', borderRadius: 12, padding: 12, marginHorizontal: 16, marginTop: 12 },
-  joinedTitle: { fontSize: 13.5, fontWeight: '800', color: '#1B5E20' },
-  joinedSub: { fontSize: 12, color: '#2E7D32', marginTop: 2 },
-  outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: PURPLE, borderRadius: 14, paddingVertical: 13 },
+  progressTitle: { fontSize: 12.5, fontWeight: '700', color: '#7D6F70' },
+  progressHint: { fontSize: 12, color: '#7D6F70', marginTop: 8, textAlign: 'center', lineHeight: 17 },
+  joinedBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#EAF1EA', borderRadius: 14, padding: 12, marginHorizontal: 16, marginTop: 12 },
+  joinedTitle: { fontSize: 13.5, fontWeight: '700', color: '#4E7D5B' },
+  joinedSub: { fontSize: 12, color: '#4E7D5B', marginTop: 2 },
+  outline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderColor: BURG, borderRadius: 999, paddingVertical: 11, backgroundColor: '#FFFFFF' },
   outlineGap: { marginTop: 10 },
-  outlineText: { color: PURPLE, fontSize: 14.5, fontWeight: '800' },
-  ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
+  outlineText: { color: BURG, fontSize: 15, fontWeight: '700' },
+  ctaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  mainCard: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 14, marginHorizontal: 12, marginTop: -22, shadowColor: '#641E32', shadowOpacity: 0.1, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  trophyCircle: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FBE5D5', alignItems: 'center', justifyContent: 'center' },
+  idPill: { alignSelf: 'flex-start', backgroundColor: '#F8DDE3', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, marginTop: 4 },
+  idText: { fontSize: 11.5, fontWeight: '700', color: BURG },
+  statRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
+  stat: { flex: 1, paddingHorizontal: 4 },
+  statHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statLabel: { fontSize: 11, color: '#7D6F70' },
+  statVal: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F', marginTop: 4 },
+  vDivider: { width: 1, alignSelf: 'stretch', backgroundColor: '#EADFD0', marginHorizontal: 6 },
+  hDivider: { height: 1, backgroundColor: '#EADFD0', marginVertical: 12 },
+  statRow2: { flexDirection: 'row', alignItems: 'center' },
+  stat2: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  entriesCol: { paddingLeft: 12 },
+  vDivider2: { width: 1, height: 40, backgroundColor: '#EADFD0', marginHorizontal: 6 },
+  circleIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F8DDE3', alignItems: 'center', justifyContent: 'center' },
+  statLabel2: { fontSize: 11.5, color: '#7D6F70' },
+  statVal2: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
+  whenPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#F8DDE3', borderRadius: 12, paddingVertical: 10, marginTop: 12 },
+  whenText: { fontSize: 14, fontWeight: '700', color: BURG },
+  infoCard: { backgroundColor: '#FBE7EB', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12, overflow: 'hidden' },
+  infoArt: { position: 'absolute', right: 12, bottom: -6 },
+  rulesCard: { backgroundColor: '#FDF0F2', borderRadius: 18, borderWidth: 1, borderColor: '#F3D3DA', padding: 13, marginHorizontal: 12, marginTop: 12 },
+  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  headIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: BURG, alignItems: 'center', justifyContent: 'center' },
+  prizeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, marginHorizontal: 12 },
+  prizeLine: { flex: 1, height: 1, backgroundColor: '#EBCFD6' },
+  prizeHeadText: { fontSize: 17, fontWeight: '700', color: BURG },
+  prizeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginHorizontal: 12, marginTop: 10 },
+  prizeCard: { flexGrow: 1, flexBasis: '47%', flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 10, shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  plainBlock: { marginHorizontal: 16, marginTop: 18, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5CBD2' },
+  miniIcon: { marginTop: 1 },
+  h3: { fontSize: 14.5, fontWeight: '700', color: BURG },
 });

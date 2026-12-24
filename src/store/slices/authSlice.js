@@ -89,6 +89,10 @@ const initialState = {
   // Cleared right after that first read so switching marts later (MyMarts, SwitchOrganization)
   // goes back to the member view as usual.
   justCreatedStoreOrgId: null,
+  // Discovery Home (2026-12-29): true when the user chose "Visitor Home" in Switch Organizations. The
+  // app then reopens on Discovery Home instead of auto-picking one of their stores. Any org switch
+  // (setActiveOrg) turns it off again. Persisted with the rest of auth; missing = false.
+  visitorMode: false,
 };
 
 const pending = (s) => {
@@ -133,12 +137,20 @@ const authSlice = createSlice({
     },
     setActiveOrg(state, action) {
       state.activeOrgId = action.payload;
+      state.visitorMode = false;
+    },
+    // "Visitor Home": leave the current org for Discovery Home, and stay there on the next launch.
+    enterVisitorMode(state) {
+      state.activeOrgId = null;
+      state.justCreatedStoreOrgId = null;
+      state.visitorMode = true;
     },
     // Same as setActiveOrg, plus the one-shot flag homeRoute reads to land a fresh store's
     // owner on EcommerceAdmin instead of Ecommerce -- see justCreatedStoreOrgId's own comment.
     setActiveOrgJustCreated(state, action) {
       state.activeOrgId = action.payload;
       state.justCreatedStoreOrgId = action.payload;
+      state.visitorMode = false;
     },
     setFashionOrg(state, action) {
       const { orgId, value } = action.payload;
@@ -187,6 +199,7 @@ export const {
   setLastCanManage,
   clearActiveEvent,
   setActiveOrg,
+  enterVisitorMode,
   setActiveOrgJustCreated,
   setFashionOrg,
   clearJustCreatedStore,

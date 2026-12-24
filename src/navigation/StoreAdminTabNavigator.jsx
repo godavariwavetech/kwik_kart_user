@@ -30,8 +30,8 @@ export default function StoreAdminTabNavigator({ route }) {
       initialRouteName="StoreAdminHome"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: ECOM.accent,
-        tabBarInactiveTintColor: "#8A8A8A",
+        tabBarActiveTintColor: ECOM.primary,
+        tabBarInactiveTintColor: "#9A8E8F",
         tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
         tabBarStyle: styles.tabBar,
         tabBarIcon: ({ focused, color, size }) =>
@@ -62,7 +62,7 @@ export default function StoreAdminTabNavigator({ route }) {
 const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: "#FFFFFF",
-    borderTopColor: "#EAEAEA",
+    borderTopColor: "#EADFD0",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },

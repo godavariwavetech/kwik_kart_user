@@ -8,7 +8,7 @@ import {
   StatusBar,
   Alert,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import Feather from 'react-native-vector-icons/Feather';
@@ -19,20 +19,21 @@ import { ECOM } from '../../palette';
 
 const COLORS = {
   background: '#FFFFFF',
-  textDark: '#1A1A1A',
-  textGray: '#555555',
-  border: '#EAEAEA',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  border: '#EADFD0',
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#EAF7EB',
-  greenBorder: '#8CCB6B',
-  deleteRed: '#E53935',
-  actionCircleBg: '#EAF7EB',
+  lightGreenBg: '#EEE4D6',
+  greenBorder: '#BD96A1',
+  deleteRed: '#B3402F',
+  actionCircleBg: '#EAF1EA',
 };
 
 // Address book — list / add / edit / delete. Opened from the profile (plain list) or from
 // CheckoutScreen's "Change" (route.params.selectMode), where choosing a card returns it to the
 // caller instead of opening the edit form.
 export default function AddressListScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   const selectMode = !!route?.params?.selectMode;
   const [addresses, setAddresses] = useState(null); // null = loading
 
@@ -79,16 +80,26 @@ export default function AddressListScreen({ navigation, route }) {
     ]);
   };
 
+  const labelIcon = (label) => {
+    const l = String(label || '').toLowerCase();
+    return l.includes('work') || l.includes('office') ? 'briefcase' : l.includes('home') ? 'home' : 'map-pin';
+  };
+
   const renderAddressCard = ({ item }) => (
-    <TouchableOpacity style={styles.card} activeOpacity={0.9} onPress={() => openAddress(item)}>
+    <TouchableOpacity style={styles.card} activeOpacity={0.92} onPress={() => openAddress(item)}>
       <View style={styles.cardHeader}>
         <View style={styles.typeRow}>
-          <Text style={styles.typeText}>{item.label}</Text>
-          {item.is_default ? (
-            <View style={styles.defaultBadge}>
-              <Text style={styles.defaultBadgeText}>Default</Text>
-            </View>
-          ) : null}
+          <View style={styles.typeTile}>
+            <Feather name={labelIcon(item.label)} size={17} color={ECOM.primary} />
+          </View>
+          <View style={{ flexShrink: 1 }}>
+            <Text style={styles.typeText} numberOfLines={1}>{item.label}</Text>
+            {item.is_default ? (
+              <View style={styles.defaultBadge}>
+                <Text style={styles.defaultBadgeText}>DEFAULT</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
         <View style={styles.headerActions}>
           {!selectMode ? (
@@ -106,7 +117,7 @@ export default function AddressListScreen({ navigation, route }) {
             onPress={() => openAddress(item)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="arrow-right" size={14} color={COLORS.primaryGreen} />
+            <Feather name="arrow-right" size={16} color="#F4ECDF" />
           </TouchableOpacity>
         </View>
       </View>
@@ -125,20 +136,22 @@ export default function AddressListScreen({ navigation, route }) {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
 
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation?.goBack()}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Icon name="arrow-back" size={24} color={COLORS.textDark} />
+          <Icon name="arrow-back" size={22} color="#F4ECDF" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{selectMode ? 'Select address' : 'Address'}</Text>
+        <View>
+          <Text style={styles.headerTitle}>{selectMode ? 'Select address' : 'My Addresses'}</Text>
+          <Text style={styles.headerSub}>{selectMode ? 'Choose where to deliver' : 'Manage your delivery locations'}</Text>
+        </View>
       </View>
-      <View style={styles.headerDivider} />
 
       <FlatList
         data={addresses}
@@ -152,7 +165,7 @@ export default function AddressListScreen({ navigation, route }) {
             activeOpacity={0.8}
             onPress={() => navigation.navigate('EcommerceAddressForm')}
           >
-            <Icon name="add" size={18} color={COLORS.primaryGreen} style={styles.addIcon} />
+            <View style={styles.addTile}><Icon name="add" size={20} color="#F4ECDF" /></View>
             <Text style={styles.addButtonText}>Add New Address</Text>
           </TouchableOpacity>
         }
@@ -160,7 +173,11 @@ export default function AddressListScreen({ navigation, route }) {
           addresses === null ? (
             <SkeletonCards rows={3} lines={2} />
           ) : (
-            <Text style={styles.emptyText}>No addresses yet. Add one to check out.</Text>
+            <View style={styles.emptyWrap}>
+              <View style={styles.emptyRing}><Feather name="map-pin" size={34} color={ECOM.primary} /></View>
+              <Text style={styles.emptyTitle}>No addresses yet</Text>
+              <Text style={styles.emptyText}>Add one to check out.</Text>
+            </View>
           )
         }
       />
@@ -169,72 +186,50 @@ export default function AddressListScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  safeArea: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 14, paddingBottom: 24,
+    backgroundColor: ECOM.primary, borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
   },
-  backButton: { marginRight: 16 },
-  headerTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textDark },
-  headerDivider: { height: 1, backgroundColor: COLORS.border },
+  backButton: {
+    marginRight: 14, width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  headerTitle: { fontSize: 20, fontWeight: '800', color: '#F4ECDF' },
+  headerSub: { fontSize: 12, color: '#E6CFD5', marginTop: 2 },
 
-  listContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24 },
-  emptyText: { textAlign: 'center', color: COLORS.textGray, marginTop: 32, fontSize: 13 },
+  listContent: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 28 },
+  emptyWrap: { alignItems: 'center', marginTop: 40 },
+  emptyRing: {
+    width: 88, height: 88, borderRadius: 44, backgroundColor: '#F1E3E7', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 8, borderColor: '#F8ECEF',
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '800', color: '#2B1A1F', marginTop: 16 },
+  emptyText: { textAlign: 'center', color: COLORS.textGray, marginTop: 6, fontSize: 14 },
 
   addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.lightGreenBg,
-    borderWidth: 1,
-    borderColor: COLORS.greenBorder,
-    borderStyle: 'dashed',
-    borderRadius: 8,
-    paddingVertical: 12,
-    marginBottom: 16,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF',
+    borderWidth: 1.5, borderColor: '#BD96A1', borderStyle: 'dashed', borderRadius: 20, paddingVertical: 14, marginBottom: 16,
   },
-  addIcon: { marginRight: 6 },
-  addButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.primaryGreen },
+  addTile: { width: 28, height: 28, borderRadius: 14, backgroundColor: ECOM.primary, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  addButtonText: { fontSize: 15, fontWeight: '800', color: ECOM.primary },
 
   card: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    marginBottom: 14,
-    overflow: 'hidden',
+    backgroundColor: '#FFFFFF', borderRadius: 22, marginBottom: 14, overflow: 'hidden',
+    shadowColor: '#641E32', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3,
   },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  typeText: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
-  defaultBadge: {
-    backgroundColor: COLORS.lightGreenBg,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  defaultBadgeText: { fontSize: 10, fontWeight: '700', color: COLORS.primaryGreen },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconActionBtn: { padding: 2 },
-  arrowCircleBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: COLORS.actionCircleBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  divider: { height: 1, backgroundColor: COLORS.border },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
+  typeTile: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#F1E3E7', alignItems: 'center', justifyContent: 'center' },
+  typeText: { fontSize: 16, fontWeight: '800', color: '#2B1A1F' },
+  defaultBadge: { alignSelf: 'flex-start', backgroundColor: '#F1E3E7', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginTop: 3 },
+  defaultBadgeText: { fontSize: 9, fontWeight: '800', color: '#8C5A69', letterSpacing: 0.8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconActionBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F8E9E6', alignItems: 'center', justifyContent: 'center' },
+  arrowCircleBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: ECOM.primary, alignItems: 'center', justifyContent: 'center' },
+  divider: { height: 1, backgroundColor: '#EFE5D8', marginHorizontal: 16 },
 
-  cardBody: { paddingHorizontal: 14, paddingVertical: 12 },
-  contactText: { fontSize: 12, fontWeight: '600', color: COLORS.textDark, marginBottom: 6 },
-  addressText: { fontSize: 11, color: COLORS.textGray, lineHeight: 16 },
+  cardBody: { paddingHorizontal: 16, paddingVertical: 14 },
+  contactText: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginBottom: 6 },
+  addressText: { fontSize: 13, color: COLORS.textGray, lineHeight: 19 },
 });

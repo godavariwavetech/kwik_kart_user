@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Image, ActivityIndicator, TouchableOpacity, StatusBar, BackHandler } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useDispatch, useSelector } from 'react-redux';
+import { CommonActions, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
+import { setActiveOrg } from '../../../../store/slices/authSlice';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
 import { ContestPageSkeleton } from '../../components/ContestSkeletons';
@@ -14,9 +16,18 @@ import { PurpleHeader, StatusChip, PURPLE, PURPLE_SOFT, fmtRange, shareEntry } f
 // scoreboard). Opening it as someone who isn't in the entry's store yet joins them to that store as
 // a regular member first (POST .../join -- the membership the link is meant to give), then they can
 // vote. The server enforces every voting rule; this screen just shows its answer.
+//
+// Store vs Exhibition: the entry says which one it belongs to (exhibition_id). An exhibition entry's
+// "join" makes the voter a member of the EXHIBITION (never of the stall's store); a store entry's makes
+// them a member of the store. Opened from a shared link (params.fromLink), this is the first thing the
+// person sees, so leaving it (the header button or Android back) lands on the matching home: the
+// Exhibition Home for an exhibition entry, the Store Home for a store entry. Opened from inside the app
+// (the scoreboard) it just goes back to where they came from.
 export default function ContestVoteScreen() {
   const navigation = useNavigation();
-  const { code } = useRoute().params || {};
+  const dispatch = useDispatch();
+  const { code, fromLink } = useRoute().params || {};
+  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
   const insets = useSafeAreaInsets();
   const [e, setE] = useState(null);
   const [error, setError] = useState(null);
@@ -46,6 +57,36 @@ export default function ContestVoteScreen() {
   }, [code]);
   useEffect(() => { load(); }, [load]);
 
+  const exhibitionId = e?.exhibition_id || null;
+  const entryOrgId = e?.org_id || null;
+  const isMember = !!e?.is_member;
+  const leave = useCallback(() => {
+    if (!fromLink) {
+      if (navigation.canGoBack()) navigation.goBack();
+      return;
+    }
+    if (exhibitionId) {
+      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'ExhibitionHome', params: { exhibitionId } }] }));
+      return;
+    }
+    // Store entry: the store they just joined is their active store, and its home is where they land.
+    if (entryOrgId && isMember && Number(activeOrgId) !== Number(entryOrgId)) dispatch(setActiveOrg(entryOrgId));
+    try {
+      navigation.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Ecommerce' }] }));
+    } catch (err) {
+      // The navigator re-mounted onto the new active store's home by itself.
+    }
+  }, [fromLink, exhibitionId, entryOrgId, isMember, activeOrgId, dispatch, navigation]);
+
+  // Android hardware back follows the same rule as the header button -- but only for a link-opened screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!fromLink) return undefined;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => { leave(); return true; });
+      return () => sub.remove();
+    }, [fromLink, leave]),
+  );
+
   const vote = async () => {
     setVoting(true);
     try {
@@ -64,7 +105,7 @@ export default function ContestVoteScreen() {
     <View style={styles.container}>
       <View style={[styles.vHead, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-        <TouchableOpacity style={styles.vTrophy} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.vTrophy} activeOpacity={0.8} onPress={leave}>
           <Icon name="trophy" size={20} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={styles.vHeadText}>
@@ -91,7 +132,7 @@ export default function ContestVoteScreen() {
           <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
             {joinedNow ? (
               <View style={styles.joined}>
-                <Icon name="checkmark-circle" size={18} color="#2E7D32" />
+                <Icon name="checkmark-circle" size={18} color="#4E7D5B" />
                 <Text style={styles.joinedText}>You're now a member of {joinedNow}.</Text>
               </View>
             ) : null}
@@ -107,7 +148,7 @@ export default function ContestVoteScreen() {
             </View>
 
             <View style={styles.vVotes}>
-              <View style={styles.vHeart}><Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={24} color="#E5484D" /></View>
+              <View style={styles.vHeart}><Icon name={e.has_voted ? 'heart' : 'heart-outline'} size={24} color="#B3402F" /></View>
               <View style={styles.flexOne}>
                 <Text style={styles.vCount}>{e.votes_count}</Text>
                 <Text style={styles.vCountLabel}>votes so far</Text>
@@ -149,55 +190,55 @@ export default function ContestVoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flexOne: { flex: 1 },
   vHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  vTrophy: { width: 40, height: 40, borderRadius: 12, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
+  vTrophy: { width: 40, height: 40, borderRadius: 14, backgroundColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   vHeadText: { flex: 1 },
-  vHeadTitle: { fontSize: 17, fontWeight: '800', color: '#111827' },
-  vHeadSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
-  vContestPill: { maxWidth: 140, backgroundColor: '#EDE5FF', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  vContestText: { fontSize: 11.5, fontWeight: '800', color: PURPLE },
+  vHeadTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  vHeadSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
+  vContestPill: { maxWidth: 140, backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vContestText: { fontSize: 11.5, fontWeight: '700', color: PURPLE },
   vPhotoWrap: { marginHorizontal: 16, marginTop: 4, borderRadius: 22, overflow: 'hidden', backgroundColor: PURPLE_SOFT },
   vPhoto: { width: '100%', aspectRatio: 0.9 },
   vShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 130 },
   vOverlay: { position: 'absolute', left: 16, right: 16, bottom: 14 },
-  vName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  vOverMeta: { fontSize: 12.5, color: '#E5E7EB', marginTop: 3 },
-  vVotes: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 14, backgroundColor: '#F8F5FF', borderRadius: 16, borderWidth: 1, borderColor: '#E2D8FA', padding: 12 },
-  vHeart: { width: 46, height: 46, borderRadius: 14, backgroundColor: '#FFE3E5', alignItems: 'center', justifyContent: 'center' },
-  vCount: { fontSize: 24, fontWeight: '800', color: '#111827' },
-  vCountLabel: { fontSize: 12, color: '#6B7280' },
-  vLive: { backgroundColor: '#E3F5E8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
-  vLiveOff: { backgroundColor: '#F0F0F0' },
-  vLiveText: { fontSize: 12, fontWeight: '800', color: '#2E7D32' },
-  vLiveTextOff: { color: '#6B6B6B' },
-  vQuote: { fontSize: 16, fontStyle: 'italic', color: '#374151', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },
+  vName: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
+  vOverMeta: { fontSize: 12.5, color: '#EADFD0', marginTop: 3 },
+  vVotes: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 14, backgroundColor: '#F3E6EA', borderRadius: 18, borderWidth: 1, borderColor: '#F3E6EA', padding: 12 },
+  vHeart: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#F8E9E6', alignItems: 'center', justifyContent: 'center' },
+  vCount: { fontSize: 24, fontWeight: '700', color: '#2B1A1F' },
+  vCountLabel: { fontSize: 12, color: '#7D6F70' },
+  vLive: { backgroundColor: '#EAF1EA', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  vLiveOff: { backgroundColor: '#EEE4D6' },
+  vLiveText: { fontSize: 12, fontWeight: '700', color: '#4E7D5B' },
+  vLiveTextOff: { color: '#7D6F70' },
+  vQuote: { fontSize: 16, fontStyle: 'italic', color: '#2B1A1F', marginHorizontal: 16, marginTop: 16, lineHeight: 23 },
   vShield: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginTop: 14 },
-  vShieldText: { flex: 1, fontSize: 12.5, color: '#6B7280' },
-  shareBox: { width: 52, height: 52, borderRadius: 14, borderWidth: 1.5, borderColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
+  vShieldText: { flex: 1, fontSize: 12.5, color: '#7D6F70' },
+  shareBox: { width: 52, height: 52, borderRadius: 16, borderWidth: 1.5, borderColor: PURPLE, alignItems: 'center', justifyContent: 'center' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 28 },
-  joined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF8EE', padding: 10, paddingHorizontal: 16 },
-  joinedText: { color: '#2E7D32', fontWeight: '700', fontSize: 13 },
+  joined: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EAF1EA', padding: 10, paddingHorizontal: 16 },
+  joinedText: { color: '#4E7D5B', fontWeight: '700', fontSize: 13 },
   photo: { width: '100%', aspectRatio: 3 / 4, backgroundColor: PURPLE_SOFT },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#ECE6FA' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginHorizontal: 16, marginTop: 12, borderWidth: 1, borderColor: '#F3E6EA' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { fontSize: 17, fontWeight: '800', color: '#1F2937' },
-  title: { flex: 1, fontSize: 15.5, fontWeight: '800', color: '#1F2937' },
-  caption: { fontSize: 13.5, color: '#374151', marginTop: 8, lineHeight: 19 },
-  muted: { fontSize: 12.5, color: '#6B7280', marginTop: 2, textAlign: 'center' },
-  text: { fontSize: 13, color: '#374151', lineHeight: 19, marginTop: 8 },
+  name: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
+  title: { flex: 1, fontSize: 15.5, fontWeight: '700', color: '#2B1A1F' },
+  caption: { fontSize: 13.5, color: '#2B1A1F', marginTop: 8, lineHeight: 19 },
+  muted: { fontSize: 12.5, color: '#7D6F70', marginTop: 2, textAlign: 'center' },
+  text: { fontSize: 13, color: '#2B1A1F', lineHeight: 19, marginTop: 8 },
   stats: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  stat: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 12, padding: 10, alignItems: 'center' },
-  statNum: { fontSize: 20, fontWeight: '800', color: PURPLE },
-  statLabel: { fontSize: 11.5, color: '#6B7280' },
-  link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  note: { fontSize: 12.5, color: '#6B7280', marginBottom: 8, textAlign: 'center' },
-  noteOk: { color: '#2E7D32', fontWeight: '700' },
+  stat: { flex: 1, backgroundColor: PURPLE_SOFT, borderRadius: 14, padding: 10, alignItems: 'center' },
+  statNum: { fontSize: 20, fontWeight: '700', color: PURPLE },
+  statLabel: { fontSize: 11.5, color: '#7D6F70' },
+  link: { color: PURPLE, fontWeight: '700', fontSize: 13.5 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  note: { fontSize: 12.5, color: '#7D6F70', marginBottom: 8, textAlign: 'center' },
+  noteOk: { color: '#4E7D5B', fontWeight: '700' },
   footerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 14 },
+  cta: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 14 },
   ctaOff: { opacity: 0.5 },
-  ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
-  iconBtn: { width: 48, height: 48, borderRadius: 14, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  ctaText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '700' },
+  iconBtn: { width: 48, height: 48, borderRadius: 16, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
 });

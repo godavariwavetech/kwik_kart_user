@@ -26,13 +26,13 @@ import { purchaseAiPlan } from '../../aiPlanFlow';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_DARK = '#5B1FD0';
-const GREEN = '#0F8A3C';
-const GREEN_SOFT = '#E8F6EC';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
-const BORDER = '#E3E3E3';
+const PURPLE = '#641E32';
+const PURPLE_DARK = '#641E32';
+const GREEN = '#4E7D5B';
+const GREEN_SOFT = '#EAF1EA';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
+const BORDER = '#EADFD0';
 
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 const rupeesExact = (n) => `₹${Number(n).toFixed(2)}`;
@@ -40,7 +40,7 @@ const creditsOf = (p) => (p.unlimited ? null : p.credits || null);
 const creditsText = (p) => (p.unlimited ? 'Unlimited try-ons' : p.credits ? `${p.credits} credits` : null);
 
 export default function VirtualTryOnPlansScreen({ navigation, route }) {
-  const { productId, productName, planId } = route?.params || {}; // planId: pack picked on the paywall sheet
+  const { productId, productName, planId, exhibitionId, contestId, orgId } = route?.params || {}; // planId: pack picked on the paywall sheet
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -49,7 +49,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const res = await aiApi.getPlans(productId);
+      const res = await aiApi.getPlans(productId, exhibitionId, contestId ? { contestId, orgId } : undefined);
       setData(res.data);
       setSelected(
         (cur) =>
@@ -61,7 +61,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
     } catch (e) {
       setError(e.message || 'Could not load plans');
     }
-  }, [productId, planId]);
+  }, [productId, planId, exhibitionId, contestId, orgId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,6 +70,9 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
   );
 
   const balance = data?.balance;
+  // What a try-on can really spend: the exhibition / store credits given to this customer plus their own.
+  const usable = data?.usable_total ?? balance?.total ?? 0;
+  const grants = (data?.grants || []).filter((g) => Number(g.remaining) > 0);
   const freeLeft = balance?.free || 0;
   const perCycle = data?.free?.per_cycle || 0;
   const perTry = data?.credits_per_try || 1;
@@ -139,7 +142,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} disabled={!!busy}>
           <Icon name="arrow-back" size={24} color={DARK} />
@@ -168,12 +171,23 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                 <Icon name="sparkles" size={18} color="#FFFFFF" />
               </View>
               <View style={styles.balanceRow}>
-                <Text style={styles.balanceNum}>{balance?.total || 0}</Text>
-                <Text style={styles.balanceUnit}>credit{(balance?.total || 0) === 1 ? '' : 's'}</Text>
+                <Text style={styles.balanceNum}>{usable}</Text>
+                <Text style={styles.balanceUnit}>credit{usable === 1 ? '' : 's'}</Text>
               </View>
+              {grants.length ? (
+                <View style={{ marginBottom: 8 }}>
+                  {grants.map((g) => (
+                    <Text key={g.id} style={styles.balanceSub}>
+                      {g.scope_type === 'exhibition' ? 'Exhibition credits' : g.scope_type === 'stall' ? 'Stall credits' : 'Store credits'}
+                      {g.scope_name ? ` · ${g.scope_name}` : ''}: {g.remaining}
+                    </Text>
+                  ))}
+                  <Text style={styles.balanceSub}>Your own credits: {balance?.total || 0}</Text>
+                </View>
+              ) : null}
               <View style={styles.balanceBottom}>
                 <Text style={styles.balanceSub}>
-                  {data.free?.configured ? `Free tries: ${freeLeft} of ${perCycle || freeLeft} left` : ' '}
+                  {data.free?.configured && freeLeft > 0 ? `Free tries: ${freeLeft} of ${perCycle || freeLeft} left` : ' '}
                 </Text>
                 <Text style={styles.balanceSub}>
                   1 try-on = {perTry} credit{perTry === 1 ? '' : 's'}
@@ -194,7 +208,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                   </Text>
                 </View>
                 <TouchableOpacity style={styles.primaryBtn} activeOpacity={0.9} onPress={() => navigation.goBack()}>
-                  <Icon name="sparkles" size={17} color="#fff" />
+                  <Icon name="sparkles" size={17} color="#FFFFFF" />
                   <Text style={styles.primaryBtnText}>Use my free try-on</Text>
                 </TouchableOpacity>
               </>
@@ -219,7 +233,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                       disabled={!!busy}
                     >
                       {busy === 'trial' ? (
-                        <ActivityIndicator color="#fff" size="small" />
+                        <ActivityIndicator color="#FFFFFF" size="small" />
                       ) : (
                         <Text style={styles.trialBtnText}>Start free</Text>
                       )}
@@ -309,7 +323,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
               <TouchableOpacity style={[styles.payBtn, busy && styles.disabled]} activeOpacity={0.9} onPress={pay} disabled={!!busy}>
                 {busy ? (
                   <View style={styles.payBusy}>
-                    <ActivityIndicator color="#fff" size="small" />
+                    <ActivityIndicator color="#FFFFFF" size="small" />
                     <Text style={styles.payBtnText}>{busy === 'verify' ? 'Verifying payment…' : 'Starting payment…'}</Text>
                   </View>
                 ) : (
@@ -326,7 +340,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   header: {
     flexDirection: 'row',
@@ -334,40 +348,40 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#EEE',
+    borderBottomColor: '#EADFD0',
   },
   headerTitle: { fontSize: 18, fontWeight: '700', color: DARK },
   body: { padding: 16, paddingBottom: 24 },
   forProduct: { fontSize: 13, color: LIGHT, marginTop: 12 },
   errText: { color: LIGHT, textAlign: 'center', marginBottom: 12 },
-  retry: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: PURPLE },
+  retry: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: PURPLE },
   retryText: { color: PURPLE, fontWeight: '700' },
 
-  balanceCard: { borderRadius: 16, padding: 18 },
+  balanceCard: { borderRadius: 18, padding: 18 },
   balanceTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   balanceLabel: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
   balanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 },
-  balanceNum: { fontSize: 40, fontWeight: '800', color: '#FFFFFF' },
+  balanceNum: { fontSize: 40, fontWeight: '700', color: '#FFFFFF' },
   balanceUnit: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
   balanceBottom: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
   balanceSub: { fontSize: 12.5, color: 'rgba(255,255,255,0.9)' },
 
-  freeCard: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, padding: 12, borderRadius: 12, backgroundColor: GREEN_SOFT },
+  freeCard: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, padding: 12, borderRadius: 14, backgroundColor: GREEN_SOFT },
   freeText: { fontSize: 14, fontWeight: '700', color: GREEN },
   usedUp: { marginTop: 12, fontSize: 13, color: LIGHT },
   primaryBtn: {
     marginTop: 10,
     backgroundColor: PURPLE,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 13,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 
   trialCard: {
     flexDirection: 'row',
@@ -375,17 +389,17 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 14,
     padding: 14,
-    borderRadius: 14,
-    backgroundColor: '#fff',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#BFE5CB',
+    borderColor: '#4E7D5B',
   },
-  trialBtn: { backgroundColor: GREEN, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, minWidth: 92, alignItems: 'center' },
-  trialBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  trialBtn: { backgroundColor: GREEN, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, minWidth: 92, alignItems: 'center' },
+  trialBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
 
-  section: { fontSize: 16, fontWeight: '800', color: DARK, marginTop: 20, marginBottom: 12 },
+  section: { fontSize: 16, fontWeight: '700', color: DARK, marginTop: 20, marginBottom: 12 },
   muted: { fontSize: 13, color: LIGHT },
-  planName: { fontSize: 15, fontWeight: '800', color: DARK },
+  planName: { fontSize: 15, fontWeight: '700', color: DARK },
   planSub: { fontSize: 12.5, color: LIGHT, marginTop: 2 },
 
   packCard: {
@@ -393,14 +407,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 16,
-    borderRadius: 14,
-    backgroundColor: '#fff',
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: BORDER,
     marginBottom: 12,
   },
   packCardPopular: { marginTop: 8 },
-  packCardOn: { borderColor: PURPLE, backgroundColor: '#FCFAFF' },
+  packCardOn: { borderColor: PURPLE, backgroundColor: '#F1E3E7' },
   popularTag: {
     position: 'absolute',
     top: -10,
@@ -410,24 +424,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  popularText: { fontSize: 10, fontWeight: '800', color: '#fff', letterSpacing: 0.4 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#B8B8B8', alignItems: 'center', justifyContent: 'center' },
+  popularText: { fontSize: 10, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.4 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#B3A6A1', alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: PURPLE },
   radioDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: PURPLE },
-  packName: { fontSize: 15, fontWeight: '800', color: DARK },
+  packName: { fontSize: 15, fontWeight: '700', color: DARK },
   packCredits: { fontSize: 14, fontWeight: '700', color: DARK, marginTop: 2 },
   packRate: { fontSize: 12.5, color: LIGHT, marginTop: 2 },
   priceCol: { alignItems: 'flex-end', gap: 6 },
-  price: { fontSize: 18, fontWeight: '800', color: DARK },
+  price: { fontSize: 18, fontWeight: '700', color: DARK },
   saveChip: { backgroundColor: GREEN_SOFT, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   saveText: { fontSize: 12, fontWeight: '700', color: GREEN },
 
-  perks: { marginTop: 8, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE', gap: 10 },
+  perks: { marginTop: 8, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0', gap: 10 },
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   perkText: { flex: 1, fontSize: 13, color: DARK },
 
-  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#EEEEEE' },
-  payViaIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#F3F3F3', alignItems: 'center', justifyContent: 'center' },
+  payVia: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#EADFD0' },
+  payViaIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EEE4D6', alignItems: 'center', justifyContent: 'center' },
   payViaTitle: { fontSize: 14, fontWeight: '700', color: DARK },
   payViaSub: { fontSize: 12, color: LIGHT, marginTop: 2 },
 
@@ -437,15 +451,15 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EEE',
+    borderTopColor: '#EADFD0',
   },
   footerInfo: { minWidth: 84 },
-  footerPrice: { fontSize: 20, fontWeight: '800', color: DARK },
+  footerPrice: { fontSize: 20, fontWeight: '700', color: DARK },
   footerCredits: { fontSize: 12.5, fontWeight: '700', color: PURPLE },
-  payBtn: { flex: 1, backgroundColor: PURPLE, borderRadius: 12, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
-  payBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  payBtn: { flex: 1, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
+  payBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   payBusy: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   disabled: { opacity: 0.65 },
 });

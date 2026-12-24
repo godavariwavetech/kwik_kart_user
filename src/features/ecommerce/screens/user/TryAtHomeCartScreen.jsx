@@ -23,7 +23,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import EmptyState from '../../../../components/ui/EmptyState';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { ECOM } from '../../palette';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
@@ -51,7 +51,7 @@ import { shareTryBuyInvite } from './sharedTryBuyUi';
 import { addBookings } from '../../contestBookings';
 
 // Slot picker sheet (2026-11-17, client mock): green accents, two-line day cards.
-const SLOT_GREEN = '#0F8A3C';
+const SLOT_GREEN = '#4E7D5B';
 const CART_GREEN = SLOT_GREEN;
 const QTY_OPTIONS = Array.from({ length: TRY_AT_HOME_MAX_QTY }, (_, i) => ({
   key: i + 1,
@@ -656,7 +656,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           style={styles.backBtn}
           onPress={() => navigation.goBack()}
         >
-          <Icon name="arrow-back" size={20} color="#1A1A1A" />
+          <Icon name="arrow-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{label}</Text>
         <TouchableOpacity
@@ -677,7 +677,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         {header}
         {sharesBanner}
-        <EmptyState
+        <PremiumEmpty
           icon="shirt-outline"
           title={label}
           text={`No products added for ${label} yet.`}
@@ -715,13 +715,13 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             onPress={refreshQuote}
             activeOpacity={0.85}
           >
-            <Icon name="alert-circle-outline" size={16} color="#B42318" />
+            <Icon name="alert-circle-outline" size={16} color="#B3402F" />
             <Text style={styles.errorText}>{quoteError}. Tap to retry.</Text>
           </TouchableOpacity>
         ) : null}
         {unavailable ? (
           <View style={[styles.errorBanner, styles.cBannerGap]}>
-            <Icon name="alert-circle-outline" size={16} color="#B42318" />
+            <Icon name="alert-circle-outline" size={16} color="#B3402F" />
             <Text style={styles.errorText}>
               {unavailable} {unavailable === 1 ? 'item is' : 'items are'} no
               longer available for {label}. Remove{' '}
@@ -733,7 +733,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         {groups.length > 1 ? (
           <View style={[styles.oneSellerBox, styles.cBannerGap]}>
             <View style={styles.oneSellerHead}>
-              <Icon name="storefront-outline" size={16} color="#B54708" />
+              <Icon name="storefront-outline" size={16} color="#8C5A69" />
               <Text style={styles.oneSellerText}>
                 {label} works with one seller at a time. Choose which seller's
                 products to keep.
@@ -815,7 +815,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                             hitSlop={10}
                             accessibilityLabel="Remove item"
                           >
-                            <Icon name="close" size={18} color="#9A9A9A" />
+                            <Icon name="close" size={18} color="#7D6F70" />
                           </TouchableOpacity>
                         </View>
                         {brand ? (
@@ -842,7 +842,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                                 Size: {sizeName || '-'}
                               </Text>
                               {canSize || it.colors.length > 1 ? (
-                                <Icon name="chevron-down" size={13} color="#1A1A1A" />
+                                <Icon name="chevron-down" size={13} color="#2B1A1F" />
                               ) : null}
                             </TouchableOpacity>
                           ) : null}
@@ -856,7 +856,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                             <Text style={styles.cPillText}>
                               Qty: {it.quantity}
                             </Text>
-                            <Icon name="chevron-down" size={13} color="#1A1A1A" />
+                            <Icon name="chevron-down" size={13} color="#2B1A1F" />
                           </TouchableOpacity>
                         </View>
 
@@ -1145,7 +1145,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             value={note}
             onChangeText={setNote}
             placeholder="e.g. Please call before arriving"
-            placeholderTextColor="#A0A0A0"
+            placeholderTextColor="#B3A6A1"
             multiline
             maxLength={300}
           />
@@ -1209,7 +1209,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 <Icon
                   name="information-circle-outline"
                   size={16}
-                  color="#6B6B6B"
+                  color="#7D6F70"
                 />
                 <Text style={styles.cInfoText}>
                   Only the {formatCharge(quote.delivery_total)} fee is charged (paid on
@@ -1293,7 +1293,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               hitSlop={8}
               accessibilityLabel="Close"
             >
-              <Icon name="close" size={24} color="#1A1A1A" />
+              <Icon name="close" size={24} color="#2B1A1F" />
             </TouchableOpacity>
           </View>
           <TouchableOpacity
@@ -1310,7 +1310,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 The seller brings the items to your address in this slot.
               </Text>
             </View>
-            <Icon name="chevron-forward" size={18} color="#9A9A9A" />
+            <Icon name="chevron-forward" size={18} color="#7D6F70" />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.modeCard}
@@ -1326,7 +1326,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 See the items live with the seller on a video call.
               </Text>
             </View>
-            <Icon name="chevron-forward" size={18} color="#9A9A9A" />
+            <Icon name="chevron-forward" size={18} color="#7D6F70" />
           </TouchableOpacity>
         </View>
       </Modal>
@@ -1356,7 +1356,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               hitSlop={8}
               accessibilityLabel="Close"
             >
-              <Icon name="close" size={24} color="#1A1A1A" />
+              <Icon name="close" size={24} color="#2B1A1F" />
             </TouchableOpacity>
           </View>
           <ScrollView
@@ -1369,7 +1369,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 onPress={loadSlots}
                 activeOpacity={0.85}
               >
-                <Icon name="alert-circle-outline" size={16} color="#B42318" />
+                <Icon name="alert-circle-outline" size={16} color="#B3402F" />
                 <Text style={styles.errorText}>
                   {slotsError}. Tap to retry.
                 </Text>
@@ -1462,7 +1462,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                         <Icon
                           name={on ? 'radio-button-on' : 'radio-button-off'}
                           size={20}
-                          color={on ? SLOT_GREEN : ok ? '#B5B5B5' : '#D5D5D5'}
+                          color={on ? SLOT_GREEN : ok ? '#B3A6A1' : '#B3A6A1'}
                         />
                         <Text
                           style={[
@@ -1512,7 +1512,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
   header: {
     flexDirection: 'row',
@@ -1523,14 +1523,14 @@ const styles = StyleSheet.create({
   backBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: '600', color: '#1A1A1A' },
+  headerTitle: { flex: 1, fontSize: 16, fontWeight: '600', color: '#2B1A1F' },
   headerLink: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1545,18 +1545,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: TRY_COLORS.soft,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12,
   },
-  infoText: { flex: 1, fontSize: 12, color: '#4A4A55', lineHeight: 17 },
+  infoText: { flex: 1, fontSize: 12, color: '#7D6F70', lineHeight: 17 },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FEF3F2',
-    borderRadius: 10,
+    backgroundColor: '#F8E9E6',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 12,
@@ -1564,7 +1564,7 @@ const styles = StyleSheet.create({
   errorText: {
     flex: 1,
     fontSize: 12,
-    color: '#B42318',
+    color: '#B3402F',
     lineHeight: 17,
     fontWeight: '600',
   },
@@ -1581,36 +1581,36 @@ const styles = StyleSheet.create({
 
   itemCard: {
     borderWidth: 1,
-    borderColor: '#ECECEC',
-    borderRadius: 12,
+    borderColor: '#EADFD0',
+    borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     backgroundColor: '#FFFFFF',
   },
-  itemCardOff: { borderColor: '#F4C7C3', backgroundColor: '#FFFBFA' },
+  itemCardOff: { borderColor: '#B3402F', backgroundColor: '#F8E9E6' },
   dim: { opacity: 0.5 },
   itemRow: { flexDirection: 'row', gap: 12 },
   itemImage: {
     width: 84,
     height: 100,
-    borderRadius: 10,
-    backgroundColor: '#EEEEEE',
+    borderRadius: 12,
+    backgroundColor: '#EADFD0',
   },
   itemBody: { flex: 1, gap: 3 },
-  itemName: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginTop: 4 },
-  itemMeta: { fontSize: 12, color: '#6B6B6B' },
-  itemMetaBold: { fontWeight: '700', color: '#1A1A1A' },
+  itemName: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 4 },
+  itemMeta: { fontSize: 12, color: '#7D6F70' },
+  itemMetaBold: { fontWeight: '700', color: '#2B1A1F' },
   priceRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginTop: 2,
   },
-  price: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
-  mrp: { fontSize: 12, color: '#8A8A8A', textDecorationLine: 'line-through' },
+  price: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  mrp: { fontSize: 12, color: '#7D6F70', textDecorationLine: 'line-through' },
   offReason: {
     fontSize: 12,
-    color: '#B42318',
+    color: '#B3402F',
     fontWeight: '700',
     marginTop: 2,
   },
@@ -1635,7 +1635,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 14,
     fontWeight: '700',
-    color: '#1A1A1A',
+    color: '#2B1A1F',
   },
   linkBtn: {
     flexDirection: 'row',
@@ -1644,13 +1644,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   linkText: { fontSize: 12.5, fontWeight: '700', color: ECOM.ink },
-  removeText: { color: '#D32F2F' },
+  removeText: { color: '#B3402F' },
 
   editor: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+    borderTopColor: '#EEE4D6',
   },
   editorLabel: {
     fontSize: 12,
@@ -1662,15 +1662,15 @@ const styles = StyleSheet.create({
 
   card: {
     borderWidth: 1,
-    borderColor: '#ECECEC',
-    borderRadius: 12,
+    borderColor: '#EADFD0',
+    borderRadius: 14,
     padding: 14,
     marginBottom: 14,
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: '800',
-    color: '#1A1A1A',
+    fontWeight: '700',
+    color: '#2B1A1F',
     marginBottom: 10,
   },
   summaryHead: {
@@ -1681,7 +1681,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#4A4A4A',
+    color: '#2B1A1F',
     marginBottom: 8,
   },
   fieldGap: { marginTop: 14 },
@@ -1691,12 +1691,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#E6E6E6',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     padding: 12,
   },
-  addressName: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
-  addressLine: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  addressName: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
+  addressLine: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   changeText: { fontSize: 12.5, fontWeight: '700', color: TRY_COLORS.main },
   // Slot picker sheet (restyled 2026-11-17 to the client's mock).
   windowList: { gap: 10 },
@@ -1705,8 +1705,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#E3E3E3',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 14,
     backgroundColor: '#FFFFFF',
@@ -1714,11 +1714,11 @@ const styles = StyleSheet.create({
   windowRowOn: {
     borderColor: SLOT_GREEN,
     borderWidth: 1.5,
-    backgroundColor: '#EEF8F1',
+    backgroundColor: '#EAF1EA',
   },
-  windowText: { fontSize: 14, color: '#1A1A1A', fontWeight: '600' },
-  windowRowOff: { backgroundColor: '#F4F4F4', borderColor: '#EDEDED' },
-  windowTextOff: { color: '#A8A8A8' },
+  windowText: { fontSize: 14, color: '#2B1A1F', fontWeight: '600' },
+  windowRowOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
+  windowTextOff: { color: '#B3A6A1' },
   slotHead: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -1741,17 +1741,17 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#D9D9D9',
+    backgroundColor: '#EADFD0',
     marginBottom: 12,
   },
-  sheetTitle: { fontSize: 17, fontWeight: '700', color: '#1A1A1A' },
+  sheetTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   modeCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     padding: 14,
     marginTop: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: TRY_COLORS.border,
     backgroundColor: '#FFFFFF',
@@ -1764,17 +1764,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modeTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  modeSub: { fontSize: 12, color: '#7A7A7A', marginTop: 2, lineHeight: 16 },
-  sheetSub: { fontSize: 12, color: '#7A7A7A', marginTop: 3 },
+  modeTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  modeSub: { fontSize: 12, color: '#7D6F70', marginTop: 2, lineHeight: 16 },
+  sheetSub: { fontSize: 12, color: '#7D6F70', marginTop: 3 },
   sheetScroll: { flexGrow: 0, marginTop: 6 },
   slotLeft: { fontSize: 12, fontWeight: '600', color: SLOT_GREEN },
-  slotLeftLow: { color: '#D97706' },
-  slotLeftOff: { color: '#A8A8A8', fontWeight: '500' },
+  slotLeftLow: { color: '#8C5A69' },
+  slotLeftOff: { color: '#B3A6A1', fontWeight: '500' },
   slotsLabel: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#1A1A1A',
+    color: '#2B1A1F',
     marginTop: 6,
     marginBottom: 10,
   },
@@ -1782,32 +1782,32 @@ const styles = StyleSheet.create({
   dayCard: {
     minWidth: 58,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 8,
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
   },
   dayCardOn: { borderColor: SLOT_GREEN, backgroundColor: SLOT_GREEN },
-  dayCardOff: { backgroundColor: '#F4F4F4', borderColor: '#EDEDED' },
-  dayCardTop: { fontSize: 12, color: '#6B6B6B' },
-  dayCardBottom: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A', marginTop: 2 },
+  dayCardOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
+  dayCardTop: { fontSize: 12, color: '#7D6F70' },
+  dayCardBottom: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
   dayCardTextOn: { color: '#FFFFFF' },
-  dayCardTextOff: { color: '#A8A8A8', fontWeight: '500' },
+  dayCardTextOff: { color: '#B3A6A1', fontWeight: '500' },
   slotConfirm: {
     marginTop: 16,
     backgroundColor: SLOT_GREEN,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
   },
   slotConfirmText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   oneSellerBox: {
-    backgroundColor: '#FFFAEB',
+    backgroundColor: '#F1E3E7',
     borderWidth: 1,
-    borderColor: '#FEDF89',
-    borderRadius: 10,
+    borderColor: '#BD96A1',
+    borderRadius: 12,
     padding: 12,
     marginBottom: 12,
     gap: 10,
@@ -1816,32 +1816,32 @@ const styles = StyleSheet.create({
   oneSellerText: {
     flex: 1,
     fontSize: 12.5,
-    color: '#93370D',
+    color: '#8C5A69',
     fontWeight: '600',
     lineHeight: 17,
   },
   oneSellerBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   keepBtn: {
     borderWidth: 1,
-    borderColor: '#B54708',
+    borderColor: '#8C5A69',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
     maxWidth: '100%',
   },
-  keepBtnText: { fontSize: 12.5, fontWeight: '700', color: '#B54708' },
+  keepBtnText: { fontSize: 12.5, fontWeight: '700', color: '#8C5A69' },
   noteInput: {
     borderWidth: 1,
-    borderColor: '#E6E6E6',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 64,
     textAlignVertical: 'top',
     fontSize: 13,
-    color: '#1A1A1A',
+    color: '#2B1A1F',
   },
-  placeholderNote: { fontSize: 11.5, color: '#8A8A8A', marginTop: 10 },
+  placeholderNote: { fontSize: 11.5, color: '#7D6F70', marginTop: 10 },
 
   sumRow: {
     flexDirection: 'row',
@@ -1849,16 +1849,16 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 4,
   },
-  sumLabel: { flex: 1, fontSize: 13, color: '#6B6B6B' },
-  sumValue: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  sumLabel: { flex: 1, fontSize: 13, color: '#7D6F70' },
+  sumValue: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   sumTotal: {
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+    borderTopColor: '#EEE4D6',
     marginTop: 6,
     paddingTop: 10,
   },
-  sumTotalLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  sumTotalValue: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  sumTotalLabel: { flex: 1, fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  sumTotalValue: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
 
   footer: {
     position: 'absolute',
@@ -1869,27 +1869,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: '#EADFD0',
     elevation: 5,
   },
   footerBtns: { flexDirection: 'row', gap: 10 },
   blockerText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#B54708',
+    color: '#8C5A69',
     textAlign: 'center',
     marginBottom: 8,
   },
   outlineBtn: {
     flex: 1,
     borderWidth: 1.5,
-    borderColor: '#D5D5D5',
+    borderColor: '#B3A6A1',
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 13,
   },
-  outlineBtnText: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
+  outlineBtnText: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   requestBtn: {
     flex: 1.3,
     flexDirection: 'row',
@@ -1911,35 +1911,35 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 
   // Try & Buy cart layout (client mock, 2026-11-17).
-  cScroll: { paddingBottom: 140, backgroundColor: '#F2F3F5' },
+  cScroll: { paddingBottom: 140, backgroundColor: '#EEE4D6' },
   cBannerGap: { marginHorizontal: 12, marginTop: 10, marginBottom: 0 },
   cSection: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 14, marginTop: 8 },
   cSellerHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10 },
-  cSellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  cSellerFee: { fontSize: 12, color: '#6B6B6B' },
+  cSellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  cSellerFee: { fontSize: 12, color: '#7D6F70' },
   cItem: { paddingVertical: 12 },
-  cItemDivider: { borderTopWidth: 1, borderTopColor: '#EFEFEF' },
+  cItemDivider: { borderTopWidth: 1, borderTopColor: '#EADFD0' },
   cItemRow: { flexDirection: 'row', gap: 12 },
-  cItemImage: { width: 76, height: 96, borderRadius: 6, backgroundColor: '#EEEEEE' },
+  cItemImage: { width: 76, height: 96, borderRadius: 6, backgroundColor: '#EADFD0' },
   cItemBody: { flex: 1 },
   cItemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  cBrand: { flex: 1, fontSize: 14, fontWeight: '800', color: '#1A1A1A' },
-  cName: { fontSize: 12.5, color: '#4A4A4A', marginTop: 2 },
-  cSoldBy: { fontSize: 11.5, color: '#8A8A8A', marginTop: 2 },
+  cBrand: { flex: 1, fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  cName: { fontSize: 12.5, color: '#2B1A1F', marginTop: 2 },
+  cSoldBy: { fontSize: 11.5, color: '#7D6F70', marginTop: 2 },
   cPills: { flexDirection: 'row', gap: 8, marginTop: 8 },
   cPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#F2F3F5',
+    backgroundColor: '#EEE4D6',
     borderRadius: 5,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  cPillText: { fontSize: 12, fontWeight: '600', color: '#1A1A1A' },
+  cPillText: { fontSize: 12, fontWeight: '600', color: '#2B1A1F' },
   cPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 8 },
-  cPrice: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
-  cMrp: { fontSize: 12, color: '#9A9A9A', textDecorationLine: 'line-through' },
+  cPrice: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  cMrp: { fontSize: 12, color: '#7D6F70', textDecorationLine: 'line-through' },
   cOff: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
   cTrialRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   cTrialText: { fontSize: 11.5, fontWeight: '600', color: CART_GREEN },
@@ -1950,20 +1950,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#A8D5B5',
-    backgroundColor: '#EEF8F1',
+    borderColor: '#4E7D5B',
+    backgroundColor: '#EAF1EA',
   },
-  cShareBannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
-  cShareBannerSub: { fontSize: 12, color: '#5A5A5A', marginTop: 1 },
+  cShareBannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
+  cShareBannerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   cShareCard: {
     flexDirection: 'row',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#A8D5B5',
-    backgroundColor: '#EEF8F1',
-    borderRadius: 12,
+    borderColor: '#4E7D5B',
+    backgroundColor: '#EAF1EA',
+    borderRadius: 14,
     padding: 12,
   },
   cShareIcon: {
@@ -1974,65 +1974,65 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cShareTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A' },
-  cShareSub: { fontSize: 12, color: '#5A5A5A', marginTop: 2, lineHeight: 16 },
+  cShareTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
+  cShareSub: { fontSize: 12, color: '#7D6F70', marginTop: 2, lineHeight: 16 },
   cShareFeeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   cShareFee: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
   cShareBtn: {
     marginTop: 12,
     height: 48,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: CART_GREEN,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cShareBtnText: { fontSize: 15.5, fontWeight: '700', color: '#FFFFFF' },
-  cSectionTitle: { fontSize: 14.5, fontWeight: '700', color: '#1A1A1A', marginBottom: 10 },
+  cSectionTitle: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F', marginBottom: 10 },
   cTitleGap: { marginTop: 18 },
   cBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#E3E3E3',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  cSlotBox: { borderColor: '#A8D5B5', backgroundColor: '#F1F9F3' },
-  cBoxTitle: { fontSize: 13.5, fontWeight: '700', color: '#1A1A1A' },
-  cBoxSub: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  cSlotBox: { borderColor: '#4E7D5B', backgroundColor: '#EAF1EA' },
+  cBoxTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
+  cBoxSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   cBoxAction: { fontSize: 13, fontWeight: '700', color: CART_GREEN },
   cNote: {
     minHeight: 64,
     borderWidth: 1,
-    borderColor: '#E3E3E3',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
-    color: '#1A1A1A',
+    color: '#2B1A1F',
     textAlignVertical: 'top',
   },
 
   cDetailsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-  cDetailsTitle: { fontSize: 12, fontWeight: '700', color: '#6B6B6B', letterSpacing: 0.5 },
+  cDetailsTitle: { fontSize: 12, fontWeight: '700', color: '#7D6F70', letterSpacing: 0.5 },
   cRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  cRowLabel: { flex: 1, fontSize: 13, color: '#3A3A3A' },
-  cRowValue: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
+  cRowLabel: { flex: 1, fontSize: 13, color: '#2B1A1F' },
+  cRowValue: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },
   cGreen: { color: CART_GREEN },
-  cPayRow: { borderTopWidth: 1, borderTopColor: '#EFEFEF', marginTop: 6, paddingTop: 12 },
-  cPayLabel: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
-  cPayValue: { fontSize: 15, fontWeight: '800', color: '#1A1A1A' },
+  cPayRow: { borderTopWidth: 1, borderTopColor: '#EADFD0', marginTop: 6, paddingTop: 12 },
+  cPayLabel: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  cPayValue: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   cInfo: {
     flexDirection: 'row',
     gap: 6,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: '#EEE4D6',
     borderRadius: 8,
     padding: 10,
     marginTop: 10,
   },
-  cInfoText: { flex: 1, fontSize: 12, color: '#5A5A5A', lineHeight: 17 },
+  cInfoText: { flex: 1, fontSize: 12, color: '#7D6F70', lineHeight: 17 },
 
   cFooter: {
     position: 'absolute',
@@ -2041,17 +2041,17 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EAEAEA',
+    borderTopColor: '#EADFD0',
     paddingHorizontal: 14,
     paddingTop: 10,
   },
   cFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  cFooterAmount: { fontSize: 17, fontWeight: '800', color: '#1A1A1A' },
+  cFooterAmount: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   cFooterLink: { fontSize: 12.5, fontWeight: '700', color: CART_GREEN, marginTop: 1 },
   cConfirm: {
     flex: 1,
     height: 50,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: CART_GREEN,
     alignItems: 'center',
     justifyContent: 'center',

@@ -63,8 +63,8 @@ export default function CartTypeSwitch({ navigation, value }) {
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    backgroundColor: '#F2F4F1',
-    borderRadius: 12,
+    backgroundColor: '#EEE4D6',
+    borderRadius: 14,
     padding: 4,
     marginHorizontal: 16,
     marginTop: 12,
@@ -93,6 +93,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countOn: { backgroundColor: '#FFFFFF' },
-  countText: { fontSize: 11, fontWeight: '800', color: ECOM.accentDark },
+  countText: { fontSize: 11, fontWeight: '700', color: ECOM.accentDark },
   countTextOn: { color: ECOM.accentDark },
 });

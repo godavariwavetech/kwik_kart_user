@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import { showToast } from '../../toast';
 import { PURPLE, PURPLE_SOFT } from './fashionContestUserUi';
 
@@ -19,12 +20,35 @@ export default function ContestParticipateScreen() {
   const { orgId, id, title, prize, when, entries, virtualTryOn } = useRoute().params || {};
   // Virtual Try-On is a method only when Super Admin has it on for this store type (Feature Access)
   // (and, for an exhibition contest, the exhibition has it on too). Try & Buy is offered in both modes.
-  const methods = METHODS.filter((m) => m.key !== 'virtual_tryon' || virtualTryOn !== false);
   const insets = useSafeAreaInsets();
   const [method, setMethod] = useState(null);
+  // How many products this store has for the contest. null = still loading, undefined = could not tell
+  // (then everything behaves as before). 0 = a store with no products: only Virtual Try-On is offered,
+  // using the customer's own outfit photo.
+  const [productCount, setProductCount] = useState(null);
+  useEffect(() => {
+    let live = true;
+    contestApi.listProducts(id, orgId)
+      .then((r) => { if (live) setProductCount((r.data?.products || []).length); })
+      .catch(() => { if (live) setProductCount(undefined); });
+    return () => { live = false; };
+  }, [id, orgId]);
+  const noProducts = productCount === 0;
+  const methods = METHODS.filter((m) => {
+    if (m.key === 'virtual_tryon' && virtualTryOn === false) return false;
+    return !noProducts || m.key === 'virtual_tryon';
+  });
+  // Only Virtual Try-On is possible (no products at all): there is nothing to choose, so go straight to the
+  // upload screen. replace() so Back returns to the contest, not to this empty choice.
+  const goStraight = noProducts && methods.length === 1 && methods[0].key === 'virtual_tryon';
+  useEffect(() => {
+    if (goStraight) navigation.replace('UserContestOutfitPhotos', { orgId, id, title });
+  }, [goStraight, navigation, orgId, id, title]);
 
   const next = () => {
     if (!method) return showToast('Choose how you want to participate');
+    // A store with no products: its own screen for the outfit photos + stall number and name.
+    if (noProducts && method === 'virtual_tryon') return navigation.navigate('UserContestOutfitPhotos', { orgId, id, title });
     navigation.navigate('UserContestProducts', { orgId, id, title, method });
   };
 
@@ -35,7 +59,7 @@ export default function ContestParticipateScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         <TouchableOpacity style={styles.back} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-back" size={22} color="#1F2937" />
+          <Icon name="chevron-back" size={22} color="#2B1A1F" />
         </TouchableOpacity>
         <View style={styles.flex}>
           <Text style={styles.headerTitle}>Participate in Contest</Text>
@@ -47,7 +71,7 @@ export default function ContestParticipateScreen() {
           <Text style={styles.bannerTitle} numberOfLines={2}>{title}</Text>
           {prize ? (
             <View style={styles.prizePill}>
-              <Icon name="trophy-outline" size={13} color="#7A4B00" />
+              <Icon name="trophy-outline" size={13} color="#8C5A69" />
               <Text style={styles.prizeText}>Win {prize}</Text>
             </View>
           ) : null}
@@ -55,7 +79,11 @@ export default function ContestParticipateScreen() {
         </View>
 
         <Text style={styles.section}>Choose How You Want to Participate</Text>
-        {methods.map((m) => {
+        {productCount === null || goStraight ? <ActivityIndicator color={PURPLE} style={{ marginTop: 24 }} /> : null}
+        {noProducts && !methods.length ? (
+          <Text style={styles.methodText}>Virtual Try-On is not available for this store right now.</Text>
+        ) : null}
+        {productCount === null || goStraight ? null : methods.map((m) => {
           const on = method === m.key;
           return (
             <TouchableOpacity key={m.key} style={[styles.method, on && styles.methodOn]} activeOpacity={0.85} onPress={() => setMethod(m.key)}>
@@ -66,14 +94,14 @@ export default function ContestParticipateScreen() {
                 <Text style={styles.methodTitle}>{m.title}</Text>
                 <Text style={styles.methodText}>{m.text}</Text>
               </View>
-              <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? PURPLE : '#C9C2E3'} />
+              <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={24} color={on ? PURPLE : '#B3A6A1'} />
             </TouchableOpacity>
           );
         })}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <TouchableOpacity style={[styles.cta, !method && styles.ctaOff]} activeOpacity={0.9} onPress={next}>
+        <TouchableOpacity style={[styles.cta, (!method || productCount === null) && styles.ctaOff]} activeOpacity={0.9} onPress={next} disabled={productCount === null}>
           <Text style={styles.ctaText}>Continue</Text>
         </TouchableOpacity>
       </View>
@@ -82,27 +110,27 @@ export default function ContestParticipateScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#FFFFFF' },
-  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#E5E7EB', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#1F2937' },
-  headerSub: { fontSize: 12, color: '#6B7280', marginTop: 1 },
+  back: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: '#EADFD0', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  headerTitle: { fontSize: 18, fontWeight: '700', color: '#2B1A1F' },
+  headerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   body: { padding: 16 },
-  banner: { backgroundColor: '#4A1FB8', borderRadius: 18, padding: 18, minHeight: 110, justifyContent: 'flex-end' },
-  bannerTitle: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#FFD64D', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
-  prizeText: { fontSize: 12, fontWeight: '800', color: '#7A4B00' },
-  bannerSub: { fontSize: 12.5, color: '#E4DAFF', marginTop: 8 },
-  section: { fontSize: 20, fontWeight: '800', color: '#111827', marginTop: 22, marginBottom: 14 },
-  method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F8F5FF', borderRadius: 16, padding: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#ECE6FA' },
+  banner: { backgroundColor: '#641E32', borderRadius: 20, padding: 18, minHeight: 110, justifyContent: 'flex-end' },
+  bannerTitle: { fontSize: 22, fontWeight: '700', color: '#FFFFFF' },
+  prizePill: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', backgroundColor: '#BD96A1', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 8 },
+  prizeText: { fontSize: 12, fontWeight: '700', color: '#8C5A69' },
+  bannerSub: { fontSize: 12.5, color: '#F3E6EA', marginTop: 8 },
+  section: { fontSize: 20, fontWeight: '700', color: '#2B1A1F', marginTop: 22, marginBottom: 14 },
+  method: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#F3E6EA', borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1.5, borderColor: '#F3E6EA' },
   methodOn: { borderColor: PURPLE, backgroundColor: PURPLE_SOFT },
-  methodIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
+  methodIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
   methodIconOn: { backgroundColor: PURPLE },
-  methodTitle: { fontSize: 15.5, fontWeight: '800', color: '#1F2937' },
-  methodText: { fontSize: 12.5, color: '#6B7280', marginTop: 3, lineHeight: 17 },
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#ECE6FA' },
-  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 16 },
+  methodTitle: { fontSize: 15.5, fontWeight: '700', color: '#2B1A1F' },
+  methodText: { fontSize: 12.5, color: '#7D6F70', marginTop: 3, lineHeight: 17 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#F3E6EA' },
+  cta: { alignItems: 'center', justifyContent: 'center', backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 16 },
   ctaOff: { opacity: 0.5 },
-  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  ctaText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
 });

@@ -37,7 +37,7 @@ function PassbookCard({ account, ifsc, beneficiary, ready }) {
           <Icon
             name={ready ? "shield-checkmark" : "ellipse-outline"}
             size={11}
-            color={ready ? colors.gold : "#9A8F7E"}
+            color={ready ? colors.gold : "#7D6F70"}
           />
           <Text style={[styles.chipText, ready && styles.chipTextReady]}>
             {t(ready ? "kyc.bankCardReady" : "kyc.bankCardWaiting")}
@@ -379,16 +379,16 @@ const styles = StyleSheet.create({
   errorCard: {
     flexDirection: "row",
     gap: 10,
-    backgroundColor: "#FFF5F5",
+    backgroundColor: "#F8E9E6",
     borderWidth: 1,
-    borderColor: "#F3D9DC",
+    borderColor: "#F8E9E6",
     borderRadius: radius.m,
     padding: 12,
     marginBottom: spacing.m,
   },
   errorBody: { flex: 1, gap: 3 },
   errorTitle: { fontSize: 13, fontWeight: "700", color: colors.danger },
-  errorText: { fontSize: 12, color: "#575757", lineHeight: 17 },
+  errorText: { fontSize: 12, color: "#7D6F70", lineHeight: 17 },
   currentHint: { fontSize: 12, color: colors.textMuted, marginTop: 4 },
   page: { paddingHorizontal: spacing.m, paddingBottom: spacing.m },
 
@@ -412,8 +412,8 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     backgroundColor: colors.bg,
   },
-  chipReady: { backgroundColor: "#FBF2DE" },
-  chipText: { fontSize: 10, fontWeight: "600", color: "#8A8070" },
+  chipReady: { backgroundColor: "#F1E3E7" },
+  chipText: { fontSize: 10, fontWeight: "600", color: "#7D6F70" },
   chipTextReady: { color: colors.gold },
 
   holder: { fontSize: 14, fontWeight: "700", letterSpacing: 0.6, color: colors.ink, marginTop: 14 },
@@ -426,19 +426,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontVariant: ["tabular-nums"],
   },
-  ghost: { color: "#B3A896" },
+  ghost: { color: "#B3A6A1" },
 
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.goldLight, marginTop: 12 },
   cardFoot: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
   ifsc: { fontSize: 12, fontWeight: "700", letterSpacing: 1, color: colors.ink },
-  bank: { flex: 1, fontSize: 12, color: "#7B6F5E" },
+  bank: { flex: 1, fontSize: 12, color: "#7D6F70" },
 
   noteStrip: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 12 },
-  noteText: { flex: 1, fontSize: 11, color: "#7B6F5E", lineHeight: 16 },
+  noteText: { flex: 1, fontSize: 11, color: "#7D6F70", lineHeight: 16 },
 
   acctField: { letterSpacing: 1, fontVariant: ["tabular-nums"] },
 
   secure: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginBottom: 10 },
-  secureText: { fontSize: 11, color: "#7B7B7B" },
+  secureText: { fontSize: 11, color: "#7D6F70" },
   cta: { borderRadius: radius.s },
 });

@@ -7,7 +7,7 @@ import Icon from "react-native-vector-icons/Ionicons";
 import Press from "../../../../components/ui/Press";
 import ProductCard from "../../components/ProductCard";
 import Skeleton from "../../../../components/ui/Skeleton";
-import EmptyState from "../../../../components/ui/EmptyState";
+import PremiumEmpty from "../../../../components/ui/PremiumEmpty";
 import { colors, spacing, radius } from "../../../../theme";
 import { ECOM } from "../../palette";
 import { showToast } from "../../toast";
@@ -236,7 +236,7 @@ export default function BulkOrdersScreen({ navigation, route }) {
           products === null ? (
             <View style={styles.skeletonGrid}>{skeletonCards}</View>
           ) : (
-            <EmptyState text="No bulk-order products available right now." />
+            <PremiumEmpty text="No bulk-order products available right now." />
           )
         }
       />
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     gap: spacing.s,
   },
   backBtn: { width: 32, height: 32, alignItems: "center", justifyContent: "center" },
-  title: { flex: 1, fontSize: 20, fontWeight: "800", color: colors.text },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.text },
   searchPill: {
     flexDirection: "row",
     alignItems: "center",

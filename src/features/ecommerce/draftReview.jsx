@@ -122,7 +122,7 @@ export function DraftReviewBanner({ draft }) {
 const styles = StyleSheet.create({
   banner: {
     backgroundColor: '#F7F7F5',
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#ECECEC',
     padding: 12,

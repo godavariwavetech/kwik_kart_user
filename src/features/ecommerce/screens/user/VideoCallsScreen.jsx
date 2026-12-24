@@ -13,6 +13,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import VendorHeader from '../vendor/components/VendorHeader';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { TRY_COLORS } from '../../components/TryAtHomeCard';
@@ -130,13 +131,15 @@ export default function VideoCallsScreen({ navigation, route }) {
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[TRY_COLORS.main]} />}
           ListEmptyComponent={
-            <Text style={styles.empty}>
-              {tab === 'upcoming'
+            <PremiumEmpty
+              icon="videocam-outline"
+              title={tab === 'upcoming' ? 'No upcoming calls' : 'No past calls'}
+              text={tab === 'upcoming'
                 ? seller
                   ? 'No upcoming video calls from customers.'
-                  : 'No upcoming video calls. Book one from a rentable item: Rent, then Video call with seller.'
-                : 'No past video calls.'}
-            </Text>
+                  : 'Book one from a rentable item: Rent, then Video call with seller.'
+                : 'Your finished video calls will be listed here.'}
+            />
           }
         />
       )}
@@ -146,7 +149,7 @@ export default function VideoCallsScreen({ navigation, route }) {
   if (seller) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        <StatusBar barStyle="light-content" backgroundColor="#641E32" />
         <VendorHeader navigation={navigation} title="Video Calls" />
         {list}
       </View>
@@ -154,10 +157,10 @@ export default function VideoCallsScreen({ navigation, route }) {
   }
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="light-content" backgroundColor="#641E32" />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={20} color="#1A1A1A" />
+          <Icon name="arrow-back" size={20} color="#F4ECDF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My video calls</Text>
       </View>
@@ -167,47 +170,48 @@ export default function VideoCallsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F8FA' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingBottom: 18,
+    backgroundColor: '#641E32',
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    borderWidth: 1,
-    borderColor: '#E3E3E3',
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: '#1A1A1A' },
+  headerTitle: { fontSize: 19, fontWeight: '800', color: '#F4ECDF' },
   tabs: {
     flexDirection: 'row',
     marginHorizontal: 16,
-    marginTop: 12,
+    marginTop: 14,
     padding: 4,
-    borderRadius: 10,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#EAEAEA',
+    borderColor: '#EADFD0',
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 8 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 999 },
   tabActive: { backgroundColor: TRY_COLORS.main },
-  tabText: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
+  tabText: { fontSize: 13, fontWeight: '600', color: '#7D6F70' },
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
   loading: { marginTop: 40 },
   list: { padding: 16, paddingBottom: 32 },
-  empty: { textAlign: 'center', color: '#8A8A8A', marginTop: 40, fontSize: 13, lineHeight: 19, paddingHorizontal: 24 },
+  empty: { textAlign: 'center', color: '#7D6F70', marginTop: 40, fontSize: 13, lineHeight: 19, paddingHorizontal: 24 },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAEAEA',
+    borderColor: '#EADFD0',
     padding: 12,
     marginBottom: 12,
   },
@@ -222,13 +226,13 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   info: { flex: 1 },
-  title: { fontSize: 14, fontWeight: 'bold', color: '#1A1A1A' },
-  sub: { fontSize: 12.5, color: '#6B7280', marginTop: 2 },
-  cancelled: { fontSize: 11, fontWeight: '700', color: '#C62828', marginLeft: 8 },
+  title: { fontSize: 14, fontWeight: 'bold', color: '#2B1A1F' },
+  sub: { fontSize: 12.5, color: '#7D6F70', marginTop: 2 },
+  cancelled: { fontSize: 11, fontWeight: '700', color: '#B3402F', marginLeft: 8 },
   joinBtn: {
     marginTop: 12,
     height: 42,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: TRY_COLORS.main,
     alignItems: 'center',
     justifyContent: 'center',

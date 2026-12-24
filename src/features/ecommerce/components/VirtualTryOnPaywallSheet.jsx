@@ -7,10 +7,10 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
 
-const PURPLE = '#7B2FF7';
-const PURPLE_SOFT = '#F3ECFF';
-const DARK = '#1A1A1A';
-const LIGHT = '#666666';
+const PURPLE = '#641E32';
+const PURPLE_SOFT = '#F1E3E7';
+const DARK = '#641E32';
+const LIGHT = '#7D6F70';
 const rupees = (n) => `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 // info: GET /my/ai/plans data. onSeePacks(planId | null)
@@ -103,23 +103,23 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   tap: { flex: 1 },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, paddingTop: 12, paddingBottom: 26 },
-  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#D9D9D9', marginBottom: 16 },
+  handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: '#EADFD0', marginBottom: 16 },
   icon: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, backgroundColor: PURPLE_SOFT, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 21, fontWeight: '800', color: DARK, textAlign: 'center', marginTop: 14 },
+  title: { fontSize: 21, fontWeight: '700', color: DARK, textAlign: 'center', marginTop: 14 },
   sub: { fontSize: 14, color: LIGHT, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  leftChip: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 6, backgroundColor: '#F0F0F0', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 },
-  leftText: { fontSize: 12.5, fontWeight: '700', color: '#444444' },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: '#E3E3E3', backgroundColor: '#FFFFFF' },
-  optionOn: { borderColor: PURPLE, backgroundColor: '#FCFAFF' },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#B8B8B8', alignItems: 'center', justifyContent: 'center' },
+  leftChip: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12, marginBottom: 6, backgroundColor: '#EEE4D6', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5 },
+  leftText: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: '#EADFD0', backgroundColor: '#FFFFFF' },
+  optionOn: { borderColor: PURPLE, backgroundColor: '#F1E3E7' },
+  radio: { width: 20, height: 20, borderRadius: 12, borderWidth: 2, borderColor: '#B3A6A1', alignItems: 'center', justifyContent: 'center' },
   radioOn: { borderColor: PURPLE },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: PURPLE },
-  optionTitle: { fontSize: 15, fontWeight: '800', color: DARK },
+  optionTitle: { fontSize: 15, fontWeight: '700', color: DARK },
   optionSub: { fontSize: 12.5, color: LIGHT, marginTop: 2 },
-  optionPrice: { fontSize: 14, fontWeight: '800', color: PURPLE },
-  optionPriceDark: { fontSize: 15, fontWeight: '800', color: DARK },
-  primary: { marginTop: 18, backgroundColor: PURPLE, borderRadius: 14, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  optionPrice: { fontSize: 14, fontWeight: '700', color: PURPLE },
+  optionPriceDark: { fontSize: 15, fontWeight: '700', color: DARK },
+  primary: { marginTop: 18, backgroundColor: PURPLE, borderRadius: 16, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
   plain: { alignItems: 'center', paddingVertical: 14 },
   plainText: { fontSize: 15, fontWeight: '700', color: LIGHT },
 });

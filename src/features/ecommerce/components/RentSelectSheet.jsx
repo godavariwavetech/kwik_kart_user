@@ -39,7 +39,7 @@ export default function RentSelectSheet({ product, rent, imageUrl, onClose, onCo
             {imageUrl ? (
               <Image source={{ uri: resolveImage(imageUrl) }} style={styles.headImage} />
             ) : (
-              <Icon name="image-outline" size={24} color="#B0B0B0" />
+              <Icon name="image-outline" size={24} color="#B3A6A1" />
             )}
           </View>
           <View style={styles.headText}>
@@ -47,7 +47,7 @@ export default function RentSelectSheet({ product, rent, imageUrl, onClose, onCo
             <Text style={styles.headSub}>{label} this item · free delivery & installation</Text>
           </View>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name="close" size={22} color="#666666" />
+            <Icon name="close" size={22} color="#7D6F70" />
           </TouchableOpacity>
         </View>
 
@@ -160,13 +160,13 @@ const styles = StyleSheet.create({
     maxHeight: '90%',
     paddingTop: 8,
   },
-  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#D9D9D9', marginBottom: 12 },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#EADFD0', marginBottom: 12 },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 18, marginBottom: 6 },
   headImageWrap: {
     width: 56,
     height: 56,
-    borderRadius: 10,
-    backgroundColor: '#EEEEEE',
+    borderRadius: 12,
+    backgroundColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -174,27 +174,27 @@ const styles = StyleSheet.create({
   },
   headImage: { width: '100%', height: '100%' },
   headText: { flex: 1, marginRight: 8 },
-  headTitle: { fontSize: 15, fontWeight: '700', color: '#1A1A1A' },
-  headSub: { fontSize: 12, color: '#666666', marginTop: 4 },
+  headTitle: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
+  headSub: { fontSize: 12, color: '#7D6F70', marginTop: 4 },
   body: { paddingHorizontal: 18, paddingBottom: 12 },
-  sectionTitle: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginTop: 14, marginBottom: 10 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 14, marginBottom: 10 },
   planGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   planCard: {
     width: '30%',
     flexGrow: 1,
     margin: 5,
     borderWidth: 1.5,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
+    borderColor: '#EADFD0',
+    borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 8,
     alignItems: 'center',
   },
   planCardSelected: { borderColor: ECOM.primary, backgroundColor: ECOM.primarySoft },
-  planTenure: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  planTenure: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   planTenureSelected: { color: ECOM.accentDark },
-  planRent: { fontSize: 14, fontWeight: '700', color: '#1A1A1A', marginTop: 4 },
-  planPerMonth: { fontSize: 11, fontWeight: '400', color: '#666666' },
+  planRent: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', marginTop: 4 },
+  planPerMonth: { fontSize: 11, fontWeight: '400', color: '#7D6F70' },
   saveTag: {
     position: 'absolute',
     top: -9,
@@ -204,33 +204,33 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   saveTagText: { color: '#FFFFFF', fontSize: 10, fontWeight: '700' },
-  empty: { fontSize: 13, color: '#666666' },
+  empty: { fontSize: 13, color: '#7D6F70' },
   priceBox: {
     marginTop: 16,
-    borderRadius: 12,
+    borderRadius: 14,
     backgroundColor: ECOM.primarySoft,
     paddingVertical: 14,
     alignItems: 'center',
   },
-  priceBoxLabel: { fontSize: 13, color: '#1A1A1A', fontWeight: '600' },
-  priceBoxValue: { fontSize: 24, fontWeight: '800', color: ECOM.accentDark, marginTop: 2 },
-  priceBoxHint: { fontSize: 11, color: '#666666', marginTop: 2 },
+  priceBoxLabel: { fontSize: 13, color: '#2B1A1F', fontWeight: '600' },
+  priceBoxValue: { fontSize: 24, fontWeight: '700', color: ECOM.accentDark, marginTop: 2 },
+  priceBoxHint: { fontSize: 11, color: '#7D6F70', marginTop: 2 },
   details: { marginTop: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
-  rowLabel: { fontSize: 13, color: '#666666', flex: 1, marginRight: 12 },
-  rowValue: { fontSize: 13, color: '#1A1A1A', flexShrink: 1, textAlign: 'right' },
-  rowStrong: { fontWeight: '700', color: '#1A1A1A' },
-  divider: { height: 1, backgroundColor: '#EEEEEE', marginVertical: 6 },
-  note: { fontSize: 11, color: '#666666', marginTop: 6, lineHeight: 16 },
+  rowLabel: { fontSize: 13, color: '#7D6F70', flex: 1, marginRight: 12 },
+  rowValue: { fontSize: 13, color: '#2B1A1F', flexShrink: 1, textAlign: 'right' },
+  rowStrong: { fontWeight: '700', color: '#2B1A1F' },
+  divider: { height: 1, backgroundColor: '#EADFD0', marginVertical: 6 },
+  note: { fontSize: 11, color: '#7D6F70', marginTop: 6, lineHeight: 16 },
   cta: {
     marginHorizontal: 18,
     marginTop: 8,
     backgroundColor: ECOM.primary,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 15,
     alignItems: 'center',
   },
-  ctaOff: { backgroundColor: '#B0B0B0' },
+  ctaOff: { backgroundColor: '#B3A6A1' },
   videoBtn: {
     marginHorizontal: 18,
     marginTop: 8,
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1.5,
     borderColor: ECOM.primary,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 12,
   },
   myCallsLink: { alignSelf: 'center', paddingVertical: 6, marginTop: 2 },

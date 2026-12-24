@@ -22,7 +22,7 @@ export const rentalStatusText = (r) => STATUS_TEXT[r.status] || r.status_label |
 
 // Status colours, in the app's own palette.
 export const rentalStatusColor = (r) =>
-  r.status === 'cancelled' ? '#D32F2F' : r.status === 'returned' ? '#8A8A8A' : r.status === 'requested' ? '#E08A00' : ECOM.primary;
+  r.status === 'cancelled' ? '#B3402F' : r.status === 'returned' ? '#7D6F70' : r.status === 'requested' ? '#8C5A69' : ECOM.primary;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // "2026-12-10" -> "10 Dec 2026"; anything with a time part (a timestamp) uses its date.
@@ -148,33 +148,33 @@ const styles = StyleSheet.create({
   // Same card as OrderDetailsScreen's styles.card.
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#EAEAEA',
+    borderColor: '#EADFD0',
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 16,
   },
   cardInline: { marginHorizontal: 0, marginTop: 12, marginBottom: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
-  title: { fontSize: 13, fontWeight: 'bold', color: '#1A1A1A' },
-  name: { fontSize: 13, fontWeight: '600', color: '#1A1A1A', marginBottom: 6 },
+  title: { fontSize: 13, fontWeight: 'bold', color: '#2B1A1F' },
+  name: { fontSize: 13, fontWeight: '600', color: '#2B1A1F', marginBottom: 6 },
   statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   status: { fontSize: 15, fontWeight: 'bold' },
-  remaining: { fontSize: 13, fontWeight: 'bold', color: '#1A1A1A' },
+  remaining: { fontSize: 13, fontWeight: 'bold', color: '#2B1A1F' },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F2F2F2',
+    borderBottomColor: '#EEE4D6',
   },
   rowLast: { borderBottomWidth: 0 },
   actions: { marginTop: 10, marginBottom: 0 },
   pkgItems: { marginTop: 10 },
-  pkgItem: { paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#F2F2F2' },
-  pkgItemName: { fontSize: 12, color: '#1A1A1A' },
-  pkgItemStatus: { fontSize: 11, color: '#8A8A8A', marginTop: 1 },
-  rowLabel: { fontSize: 12, color: '#8A8A8A', flexShrink: 0, marginRight: 12 },
-  rowValue: { fontSize: 12, color: '#1A1A1A', fontWeight: '600', flex: 1, textAlign: 'right' },
+  pkgItem: { paddingVertical: 6, borderTopWidth: 1, borderTopColor: '#EEE4D6' },
+  pkgItemName: { fontSize: 12, color: '#2B1A1F' },
+  pkgItemStatus: { fontSize: 11, color: '#7D6F70', marginTop: 1 },
+  rowLabel: { fontSize: 12, color: '#7D6F70', flexShrink: 0, marginRight: 12 },
+  rowValue: { fontSize: 12, color: '#2B1A1F', fontWeight: '600', flex: 1, textAlign: 'right' },
 });

@@ -9,7 +9,14 @@ import * as exhibitionsApi from "../api/endpoints/exhibitions";
 import { setActiveOrg, clearActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
-import { SHOW_SELLER_ADMIN_VIEW } from "../features/ecommerce/featureFlags";
+import { SHOW_SELLER_ADMIN_VIEW, SHOW_DISCOVERY_HOME } from "../features/ecommerce/featureFlags";
+import DiscoveryHomeScreen from "../features/discover/screens/DiscoveryHomeScreen";
+import DiscoverExhibitionsScreen from "../features/discover/screens/DiscoverExhibitionsScreen";
+import DiscoverExhibitionDetailScreen from "../features/discover/screens/DiscoverExhibitionDetailScreen";
+import DiscoverContestsScreen from "../features/discover/screens/DiscoverContestsScreen";
+import DiscoverContestDetailScreen from "../features/discover/screens/DiscoverContestDetailScreen";
+import MyRequestsScreen from "../features/discover/screens/MyRequestsScreen";
+import DiscoverStoreDetailScreen from "../features/discover/screens/DiscoverStoreDetailScreen";
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
@@ -39,6 +46,8 @@ import ContestVoteScreen from "../features/ecommerce/screens/user/ContestVoteScr
 import ContestResultScreen from "../features/ecommerce/screens/user/ContestResultScreen";
 import ContestSubmitScreen from "../features/ecommerce/screens/user/ContestSubmitScreen";
 import ContestScoreboardScreen from "../features/ecommerce/screens/user/ContestScoreboardScreen";
+import ContestOutfitPhotosScreen from "../features/ecommerce/screens/user/ContestOutfitPhotosScreen";
+import ContestOutfitTryOnScreen from "../features/ecommerce/screens/user/ContestOutfitTryOnScreen";
 import VendorContestsScreen from "../features/ecommerce/screens/vendor/VendorContestsScreen";
 import VendorContestDashboardScreen from "../features/ecommerce/screens/vendor/VendorContestDashboardScreen";
 import ContestDashboardScreen from "../features/ecommerce/screens/admin/ContestDashboardScreen";
@@ -222,7 +231,8 @@ const GUARDED = {
 // reach it deliberately.
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
-    ? "MartHome"
+    // No active org: Discovery Home is the visitor home (featureFlags SHOW_DISCOVERY_HOME); off = the old MartHome.
+    ? (SHOW_DISCOVERY_HOME ? "DiscoveryHome" : "MartHome")
     // SHOW_SELLER_ADMIN_VIEW off (featureFlags.js): this app is customer-only, so no admin/seller landing.
     : SHOW_SELLER_ADMIN_VIEW && (justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff")
       ? "EcommerceAdmin"
@@ -239,6 +249,8 @@ export default function RootNavigator() {
   const token = useSelector((s) => s.auth.token);
   const profileComplete = useSelector((s) => !!s.auth.user?.is_profile_complete);
   const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  // The user chose "Visitor Home" last time: reopen on Discovery Home rather than auto-picking a store.
+  const visitorMode = useSelector((s) => !!s.auth.visitorMode);
   const justCreatedStoreOrgId = useSelector((s) => s.auth.justCreatedStoreOrgId);
   const [booting, setBooting] = useState(true);
   // Set synchronously when resolution starts, so a re-render can't start a second pass;
@@ -315,7 +327,9 @@ export default function RootNavigator() {
       let orgId = activeOrgId;
       let role = null;
       try {
-        if (!orgId) {
+        if (!orgId && visitorMode && SHOW_DISCOVERY_HOME) {
+          // The user last chose Visitor Home (Switch Organizations): stay there, don't auto-pick a store.
+        } else if (!orgId) {
           const res = await orgsApi.myOrgs();
           // Module gate: only land on an org whose Super Admin-granted modules
           // (org_platform_modules_t) still include 'super_mart'. Additive to the org_type
@@ -401,7 +415,8 @@ export default function RootNavigator() {
         if (role) setActiveOrgRole(role);
         // No store: an approved, not-yet-ended exhibition is the next-best Home. A request still waiting
         // for approval (or none) leaves the usual MartHome; it shows under My Organizations.
-        if (!orgId) {
+        // (With Discovery Home on, a login with no store lands there instead -- exhibitions are on its rails.)
+        if (!orgId && !SHOW_DISCOVERY_HOME) {
           try {
             const ex = await exhibitionsApi.myExhibitions();
             const open = (ex.data.exhibitions || []).filter((x) => x.approval_status === "approved" && x.phase !== "COMPLETED");
@@ -529,7 +544,7 @@ export default function RootNavigator() {
       setPendingContest(null);
       return;
     }
-    navRef.navigate("UserContestVote", { code });
+    navRef.navigate("UserContestVote", { code, fromLink: true });
   }, [authed]);
   useEffect(() => {
     routePendingContest();
@@ -631,7 +646,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommercePackageDetail" component={PackageDetailScreen} />
             <Stack.Screen name="VirtualTryOn" component={VirtualTryOnScreen} />
             {/* Fashion Contest, customer side (Clothing stores; opened from the store home card). */}
-            <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} />
+            <Stack.Screen name="UserFashionContests" component={UserFashionContestsScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen
               name="UserFashionContestDetail"
               component={UserFashionContestDetailScreen}
@@ -645,6 +660,8 @@ export default function RootNavigator() {
             <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
             <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
             <Stack.Screen name="UserContestTryOn" component={ContestTryOnScreen} />
+            <Stack.Screen name="UserContestOutfitPhotos" component={ContestOutfitPhotosScreen} />
+            <Stack.Screen name="UserContestOutfitTryOn" component={ContestOutfitTryOnScreen} />
             <Stack.Screen name="UserContestSuccess" component={ContestResultScreen} />
             <Stack.Screen name="UserContestLeaderboard" component={ContestLeaderboardScreen} />
             <Stack.Screen name="UserContestScoreboard" component={ContestScoreboardScreen} />
@@ -652,7 +669,7 @@ export default function RootNavigator() {
             <Stack.Screen
               name="UserContestVote"
               component={ContestVoteScreen}
-              initialParams={pendingContest ? { code: pendingContest } : undefined}
+              initialParams={pendingContest ? { code: pendingContest, fromLink: true } : undefined}
             />
             <Stack.Screen name="UserContestSubmit" component={ContestSubmitScreen} />
             {/* Customer-facing Virtual Try-On, static UI for now (opened from the product page). */}
@@ -662,7 +679,7 @@ export default function RootNavigator() {
             {/* Store notifications the customer received (2026-11-06). */}
             <Stack.Screen name="MyNotifications" component={MyNotificationsScreen} />
             <Stack.Screen name="MyNotificationDetail" component={MyNotificationDetailScreen} />
-            <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} />
+            <Stack.Screen name="EcommerceCheckout" component={CheckoutScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="EcommerceTryAtHomeCart" component={TryAtHomeCartScreen} />
             <Stack.Screen name="EcommerceTryBuyRequests" component={TryBuyRequestsScreen} />
             <Stack.Screen name="EcommerceVideoCalls" component={VideoCallsScreen} />
@@ -674,7 +691,7 @@ export default function RootNavigator() {
             />
             <Stack.Screen name="SharedTryBuyStore" component={SharedTryBuyStoreScreen} />
             <Stack.Screen name="SharedTryBuyCart" component={SharedTryBuyCartScreen} />
-            <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} />
+            <Stack.Screen name="EcommerceYourOrders" component={YourOrdersScreen} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="EcommerceOrderDetails" component={OrderDetailsScreen} />
             <Stack.Screen name="EcommerceWallet" component={WalletScreen} />
             <Stack.Screen name="EcommerceAddresses" component={AddressListScreen} />
@@ -686,6 +703,14 @@ export default function RootNavigator() {
                 store yet. MyMarts is the store switcher, reached from the Sidebar and from
                 MartHome. CreateYourStore/SuccessFullyJoined are reached from both. */}
             <Stack.Screen name="MartHome" component={MartHomeScreen} />
+            {/* Discovery Home (2026-12-29): the visitor home + its list / detail / requests screens. */}
+            <Stack.Screen name="DiscoveryHome" component={DiscoveryHomeScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="DiscoverExhibitions" component={DiscoverExhibitionsScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="DiscoverExhibitionDetail" component={DiscoverExhibitionDetailScreen} />
+            <Stack.Screen name="DiscoverContests" component={DiscoverContestsScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="DiscoverContestDetail" component={DiscoverContestDetailScreen} />
+            <Stack.Screen name="MyRequests" component={MyRequestsScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="DiscoverStoreDetail" component={DiscoverStoreDetailScreen} />
             <Stack.Screen name="MyMarts" component={MyMartsScreen} />
             <Stack.Screen
               name="JoinMart"
@@ -699,7 +724,7 @@ export default function RootNavigator() {
             <Stack.Screen name="CreateExhibition" component={CreateExhibitionScreen} />
             <Stack.Screen name="JoinExhibition" component={JoinExhibitionScreen} />
             <Stack.Screen name="MyExhibitions" component={MyExhibitionsScreen} />
-            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} />
+            <Stack.Screen name="ExhibitionHome" component={ExhibitionHomeScreen} initialParams={{ exhibitionId: exhibitionLanding?.id }} options={({ route }) => ({ animation: route.params?.exhibitionId ? "fade" : "default" })} />
             <Stack.Screen name="ExhibitionStall" component={ExhibitionStallScreen} />
             <Stack.Screen name="ExhibitionAddStall" component={ExhibitionAddStallScreen} />
             <Stack.Screen name="ExhibitionProduct" component={ExhibitionProductScreen} />
@@ -718,7 +743,7 @@ export default function RootNavigator() {
             {/* MartHome has no tab bar of its own (unlike the Ecommerce route, whose
                 StoreProfile tab renders this same component) — this is its only path to
                 account/logout. */}
-            <Stack.Screen name="MartProfile" component={MartProfileScreen} />
+            <Stack.Screen name="MartProfile" component={MartProfileScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="MartEditProfile" component={MartEditProfileScreen} />
 
             <Stack.Screen name="Profile" component={ProfileScreen} />

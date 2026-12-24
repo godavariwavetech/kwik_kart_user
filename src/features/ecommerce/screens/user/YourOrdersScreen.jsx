@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { ECOM } from '../../palette';
 import { OrderCardsSkeleton } from '../../components/StoreSkeletons';
 
@@ -35,10 +36,10 @@ const COLORS = {
   badgeGreen: ECOM.primary,
   background: '#FFFFFF',
   cardBg: '#FFFFFF',
-  textDark: '#1A1A1A',
-  textGray: '#8A8A8A',
-  borderColor: '#EAEAEA',
-  btnGray: '#F7F7F7',
+  textDark: '#641E32',
+  textGray: '#7D6F70',
+  borderColor: '#EADFD0',
+  btnGray: '#EEE4D6',
 };
 
 // status -> label, matching ecommerce_orders_t.status (1 placed .. 6 cancelled)
@@ -257,6 +258,12 @@ export default function YourOrdersScreen({ navigation, route }) {
     </View>
   );
 
+  // Empty-state button: back to the store's Home tab; inside an exhibition (no such tab) just go back.
+  const goShopping = () => {
+    if (!exhibitionId && navigation.getState?.()?.routeNames?.includes('StoreHome')) navigation.navigate('StoreHome');
+    else navigation.goBack();
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={COLORS.headerGreen} />
@@ -303,7 +310,15 @@ export default function YourOrdersScreen({ navigation, route }) {
           renderItem={renderRentalEntry}
           contentContainerStyle={[styles.listContainer, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={<Text style={styles.emptyText}>No rental orders yet.</Text>}
+          ListEmptyComponent={
+            <EmptyOrders
+              icon="home-outline"
+              title="No rental orders yet"
+              message="Items you rent will show up here with their rent, dates and return options."
+              cta="Browse rentals"
+              onPress={goShopping}
+            />
+          }
         />
       ) : (
       <FlatList
@@ -316,11 +331,35 @@ export default function YourOrdersScreen({ navigation, route }) {
           orders === null ? (
             <OrderCardsSkeleton />
           ) : (
-            <Text style={styles.emptyText}>No orders yet.</Text>
+            <EmptyOrders
+              icon="receipt-outline"
+              title="No orders yet"
+              message="When you place an order, you can track it and see all its details here."
+              cta="Start shopping"
+              onPress={goShopping}
+            />
           )
         }
       />
       )}
+      {exhibitionId && route?.name === 'EcommerceYourOrders' ? (
+        <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Orders" contests={!!route?.params?.contests} />
+      ) : null}
+    </View>
+  );
+}
+
+function EmptyOrders({ icon, title, message, cta, onPress }) {
+  return (
+    <View style={styles.emptyWrap}>
+      <View style={styles.emptyCircle}>
+        <Icon name={icon} size={44} color={ECOM.primary} />
+      </View>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyMsg}>{message}</Text>
+      <TouchableOpacity style={styles.emptyBtn} activeOpacity={0.85} onPress={onPress}>
+        <Text style={styles.emptyBtnText}>{cta}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -337,7 +376,7 @@ function RentalRow({ label, value }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F4ECDF',
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tryBadge: {
@@ -347,7 +386,7 @@ const styles = StyleSheet.create({
     backgroundColor: TRY_COLORS.soft,
     borderColor: TRY_COLORS.border,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
@@ -365,21 +404,28 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: 18,
+    paddingBottom: 24,
     backgroundColor: COLORS.headerGreen,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
   },
   backButton: {
-    marginRight: 16,
-    padding: 4,
+    marginRight: 14,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   headerTextContainer: {
     justifyContent: 'center',
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#F4ECDF',
     marginBottom: 2,
   },
   headerSubtitle: {
@@ -391,14 +437,26 @@ const styles = StyleSheet.create({
   listContainer: {
     padding: 16,
   },
+  emptyWrap: { alignItems: 'center', paddingTop: 70, paddingHorizontal: 32 },
+  emptyCircle: {
+    width: 96, height: 96, borderRadius: 48, backgroundColor: '#EEE4D6',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 18,
+  },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: '#641E32', marginBottom: 6 },
+  emptyMsg: { fontSize: 13, color: '#7D6F70', textAlign: 'center', lineHeight: 19, marginBottom: 22 },
+  emptyBtn: { backgroundColor: '#641E32', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 24 },
+  emptyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
   emptyText: { textAlign: 'center', color: COLORS.textGray, marginTop: 40, fontSize: 13 },
   card: {
     backgroundColor: COLORS.cardBg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.borderColor,
+    borderRadius: 20,
     padding: 16,
-    marginBottom: 16,
+    marginBottom: 14,
+    shadowColor: '#641E32',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
 
   cardTop: {
@@ -410,7 +468,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 8,
-    backgroundColor: '#EEEEEE',
+    backgroundColor: '#EADFD0',
     marginRight: 16,
     overflow: 'hidden',
   },
@@ -505,18 +563,18 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginTop: 12,
     padding: 4,
-    borderRadius: 10,
+    borderRadius: 999,
     backgroundColor: COLORS.btnGray,
     borderWidth: 1,
     borderColor: COLORS.borderColor,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 8 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 999 },
   tabActive: { backgroundColor: COLORS.badgeGreen },
   tabText: { fontSize: 13, fontWeight: '600', color: COLORS.textGray },
   tabTextActive: { color: '#FFFFFF', fontWeight: 'bold' },
   rentalName: { fontSize: 14, fontWeight: 'bold', color: COLORS.textDark, marginBottom: 4 },
   rentalRows: { marginBottom: 12 },
-  pkgItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EEE' },
+  pkgItem: { paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#EADFD0' },
   pkgItemName: { fontSize: 13, color: COLORS.textDark },
   pkgItemStatus: { fontSize: 12, color: COLORS.badgeGreen, marginTop: 2 },
   rentalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 4 },

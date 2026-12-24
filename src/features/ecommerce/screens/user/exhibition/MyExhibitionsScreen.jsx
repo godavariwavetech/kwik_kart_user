@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { showToast } from '../../../toast';
 import * as exhibitionsApi from '../../../../../api/endpoints/exhibitions';
 import { Page, PHASE, APPROVAL, fmtRange, X } from './exhibitionUi';
+import { ExhibitionCardsSkeleton } from './ExhibitionSkeletons';
 import { openSellerApp } from './openSellerApp';
 
 const ROLE_LABEL = { admin: 'Exhibition Admin', seller: 'Seller', member: 'Member' };
@@ -75,7 +76,7 @@ export default function MyExhibitionsScreen({ navigation }) {
 
   return (
     <Page navigation={navigation} title="My exhibitions" subtitle="Exhibitions you created, sell in or joined">
-      {list === null ? <ActivityIndicator color={X.green} style={{ marginTop: 40 }} /> : (
+      {list === null ? <ExhibitionCardsSkeleton /> : (
         <FlatList
           data={list}
           keyExtractor={(e) => String(e.id)}
@@ -84,7 +85,7 @@ export default function MyExhibitionsScreen({ navigation }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Icon name="calendar-outline" size={42} color="#B5B5B5" />
+              <Icon name="calendar-outline" size={42} color="#B3A6A1" />
               <Text style={styles.emptyTitle}>No exhibitions yet</Text>
               <Text style={styles.emptySub}>Join one with a code, or create your own.</Text>
               <TouchableOpacity style={styles.joinBtn} activeOpacity={0.85} onPress={() => navigation.navigate('JoinExhibition')}>
@@ -100,22 +101,22 @@ export default function MyExhibitionsScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   list: { padding: 16, paddingBottom: 32, gap: 12 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: X.border, padding: 14 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: X.border, padding: 16 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { flex: 1, fontSize: 16, fontWeight: '800', color: X.ink },
+  title: { flex: 1, fontSize: 16, fontWeight: '700', color: X.ink },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   pillText: { fontSize: 11, fontWeight: '700' },
   sub: { fontSize: 12.5, color: X.gray, marginTop: 4 },
   roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
-  role: { backgroundColor: '#EAF5E4', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  role: { backgroundColor: '#F3E6EA', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   roleText: { fontSize: 11, fontWeight: '700', color: X.darkGreen },
-  note: { fontSize: 12, color: '#9A5B1F', marginTop: 10, lineHeight: 17 },
-  sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 10, height: 40, marginTop: 10 },
-  sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '800' },
+  note: { fontSize: 12, color: '#8C5A69', marginTop: 10, lineHeight: 17 },
+  sellerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: X.orange, borderRadius: 999, height: 42, marginTop: 12 },
+  sellerBtnText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '700' },
   empty: { alignItems: 'center', paddingTop: 60 },
-  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#1F2937', marginTop: 12 },
+  emptyTitle: { fontSize: 16, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
   emptySub: { fontSize: 13, color: X.gray, marginTop: 4 },
-  joinBtn: { backgroundColor: X.green, borderRadius: 12, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  joinText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  joinBtn: { backgroundColor: X.green, borderRadius: 999, paddingHorizontal: 22, height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  joinText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 });

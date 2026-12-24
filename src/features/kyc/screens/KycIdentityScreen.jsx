@@ -130,7 +130,7 @@ export default function KycIdentityScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   page: { paddingHorizontal: spacing.m, paddingBottom: spacing.m },
   gap: { height: spacing.m },
-  helper: { fontSize: 11, color: "#7B7B7B", marginTop: -6, marginBottom: spacing.m },
+  helper: { fontSize: 11, color: "#7D6F70", marginTop: -6, marginBottom: spacing.m },
   dropBox: {
     borderWidth: 1,
     borderColor: colors.hairline,
@@ -142,9 +142,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   proof: { width: "100%", height: 132, borderRadius: radius.s },
-  dropIcon: { backgroundColor: "#FFF5F5", borderRadius: radius.pill, padding: 9 },
+  dropIcon: { backgroundColor: "#F8E9E6", borderRadius: radius.pill, padding: 9 },
   dropCta: { fontSize: 13, fontWeight: "600", color: colors.primary },
-  dropMeta: { fontSize: 11, color: "#7B7B7B" },
+  dropMeta: { fontSize: 11, color: "#7D6F70" },
   pickRow: { flexDirection: "row", gap: 10, marginTop: 10, marginBottom: spacing.m },
   pickBtn: {
     flex: 1,

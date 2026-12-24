@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
   Switch,
   Platform,
+  Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -35,6 +36,8 @@ import StoreClosedNotice from '../../components/StoreClosedNotice';
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { placeRentOnlineOrder } from '../../rentAutoPayFlow';
 import { ECOM } from '../../palette';
+import ExhibitionTabBar from '../../components/ExhibitionTabBar';
+import { SuccessBurst, Confetti, Reveal } from '../../components/OrderPlacedAnimation';
 import { CheckoutSkeleton } from '../../components/StoreSkeletons';
 import CartTypeSwitch, { useTryBuyOnly } from '../../components/CartTypeSwitch';
 import DeliverySlotSheet from '../../components/DeliverySlotSheet';
@@ -59,13 +62,13 @@ const NOT_DELIVERABLE ='Not deliverable to the selected delivery address. Please
 
 const COLORS = {
   primaryGreen: ECOM.primary,
-  lightGreenBg: '#E8F5E9',
-  textDark: '#1A1A1A',
-  textLight: '#8A8A8A',
-  border: '#E8E8E8',
-  background: '#FFFFFF',
-  blueText: '#1E88E5',
-  redBorder: '#E5B9B9',
+  lightGreenBg: '#F3E6EA',
+  textDark: '#2B1A1F',
+  textLight: '#7D6F70',
+  border: '#EADFD0',
+  background: '#F4ECDF',
+  blueText: '#641E32',
+  redBorder: '#B3402F',
 };
 
 // Package buy quote (POST /ecommerce/packages/:id/quote, mode 'buy') in the package checkout's
@@ -926,7 +929,7 @@ export default function CheckoutScreen({ navigation, route }) {
             onPress={() => dispatch(removeCartItemThunk(item.id))}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Feather name="trash-2" size={12} color="#D64545" />
+            <Feather name="trash-2" size={12} color="#B3402F" />
             <Text style={styles.removeItemText}>Remove</Text>
           </TouchableOpacity>
         </View>
@@ -986,7 +989,7 @@ export default function CheckoutScreen({ navigation, route }) {
       const ok = !pending && c.applied;
       return (
         <View style={[styles.sellerCouponRow, ok ? styles.sellerCouponOk : !pending && styles.sellerCouponBad]}>
-          <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={ok ? COLORS.primaryGreen : pending ? COLORS.textLight : '#B45309'} />
+          <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={ok ? COLORS.primaryGreen : pending ? COLORS.textLight : '#8C5A69'} />
           <View style={styles.sellerCouponTextCol}>
             <Text style={styles.sellerCouponTitle}>
               {chosen}
@@ -1027,7 +1030,7 @@ export default function CheckoutScreen({ navigation, route }) {
                   : 'No coupons from this seller right now'}
           </Text>
         </View>
-        <Icon name="chevron-forward" size={18} color="#C4C4C4" />
+        <Icon name="chevron-forward" size={18} color="#B3A6A1" />
       </TouchableOpacity>
     );
   };
@@ -1055,7 +1058,7 @@ export default function CheckoutScreen({ navigation, route }) {
             <TextInput
               style={styles.sheetCodeInput}
               placeholder="Enter coupon code"
-              placeholderTextColor="#B0B0B0"
+              placeholderTextColor="#B3A6A1"
               value={sheetCode}
               onChangeText={(t) => setSheetCode(t.toUpperCase())}
               autoCapitalize="characters"
@@ -1140,10 +1143,59 @@ export default function CheckoutScreen({ navigation, route }) {
           <Text style={styles.headerTitle}>Checkout</Text>
         </View>
         <View style={[styles.centerFill, { padding: 24, gap: 8 }]}>
-          <MaterialCommunityIcons name="storefront-outline" size={48} color="#C9C9C9" />
+          <MaterialCommunityIcons name="storefront-outline" size={48} color="#B3A6A1" />
           <Text style={styles.blockedTitle}>Store Unavailable</Text>
           <Text style={styles.blockedSub}>Ordering is currently unavailable for this organisation.</Text>
         </View>
+      </View>
+    );
+  }
+
+  // The exhibition's bottom bar (Cart highlighted) when this checkout was opened from an exhibition.
+  const exhibitionBar = route?.params?.exhibitionId && !isRent ? (
+    <ExhibitionTabBar navigation={navigation} exhibitionId={route.params.exhibitionId} active="Cart" contests={!!route.params.contests} />
+  ) : null;
+
+  // Empty cart: while the first fetch is still running show the checkout skeleton, afterwards the empty
+  // state. (A placed order empties the cart too -- its success sheet below must still show, so skip then.)
+  if (!isRent && !placedOrder && cart.items.length === 0) {
+    const cartLoading = cartStatus !== 'succeeded' && cartStatus !== 'failed';
+    return (
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
+            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Checkout</Text>
+        </View>
+        <CartTypeSwitch navigation={navigation} value="cart" />
+        {cartLoading ? (
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <CheckoutSkeleton />
+          </ScrollView>
+        ) : (
+          <View style={styles.emptyCartWrap}>
+            <View style={styles.emptyCartRingOuter}>
+              <View style={styles.emptyCartRingInner}>
+                <Icon name="cart-outline" size={42} color="#641E32" />
+              </View>
+            </View>
+            <Text style={styles.emptyCartTitle}>Your Cart is Empty</Text>
+            <Text style={styles.emptyCartSub}>Add something you love and it will show up here.</Text>
+            <TouchableOpacity
+              style={styles.emptyCartBtn}
+              activeOpacity={0.85}
+              // Same destination as "Add More Items": the exhibition's home when opened from one, else the store's products.
+              onPress={() => (route?.params?.exhibitionId
+                ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
+                : navigation.navigate('Ecommerce'))}
+            >
+              <Text style={styles.emptyCartBtnText}>Continue Shopping</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {exhibitionBar}
       </View>
     );
   }
@@ -1193,7 +1245,7 @@ export default function CheckoutScreen({ navigation, route }) {
                         onPress={() => navigation.goBack()}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       >
-                        <Feather name="trash-2" size={12} color="#D64545" />
+                        <Feather name="trash-2" size={12} color="#B3402F" />
                         <Text style={styles.removeItemText}>Remove</Text>
                       </TouchableOpacity>
                     </View>
@@ -1208,7 +1260,7 @@ export default function CheckoutScreen({ navigation, route }) {
                           {l.image_url ? (
                             <Image source={{ uri: resolveImage(l.image_url) }} style={styles.itemImage} />
                           ) : (
-                            <Icon name="image-outline" size={20} color="#B0B0B0" />
+                            <Icon name="image-outline" size={20} color="#B3A6A1" />
                           )}
                         </View>
                         <View style={styles.itemDetails}>
@@ -1238,7 +1290,7 @@ export default function CheckoutScreen({ navigation, route }) {
                     {rentLine.image_url ? (
                       <Image source={{ uri: resolveImage(rentLine.image_url) }} style={styles.itemImage} />
                     ) : (
-                      <Icon name="image-outline" size={24} color="#B0B0B0" />
+                      <Icon name="image-outline" size={24} color="#B3A6A1" />
                     )}
                   </View>
                   <View style={styles.itemDetails}>
@@ -1256,7 +1308,7 @@ export default function CheckoutScreen({ navigation, route }) {
                       onPress={() => navigation.goBack()}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
-                      <Feather name="trash-2" size={12} color="#D64545" />
+                      <Feather name="trash-2" size={12} color="#B3402F" />
                       <Text style={styles.removeItemText}>Remove</Text>
                     </TouchableOpacity>
                   </View>
@@ -1332,7 +1384,7 @@ export default function CheckoutScreen({ navigation, route }) {
             </View>
             {slotsError ? (
               <TouchableOpacity style={styles.slotPickRow} activeOpacity={0.8} onPress={reloadSlots}>
-                <Icon name="alert-circle-outline" size={18} color="#B42318" />
+                <Icon name="alert-circle-outline" size={18} color="#B3402F" />
                 <Text style={[styles.slotPickSub, styles.slotPickFlex]}>Could not load delivery slots. Tap to retry.</Text>
               </TouchableOpacity>
             ) : slotSections === null ? (
@@ -1363,7 +1415,7 @@ export default function CheckoutScreen({ navigation, route }) {
                         if (!q.serviceable) {
                           return (
                             <View style={styles.slotPickRow}>
-                              <Icon name="close-circle" size={18} color="#C62828" />
+                              <Icon name="close-circle" size={18} color="#B3402F" />
                               <View style={styles.slotPickFlex}>
                                 <Text style={[styles.slotPickDay, styles.indiaUnavailable]}>Delivery unavailable</Text>
                                 <Text style={styles.slotPickSub}>
@@ -1450,7 +1502,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <TextInput
             style={styles.instructionInput}
             placeholder="Have a coupon? Enter code"
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor="#B3A6A1"
             value={couponCode}
             onChangeText={(t) => {
               setCouponCode(t);
@@ -1471,7 +1523,7 @@ export default function CheckoutScreen({ navigation, route }) {
           <TextInput
             style={styles.instructionInput}
             placeholder="Write Instructions"
-            placeholderTextColor="#B0B0B0"
+            placeholderTextColor="#B3A6A1"
             value={instruction}
             onChangeText={setInstruction}
           />
@@ -1502,7 +1554,7 @@ export default function CheckoutScreen({ navigation, route }) {
               </Text>
             ) : null}
           </View>
-          <Icon name="chevron-forward" size={20} color="#C4C4C4" />
+          <Icon name="chevron-forward" size={20} color="#B3A6A1" />
         </TouchableOpacity>
 
         {isPkgBuy ? (
@@ -1737,7 +1789,7 @@ export default function CheckoutScreen({ navigation, route }) {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={[styles.footer, { paddingBottom: route?.params?.exhibitionId && !isRent ? 14 : Math.max(insets.bottom, 16) }]}>
         {isRent ? (
           // Rent footer: why it can't be placed (if so), Cash on Delivery, and the same Place Order button.
           <>
@@ -1748,7 +1800,7 @@ export default function CheckoutScreen({ navigation, route }) {
               </View>
             ) : rentQuoteError || (rentLine && !rentLine.available) ? (
               <View style={styles.serviceBanner}>
-                <Icon name="alert-circle" size={18} color="#C62828" />
+                <Icon name="alert-circle" size={18} color="#B3402F" />
                 <View style={styles.serviceBannerBody}>
                   <Text style={styles.serviceBannerText}>
                     {rentQuoteError || rentLine.reason || `Not available on ${rentLabel.toLowerCase()}`}
@@ -1774,7 +1826,7 @@ export default function CheckoutScreen({ navigation, route }) {
                     <MaterialCommunityIcons
                       name={m === 'cod' ? 'cash' : 'credit-card-outline'}
                       size={16}
-                      color={rentMethod === m ? '#FFF' : COLORS.primaryGreen}
+                      color={rentMethod === m ? '#FFFFFF' : COLORS.primaryGreen}
                     />
                     <Text style={[styles.paymentOptionText, rentMethod === m && styles.paymentOptionTextActive]}>
                       {m === 'cod' ? 'COD' : 'Pay Online'}
@@ -1791,7 +1843,7 @@ export default function CheckoutScreen({ navigation, route }) {
             {rentAutoPayShown ? (
               <View style={styles.autoPayCard}>
                 <View style={styles.autoPayIconBox}>
-                  <MaterialCommunityIcons name="autorenew" size={17} color="#057A38" />
+                  <MaterialCommunityIcons name="autorenew" size={17} color="#4E7D5B" />
                 </View>
                 <View style={styles.autoPayTextBox}>
                   <Text style={styles.autoPayTitle}>AutoPay</Text>
@@ -1804,9 +1856,9 @@ export default function CheckoutScreen({ navigation, route }) {
                 <Switch
                   value={rentAutoPay}
                   onValueChange={setRentAutoPay}
-                  trackColor={{ false: '#D1D5DB', true: '#057A38' }}
+                  trackColor={{ false: '#B3A6A1', true: '#4E7D5B' }}
                   thumbColor={'#FFFFFF'}
-                  ios_backgroundColor="#D1D5DB"
+                  ios_backgroundColor="#B3A6A1"
                   style={styles.autoPaySwitch}
                 />
               </View>
@@ -1822,9 +1874,9 @@ export default function CheckoutScreen({ navigation, route }) {
                 <Text style={styles.placeOrderTotalLabel}>Total</Text>
               </View>
               <View style={styles.placeOrderRight}>
-                {placing ? <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 6 }} /> : null}
+                {placing ? <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 6 }} /> : null}
                 <Text style={styles.placeOrderText}>{placing ? 'Placing…' : 'Place Order'}</Text>
-                {!placing ? <Icon name="caret-forward" size={12} color="#FFF" style={{ marginLeft: 6 }} /> : null}
+                {!placing ? <Icon name="caret-forward" size={12} color="#FFFFFF" style={{ marginLeft: 6 }} /> : null}
               </View>
             </TouchableOpacity>
           </>
@@ -1840,14 +1892,14 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
         ) : storeClosedBlocked ? (
           <View style={styles.serviceBanner}>
-            <Icon name="time-outline" size={18} color="#B45309" />
+            <Icon name="time-outline" size={18} color="#8C5A69" />
             <View style={styles.serviceBannerBody}>
               <Text style={styles.serviceBannerText}>{storeClosedNote}</Text>
             </View>
           </View>
         ) : deliveryBlocked ? (
           <View style={styles.serviceBanner}>
-            <Icon name="alert-circle" size={18} color="#C62828" />
+            <Icon name="alert-circle" size={18} color="#B3402F" />
             <View style={styles.serviceBannerBody}>
               <Text style={styles.serviceBannerText}>
                 {addressLocationMissing
@@ -1885,7 +1937,7 @@ export default function CheckoutScreen({ navigation, route }) {
           </View>
         ) : stockBlocked ? (
           <View style={styles.serviceBanner}>
-            <Icon name="alert-circle" size={18} color="#C62828" />
+            <Icon name="alert-circle" size={18} color="#B3402F" />
             <View style={styles.serviceBannerBody}>
               <Text style={styles.serviceBannerText}>{stockNoteFor(stockBlockedItems[0])}</Text>
               {stockBlockedItems.length > 1 ? (
@@ -1934,7 +1986,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 <MaterialCommunityIcons
                   name="cash"
                   size={16}
-                  color={paymentMethod === 'cod' ? '#FFF' : COLORS.primaryGreen}
+                  color={paymentMethod === 'cod' ? '#FFFFFF' : COLORS.primaryGreen}
                 />
                 <Text style={[styles.paymentOptionText, paymentMethod === 'cod' && styles.paymentOptionTextActive]}>
                   COD
@@ -1949,7 +2001,7 @@ export default function CheckoutScreen({ navigation, route }) {
                 <MaterialCommunityIcons
                   name="credit-card-outline"
                   size={16}
-                  color={paymentMethod === 'online' ? '#FFF' : COLORS.primaryGreen}
+                  color={paymentMethod === 'online' ? '#FFFFFF' : COLORS.primaryGreen}
                 />
                 <Text
                   style={[styles.paymentOptionText, paymentMethod === 'online' && styles.paymentOptionTextActive]}
@@ -1972,9 +2024,9 @@ export default function CheckoutScreen({ navigation, route }) {
             <Text style={styles.placeOrderTotalLabel}>Total</Text>
           </View>
           <View style={styles.placeOrderRight}>
-            {placing ? <ActivityIndicator size="small" color="#FFF" style={{ marginRight: 6 }} /> : null}
+            {placing ? <ActivityIndicator size="small" color="#FFFFFF" style={{ marginRight: 6 }} /> : null}
             <Text style={styles.placeOrderText}>{placing ? 'Placing…' : codOnly ? 'Place COD Order' : 'Place Order'}</Text>
-            {!placing ? <Icon name="caret-forward" size={12} color="#FFF" style={{ marginLeft: 6 }} /> : null}
+            {!placing ? <Icon name="caret-forward" size={12} color="#FFFFFF" style={{ marginLeft: 6 }} /> : null}
           </View>
         </TouchableOpacity>
         </>
@@ -2051,16 +2103,15 @@ export default function CheckoutScreen({ navigation, route }) {
       <Modal visible={!!placedOrder} transparent animationType="fade" onRequestClose={viewPlacedOrder}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <View style={styles.successRing}>
-              <View style={styles.successCircle}>
-                <Icon name="checkmark" size={40} color="#FFF" />
-              </View>
-            </View>
-            <Text style={styles.successTitle}>Order Placed Successfully!</Text>
-            <Text style={styles.modalMessage}>
-              Thank you for your order. The store has been notified and will start preparing it soon.
-            </Text>
+            <SuccessBurst color={ECOM.success || '#4E7D5B'} />
+            <Reveal delay={350}>
+              <Text style={[styles.successTitle, { textAlign: 'center' }]}>Order Placed Successfully!</Text>
+              <Text style={styles.modalMessage}>
+                Thank you for your order. The store has been notified and will start preparing it soon.
+              </Text>
+            </Reveal>
             {placedOrder ? (
+              <Reveal delay={550} style={{ alignSelf: 'stretch' }}>
               <View style={styles.successDetails}>
                 {placedOrder.number ? (
                   <View style={styles.successRow}>
@@ -2079,16 +2130,21 @@ export default function CheckoutScreen({ navigation, route }) {
                   </Text>
                 </View>
               </View>
+              </Reveal>
             ) : null}
-            <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
-              <Text style={styles.modalPrimaryText}>View Order</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>
-              <Text style={[styles.modalSecondaryText, { color: COLORS.primaryGreen }]}>Continue Shopping</Text>
-            </TouchableOpacity>
+            <Reveal delay={750} style={{ alignSelf: 'stretch' }}>
+              <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
+                <Text style={styles.modalPrimaryText}>View Order</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>
+                <Text style={[styles.modalSecondaryText, { color: COLORS.primaryGreen }]}>Continue Shopping</Text>
+              </TouchableOpacity>
+            </Reveal>
           </View>
+          <Confetti originY={Dimensions.get('window').height / 2 - 150} />
         </View>
       </Modal>
+      {exhibitionBar}
       {renderCouponSheet()}
       <DeliverySlotSheet
         visible={slotSheetVendor !== null}
@@ -2130,50 +2186,50 @@ const styles = StyleSheet.create({
   rentNote: { fontSize: 11, color: COLORS.textLight, marginTop: 8, lineHeight: 16 },
   // ---- seller sections + coupons (2026-11-19) ----
   sellerSection: { marginBottom: 14 },
-  sellerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8, paddingHorizontal: 2 },
-  sellerName: { flex: 1, fontSize: 14, fontWeight: '700', color: COLORS.textDark },
+  sellerHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 4 },
+  sellerName: { flex: 1, fontSize: 15, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.1 },
   sellerClosedNotice: { marginBottom: 8 },
   cartListClosed: { opacity: 0.6 },
   sellerCouponRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLORS.border, borderStyle: 'dashed',
-    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, backgroundColor: '#FFFFFF',
+    borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12, marginTop: 8, backgroundColor: '#FFFFFF',
   },
   sellerCouponOk: { borderColor: COLORS.primaryGreen, backgroundColor: COLORS.lightGreenBg, borderStyle: 'solid' },
-  sellerCouponBad: { borderColor: '#F5C77E', backgroundColor: '#FFF8EC', borderStyle: 'solid' },
+  sellerCouponBad: { borderColor: '#BD96A1', backgroundColor: '#F1E3E7', borderStyle: 'solid' },
   sellerCouponTextCol: { flex: 1 },
   sellerCouponTitle: { fontSize: 13, fontWeight: '700', color: COLORS.textDark },
   sellerCouponApply: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
   sellerCouponSub: { fontSize: 11, color: COLORS.textLight, marginTop: 2 },
-  sellerCouponReason: { fontSize: 11, color: '#B45309', marginTop: 2 },
+  sellerCouponReason: { fontSize: 11, color: '#8C5A69', marginTop: 2 },
   sellerCouponSave: { fontSize: 13, fontWeight: '700', color: COLORS.primaryGreen },
-  sellerCouponRemove: { fontSize: 12, fontWeight: '700', color: '#D64545' },
+  sellerCouponRemove: { fontSize: 12, fontWeight: '700', color: '#B3402F' },
   itemCouponNote: { fontSize: 11, color: COLORS.primaryGreen, fontWeight: '600', marginTop: 2 },
   billRowLeftShrink: { flex: 1, paddingRight: 8 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 16, maxHeight: '80%' },
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 18, paddingTop: 18, maxHeight: '80%' },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sheetTitle: { flex: 1, fontSize: 16, fontWeight: '700', color: COLORS.textDark },
   sheetNote: { fontSize: 12, color: COLORS.textLight, marginTop: 4, marginBottom: 12 },
   sheetCodeRow: {
-    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, borderRadius: 10,
+    flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, borderRadius: 12,
     paddingHorizontal: 12, marginBottom: 12,
   },
   sheetCodeInput: { flex: 1, paddingVertical: 10, fontSize: 14, color: COLORS.textDark },
   sheetList: { flexGrow: 0 },
   sheetEmpty: { fontSize: 13, color: COLORS.textLight, textAlign: 'center', marginVertical: 20 },
-  couponCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 12, padding: 12, marginBottom: 10 },
-  couponCardOff: { backgroundColor: '#FAFAFA' },
+  couponCard: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 12, marginBottom: 10 },
+  couponCardOff: { backgroundColor: '#F4ECDF' },
   couponCardTop: { flexDirection: 'row', alignItems: 'center' },
   couponCodeBox: {
     borderWidth: 1, borderStyle: 'dashed', borderColor: COLORS.primaryGreen, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3,
     backgroundColor: COLORS.lightGreenBg,
   },
-  couponCodeText: { fontSize: 12, fontWeight: '800', color: COLORS.primaryGreen, letterSpacing: 0.5 },
+  couponCodeText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, letterSpacing: 0.5 },
   couponTitle: { fontSize: 14, fontWeight: '700', color: COLORS.textDark, marginTop: 8 },
-  couponOffer: { fontSize: 12, color: '#444444', marginTop: 2 },
+  couponOffer: { fontSize: 12, color: '#2B1A1F', marginTop: 2 },
   couponDesc: { fontSize: 12, color: COLORS.textLight, marginTop: 2 },
   couponSave: { fontSize: 12, fontWeight: '700', color: COLORS.primaryGreen, marginTop: 6 },
-  couponWhy: { fontSize: 12, color: '#B45309', marginTop: 6 },
+  couponWhy: { fontSize: 12, color: '#8C5A69', marginTop: 6 },
 
   container: {
     flex: 1,
@@ -2205,26 +2261,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingBottom: 12,
   },
   backBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 14,
   },
   headerTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 21,
+    fontWeight: '700',
     color: COLORS.textDark,
+    letterSpacing: 0.2,
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingTop: 6,
+    paddingBottom: 28,
   },
 
   cartList: {
@@ -2233,11 +2292,17 @@ const styles = StyleSheet.create({
   cartItemCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 22,
+    padding: 14,
     marginBottom: 12,
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
   },
   // Furniture rental package lines (2026-12-23)
   pkgCard: { flexDirection: 'column', alignItems: 'stretch' },
@@ -2246,7 +2311,7 @@ const styles = StyleSheet.create({
   pkgLineImage: {
     width: 44,
     height: 44,
-    backgroundColor: '#EEEEEE',
+    backgroundColor: '#EADFD0',
     borderRadius: 8,
     marginRight: 10,
     alignItems: 'center',
@@ -2254,13 +2319,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   pkgLineName: { fontSize: 13, fontWeight: '600', color: COLORS.textDark },
-  pkgReplaced: { fontSize: 11, color: '#D97706', marginTop: 2 },
+  pkgReplaced: { fontSize: 11, color: '#8C5A69', marginTop: 2 },
   itemImageContainer: {
-    width: 60,
-    height: 60,
-    backgroundColor: '#EEEEEE',
-    borderRadius: 8,
-    marginRight: 12,
+    width: 76,
+    height: 76,
+    backgroundColor: '#EEE4D6',
+    borderRadius: 16,
+    marginRight: 14,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -2275,16 +2340,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemTitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
     color: COLORS.textDark,
     marginBottom: 4,
-    lineHeight: 16,
+    lineHeight: 18,
   },
-  itemWeight: {
-    fontSize: 11,
-    color: COLORS.textLight,
-  },
+  itemWeight: { fontSize: 11.5, color: COLORS.textLight },
   removeItemBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2294,7 +2356,7 @@ const styles = StyleSheet.create({
   },
   removeItemText: {
     fontSize: 11,
-    color: '#D64545',
+    color: '#B3402F',
     fontWeight: '600',
   },
   itemActionCol: {
@@ -2306,28 +2368,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 6,
+    borderRadius: 999,
     height: 34,
-    width: 92,
+    width: 96,
     justifyContent: 'space-between',
     paddingHorizontal: 4,
-    marginBottom: 6,
+    marginBottom: 8,
   },
   qtyBtn: {
     paddingHorizontal: 8,
     height: '100%',
     justifyContent: 'center',
   },
-  qtyBtnText: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  qtyText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
+  qtyBtnText: { color: '#F4ECDF', fontSize: 18, fontWeight: '600' },
+  qtyText: { color: '#F4ECDF', fontSize: 14.5, fontWeight: '700' },
   priceContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2335,43 +2389,29 @@ const styles = StyleSheet.create({
   couponPriceCol: {
     alignItems: 'flex-end',
   },
-  mrpText: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    textDecorationLine: 'line-through',
-    marginRight: 4,
-  },
-  priceText: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  mrpText: { fontSize: 11, color: COLORS.textLight, textDecorationLine: 'line-through', marginRight: 5 },
+  priceText: { fontSize: 15, fontWeight: '700', color: '#641E32' },
 
   addMoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: COLORS.primaryGreen,
-    borderStyle: 'dashed',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: COLORS.lightGreenBg,
-    marginBottom: 20,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    backgroundColor: '#FFFFFF',
+    marginBottom: 22,
   },
-  addMoreText: {
-    fontSize: 12,
-    color: COLORS.primaryGreen,
-    fontWeight: '600',
-    marginLeft: 4,
-  },
+  addMoreText: { fontSize: 12.5, color: COLORS.primaryGreen, fontWeight: '600', marginLeft: 4, letterSpacing: 0.3 },
 
   deliverySlotCard: {
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 22,
+    padding: 16,
     marginBottom: 16,
   },
   slotHeader: {
@@ -2409,7 +2449,7 @@ const styles = StyleSheet.create({
     color: COLORS.textDark,
   },
   slotTextActive: {
-    color: '#FFF',
+    color: '#FFFFFF',
   },
   slotNote: {
     fontSize: 10,
@@ -2419,7 +2459,7 @@ const styles = StyleSheet.create({
   // Seller delivery slot sections (2026-11-24).
   slotLoading: { marginVertical: 8 },
   slotSection: {},
-  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F0F0' },
+  slotSectionGap: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EEE4D6' },
   slotSectionTitle: { fontSize: 12.5, fontWeight: '700', color: COLORS.textDark, marginBottom: 2 },
   slotSectionItems: { fontSize: 11.5, color: COLORS.textLight, marginBottom: 8 },
   slotPickRow: {
@@ -2428,7 +2468,7 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
@@ -2438,22 +2478,23 @@ const styles = StyleSheet.create({
   slotPickSub: { fontSize: 12, color: COLORS.textDark, marginTop: 1 },
   slotPickChange: { fontSize: 12.5, fontWeight: '700', color: COLORS.primaryGreen },
   slotNone: { fontSize: 12, color: COLORS.textLight, lineHeight: 17 },
-  indiaUnavailable: { color: '#C62828' },
+  indiaUnavailable: { color: '#B3402F' },
   codOnlyNote: { fontSize: 11.5, color: COLORS.textLight, flexShrink: 1 },
 
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 12,
+    borderRadius: 22,
+    padding: 14,
     marginBottom: 16,
   },
   iconCircleBg: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: COLORS.lightGreenBg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2483,25 +2524,31 @@ const styles = StyleSheet.create({
   instructionCard: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 12,
-    padding: 8,
+    borderRadius: 22,
+    padding: 10,
     marginBottom: 16,
   },
   instructionInput: {
     flex: 1,
-    height: 36,
-    backgroundColor: '#FAFAFA',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    fontSize: 12,
+    height: 40,
+    backgroundColor: '#F4ECDF',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    fontSize: 12.5,
     color: COLORS.textDark,
     marginRight: 8,
   },
 
   billDetailsCard: {
     marginTop: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 22,
+    padding: 18,
   },
   billHeader: {
     flexDirection: 'row',
@@ -2509,11 +2556,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  billTitle: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  billTitle: { fontSize: 16, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.1 },
   billRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2564,24 +2607,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 20,
   },
-  grandTotalLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
-  grandTotalValue: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: COLORS.textDark,
-  },
+  grandTotalLabel: { fontSize: 15, fontWeight: '700', color: COLORS.textDark },
+  grandTotalValue: { fontSize: 17, fontWeight: '700', color: '#641E32' },
 
   footer: {
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 16,
-    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingTop: 16,
     paddingBottom: 24,
-    borderTopWidth: 1,
-    borderColor: COLORS.border,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    shadowColor: '#2B1A1F',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: -6 },
+    elevation: 10,
   },
   paymentToggleRow: {
     flexDirection: 'row',
@@ -2590,10 +2630,10 @@ const styles = StyleSheet.create({
   },
   // Rent AutoPay card -- the Subscription page's Auto-renew card look (PaymentSummary.jsx).
   autoPayCard: {
-    backgroundColor: '#F0FDF4',
-    borderRadius: 16,
+    backgroundColor: '#EAF1EA',
+    borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#4ADE80',
+    borderColor: '#4E7D5B',
     padding: 9,
     marginBottom: 10,
     flexDirection: 'row',
@@ -2609,8 +2649,8 @@ const styles = StyleSheet.create({
     marginRight: 9,
   },
   autoPayTextBox: { flex: 1, paddingRight: 6 },
-  autoPayTitle: { fontSize: 13, fontWeight: '700', color: '#111827', marginBottom: 1 },
-  autoPaySubtitle: { fontSize: 10, color: '#4B5563', lineHeight: 13 },
+  autoPayTitle: { fontSize: 13, fontWeight: '700', color: '#2B1A1F', marginBottom: 1 },
+  autoPaySubtitle: { fontSize: 10, color: '#7D6F70', lineHeight: 13 },
   autoPaySwitch: {
     transform: Platform.OS === 'ios' ? [{ scaleX: 0.75 }, { scaleY: 0.75 }] : [{ scaleX: 0.85 }, { scaleY: 0.85 }],
   },
@@ -2632,56 +2672,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.redBorder,
-    borderRadius: 10,
-    paddingVertical: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.border,
+    borderRadius: 999,
+    paddingVertical: 11,
+    backgroundColor: '#FFFFFF',
   },
   paymentOptionActive: {
     backgroundColor: COLORS.primaryGreen,
     borderColor: COLORS.primaryGreen,
   },
-  paymentOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.textDark,
-  },
-  paymentOptionTextActive: {
-    color: '#FFF',
-  },
+  paymentOptionText: { fontSize: 13, fontWeight: '600', color: COLORS.textDark, letterSpacing: 0.2 },
+  paymentOptionTextActive: { color: '#F4ECDF' },
   placeOrderBtn: {
     flexDirection: 'row',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 8,
+    borderRadius: 999,
     overflow: 'hidden',
+    minHeight: 54,
   },
   placeOrderLeft: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
     paddingVertical: 8,
     justifyContent: 'center',
     borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
+    borderColor: 'rgba(244,236,223,0.3)',
   },
-  placeOrderTotal: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
-  placeOrderTotalLabel: {
-    fontSize: 10,
-    color: '#FFF',
-  },
+  placeOrderTotal: { fontSize: 16, fontWeight: '700', color: '#F4ECDF' },
+  placeOrderTotalLabel: { fontSize: 10.5, color: '#EADFD0' },
   placeOrderRight: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  placeOrderText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FFF',
-  },
+  placeOrderText: { fontSize: 14.5, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
 
   modalBackdrop: {
     flex: 1,
@@ -2693,9 +2718,9 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 340,
-    backgroundColor: COLORS.background,
-    borderRadius: 16,
-    padding: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 28,
+    padding: 24,
     alignItems: 'center',
   },
   modalIconCircle: {
@@ -2723,15 +2748,11 @@ const styles = StyleSheet.create({
   modalPrimaryBtn: {
     width: '100%',
     backgroundColor: COLORS.primaryGreen,
-    borderRadius: 8,
-    paddingVertical: 12,
+    borderRadius: 999,
+    paddingVertical: 14,
     alignItems: 'center',
   },
-  modalPrimaryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFF',
-  },
+  modalPrimaryText: { fontSize: 14.5, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.3 },
   modalSecondaryBtn: {
     width: '100%',
     paddingVertical: 12,
@@ -2745,7 +2766,7 @@ const styles = StyleSheet.create({
   },
 
   // Delivery serviceability (2026-10-03)
-  cartItemCardBlocked: { borderColor: '#F0B4B4', backgroundColor: '#FFF8F8' },
+  cartItemCardBlocked: { borderColor: '#B3402F', backgroundColor: '#F8E9E6' },
   itemBadge: { marginTop: 4, marginBottom: 0 },
   // Not serviceable (2026-10-05): + is inert -- more of an item that can't be delivered helps nobody; − / Remove still work.
   qtyBtnDisabled: { opacity: 0.35 },
@@ -2753,14 +2774,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: '#FDECEA',
+    backgroundColor: '#F8E9E6',
     borderRadius: 8,
     padding: 10,
     marginBottom: 12,
   },
-  serviceBannerText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#8E1B1B', fontWeight: '600' },
+  serviceBannerText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#B3402F', fontWeight: '600' },
   serviceBannerBody: { flex: 1 },
-  serviceBannerAddress: { fontSize: 11.5, lineHeight: 16, color: '#8E1B1B', marginTop: 4 },
+  serviceBannerAddress: { fontSize: 11.5, lineHeight: 16, color: '#B3402F', marginTop: 4 },
   serviceBannerActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   serviceBannerBtn: {
     borderWidth: 1,
@@ -2774,8 +2795,8 @@ const styles = StyleSheet.create({
   checkingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   checkingText: { fontSize: 12, color: COLORS.textLight },
   // Stock (2026-10-09): red when the item blocks the order, softer when it's just at the limit.
-  stockNote: { fontSize: 11, color: '#C62828', fontWeight: '600', marginTop: 4 },
-  stockNoteSoft: { color: '#B26A00', fontWeight: '500' },
+  stockNote: { fontSize: 11, color: '#B3402F', fontWeight: '600', marginTop: 4 },
+  stockNoteSoft: { color: '#8C5A69', fontWeight: '500' },
 
   successRing: {
     width: 92,
@@ -2796,15 +2817,15 @@ const styles = StyleSheet.create({
   },
   successTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.textDark,
     marginBottom: 6,
     textAlign: 'center',
   },
   successDetails: {
     width: '100%',
-    backgroundColor: '#F7F9F7',
-    borderRadius: 10,
+    backgroundColor: '#EEE4D6',
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginBottom: 18,
@@ -2826,4 +2847,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textDark,
   },
+  // ---- empty cart ----
+  emptyCartWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, paddingBottom: 80 },
+  emptyCartRingOuter: { width: 132, height: 132, borderRadius: 66, backgroundColor: '#F3E6EA', alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
+  emptyCartRingInner: { width: 92, height: 92, borderRadius: 46, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E5CBD2', alignItems: 'center', justifyContent: 'center' },
+  emptyCartTitle: { fontSize: 24, fontWeight: '700', color: COLORS.textDark, letterSpacing: 0.2, textAlign: 'center' },
+  emptyCartSub: { fontSize: 14, color: COLORS.textLight, textAlign: 'center', lineHeight: 21, marginTop: 8 },
+  emptyCartBtn: { marginTop: 28, backgroundColor: COLORS.primaryGreen, borderRadius: 999, paddingVertical: 15, paddingHorizontal: 40, minWidth: 220, alignItems: 'center' },
+  emptyCartBtnText: { fontSize: 15, fontWeight: '700', color: '#F4ECDF', letterSpacing: 0.4 },
 });

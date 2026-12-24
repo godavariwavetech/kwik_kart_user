@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import {
   View,
   Text,
@@ -222,18 +223,18 @@ export default function SearchScreen({ navigation, route }) {
       <Icon
         name={showingSuggestions ? "search-outline" : "time-outline"}
         size={20}
-        color="#8A8A8A"
+        color="#7D6F70"
       />
       <Text style={styles.rowText} numberOfLines={1}>
         {item}
       </Text>
       {showingSuggestions ? (
         <TouchableOpacity hitSlop={10} onPress={() => setQuery(item)}>
-          <Icon name="arrow-up-outline" size={18} color="#8A8A8A" style={styles.fillIcon} />
+          <Icon name="arrow-up-outline" size={18} color="#7D6F70" style={styles.fillIcon} />
         </TouchableOpacity>
       ) : (
         <TouchableOpacity hitSlop={10} onPress={() => remove(item)}>
-          <Icon name="close" size={18} color="#8A8A8A" />
+          <Icon name="close" size={18} color="#7D6F70" />
         </TouchableOpacity>
       )}
     </TouchableOpacity>
@@ -244,7 +245,7 @@ export default function SearchScreen({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8} style={styles.back}>
-          <Icon name="arrow-back" size={24} color="#1A1A1A" />
+          <Icon name="arrow-back" size={24} color="#2B1A1F" />
         </TouchableOpacity>
         <View style={styles.searchBar}>
           <Icon name="search-outline" size={20} color={ECOM.accent} />
@@ -256,12 +257,12 @@ export default function SearchScreen({ navigation, route }) {
             autoFocus
             returnKeyType="search"
             placeholder="Search for products"
-            placeholderTextColor="#7A7A7A"
+            placeholderTextColor="#7D6F70"
             style={styles.input}
           />
           {query ? (
             <TouchableOpacity onPress={() => setQuery("")} hitSlop={8}>
-              <Icon name="close-circle" size={18} color="#999" />
+              <Icon name="close-circle" size={18} color="#7D6F70" />
             </TouchableOpacity>
           ) : null}
           {/* Shopping-list scan via OpenAI (2026-11-19 test). */}
@@ -280,7 +281,7 @@ export default function SearchScreen({ navigation, route }) {
               <Icon
                 name={voice === "recording" ? "stop-circle" : "mic-outline"}
                 size={22}
-                color={voice === "recording" ? "#D93025" : ECOM.accent}
+                color={voice === "recording" ? "#B3402F" : ECOM.accent}
               />
             )}
           </TouchableOpacity>
@@ -293,7 +294,7 @@ export default function SearchScreen({ navigation, route }) {
           <Icon
             name={voice === "recording" ? "mic" : "hourglass-outline"}
             size={18}
-            color={voice === "recording" ? "#D93025" : ECOM.accent}
+            color={voice === "recording" ? "#B3402F" : ECOM.accent}
           />
           <Text style={styles.voiceText}>
             {voice === "recording"
@@ -315,7 +316,7 @@ export default function SearchScreen({ navigation, route }) {
           <View style={styles.vpHeaderRow}>
             <Text style={styles.lookTitle}>{lookResult.title}</Text>
             <TouchableOpacity onPress={() => setLookResult(null)} hitSlop={8}>
-              <Icon name="close" size={20} color="#555" />
+              <Icon name="close" size={20} color="#7D6F70" />
             </TouchableOpacity>
           </View>
           {lookResult.image ? (
@@ -372,7 +373,7 @@ export default function SearchScreen({ navigation, route }) {
               {docResult.language ? ` · ${docResult.language}` : ""}
             </Text>
             <TouchableOpacity onPress={() => setDocResult(null)} hitSlop={8}>
-              <Icon name="close" size={18} color="#555" />
+              <Icon name="close" size={18} color="#7D6F70" />
             </TouchableOpacity>
           </View>
           {docResult.items.length ? (
@@ -472,7 +473,7 @@ export default function SearchScreen({ navigation, route }) {
         }
         ListEmptyComponent={
           showingSuggestions ? null : (
-            <Text style={styles.empty}>Your recent searches will appear here.</Text>
+            <PremiumEmpty icon="search-outline" title="Search products" text="Your recent searches will appear here." />
           )
         }
       />
@@ -481,14 +482,14 @@ export default function SearchScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF" },
+  root: { flex: 1, backgroundColor: "#F4ECDF" },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAEAEA",
+    borderBottomColor: "#EADFD0",
   },
   back: { paddingRight: 10 },
   searchBar: {
@@ -497,12 +498,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     height: 42,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ECOM.accent,
-    backgroundColor: "#F7F7F7",
+    backgroundColor: "#EEE4D6",
   },
-  input: { flex: 1, fontSize: 15, color: "#1A1A1A", marginLeft: 8, paddingVertical: 0 },
+  input: { flex: 1, fontSize: 15, color: "#2B1A1F", marginLeft: 8, paddingVertical: 0 },
   mic: { marginLeft: 10 },
   voiceBanner: {
     flexDirection: "row",
@@ -510,47 +511,47 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: "#FFF4F3",
+    backgroundColor: "#F8E9E6",
   },
-  voiceText: { fontSize: 14, fontWeight: "600", color: "#1A1A1A" },
-  voiceResult: { margin: 12, padding: 10, borderRadius: 8, backgroundColor: "#F2F6FF" },
-  voiceResultTitle: { fontSize: 12, fontWeight: "700", color: "#555", marginBottom: 4 },
-  voiceResultBody: { fontSize: 12, fontFamily: "monospace", color: "#1A1A1A" },
+  voiceText: { fontSize: 14, fontWeight: "600", color: "#2B1A1F" },
+  voiceResult: { margin: 12, padding: 10, borderRadius: 8, backgroundColor: "#F1E3E7" },
+  voiceResultTitle: { fontSize: 12, fontWeight: "700", color: "#7D6F70", marginBottom: 4 },
+  voiceResultBody: { fontSize: 12, fontFamily: "monospace", color: "#2B1A1F" },
   vpTable: { borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF" },
   vpRow: {
     flexDirection: "row",
     paddingVertical: 8,
     paddingHorizontal: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAEAEA",
+    borderBottomColor: "#EADFD0",
   },
-  vpHead: { backgroundColor: "#F7F7F7" },
-  vpHeadText: { fontWeight: "700", fontSize: 12, color: "#555" },
-  vpCell: { flex: 1, fontSize: 14, color: "#1A1A1A" },
+  vpHead: { backgroundColor: "#EEE4D6" },
+  vpHeadText: { fontWeight: "700", fontSize: 12, color: "#7D6F70" },
+  vpCell: { flex: 1, fontSize: 14, color: "#2B1A1F" },
   vpName: { flex: 2 },
   vpLink: { color: ECOM.accent, fontWeight: "600" },
   hidden: { display: "none" },
   lookBox: { flex: 1 },
   lookContent: { padding: 16, paddingBottom: 32 },
-  lookTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#1A1A1A", marginRight: 12 },
+  lookTitle: { flex: 1, fontSize: 17, fontWeight: "700", color: "#2B1A1F", marginRight: 12 },
   lookImage: {
     width: "100%",
     aspectRatio: 2 / 3,
-    borderRadius: 12,
+    borderRadius: 14,
     marginTop: 12,
-    backgroundColor: "#F2F2F2",
+    backgroundColor: "#EEE4D6",
   },
-  lookAiNote: { fontSize: 11, color: "#8A8A8A", marginTop: 4, textAlign: "right" },
+  lookAiNote: { fontSize: 11, color: "#7D6F70", marginTop: 4, textAlign: "right" },
   lookChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   lookChip: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 14,
-    backgroundColor: "#F2F6FF",
+    borderRadius: 16,
+    backgroundColor: "#F1E3E7",
   },
-  lookChipText: { fontSize: 12, fontWeight: "600", color: "#1A1A1A" },
-  lookBody: { fontSize: 14, lineHeight: 20, color: "#1A1A1A", marginTop: 12 },
-  lookRow: { fontSize: 13, lineHeight: 19, color: "#333", marginTop: 6 },
+  lookChipText: { fontSize: 12, fontWeight: "600", color: "#2B1A1F" },
+  lookBody: { fontSize: 14, lineHeight: 20, color: "#2B1A1F", marginTop: 12 },
+  lookRow: { fontSize: 13, lineHeight: 19, color: "#2B1A1F", marginTop: 6 },
   lookRowKey: { fontWeight: "700" },
   lookBtn: {
     flexDirection: "row",
@@ -559,18 +560,18 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 16,
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: ECOM.accent,
   },
   lookBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
-  vpEmpty: { fontSize: 13, color: "#8A8A8A", marginBottom: 4 },
+  vpEmpty: { fontSize: 13, color: "#7D6F70", marginBottom: 4 },
   vpRawTitle: { marginTop: 12 },
   docBox: {
     maxHeight: 420,
     margin: 12,
     padding: 10,
     borderRadius: 8,
-    backgroundColor: "#F2F6FF",
+    backgroundColor: "#F1E3E7",
   },
   vpHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   sectionHead: {
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 6,
   },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1A1A1A" },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#2B1A1F" },
   clear: { fontSize: 13, fontWeight: "600", color: ECOM.accent },
   row: {
     flexDirection: "row",
@@ -590,7 +591,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 12,
   },
-  rowText: { flex: 1, fontSize: 14, color: "#1A1A1A" },
+  rowText: { flex: 1, fontSize: 14, color: "#2B1A1F" },
   fillIcon: { transform: [{ rotate: "-45deg" }] },
-  empty: { textAlign: "center", color: "#8A8A8A", fontSize: 13, marginTop: 40 },
+  empty: { textAlign: "center", color: "#7D6F70", fontSize: 13, marginTop: 40 },
 });

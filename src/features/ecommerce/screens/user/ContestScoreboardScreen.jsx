@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { View, Text, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -51,14 +52,15 @@ export default function ContestScoreboardScreen() {
           {!done ? <Podium entries={data.leaderboard.slice(0, 3)} /> : null}
           <SectionTitle count={data.leaderboard.length}>{done ? 'Final Rankings' : 'Current Rankings'}</SectionTitle>
           <View style={b.card}>
-            {data.leaderboard.length === 0 ? <Text style={b.empty}>No approved entries yet. Check back soon.</Text> : null}
+            {data.leaderboard.length === 0 ? <PremiumEmpty icon="podium-outline" title="No entries yet" text="Approved entries will appear here. Check back soon." style={{ paddingTop: 20 }} /> : null}
             {data.leaderboard.map((r) => (
               <Row
                 key={r.entry_id}
                 r={r}
                 accent={PURPLE}
                 mine
-                onPress={() => navigation.navigate('UserContestVote', { code: r.entry_code })}
+                // Final Rankings: only your own entry opens; other people's looks aren't clickable once results are out.
+                onPress={done && !r.is_mine ? undefined : () => navigation.navigate('UserContestVote', { code: r.entry_code })}
                 extra={winnerRanks.has(r.entry_id) ? 'Winner' : null}
               />
             ))}
@@ -70,8 +72,8 @@ export default function ContestScoreboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8F7FC' },
+  container: { flex: 1, backgroundColor: '#F3E6EA' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  muted: { fontSize: 12.5, color: '#6B7280', textAlign: 'center' },
-  link: { color: PURPLE, fontWeight: '800', fontSize: 13.5 },
+  muted: { fontSize: 12.5, color: '#7D6F70', textAlign: 'center' },
+  link: { color: PURPLE, fontWeight: '700', fontSize: 13.5 },
 });

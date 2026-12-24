@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import EmptyState from '../../../../components/ui/EmptyState';
+import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { ECOM } from '../../palette';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
@@ -33,12 +33,12 @@ const money = (n) => {
 // while still 'requested'.
 const STATUS = {
   requested: { label: 'Waiting for seller', fg: TRY_COLORS.main, bg: TRY_COLORS.soft },
-  accepted: { label: 'Accepted', fg: '#067647', bg: '#ECFDF3' },
-  rejected: { label: 'Declined', fg: '#B42318', bg: '#FEF3F2' },
-  cancelled: { label: 'Cancelled', fg: '#6B6B6B', bg: '#F1F1F1' },
+  accepted: { label: 'Accepted', fg: '#4E7D5B', bg: '#EAF1EA' },
+  rejected: { label: 'Declined', fg: '#B3402F', bg: '#F8E9E6' },
+  cancelled: { label: 'Cancelled', fg: '#7D6F70', bg: '#EEE4D6' },
   // An accepted request is an order (2026-11-23): its delivery progress comes from the order.
-  out_for_delivery: { label: 'Out for delivery', fg: '#2F6FE4', bg: '#EEF4FF' },
-  delivered: { label: 'Delivered', fg: '#067647', bg: '#ECFDF3' },
+  out_for_delivery: { label: 'Out for delivery', fg: '#641E32', bg: '#F1E3E7' },
+  delivered: { label: 'Delivered', fg: '#4E7D5B', bg: '#EAF1EA' },
 };
 const statusKey = (req) =>
   req.status === 'accepted' && req.order_status === 5
@@ -105,7 +105,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
   };
 
   const renderItem = ({ item: req }) => {
-    const st = STATUS[statusKey(req)] || { label: req.status, fg: '#444', bg: '#EEE' };
+    const st = STATUS[statusKey(req)] || { label: req.status, fg: '#641E32', bg: '#EADFD0' };
     return (
       <View style={styles.card}>
         <View style={styles.cardHead}>
@@ -183,7 +183,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
             activeOpacity={0.85}
           >
             {cancelling === req.id ? (
-              <ActivityIndicator size="small" color="#D32F2F" />
+              <ActivityIndicator size="small" color="#B3402F" />
             ) : (
               <Text style={styles.cancelText}>Cancel booking</Text>
             )}
@@ -198,7 +198,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={20} color="#1A1A1A" />
+          <Icon name="arrow-back" size={20} color="#2B1A1F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My {TRY_LABEL} bookings</Text>
       </View>
@@ -221,12 +221,10 @@ export default function TryBuyRequestsScreen({ navigation }) {
           }
           ListEmptyComponent={
             error ? null : (
-              <EmptyState
+              <PremiumEmpty
                 icon="receipt-outline"
                 title="No bookings yet"
                 text={`Your ${TRY_LABEL} bookings will appear here.`}
-                accent={TRY_COLORS.main}
-                accentSoft={TRY_COLORS.soft}
               />
             )
           }
@@ -237,62 +235,62 @@ export default function TryBuyRequestsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   backBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: '#EADFD0',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  headerTitle: { fontSize: 16, fontWeight: '600', color: '#1A1A1A' },
+  headerTitle: { fontSize: 16, fontWeight: '600', color: '#2B1A1F' },
   loading: { marginTop: 40 },
   list: { padding: 16, paddingBottom: 40 },
-  errorBanner: { backgroundColor: '#FEF3F2', borderRadius: 10, padding: 12, marginBottom: 12 },
-  errorText: { fontSize: 12, color: '#B42318', fontWeight: '600' },
-  card: { borderWidth: 1, borderColor: '#ECECEC', borderRadius: 12, padding: 14, marginBottom: 12 },
+  errorBanner: { backgroundColor: '#F8E9E6', borderRadius: 12, padding: 12, marginBottom: 12 },
+  errorText: { fontSize: 12, color: '#B3402F', fontWeight: '600' },
+  card: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 14, padding: 14, marginBottom: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
   vendor: { fontSize: 14, fontWeight: '700', color: ECOM.ink },
-  meta: { fontSize: 12, color: '#6B6B6B', marginTop: 2 },
+  meta: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   joinBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: TRY_COLORS.main,
     marginTop: 8,
   },
   joinText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
-  status: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
-  statusText: { fontSize: 11.5, fontWeight: '800' },
+  status: { borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 },
+  statusText: { fontSize: 11.5, fontWeight: '700' },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F3F3F3',
+    borderTopColor: '#EEE4D6',
   },
-  itemImage: { width: 44, height: 52, borderRadius: 8, backgroundColor: '#EEEEEE' },
-  itemName: { fontSize: 13, fontWeight: '600', color: '#1A1A1A' },
-  itemPrice: { fontSize: 13, fontWeight: '700', color: '#1A1A1A' },
+  itemImage: { width: 44, height: 52, borderRadius: 8, backgroundColor: '#EADFD0' },
+  itemName: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },
+  itemPrice: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
-  sumLabel: { fontSize: 12.5, color: '#6B6B6B' },
-  sumValue: { fontSize: 12.5, fontWeight: '700', color: '#1A1A1A' },
+  sumLabel: { fontSize: 12.5, color: '#7D6F70' },
+  sumValue: { fontSize: 12.5, fontWeight: '700', color: '#2B1A1F' },
   cancelBtn: {
     marginTop: 12,
     borderWidth: 1,
-    borderColor: '#F4C7C3',
+    borderColor: '#B3402F',
     borderRadius: 8,
     alignItems: 'center',
     paddingVertical: 10,
   },
-  cancelText: { color: '#D32F2F', fontWeight: '700', fontSize: 13 },
+  cancelText: { color: '#B3402F', fontWeight: '700', fontSize: 13 },
 });
