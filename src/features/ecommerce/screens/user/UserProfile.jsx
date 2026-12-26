@@ -17,7 +17,8 @@ import { ECOM } from '../../palette';
 import { DiscoverNav } from '../../../discover/DiscoverUi';
 import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { t } from '../../../../i18n';
-import { confirm } from '../../toast';
+import { confirm, showToast } from '../../toast';
+import { deleteAccount as deleteAccountApi } from '../../../../api/endpoints/auth';
 import { logout } from '../../../../store/slices/authSlice';
 
 const COLORS = {
@@ -82,6 +83,22 @@ export default function ProfileScreen({ navigation, route }) {
       confirmText: t("auth.logout"),
       destructive: true,
     })) dispatch(logout());
+  };
+
+  // Deletes the account on the server, then signs out. The server refuses (409) while the user still
+  // owns a store; that message is shown as is.
+  const confirmDeleteAccount = async () => {
+    if (!(await confirm({
+      message: "Delete your account? Your mobile number and personal details are removed. This cannot be undone.",
+      confirmText: "Delete account",
+      destructive: true,
+    }))) return;
+    try {
+      await deleteAccountApi();
+    } catch (e) {
+      return showToast(e?.message || "Could not delete your account. Please try again.");
+    }
+    dispatch(logout());
   };
 
   const renderIcon = (iconName, type) => {
@@ -171,6 +188,12 @@ export default function ProfileScreen({ navigation, route }) {
           <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
             <Icon name="log-out-outline" size={19} color={COLORS.danger} />
             <Text style={styles.logoutText}>{t("auth.logout")}</Text>
+          </TouchableOpacity>
+
+          {/* Required by the App Store: the account can be deleted from inside the app. */}
+          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmDeleteAccount}>
+            <Icon name="trash-outline" size={19} color={COLORS.danger} />
+            <Text style={styles.logoutText}>Delete account</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

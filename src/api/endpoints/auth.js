@@ -8,3 +8,5 @@ export const updateProfile = (fields) => api.put("/auth/profile", fields);
 export const registerDevice = (payload) => api.post("/auth/register_device", payload);
 export const setPreferences = (role_preference) =>
   api.put("/auth/me/preferences", { role_preference });
+// Deletes the signed-in account (App Store requirement). The server refuses with 409 while the user still owns a store.
+export const deleteAccount = () => api.delete("/auth/account");
