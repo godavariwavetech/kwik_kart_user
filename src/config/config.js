@@ -59,4 +59,4 @@ export const MART_ORG_TYPE = 7;
 // STORE_ONLY_BUILD (featureFlags.js) only: the org_id of the store every login lands on. Set this to the
 // store the App Store review should see (its id in organizations_t). Null = the test build falls back to
 // the normal landing (the user's own store, else Discovery Home), which is not a store home for a new user.
-export const TEST_STORE_ORG_ID = null;
+export const TEST_STORE_ORG_ID = 1032; // "Kwik Kart Test Grocery" (seeded 2026-12-26)
