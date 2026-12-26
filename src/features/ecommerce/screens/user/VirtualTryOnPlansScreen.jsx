@@ -40,7 +40,7 @@ const creditsOf = (p) => (p.unlimited ? null : p.credits || null);
 const creditsText = (p) => (p.unlimited ? 'Unlimited try-ons' : p.credits ? `${p.credits} credits` : null);
 
 export default function VirtualTryOnPlansScreen({ navigation, route }) {
-  const { productId, productName, planId, exhibitionId, contestId, orgId } = route?.params || {}; // planId: pack picked on the paywall sheet
+  const { productId, productName, planId, exhibitionId, contestId, orgId, showPacks } = route?.params || {}; // planId: pack picked on the paywall sheet; showPacks: opened to buy, so the packs show even while free try-ons are left
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -81,7 +81,8 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
   // Free allowance still unused -> offer ONLY that; once it's used up (or none is configured) show
   // the trial and the credit packs.
   const freeAvailable = !!data?.free?.configured && freeLeft > 0;
-  const plan = freeAvailable ? null : paid.find((p) => p.id === selected);
+  const buying = !freeAvailable || !!showPacks;
+  const plan = !buying ? null : paid.find((p) => p.id === selected);
 
   // Per-try price of each pack, and "Save N%" against the dearest pack (or the pack's own MRP).
   const perTryPrice = (p) => (creditsOf(p) ? p.price / (creditsOf(p) / perTry) : null);
@@ -212,9 +213,10 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                   <Text style={styles.primaryBtnText}>Use my free try-on</Text>
                 </TouchableOpacity>
               </>
-            ) : (
+            ) : null}
+            {buying ? (
               <>
-                {data.free?.configured ? <Text style={styles.usedUp}>Your free try-ons are used up.</Text> : null}
+                {data.free?.configured && !freeAvailable ? <Text style={styles.usedUp}>Your free try-ons are used up.</Text> : null}
 
                 {/* Free trial plan (Super Admin) */}
                 {trial ? (
@@ -311,7 +313,7 @@ export default function VirtualTryOnPlansScreen({ navigation, route }) {
                   </View>
                 ) : null}
               </>
-            )}
+            ) : null}
           </ScrollView>
 
           {plan ? (

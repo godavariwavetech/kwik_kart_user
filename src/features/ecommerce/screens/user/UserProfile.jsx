@@ -47,6 +47,7 @@ const GENERAL_MENU = [
   // { id: '3', title: 'Saved Lists', icon: 'bookmark', type: 'mci' },
   { id: '4', title: 'Wishlist', icon: 'heart-outline', type: 'mci', go: ['EcommerceWishlist'] },
   { id: '5', title: 'Address', icon: 'map-marker', type: 'mci', go: ['EcommerceAddresses'] },
+  { id: '8', title: 'My Score Board', icon: 'trophy-outline', type: 'mci', go: ['D2IScoreboards'] },
   { id: '7', title: 'My video calls', icon: 'video-outline', type: 'mci', go: ['EcommerceVideoCalls'] },
 ];
 

@@ -146,11 +146,11 @@ export function EmptyState({ icon = 'compass-outline', title, text }) {
 // The bottom bar of Discovery Home and its list screens (PDF: Home, Exhibitions, Contests, Requests, Profile).
 export function DiscoverNav({ navigation, active }) {
   const items = [
-    ['DiscoveryHome', 'Home', 'home'], ['DiscoverExhibitions', 'Exhibitions', 'business'],
+    ['VisitorHome', 'Home', 'home'], ['DiscoverExhibitions', 'Exhibitions', 'business'],
     ['DiscoverContests', 'Contests', 'trophy'], ['MyRequests', 'Requests', 'time'], ['MartProfile', 'Profile', 'person'],
   ].map(([key, label, icon]) => ({ key, label, icon, inactiveIcon: icon + '-outline' }));
   // The shared glow bar clears the phone's own bottom bar / gesture area itself.
-  return <GlowTabBar items={items} activeKey={active} onPress={(route) => (route === active ? null : navigation.navigate(route))} />;
+  return <GlowTabBar items={items} activeKey={active === 'DiscoveryHome' ? 'VisitorHome' : active} onPress={(route) => (route === active ? null : navigation.navigate(route))} />;
 }
 
 // Runs the tap on an item's action button. Returns after it is done so the caller can refresh.

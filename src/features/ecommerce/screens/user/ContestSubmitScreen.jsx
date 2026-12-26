@@ -160,6 +160,8 @@ export default function ContestSubmitScreen() {
         navigation.replace('UserContestSubmit', { orgId, id, title, method, requestId, remaining: rest, ...next });
         return;
       }
+      // Dress 2 Impress: carry on to Your Performance instead of the plain success page.
+      if (p.d2i && p.contest) { navigation.replace('D2IPerformance', { contest: p.contest, entry }); return; }
       navigation.replace('UserContestSuccess', { orgId, id, title, entry, productName, method });
     } catch (e) {
       if (e.status === 409) {

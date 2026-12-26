@@ -1152,7 +1152,8 @@ export default function CheckoutScreen({ navigation, route }) {
   }
 
   // The exhibition's bottom bar (Cart highlighted) when this checkout was opened from an exhibition.
-  const exhibitionBar = route?.params?.exhibitionId && !isRent ? (
+  // `embedded`: Dress 2 Impress hosts this inside its own contest screen, which draws the one bottom bar.
+  const exhibitionBar = route?.params?.exhibitionId && !isRent && !route?.params?.embedded ? (
     <ExhibitionTabBar navigation={navigation} exhibitionId={route.params.exhibitionId} active="Cart" contests={!!route.params.contests} />
   ) : null;
 

@@ -11,6 +11,15 @@ import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
 import { SHOW_SELLER_ADMIN_VIEW, SHOW_DISCOVERY_HOME } from "../features/ecommerce/featureFlags";
 import DiscoveryHomeScreen from "../features/discover/screens/DiscoveryHomeScreen";
+import VisitorHomeScreen from "../features/dress2impress/VisitorHomeScreen";
+import D2IContestScreen from "../features/dress2impress/D2IContestScreen";
+import D2ITryOnScreen from "../features/dress2impress/D2ITryOnScreen";
+import D2ISavedScreen from "../features/dress2impress/D2ISavedScreen";
+import D2IPerformanceScreen from "../features/dress2impress/D2IPerformanceScreen";
+import D2IScoreboardsScreen from "../features/dress2impress/D2IScoreboardsScreen";
+import D2ISuccessScreen from "../features/dress2impress/D2ISuccessScreen";
+import D2IRecommendScreen from "../features/dress2impress/D2IRecommendScreen";
+import D2IThankYouScreen from "../features/dress2impress/D2IThankYouScreen";
 import DiscoverExhibitionsScreen from "../features/discover/screens/DiscoverExhibitionsScreen";
 import DiscoverExhibitionDetailScreen from "../features/discover/screens/DiscoverExhibitionDetailScreen";
 import DiscoverContestsScreen from "../features/discover/screens/DiscoverContestsScreen";
@@ -231,8 +240,8 @@ const GUARDED = {
 // reach it deliberately.
 export const homeRoute = ({ activeOrgId, justCreatedStoreOrgId, activeOrgRole }) =>
   !activeOrgId
-    // No active org: Discovery Home is the visitor home (featureFlags SHOW_DISCOVERY_HOME); off = the old MartHome.
-    ? (SHOW_DISCOVERY_HOME ? "DiscoveryHome" : "MartHome")
+    // No active org: the Visitor Home ("Dress 2 Impress", 2026-12-24) is the visitor home (featureFlags SHOW_DISCOVERY_HOME); off = the old MartHome.
+    ? (SHOW_DISCOVERY_HOME ? "VisitorHome" : "MartHome")
     // SHOW_SELLER_ADMIN_VIEW off (featureFlags.js): this app is customer-only, so no admin/seller landing.
     : SHOW_SELLER_ADMIN_VIEW && (justCreatedStoreOrgId === activeOrgId || activeOrgRole === "admin" || activeOrgRole === "staff")
       ? "EcommerceAdmin"
@@ -705,6 +714,16 @@ export default function RootNavigator() {
             <Stack.Screen name="MartHome" component={MartHomeScreen} />
             {/* Discovery Home (2026-12-29): the visitor home + its list / detail / requests screens. */}
             <Stack.Screen name="DiscoveryHome" component={DiscoveryHomeScreen} options={{ animation: "fade" }} />
+            {/* Visitor Home + the Dress 2 Impress flow (2026-12-24): contest -> try-on -> saved list -> entry -> performance; recommend a store. */}
+            <Stack.Screen name="VisitorHome" component={VisitorHomeScreen} options={{ animation: "fade" }} />
+            <Stack.Screen name="D2IContest" component={D2IContestScreen} />
+            <Stack.Screen name="D2ITryOn" component={D2ITryOnScreen} />
+            <Stack.Screen name="D2ISaved" component={D2ISavedScreen} />
+            <Stack.Screen name="D2ISuccess" component={D2ISuccessScreen} options={{ gestureEnabled: false }} />
+            <Stack.Screen name="D2IPerformance" component={D2IPerformanceScreen} />
+            <Stack.Screen name="D2IScoreboards" component={D2IScoreboardsScreen} />
+            <Stack.Screen name="D2IRecommend" component={D2IRecommendScreen} />
+            <Stack.Screen name="D2IThankYou" component={D2IThankYouScreen} />
             <Stack.Screen name="DiscoverExhibitions" component={DiscoverExhibitionsScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="DiscoverExhibitionDetail" component={DiscoverExhibitionDetailScreen} />
             <Stack.Screen name="DiscoverContests" component={DiscoverContestsScreen} options={{ animation: "fade" }} />

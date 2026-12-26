@@ -176,6 +176,11 @@ const authSlice = createSlice({
         // previous session on this device ended in member view.
         s.lastCanManage = null;
         s.adminMode = false;
+        // After OTP every user lands on the Visitor Home (2026-12-24): leave any previously active store and reopen
+        // there next time. Their stores stay one tap away (My Stores, Switch).
+        s.activeOrgId = null;
+        s.justCreatedStoreOrgId = null;
+        s.visitorMode = true;
       })
       .addCase(verifyOtp.rejected, rejected)
       .addCase(completeProfile.pending, pending)
