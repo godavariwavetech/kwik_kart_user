@@ -1,0 +1,130 @@
+name: iOS Screenshots
+
+# App Store screenshots with fastlane snapshot (fastlane/Snapfile, lane `screenshots`). Download them from
+# the run's "app-store-screenshots" artifact.
+#
+# Runs when a push to ios-test-deploy has [screenshots] in its commit message (the newest commit of the
+# push), and by hand (Actions -> "iOS Screenshots" -> Run workflow) once this file is on main.
+# Signs in with the static App Review login (9999999999 / 1234) against the staging API.
+on:
+  push:
+    branches: [ios-test-deploy]
+  workflow_dispatch:
+    inputs:
+      include_ipad:
+        description: "Also the 13-inch iPad (only useful once the app supports iPad)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Screenshots
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[screenshots]')
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
+      INCLUDE_IPAD: ${{ inputs.include_ipad || contains(github.event.head_commit.message, '[ipad]') }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci --legacy-peer-deps
+
+      # .env is git-ignored; it holds the keys babel inlines into the bundle (react-native-dotenv).
+      - name: Write .env
+        run: printf '%s' "$ENV_FILE" > .env
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+
+      - name: Add GoogleService-Info.plist
+        if: ${{ env.GSI_B64 != '' }}
+        run: echo "$GSI_B64" | base64 --decode > ios/KwikKartUser/GoogleService-Info.plist
+        env:
+          GSI_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.2"
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ hashFiles('ios/Podfile', 'package-lock.json') }}
+          restore-keys: pods-
+
+      - name: Install pods
+        working-directory: ios
+        run: bundle exec pod install
+
+      # App Store Connect sizes: 6.9" iPhone (16/17 Pro Max; 6.7" as a fallback) and 13" iPad.
+      - name: Pick simulators
+        run: |
+          set -euo pipefail
+          list=$(xcrun simctl list devices available)
+          pick() { for n in "$@"; do if grep -qF "    $n (" <<<"$list"; then echo "$n"; return; fi; done; }
+          iphone=$(pick "iPhone 17 Pro Max" "iPhone 16 Pro Max" "iPhone 16 Plus" "iPhone 15 Pro Max")
+          if [ -z "$iphone" ]; then echo "::error::No 6.9\"/6.7\" iPhone simulator"; echo "$list"; exit 1; fi
+          devices="$iphone"
+          if [ "$INCLUDE_IPAD" = "true" ]; then
+            ipad=$(grep -oE "iPad Pro 13-inch \([^)]*\)" <<<"$list" | head -1 || true)
+            if [ -n "$ipad" ]; then devices="$devices,$ipad"; else echo "::warning::No 13-inch iPad simulator"; fi
+          fi
+          echo "Devices: $devices"
+          echo "SNAPSHOT_DEVICES=$devices" >> "$GITHUB_ENV"
+
+      # The store needs location (LocationGate). Boot each simulator, set its position (Kakinada, where
+      # the test store is) and grant location up front; the UI test also taps through any prompt.
+      - name: Prepare simulators
+        run: |
+          set -euo pipefail
+          IFS=',' read -ra names <<<"$SNAPSHOT_DEVICES"
+          for name in "${names[@]}"; do
+            udid=$(xcrun simctl list devices available | grep -F "    $name (" | head -1 | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+            echo "$name -> $udid"
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl location "$udid" set 16.9891,82.2475
+            xcrun simctl privacy "$udid" grant location com.kwikkart.user || true
+          done
+
+      - name: Take screenshots
+        run: |
+          set -o pipefail
+          bundle exec fastlane ios screenshots 2>&1 | tee ci-output.log
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: fastlane/screenshots
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-logs
+          path: |
+            ci-output.log
+            /Users/runner/Library/Logs/snapshot
+            /Users/runner/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+          retention-days: 7

@@ -52,6 +52,8 @@ yarn-error.log
 **/fastlane/Preview.html
 **/fastlane/screenshots
 **/fastlane/test_output
+# Copied from the fastlane gem by the `screenshots` lane (fastlane/Fastfile ensure_ui_test_target).
+ios/KwikKartUserUITests/SnapshotHelper.swift
 
 # Bundle artifact
 *.jsbundle

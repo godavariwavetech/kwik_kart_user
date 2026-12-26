@@ -85,6 +85,7 @@ export default function LocationGate() {
         activeOpacity={0.85}
         disabled={busy}
         onPress={primary}
+        testID="location-allow"
       >
         {busy ? (
           <ActivityIndicator color="#FFFFFF" />

@@ -130,4 +130,63 @@ platform :ios do
       skip_waiting_for_build_processing: true
     )
   end
+
+  desc "App Store screenshots with fastlane snapshot (settings: fastlane/Snapfile) -> fastlane/screenshots"
+  lane :screenshots do
+    ensure_ui_test_target
+    capture_screenshots
+  end
+
+  # The screenshot UI test target is added to the project here, at run time, instead of being committed
+  # to project.pbxproj (hand-editing that file from Windows is error prone, and the normal build does
+  # not need the target). SnapshotHelper.swift comes from the installed fastlane gem so it always matches
+  # the fastlane version.
+  UITEST = "KwikKartUserUITests".freeze
+
+  def ensure_ui_test_target
+    require "xcodeproj"
+    require "fileutils"
+    # Fastfile code runs in ./fastlane, actions in the project root: find the root either way.
+    root = [Dir.pwd, File.expand_path("..", Dir.pwd)].find { |d| File.directory?(File.join(d, XCODEPROJ)) }
+    UI.user_error!("Could not find #{XCODEPROJ} from #{Dir.pwd}") unless root
+    test_dir = File.join(root, "ios", UITEST)
+
+    helper = File.join(Gem.loaded_specs["fastlane"].full_gem_path, "snapshot", "lib", "assets", "SnapshotHelper.swift")
+    UI.user_error!("SnapshotHelper.swift not found in the fastlane gem (#{helper})") unless File.exist?(helper)
+    FileUtils.cp(helper, File.join(test_dir, "SnapshotHelper.swift"))
+
+    project_path = File.join(root, XCODEPROJ)
+    proj = Xcodeproj::Project.open(project_path)
+    app_target = proj.targets.find { |t| t.name == SCHEME }
+    target = proj.targets.find { |t| t.name == UITEST }
+    unless target
+      target = proj.new_target(:ui_test_bundle, UITEST, :ios, "15.1")
+      group = proj.main_group.new_group(UITEST, UITEST)
+      refs = %w[KwikKartUserUITests.swift SnapshotHelper.swift].map { |f| group.new_reference(f) }
+      target.add_file_references(refs)
+      target.add_dependency(app_target)
+      target.build_configurations.each do |c|
+        s = c.build_settings
+        s["TEST_TARGET_NAME"] = SCHEME
+        s["PRODUCT_BUNDLE_IDENTIFIER"] = "#{BUNDLE_ID}.uitests"
+        s["PRODUCT_NAME"] = "$(TARGET_NAME)"
+        s["GENERATE_INFOPLIST_FILE"] = "YES"
+        s["SWIFT_VERSION"] = "5.0"
+        s["IPHONEOS_DEPLOYMENT_TARGET"] = "15.1"
+        s["TARGETED_DEVICE_FAMILY"] = "1,2"
+        s["DEVELOPMENT_TEAM"] = TEAM_ID
+        s["CODE_SIGN_STYLE"] = "Automatic"
+      end
+      proj.save
+      UI.message("Added the #{UITEST} target to #{XCODEPROJ}")
+    end
+
+    scheme_path = File.join(Xcodeproj::XCScheme.shared_data_dir(project_path), "#{SCHEME}.xcscheme")
+    scheme = Xcodeproj::XCScheme.new(scheme_path)
+    listed = scheme.test_action.testables.any? { |t| t.buildable_references.any? { |b| b.target_name == UITEST } }
+    unless listed
+      scheme.test_action.add_testable(Xcodeproj::XCScheme::TestAction::TestableReference.new(target))
+      scheme.save!
+    end
+  end
 end

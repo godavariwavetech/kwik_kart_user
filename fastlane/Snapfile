@@ -1,0 +1,21 @@
+# App Store screenshots: `bundle exec fastlane ios screenshots` (on a Mac, or the "iOS Screenshots"
+# GitHub workflow). The UI test is ios/KwikKartUserUITests/KwikKartUserUITests.swift.
+#
+# Devices: SNAPSHOT_DEVICES, comma separated simulator names (the workflow picks them from the runner's
+# Xcode). App Store Connect needs the 6.9" iPhone set (iPhone 16/17 Pro Max); the 13" iPad set only
+# when the app supports iPad (TARGETED_DEVICE_FAMILY "1,2" -- today it is iPhone only).
+workspace("ios/KwikKartUser.xcworkspace")
+scheme("KwikKartUser")
+# Release: the JS bundle is built into the app. A Debug build would need Metro running.
+configuration("Release")
+devices(ENV.fetch("SNAPSHOT_DEVICES", "iPhone 17 Pro Max").split(",").map(&:strip).reject(&:empty?))
+languages(["en-US"])
+output_directory("fastlane/screenshots")
+clear_previous_screenshots(true)
+override_status_bar(true) # 9:41, full battery and signal
+only_testing(["KwikKartUserUITests/KwikKartUserUITests/testScreenshots"])
+stop_after_first_error(true)
+# The workflow grants location and sets the simulator's position before the run; keep that state.
+erase_simulator(false)
+reinstall_app(false)
+concurrent_simulators(false)

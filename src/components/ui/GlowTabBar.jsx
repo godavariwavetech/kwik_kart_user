@@ -56,6 +56,7 @@ function Item({ item, active, onPress }) {
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       accessibilityLabel={item.label}
+      testID={`tab-${item.label}`}
     >
       <View style={styles.slot}>
         <Animated.View style={{ opacity: iconOpacity, transform: [{ scale: press }] }}>

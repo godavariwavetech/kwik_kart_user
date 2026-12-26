@@ -527,7 +527,11 @@ export default function ProductDetailScreen({ navigation, route }) {
             <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.goBack()}>
               <Icon name="arrow-back" size={24} color="#2B1A1F" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.iconBtn} onPress={toggleWishlist}>
+            <TouchableOpacity
+              style={styles.iconBtn}
+              onPress={toggleWishlist}
+              testID={wishlisted ? 'product-wishlisted' : 'product-wishlist'}
+            >
               <Icon
                 name={wishlisted ? 'heart' : 'heart-outline'}
                 size={24}
@@ -960,6 +964,7 @@ export default function ProductDetailScreen({ navigation, route }) {
               activeOpacity={0.9}
               onPress={addToCart}
               disabled={adding || isOutOfStock(product)}
+              testID="product-add"
             >
               <Text style={styles.addToCartText}>
                 {isOutOfStock(product) ? 'Out of Stock' : adding ? 'Adding…' : rent ? 'Buy' : 'Add to cart'}

@@ -190,6 +190,7 @@ export default function LoginScreen({ navigation }) {
                       maxLength={10}
                       value={phoneNumber}
                       onChangeText={(v) => setPhoneNumber(v.replace(/\D/g, '').slice(0, 10))}
+                      testID="login-phone"
                     />
                   </View>
 
@@ -199,6 +200,7 @@ export default function LoginScreen({ navigation }) {
                     activeOpacity={0.85}
                     onPress={sendOtp}
                     disabled={busy}
+                    testID="login-send-otp"
                   >
                     <Text style={styles.sendOtpText}>{busy ? 'Sending...' : 'Send OTP'}</Text>
                     <Icon name="arrow-forward" size={18} color="#FFFFFF" style={styles.btnArrow} />
@@ -248,6 +250,7 @@ export default function LoginScreen({ navigation }) {
                     sanitize={(v) => v.replace(/\D/g, '')}
                     keyboardType="number-pad"
                     style={styles.otpRow}
+                    testID="login-otp"
                     renderCell={({ index, char, filled, active }) => (
                       <View
                         key={index}
@@ -278,6 +281,7 @@ export default function LoginScreen({ navigation }) {
                     activeOpacity={0.85}
                     onPress={verify}
                     disabled={authStatus === 'loading'}
+                    testID="login-verify"
                   >
                     <Text style={styles.sendOtpText}>
                       {authStatus === 'loading' ? 'Verifying...' : 'Verify OTP'}

@@ -24,13 +24,14 @@ export default function CodeInput({
   cellHeight = 52,
   style,
   renderCell,
+  testID, // on the row: UI tests tap it to focus the hidden input, then type
 }) {
   const inputRef = useRef(null);
   const [focused, setFocused] = useState(false);
   return (
     // Plain Pressable, not `Press`: this is a focus proxy for the hidden input, so it
     // deliberately has no press feedback of its own.
-    <Pressable style={[styles.row, style]} onPress={() => inputRef.current?.focus()}>
+    <Pressable style={[styles.row, style]} onPress={() => inputRef.current?.focus()} testID={testID}>
       {Array.from({ length }).map((_, i) =>
         renderCell({
           index: i,
