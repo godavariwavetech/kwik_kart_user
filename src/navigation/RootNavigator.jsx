@@ -9,7 +9,7 @@ import * as exhibitionsApi from "../api/endpoints/exhibitions";
 import { setActiveOrg, clearActiveOrg, clearJustCreatedStore } from "../store/slices/authSlice";
 import { fetchAccess } from "../store/slices/accessSlice";
 import { resolveOrgLanding } from "../features/ecommerce/orgLanding";
-import { SHOW_SELLER_ADMIN_VIEW, SHOW_DISCOVERY_HOME } from "../features/ecommerce/featureFlags";
+import { SHOW_SELLER_ADMIN_VIEW, SHOW_DISCOVERY_HOME, STORE_ONLY_BUILD } from "../features/ecommerce/featureFlags";
 import DiscoveryHomeScreen from "../features/discover/screens/DiscoveryHomeScreen";
 import DiscoverExhibitionsScreen from "../features/discover/screens/DiscoverExhibitionsScreen";
 import DiscoverExhibitionDetailScreen from "../features/discover/screens/DiscoverExhibitionDetailScreen";
@@ -17,7 +17,7 @@ import DiscoverContestsScreen from "../features/discover/screens/DiscoverContest
 import DiscoverContestDetailScreen from "../features/discover/screens/DiscoverContestDetailScreen";
 import MyRequestsScreen from "../features/discover/screens/MyRequestsScreen";
 import DiscoverStoreDetailScreen from "../features/discover/screens/DiscoverStoreDetailScreen";
-import { MART_ORG_TYPE } from "../config/config";
+import { MART_ORG_TYPE, TEST_STORE_ORG_ID } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
 import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
@@ -327,7 +327,11 @@ export default function RootNavigator() {
       let orgId = activeOrgId;
       let role = null;
       try {
-        if (!orgId && visitorMode && SHOW_DISCOVERY_HOME) {
+        if (STORE_ONLY_BUILD && TEST_STORE_ORG_ID) {
+          // iOS test build: every login lands on the one store, whatever was persisted before.
+          orgId = TEST_STORE_ORG_ID;
+          dispatch(setActiveOrg(orgId));
+        } else if (!orgId && visitorMode && SHOW_DISCOVERY_HOME) {
           // The user last chose Visitor Home (Switch Organizations): stay there, don't auto-pick a store.
         } else if (!orgId) {
           const res = await orgsApi.myOrgs();

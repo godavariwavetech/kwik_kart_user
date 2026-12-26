@@ -10,7 +10,7 @@ import UserProfileScreen from "../features/ecommerce/screens/user/UserProfile";
 import FashionContestsScreen from "../features/ecommerce/screens/user/FashionContestsScreen";
 import { useIsFashionStore } from "../features/ecommerce/fashionStore";
 import { openVendorDashboard } from "../features/ecommerce/vendorFlow";
-import { SHOW_SELLER_ADMIN_VIEW, SHOW_PROFILE_TAB } from "../features/ecommerce/featureFlags";
+import { SHOW_SELLER_ADMIN_VIEW, SHOW_PROFILE_TAB, STORE_ONLY_BUILD } from "../features/ecommerce/featureFlags";
 import { useSupermartNotificationPrompt } from "../lib/push";
 import { useSupermartLocation } from "../features/ecommerce/location";
 import LocationGate from "../features/ecommerce/components/LocationGate";
@@ -99,7 +99,9 @@ export default function StoreUserTabNavigator({ route }) {
   const orgId = paramOrgId ?? activeOrgId;
   // Fashion (Clothing) stores: Home, Orders, "+" and a Fashion Contest tab -- Wishlist and Profile
   // move to the Home header. Every other store keeps the five original tabs.
-  const fashion = useIsFashionStore(orgId);
+  // STORE_ONLY_BUILD: no fashion-contest tab; the store is treated as a normal store (Wishlist tab stays).
+  const fashionStore = useIsFashionStore(orgId);
+  const fashion = STORE_ONLY_BUILD ? false : fashionStore;
   // Never answered for this store yet (first time ever, e.g. right after switching to it): show
   // nothing for that instant instead of the wrong set of tabs. The splash normally learns it first.
   if (fashion === undefined) return <View style={styles.root} />;

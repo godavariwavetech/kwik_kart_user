@@ -9,7 +9,7 @@ import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
 import useStoreAccess from '../hooks/useStoreAccess';
-import { SHOW_SELLER_ADMIN_VIEW } from '../features/ecommerce/featureFlags';
+import { SHOW_SELLER_ADMIN_VIEW, STORE_ONLY_BUILD } from '../features/ecommerce/featureFlags';
 
 // Opened off EcommerceScreen's hamburger icon, as a bottom sheet (user, 2026-09-25 — was a
 // left-slide panel; same scrim+sheet shape as JoinMartScreen/JoinUtsavScreen elsewhere in the
@@ -128,12 +128,15 @@ export default function SidebarScreen({ navigation, route }) {
             />
           ) : null}
 
-          <Item
-            icon="swap-horizontal"
-            mci
-            label="My Organizations"
-            onPress={() => go('MyMarts')}
-          />
+          {/* iOS test build (STORE_ONLY_BUILD): one store only, so no switching stores. */}
+          {!STORE_ONLY_BUILD ? (
+            <Item
+              icon="swap-horizontal"
+              mci
+              label="My Organizations"
+              onPress={() => go('MyMarts')}
+            />
+          ) : null}
         </View>
 
         <View style={styles.logoutSection}>

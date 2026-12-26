@@ -15,6 +15,11 @@
 //                              stores, exhibitions and fashion contests with the right join action. It is
 //                              where a login with no active org lands, and the first row of Switch
 //                              Organizations ("Visitor Home"). false = the old MartHome / exhibition landing.
+//   STORE_ONLY_BUILD           iOS test / App Review build (ios-test-deploy). Login (phone + OTP) goes straight
+//                              to the one store in config.js TEST_STORE_ORG_ID (set it, or no store home opens);
+//                              no store switching, no fashion-contest tab. Store tabs: Home, Orders, Wishlist, Profile.
+//                              false = the full user app (ios-deploy / main).
+export const STORE_ONLY_BUILD = true;
 export const SHOW_DISCOVERY_HOME = true;
 export const SHOW_SELLER_ADMIN_VIEW = false;
 export const SHOW_PROFILE_TAB = true;

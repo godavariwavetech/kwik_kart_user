@@ -55,3 +55,8 @@ export const SHOW_CREATE_STORE = false;
 // or filtering orgs by this id will 400 (organizations_t.org_type is FK-validated against
 // org_types_t server-side).
 export const MART_ORG_TYPE = 7;
+
+// STORE_ONLY_BUILD (featureFlags.js) only: the org_id of the store every login lands on. Set this to the
+// store the App Store review should see (its id in organizations_t). Null = the test build falls back to
+// the normal landing (the user's own store, else Discovery Home), which is not a store home for a new user.
+export const TEST_STORE_ORG_ID = null;

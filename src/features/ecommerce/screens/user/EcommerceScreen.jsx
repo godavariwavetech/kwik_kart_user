@@ -22,6 +22,7 @@ import FurniturePackagesList from "../../components/FurniturePackagesList";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
 import { resolveImage } from "../../imageUrl";
 import { useIsFashionStore } from "../../fashionStore";
+import { STORE_ONLY_BUILD } from "../../featureFlags";
 import StoreClosedNotice from "../../components/StoreClosedNotice";
 import { reopenLabel } from "../../storeStatus";
 
@@ -425,7 +426,7 @@ export default function EcommerceScreen({ navigation, route }) {
           <TouchableOpacity
             style={styles.orgCard}
             activeOpacity={0.85}
-            onPress={() => navigation.navigate('MyMarts')}
+            onPress={STORE_ONLY_BUILD ? undefined : () => navigation.navigate('MyMarts')}
           >
             <View style={styles.orgLogoBox}>
               {activeOrg?.logo ? (
