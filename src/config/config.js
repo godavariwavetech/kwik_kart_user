@@ -12,6 +12,7 @@
 
 // Local backend (staging DB) on this PC, reached from a USB phone via `adb reverse tcp:2407 tcp:2407`.
 // iOS TestFlight builds (ios-deploy) talk to the staging API -- a device can't reach 127.0.0.1, and iOS blocks plain http.
+// ios-test-deploy (TestFlight / App Review build) talks to the staging API.
 export const baseURL = "https://stagingapi.kwikkart.in/public_app";
 
 // Exhibition Mode testing (2026-12-10): the exhibition API is only on the exhibition-user-api branch.

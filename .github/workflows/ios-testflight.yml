@@ -5,7 +5,7 @@ name: iOS TestFlight
 # Same Apple Developer account and the same secret names as city_coupons_app.
 on:
   push:
-    branches: [ios-deploy]
+    branches: [ios-deploy, ios-test-deploy]
   workflow_dispatch:
 
 concurrency:
@@ -15,8 +15,8 @@ concurrency:
 jobs:
   testflight:
     name: TestFlight
-    # Only build/upload from the ios-deploy branch.
-    if: github.ref == 'refs/heads/ios-deploy'
+    # Only build/upload from the ios-deploy and ios-test-deploy branches (ios-test-deploy = the App Review build, staging API).
+    if: github.ref == 'refs/heads/ios-deploy' || github.ref == 'refs/heads/ios-test-deploy'
     runs-on: macos-15
     timeout-minutes: 90
     env:
