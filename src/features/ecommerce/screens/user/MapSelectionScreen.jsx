@@ -17,6 +17,7 @@ import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSelector } from 'react-redux';
 // This crashed on-device with java.lang.IncompatibleClassChangeError ("Found interface
 // FusedLocationProviderClient, but class was expected") the first time this screen shipped —
 // react-native-maps 1.29.0 pulls play-services-maps 19.1.0, a newer Play Services generation
@@ -49,15 +50,31 @@ export default function EcommerceMapSelectionScreen() {
   const mapRef = useRef(null);
 
   const passedCoordinates = route.params?.initialCoordinates;
-  const initialCoords = passedCoordinates || {
-    latitude: 17.385, // Hyderabad — every current CITIES/STATES option in this app is Telangana/AP
-    longitude: 78.4867,
-  };
+  // Where the map opens: the pin being changed, else the buyer's last known location (kept in Redux by
+  // features/ecommerce/location.js), else Hyderabad. The live GPS fix below then moves it to where the
+  // buyer really is. Fixed once, at mount (initialRegion is only read then anyway).
+  const lastKnown = useSelector((s) => s.ecommerce.userLocation);
+  const [initialCoords] = useState(() => {
+    if (passedCoordinates) return passedCoordinates;
+    if (lastKnown?.lat != null && lastKnown?.lng != null) return { latitude: lastKnown.lat, longitude: lastKnown.lng };
+    return { latitude: 17.385, longitude: 78.4867 }; // Hyderabad
+  });
 
   const [coordinates, setCoordinates] = useState(initialCoords);
   const [address, setAddress] = useState('');
+  const [addressError, setAddressError] = useState(null);
   const [cityState, setCityState] = useState({ city: '', state: '', pincode: '' });
   const [loading, setLoading] = useState(false);
+
+  const mounted = useRef(true);
+  const searchingRef = useRef(false); // a picked search result is animating in: don't reverse-geocode it
+  const geoSeq = useRef(0); // only the newest address lookup may write to the card
+  const geoTimer = useRef(null);
+  const lastGeo = useRef(null); // point of the last lookup
+  useEffect(() => () => {
+    mounted.current = false;
+    clearTimeout(geoTimer.current);
+  }, []);
 
   // Pulls city (locality) + state (administrative_area_level_1) + pincode (postal_code, added
   // 2026-10-03 for AddressFormScreen) out of a Places/Geocode address_components array, so the
@@ -72,9 +89,9 @@ export default function EcommerceMapSelectionScreen() {
   // SEARCH STATES
   const [searchText, setSearchText] = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
 
-  // REQUEST LOCATION PERMISSION (Android)
+  // REQUEST LOCATION PERMISSION. iOS used to return true without asking, so the GPS call then failed
+  // (permission never requested) and the screen opened on a "Permission Denied" alert.
   const requestLocationPermission = async () => {
     if (Platform.OS === 'android') {
       try {
@@ -87,48 +104,76 @@ export default function EcommerceMapSelectionScreen() {
         return false;
       }
     }
-    return true;
+    const res = await Geolocation.requestAuthorization('whenInUse').catch(() => 'denied');
+    return res === 'granted';
   };
 
   // FETCH ADDRESS FROM LAT LNG (Reverse Geocoding)
+  // The bottom card blinked: every map settle (iOS reports several per move) blanked it to
+  // "Fetching address..." and swapped the button for a spinner. Now a lookup is skipped when the pin
+  // moved less than ~15 m, only the newest answer is used, and the last address stays on the card
+  // while the next one loads. A failed lookup clears the address (it can't be confirmed) instead of
+  // writing "Address not found" into it.
   const fetchAddressFromCoordinates = async (latitude, longitude) => {
-    // Skip fetching address automatically if the user is actively selecting a place manually
-    if (isSearching) return;
+    if (searchingRef.current) return;
+    const prev = lastGeo.current;
+    if (prev && Math.abs(prev.latitude - latitude) < 0.00015 && Math.abs(prev.longitude - longitude) < 0.00015) return;
+    lastGeo.current = { latitude, longitude };
+    const seq = ++geoSeq.current;
 
     setLoading(true);
     try {
       const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&key=${GOOGLE_MAPS_API_KEY}`;
       const response = await fetch(url);
       const data = await response.json();
+      if (!mounted.current || seq !== geoSeq.current) return;
 
       if (data.status === 'OK' && data.results?.length > 0) {
         setAddress(data.results[0].formatted_address);
         setCityState(extractCityState(data.results[0].address_components));
+        setAddressError(null);
       } else {
-        setAddress('Address not found');
         console.log('Geocode status failure:', data.status, data.error_message);
+        lastGeo.current = null; // let the same spot be tried again
+        setAddress('');
+        setAddressError("We couldn't find an address here. Move the pin a little or search for it.");
       }
     } catch (error) {
       console.log('Reverse geocoding error:', error);
-      setAddress('Failed to fetch address');
+      if (!mounted.current || seq !== geoSeq.current) return;
+      lastGeo.current = null;
+      setAddress('');
+      setAddressError('Could not load the address. Check your connection, then move the pin to retry.');
     } finally {
-      setLoading(false);
+      if (mounted.current && seq === geoSeq.current) setLoading(false);
     }
   };
 
+  // Map settles come in bursts: look the address up once the map has been still for a moment.
+  const scheduleAddressFetch = (latitude, longitude) => {
+    clearTimeout(geoTimer.current);
+    geoTimer.current = setTimeout(() => fetchAddressFromCoordinates(latitude, longitude), 450);
+  };
+
   // FETCH CURRENT LOCATION AND CENTER MAP ON IT
-  const goToCurrentLocation = async () => {
+  // silent: the automatic attempt when the screen opens -- no alerts and no "turn on location" dialog;
+  // if it can't get a fix the map simply stays where it opened and the buyer drags or searches.
+  const goToCurrentLocation = async ({ silent = false } = {}) => {
     const hasPermission = await requestLocationPermission();
+    if (!mounted.current) return;
     if (!hasPermission) {
-      Alert.alert(
-        'Permission Denied',
-        'Location permission is required to detect your current location.',
-      );
+      if (!silent) {
+        Alert.alert(
+          'Location permission is off',
+          'Allow location for Kwik Kart in Settings to use your current location, or search for the address instead.',
+        );
+      }
       return;
     }
 
     Geolocation.getCurrentPosition(
       (position) => {
+        if (!mounted.current) return;
         const { latitude, longitude } = position.coords;
         setCoordinates({ latitude, longitude });
         mapRef.current?.animateToRegion(
@@ -139,6 +184,7 @@ export default function EcommerceMapSelectionScreen() {
       },
       (error) => {
         console.log('Geolocation error:', error);
+        if (silent || !mounted.current) return;
         // error.code is the standard W3C PositionError code (@react-native-community/geolocation
         // native module always sends one of these) — a single generic "try again" alert here
         // hid the real cause. POSITION_UNAVAILABLE (both GPS and network providers off, or the
@@ -161,7 +207,7 @@ export default function EcommerceMapSelectionScreen() {
           );
         }
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000, showLocationDialog: !silent },
     );
   };
 
@@ -170,24 +216,18 @@ export default function EcommerceMapSelectionScreen() {
   // passes initialCoordinates in — that case must show the venue that's already picked (with
   // its address filled in) instead of silently jumping to wherever the device currently is,
   // which would blank out a perfectly good existing pin before the user even sees it.
+  // Otherwise: show the opening point's address straight away (the last known location is usually
+  // right), then quietly move to the live GPS fix.
   useEffect(() => {
-    if (passedCoordinates) {
-      fetchAddressFromCoordinates(passedCoordinates.latitude, passedCoordinates.longitude);
-    } else {
-      goToCurrentLocation();
-    }
+    fetchAddressFromCoordinates(initialCoords.latitude, initialCoords.longitude);
+    if (!passedCoordinates) goToCurrentLocation({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // MAP REGION CHANGE
   const handleRegionChangeComplete = (newRegion) => {
-    const newCoords = {
-      latitude: newRegion.latitude,
-      longitude: newRegion.longitude,
-    };
-
-    setCoordinates(newCoords);
-    fetchAddressFromCoordinates(newRegion.latitude, newRegion.longitude);
+    setCoordinates({ latitude: newRegion.latitude, longitude: newRegion.longitude });
+    scheduleAddressFetch(newRegion.latitude, newRegion.longitude);
   };
 
   // FETCH AUTOCOMPLETE SUGGESTIONS
@@ -221,7 +261,8 @@ export default function EcommerceMapSelectionScreen() {
   // HANDLE PLACE SELECT
   const handlePlaceSelect = async (item) => {
     try {
-      setIsSearching(true); // Lock auto reverse-geocoding temporarily
+      searchingRef.current = true; // Lock auto reverse-geocoding temporarily
+      clearTimeout(geoTimer.current);
       setSearchText(item.description);
       setSuggestions([]);
       Keyboard.dismiss();
@@ -235,7 +276,11 @@ export default function EcommerceMapSelectionScreen() {
         const lng = data.result.geometry.location.lng;
 
         setCoordinates({ latitude: lat, longitude: lng });
+        geoSeq.current += 1; // an older lookup still in flight must not overwrite this address
+        lastGeo.current = { latitude: lat, longitude: lng };
+        setLoading(false);
         setAddress(data.result.formatted_address || item.description);
+        setAddressError(null);
         setCityState(extractCityState(data.result.address_components));
 
         mapRef.current?.animateToRegion(
@@ -254,7 +299,7 @@ export default function EcommerceMapSelectionScreen() {
       console.log('Place details error:', error);
     } finally {
       // Release auto lock after allowing animation space
-      setTimeout(() => setIsSearching(false), 1200);
+      setTimeout(() => { searchingRef.current = false; }, 1200);
     }
   };
 
@@ -371,7 +416,7 @@ export default function EcommerceMapSelectionScreen() {
         {/* CURRENT LOCATION BUTTON */}
         <TouchableOpacity
           style={styles.currentLocationButton}
-          onPress={goToCurrentLocation}
+          onPress={() => goToCurrentLocation()}
           activeOpacity={0.8}
         >
           <Icon name="locate" size={22} color={THEME_COLOR} />
@@ -384,21 +429,20 @@ export default function EcommerceMapSelectionScreen() {
 
         <View style={styles.addressRow}>
           <Icon name="location" size={24} color={THEME_COLOR} />
+          {/* The text and button keep their place while an address loads (a small spinner shows
+              instead), so the card no longer flickers as the map moves. */}
           <Text style={styles.addressText} numberOfLines={3}>
-            {loading ? 'Fetching address...' : address || 'Move map to select exact location'}
+            {address || (loading ? 'Fetching address...' : addressError || 'Move map to select exact location')}
           </Text>
+          {loading ? <ActivityIndicator size="small" color={THEME_COLOR} style={styles.addressSpinner} /> : null}
         </View>
 
         <TouchableOpacity
-          style={[styles.confirmButton, (!address || loading) && styles.disabledButton]}
+          style={[styles.confirmButton, (!address || loading || savingStore) && styles.disabledButton]}
           onPress={handleConfirmLocation}
-          disabled={!address || loading}
+          disabled={!address || loading || savingStore}
         >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
-          ) : (
-            <Text style={styles.confirmButtonText}>Confirm Location</Text>
-          )}
+          <Text style={styles.confirmButtonText}>{savingStore ? 'Saving...' : 'Confirm Location'}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -528,7 +572,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 20,
+    minHeight: 66, // three lines of address: the card keeps one height as the text changes
   },
+  addressSpinner: { marginLeft: 8 },
   addressText: {
     flex: 1,
     fontSize: 15,

@@ -96,11 +96,20 @@ export default function GlowTabBar({ items, activeKey, onPress }) {
   };
   return (
     <View style={styles.outer} pointerEvents="box-none">
-      <LinearGradient colors={['#7C2A42', '#641E32', '#4A1424']} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      {/* The gradient is a background layer, not the bar's container: on iOS LinearGradient's layer has
+          masksToBounds = YES, which cut off the top of the raised active circle. */}
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        <LinearGradient
+          pointerEvents="none"
+          colors={['#7C2A42', '#641E32', '#4A1424']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
         {items.map((it) => (it.render
           ? <View key={it.key} style={styles.item}>{it.render()}</View>
           : <Item key={it.key} item={it} active={it.key === sel} onPress={() => choose(it.key)} />))}
-      </LinearGradient>
+      </View>
     </View>
   );
 }
@@ -112,6 +121,7 @@ const styles = StyleSheet.create({
   outer: { paddingTop: LIFT, marginTop: -LIFT },
   bar: {
     flexDirection: 'row',
+    backgroundColor: BAR, // under the gradient; also gives the iOS shadow its shape
     paddingTop: 8,
     elevation: 12,
     shadowColor: '#2B1A1F',

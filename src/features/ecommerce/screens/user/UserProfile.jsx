@@ -50,7 +50,8 @@ const GENERAL_MENU = [
   // { id: '3', title: 'Saved Lists', icon: 'bookmark', type: 'mci' },
   { id: '4', title: 'Wishlist', icon: 'heart-outline', type: 'mci', go: ['EcommerceWishlist'] },
   { id: '5', title: 'Address', icon: 'map-marker', type: 'mci', go: ['EcommerceAddresses'] },
-  { id: '7', title: 'My video calls', icon: 'video-outline', type: 'mci', go: ['EcommerceVideoCalls'] },
+  // My video calls hidden (2026-12-28). Uncomment to restore.
+  // { id: '7', title: 'My video calls', icon: 'video-outline', type: 'mci', go: ['EcommerceVideoCalls'] },
 ];
 
 // Screens that can show one exhibition's data only (they read route.params.exhibitionId).

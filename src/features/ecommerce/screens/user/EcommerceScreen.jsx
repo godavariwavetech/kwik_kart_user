@@ -345,19 +345,17 @@ export default function EcommerceScreen({ navigation, route }) {
           />
         }
       >
-        {/* ---- Welcome row: avatar (opens the same Admin/Vendor Dashboard + My Organizations
-            menu the old hamburger did), greeting, notifications, cart ---- */}
+        {/* ---- Welcome row: avatar (opens Profile), greeting, cart ---- */}
         <View style={[styles.section, styles.welcomeRow, { marginTop: insets.top + spacing.s }]}>
+          {/* Avatar -> Profile screen (2026-12-28; it used to open the Sidebar menu modal). The store's
+              Profile tab when this Home is inside the store tabs, else the standalone MartProfile. */}
           <TouchableOpacity
             style={styles.avatarWrap}
             activeOpacity={0.85}
             onPress={() =>
-              navigation.navigate('Sidebar', {
-                orgId,
-                isOrgAdmin: activeOrg?.role_key === 'org_admin',
-                isVendor,
-              })
+              navigation.navigate((navigation.getState()?.routeNames || []).includes('StoreProfile') ? 'StoreProfile' : 'MartProfile')
             }
+            testID="home-avatar"
           >
             {user?.profile_image ? (
               <Image source={{ uri: user.profile_image }} style={styles.avatarImg} />
@@ -390,8 +388,7 @@ export default function EcommerceScreen({ navigation, route }) {
             </>
           ) : null}
 
-          {/* Store notifications (2026-11-06): unread count for THIS store; the screen can also
-              show every store the customer belongs to. */}
+          {/* Store notifications bell hidden (2026-12-28). Uncomment to restore.
           <TouchableOpacity
             style={styles.iconBtn}
             activeOpacity={0.75}
@@ -404,6 +401,7 @@ export default function EcommerceScreen({ navigation, route }) {
               </View>
             ) : null}
           </TouchableOpacity>
+          */}
 
           <TouchableOpacity
             style={styles.iconBtn}
@@ -448,7 +446,8 @@ export default function EcommerceScreen({ navigation, route }) {
                 </View>
               ) : null}
             </View>
-            <Icon name="chevron-down" size={18} color={ECOM.accent} />
+            {/* STORE_ONLY_BUILD: one store, nothing to switch to, so no dropdown arrow. */}
+            {!STORE_ONLY_BUILD ? <Icon name="chevron-down" size={18} color={ECOM.accent} /> : null}
           </TouchableOpacity>
         </View>
 
