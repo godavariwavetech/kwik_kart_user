@@ -8,12 +8,12 @@
 // Fallbacks: LAN http://192.168.1.25:2407/public_app · emulator http://10.0.2.2:2407/public_app
 // export const baseURL = "https://api.utsavz.com/public_app";
 
-// export const baseURL = "https://api.kwikkart.in/public_app";
+// ios-test-deploy (TestFlight / App Review build) talks to the LIVE API since 2026-12-28.
+export const baseURL = "https://api.kwikkart.in/public_app";
 
 // Local backend (staging DB) on this PC, reached from a USB phone via `adb reverse tcp:2407 tcp:2407`.
 // iOS TestFlight builds (ios-deploy) talk to the staging API -- a device can't reach 127.0.0.1, and iOS blocks plain http.
-// ios-test-deploy (TestFlight / App Review build) talks to the staging API.
-export const baseURL = "https://stagingapi.kwikkart.in/public_app";
+// export const baseURL = "https://stagingapi.kwikkart.in/public_app";
 
 // Exhibition Mode testing (2026-12-10): the exhibition API is only on the exhibition-user-api branch.
 // export const baseURL = "http://127.0.0.1:2407/public_app";
@@ -66,4 +66,4 @@ export const SUPPORT_EMAIL = "hello@kwikkart.in";
 // STORE_ONLY_BUILD (featureFlags.js) only: the org_id of the store every login lands on. Set this to the
 // store the App Store review should see (its id in organizations_t). Null = the test build falls back to
 // the normal landing (the user's own store, else Discovery Home), which is not a store home for a new user.
-export const TEST_STORE_ORG_ID = 1032; // "Kwik Kart Test Grocery" (seeded 2026-12-26)
+export const TEST_STORE_ORG_ID = 303; // live store for App Review (staging's test store was 1032)
