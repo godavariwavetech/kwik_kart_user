@@ -629,7 +629,7 @@ export default function RootNavigator() {
                 ? "UserContestVote"
                 : pendingFContest && parseFContestCode(pendingFContest)
                   ? "UserFashionContestDetail"
-                  : !activeOrgId && exhibitionLanding
+                  : !activeOrgId && !visitorMode && exhibitionLanding
                     ? "ExhibitionHome"
                     : homeRoute({ activeOrgId, justCreatedStoreOrgId, activeOrgRole })
         }

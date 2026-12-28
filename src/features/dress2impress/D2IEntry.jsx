@@ -13,6 +13,7 @@ import { showToast } from '../ecommerce/toast';
 import { goPlans } from './D2IInfo';
 import { D, loadPhoto, savePhoto } from './d2i';
 import { PrimaryButton } from './D2IUi';
+import { isOwnImage } from './useEntered';
 
 const PICK = { mediaType: 'photo', includeBase64: false, maxWidth: 1600, maxHeight: 1600, quality: 0.85 };
 
@@ -62,9 +63,9 @@ export function EntryPanel({ navigation, contest, orgId, credits, entered = fals
   const [looks, setLooks] = useState(null);
   useFocusEffect(useCallback(() => {
     let live = true;
-    contestApi.tryOnGallery(contest.id, orgId).then((r) => { if (live) setLooks(r.data?.images || []); }).catch(() => { if (live) setLooks([]); });
+    contestApi.tryOnGallery(contest.id, orgId).then((r) => { if (live) setLooks((r.data?.images || []).filter((g) => isOwnImage(g.result_image_url, contest))); }).catch(() => { if (live) setLooks([]); });
     return () => { live = false; };
-  }, [contest.id, orgId]));
+  }, [contest, orgId]));
   useEffect(() => { loadPhoto(userId).then((p) => { if (p) setPerson((cur) => cur || p); }); }, [userId]);
   const setMyPhoto = (p) => { setPerson(p); if (p) savePhoto(userId, p); };
 
@@ -89,6 +90,7 @@ export function EntryPanel({ navigation, contest, orgId, credits, entered = fals
       if (!out?.result_image_url || !out?.id) throw new Error('The server replied without an image.');
       key.current = null;
       setResult({ id: out.id, url: out.result_image_url });
+      setLooks((l) => [{ id: out.id, result_image_url: out.result_image_url }, ...(l || []).filter((x) => x.id !== out.id)]);
       setDownloaded(false);
       refreshPlans();
     } catch (e) {
@@ -202,7 +204,7 @@ export function EntryPanel({ navigation, contest, orgId, credits, entered = fals
               <View style={s.cRow}><Text style={s.cLabel}>Virtual Try-On credits</Text><Text style={s.cVal}>{balance ?? '-'}</Text></View>
               <View style={s.cRow}><Text style={s.cLabel}>After this try-on</Text><Text style={s.cVal}>{balance != null ? Math.max(balance - perTry, 0) : '-'}</Text></View>
             </View>
-            <PrimaryButton label="Generate" icon="sparkles" onPress={generate} style={{ alignSelf: 'stretch', marginTop: 14 }} />
+            <PrimaryButton label="Generate" icon="creation" onPress={generate} style={{ alignSelf: 'stretch', marginTop: 14 }} />
             <TouchableOpacity onPress={() => setConfirmOpen(false)} style={{ padding: 12 }}><Text style={s.cancel}>Cancel</Text></TouchableOpacity>
           </View>
         </View>

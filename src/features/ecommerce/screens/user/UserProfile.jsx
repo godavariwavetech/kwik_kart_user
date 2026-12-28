@@ -177,7 +177,7 @@ export default function ProfileScreen({ navigation, route }) {
       </ScrollView>
       {/* Opened as its own screen (the Profile tab of the visitor home / an exhibition), so it keeps
           that flow's bottom bar with Profile highlighted. As Store Mode's Profile tab it has none here. */}
-      {route?.name === 'MartProfile' && !exhibitionId ? <DiscoverNav navigation={navigation} active="MartProfile" /> : null}
+      {route?.name === 'MartProfile' && !exhibitionId && !route?.params?.hideTabs ? <DiscoverNav navigation={navigation} active="MartProfile" /> : null}
       {route?.name === 'MartProfile' && exhibitionId ? (
         <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Profile" contests={!!route?.params?.contests} />
       ) : null}

@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { selectShopOrgId } from '../../../../store/slices/ecommerceSlice';
+import { backToContest } from '../../../dress2impress/contestNav';
 import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -102,7 +104,7 @@ function EmptyWishlist({ onBrowse }) {
 }
 
 export default function WishlistScreen({ navigation, route }) {
-  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeOrgId = useSelector(selectShopOrgId); // the contest's store while inside a store contest
   // Opened from an exhibition's profile: only saved products from that exhibition's stalls, opened in the
   // exhibition's own product page (so adding to cart stays inside the exhibition).
   const exhibitionId = route?.params?.exhibitionId || null;
@@ -233,7 +235,7 @@ export default function WishlistScreen({ navigation, route }) {
             <EmptyWishlist
               onBrowse={() => (exhibitionId
                 ? navigation.navigate('ExhibitionHome', { exhibitionId })
-                : navigation.navigate('Ecommerce'))}
+                : backToContest(navigation) || navigation.navigate('Ecommerce'))}
             />
           )
         }

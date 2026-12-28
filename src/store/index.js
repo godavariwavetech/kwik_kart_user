@@ -24,10 +24,20 @@ const resetStaleAuthStatus = createTransform(
   { whitelist: ["auth"] },
 );
 
+// The open contest is for this run of the app only: what is saved is always normal shopping, never a contest's cart.
+const dropActiveContest = createTransform(
+  (saved) => (saved && saved.activeContest
+    ? { ...saved, activeContest: null, normalCartOrgId: null, cartOrgId: saved.normalCartOrgId, cartAddressId: null,
+        cart: { items: [], itemsTotal: 0, vendors: [], deliveryTotal: 0, grandTotal: 0 } }
+    : saved),
+  null,
+  { whitelist: ["ecommerce"] },
+);
+
 const persistConfig = {
   key: "root",
   storage: AsyncStorage,
-  transforms: [resetStaleAuthStatus],
+  transforms: [resetStaleAuthStatus, dropActiveContest],
   // ecommerce is whitelisted so the chosen vendor survives a relaunch (mirrors
   // auth.activeEventId's persisted-selection pattern) — the cart half of that slice
   // persists along with it, but fetchCart() overwrites it with the server's copy on

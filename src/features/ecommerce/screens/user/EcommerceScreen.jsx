@@ -20,7 +20,9 @@ import * as notificationsApi from "../../../../api/endpoints/notifications";
 import * as packagesApi from "../../../../api/endpoints/packages";
 import FurniturePackagesList from "../../components/FurniturePackagesList";
 import { fetchCart, selectCategory } from "../../../../store/slices/ecommerceSlice";
+import { enterVisitorMode } from "../../../../store/slices/authSlice";
 import { resolveImage } from "../../imageUrl";
+import { SHOW_PROFILE_TAB } from "../../featureFlags";
 import { useIsFashionStore } from "../../fashionStore";
 import StoreClosedNotice from "../../components/StoreClosedNotice";
 import { reopenLabel } from "../../storeStatus";
@@ -344,19 +346,16 @@ export default function EcommerceScreen({ navigation, route }) {
           />
         }
       >
-        {/* ---- Welcome row: avatar (opens the same Admin/Vendor Dashboard + My Organizations
-            menu the old hamburger did), greeting, notifications, cart ---- */}
+        {/* ---- Welcome row: avatar (opens the Profile tab, which has Log out), greeting,
+            notifications, cart. The menu sheet it used to open is off (2026-12-28); to restore:
+            onPress={() => navigation.navigate('Sidebar', { orgId, isOrgAdmin: activeOrg?.role_key === 'org_admin', isVendor })} ---- */}
         <View style={[styles.section, styles.welcomeRow, { marginTop: insets.top + spacing.s }]}>
           <TouchableOpacity
             style={styles.avatarWrap}
             activeOpacity={0.85}
-            onPress={() =>
-              navigation.navigate('Sidebar', {
-                orgId,
-                isOrgAdmin: activeOrg?.role_key === 'org_admin',
-                isVendor,
-              })
-            }
+            onPress={() => navigation.navigate(SHOW_PROFILE_TAB ? 'StoreProfile' : 'MartProfile')}
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
           >
             {user?.profile_image ? (
               <Image source={{ uri: user.profile_image }} style={styles.avatarImg} />
@@ -418,15 +417,12 @@ export default function EcommerceScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
-        {/* ---- Active organization card: switching orgs/products/categories all key off
-            orgId above, which falls back through Redux's activeOrgId -- so tapping through to
-            MyMarts and switching there is all this needs to do. ---- */}
+        {/* ---- Active store card, with the way out to Visitor Home. Switching stores from this card
+            is commented out (2026-12-28); stores are picked in Visitor Home > My Stores. To
+            restore: make this View a TouchableOpacity with
+            onPress={() => navigation.navigate('MyMarts')} and bring back the chevron below. ---- */}
         <View style={styles.section}>
-          <TouchableOpacity
-            style={styles.orgCard}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('MyMarts')}
-          >
+          <View style={styles.orgCard}>
             <View style={styles.orgLogoBox}>
               {activeOrg?.logo ? (
                 <Image source={{ uri: resolveImage(activeOrg.logo) }} style={styles.orgLogoImg} />
@@ -447,8 +443,20 @@ export default function EcommerceScreen({ navigation, route }) {
                 </View>
               ) : null}
             </View>
-            <Icon name="chevron-down" size={18} color={ECOM.accent} />
-          </TouchableOpacity>
+            {/* <Icon name="chevron-down" size={18} color={ECOM.accent} /> */}
+            {/* Leaving the store re-mounts the navigator on Visitor Home (RootNavigator), and the
+                app reopens there next time. */}
+            <TouchableOpacity
+              style={styles.visitorBtn}
+              activeOpacity={0.85}
+              onPress={() => dispatch(enterVisitorMode())}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Go to Visitor Home"
+            >
+              <Icon name="home" size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Exhibition Mode (preview) card hidden (2026-12-15). Uncomment to restore.
@@ -655,6 +663,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 10,
   },
+  visitorBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: ECOM.primary, alignItems: "center", justifyContent: "center" },
   orgLogoBox: {
     width: 32,
     height: 32,

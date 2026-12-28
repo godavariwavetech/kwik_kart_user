@@ -24,7 +24,8 @@ export const decide = (orgId, memberId, action, roleId) =>
   api.post(`/orgs/${orgId}/approvals/${memberId}`, roleId ? { action, role_id: roleId } : { action });
 
 // Redeem a role invite code (any authenticated user).
-export const redeem = (code) => api.post("/roles/redeem", { code });
+// orgId (optional): only accept a code of this org.
+export const redeem = (code, orgId) => api.post("/roles/redeem", orgId ? { code, org_id: orgId } : { code });
 
 // Request a join/staff role for yourself against an org (onboarding preferences).
 export const requestRole = (orgId, roleKey) =>

@@ -10,7 +10,7 @@ import { resolveImage } from '../ecommerce/imageUrl';
 import { showToast } from '../ecommerce/toast';
 import PremiumEmpty from '../../components/ui/PremiumEmpty';
 import { D, SERIF, ctxOf, loadSaved } from './d2i';
-import useEntered, { showAlreadyIn } from './useEntered';
+import useEntered, { isOwnImage, showAlreadyIn } from './useEntered';
 import { D2IHeader, PrimaryButton, Wave } from './D2IUi';
 
 const W = Dimensions.get('window').width;
@@ -35,7 +35,7 @@ export default function D2ISavedScreen({ navigation, route }) {
     local.forEach((l) => { byId[String(l.resultId)] = l; });
     try {
       const r = await contestApi.tryOnGallery(id, orgId);
-      const server = r.data?.images || [];
+      const server = (r.data?.images || []).filter((g) => isOwnImage(g.result_image_url, contest));
       const merged = server.map((g) => ({ ...(byId[String(g.id)] || {}), resultId: g.id, url: g.result_image_url, used: !!g.used, productBrand: g.product_brand || null, productCode: g.product_code || null }));
       // A look this phone just made but the gallery doesn't list yet (e.g. a slow reply) is still shown.
       local.forEach((l) => { if (!merged.some((m) => String(m.resultId) === String(l.resultId)) && l.resultId) merged.push({ ...l, used: false }); });
@@ -48,7 +48,7 @@ export default function D2ISavedScreen({ navigation, route }) {
       setItems(local.map((l) => ({ ...l, used: false })));
       setError(e.message || 'Could not refresh your saved looks');
     }
-  }, [id, orgId, userId, justMadeId]);
+  }, [id, orgId, userId, justMadeId, contest]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const go = (i) => {

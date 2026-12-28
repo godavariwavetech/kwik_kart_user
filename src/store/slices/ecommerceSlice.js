@@ -7,11 +7,15 @@ import * as ecommerceApi from "../../api/endpoints/ecommerce";
 export const fetchCart = createAsyncThunk("ecommerce/fetchCart", async (orgId, { getState, rejectWithValue }) => {
   try {
     const st = getState();
+    const contestId = st.ecommerce.activeContest?.id || 0;
     // Delivery is judged only against Checkout's chosen delivery address (2026-10-24) -- never the
     // browsing location, so nothing is marked undeliverable before an address is picked.
-    const extra = st.ecommerce.cartAddressId ? { address_id: st.ecommerce.cartAddressId } : undefined;
+    const extra = {
+      ...(st.ecommerce.cartAddressId ? { address_id: st.ecommerce.cartAddressId } : {}),
+      ...(contestId ? { contest_id: contestId } : {}),
+    };
     const res = await ecommerceApi.getCart(orgId ?? st.ecommerce.cartOrgId ?? undefined, extra);
-    return res.data; // { items, items_total }
+    return { ...res.data, contestId }; // { items, items_total } + whose cart it is
   } catch (e) {
     return rejectWithValue(e.message);
   }
@@ -80,6 +84,12 @@ const initialState = {
   // vendor's item count, subtotal and own delivery charge, straight from GET /ecommerce/cart.
   cart: { items: [], itemsTotal: 0, vendors: [], deliveryTotal: 0, grandTotal: 0 },
   cartOrgId: null, // the org whose cart `cart` holds
+  // The store-created contest the shopper is inside: { id, orgId, title }, or null = normal shopping. The one source of
+  // truth for contest scoping: api/axios.js sends its id with every cart, wishlist and order request, so a contest has
+  // its own. Set by the contest screen, cleared on Exit; never saved to the phone (store/index.js), so a restart always
+  // opens normal shopping.
+  activeContest: null,
+  normalCartOrgId: null, // cartOrgId to go back to when the contest is left
   cartStatus: "idle",
   // Delivery serviceability (2026-10-03). userLocation: where the buyer is browsing from --
   // { lat, lng, source: 'gps' | 'address', label } or null (unknown); refreshed each time Super
@@ -94,6 +104,19 @@ const initialState = {
   cartAddressId: null,
   // address_location_missing from GET /ecommerce/cart (that address has no map pin).
   cartAddressLocationMissing: false,
+};
+
+// By name, as tryAtHomeSlice does: importing authSlice here would pull the whole API client in.
+const LEAVES_CONTEST = ["logout", "verifyOtp/fulfilled", "setActiveOrg", "setActiveOrgJustCreated", "enterVisitorMode", "clearActiveOrg"].map((n) => `auth/${n}`);
+const EMPTY_CART = { items: [], itemsTotal: 0, vendors: [], deliveryTotal: 0, grandTotal: 0 };
+// Out of the contest: its cart is dropped from memory and the normal one is read again when next opened.
+const leaveContest = (s) => {
+  if (!s.activeContest) return;
+  s.activeContest = null;
+  s.cart = { ...EMPTY_CART };
+  s.cartOrgId = s.normalCartOrgId;
+  s.normalCartOrgId = null;
+  s.cartAddressId = null;
 };
 
 const ecommerceSlice = createSlice({
@@ -115,6 +138,18 @@ const ecommerceSlice = createSlice({
     setCartAddressId(state, action) {
       state.cartAddressId = action.payload || null;
     },
+    enterContest(state, action) {
+      const { id, orgId, title } = action.payload;
+      if (state.activeContest?.id === id && state.activeContest?.orgId === orgId) return;
+      if (!state.activeContest) state.normalCartOrgId = state.cartOrgId;
+      state.activeContest = { id, orgId, title: title || null };
+      state.cart = { ...EMPTY_CART }; // never show the previous context's cart meanwhile
+      state.cartOrgId = orgId;
+    },
+    // payload: the contest being left. Ignored when another one has been entered since.
+    exitContest(state, action) {
+      if (state.activeContest && state.activeContest.id === action.payload) leaveContest(state);
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -128,6 +163,8 @@ const ecommerceSlice = createSlice({
         }
       })
       .addCase(fetchCart.fulfilled, (s, a) => {
+        // A late answer for a contest since left (or for the normal cart after entering one).
+        if ((a.payload.contestId || 0) !== (s.activeContest?.id || 0)) return;
         s.cartStatus = "succeeded";
         s.cart = {
           items: a.payload.items || [],
@@ -140,9 +177,18 @@ const ecommerceSlice = createSlice({
       })
       .addCase(fetchCart.rejected, (s) => {
         s.cartStatus = "failed";
-      });
+      })
+      // Switching store, or a different account: no contest is open any more.
+      .addMatcher(
+        (a) => LEAVES_CONTEST.includes(a.type),
+        leaveContest,
+      );
   },
 });
 
-export const { selectCategory, setLocationStatus, setUserLocation, setCartAddressId } = ecommerceSlice.actions;
+// The store whose cart / orders / wishlist are on screen: the contest's while inside one, else the active store.
+export const selectShopOrgId = (s) => s.ecommerce.activeContest?.orgId ?? s.auth.activeOrgId;
+export const selectActiveContestId = (s) => s.ecommerce.activeContest?.id || 0;
+
+export const { selectCategory, setLocationStatus, setUserLocation, setCartAddressId, enterContest, exitContest } = ecommerceSlice.actions;
 export default ecommerceSlice.reducer;

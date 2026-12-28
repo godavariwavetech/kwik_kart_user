@@ -8,7 +8,7 @@ import { C } from './DiscoverUi';
 
 // Invite-only join, in place: Discovery Home opens this instead of another screen. `target` is
 // { kind: 'exhibition' | 'org', item }. Calls onJoined() after a successful join so the home refreshes
-// (the card then reads "Joined").
+// (the card then reads "Joined"). target.onlyThis: refuse a code that belongs to another store.
 export default function CodeJoinModal({ target, onClose, onJoined }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
@@ -36,7 +36,7 @@ export default function CodeJoinModal({ target, onClose, onJoined }) {
         await exhibitionsApi.joinExhibition(c);
         showToast(`You joined ${name}`);
       } else {
-        const res = await rolesApi.redeem(c);
+        const res = await rolesApi.redeem(c, target.onlyThis ? item.id : undefined);
         if (String(res.data?.org_id) !== String(item.id)) {
           showToast(`You joined ${res.data?.org_name || 'a store'}`);
         } else {
@@ -58,7 +58,7 @@ export default function CodeJoinModal({ target, onClose, onJoined }) {
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <View style={styles.card}>
           <Text style={styles.title}>Enter invite code</Text>
-          <Text style={styles.sub} numberOfLines={2}>{name} is invite-only. Enter the code the organiser gave you.</Text>
+          <Text style={styles.sub} numberOfLines={2}>{name} is invite-only. Enter the code the {kind === 'org' ? 'store' : 'organiser'} gave you.</Text>
           <TextInput
             style={styles.input}
             value={code}

@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { ECOM } from '../palette';
 import { selectTryAtHomeCount } from '../../../store/slices/tryAtHomeSlice';
+import { selectShopOrgId } from '../../../store/slices/ecommerceSlice';
 import { TRY_LABEL } from './TryAtHomeCard';
 import { useIsFashionStore } from '../fashionStore';
 
@@ -14,13 +15,13 @@ import { useIsFashionStore } from '../fashionStore';
 // Someone who joined this store through a friend's shared Try & Buy (2026-11-17) has Try & Buy
 // only here: no normal cart, so no switch (server: GET /orgs/:id/my-access try_buy_only).
 export const useTryBuyOnly = () =>
-  useSelector((s) => !!s.access?.byOrg?.[s.auth.activeOrgId]?.try_buy_only);
+  useSelector((s) => !!s.access?.byOrg?.[selectShopOrgId(s)]?.try_buy_only);
 
 export default function CartTypeSwitch({ navigation, value }) {
   const cartCount = useSelector((s) => s.ecommerce.cart.items.reduce((n, it) => n + it.qty, 0));
   const tryCount = useSelector(selectTryAtHomeCount);
   const tryBuyOnly = useTryBuyOnly();
-  const orgId = useSelector((s) => s.auth.activeOrgId);
+  const orgId = useSelector(selectShopOrgId);
   const isFashion = useIsFashionStore(orgId);
   // Try & Buy belongs to Fashion stores only: a grocery store's cart shows no switch. (Kept if the
   // Try & Buy cart already holds items, so nothing becomes unreachable.)

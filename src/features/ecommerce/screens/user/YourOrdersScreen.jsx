@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { selectShopOrgId } from '../../../../store/slices/ecommerceSlice';
 import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -49,7 +50,7 @@ const STATUS_LABEL = {
 
 export default function YourOrdersScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
-  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeOrgId = useSelector(selectShopOrgId); // the contest's store while inside a store contest
   // Opened from an exhibition's Orders tab: only that exhibition's orders, not the active store's.
   const exhibitionId = route?.params?.exhibitionId || null;
   const [orders, setOrders] = useState(null);

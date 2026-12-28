@@ -1,11 +1,12 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import * as discoverApi from '../../api/endpoints/discover';
 import { showToast, confirm } from '../ecommerce/toast';
 import { useDispatch } from 'react-redux';
-import { setActiveOrg } from '../../store/slices/authSlice';
+import { enterContest, exitContest } from '../../store/slices/ecommerceSlice';
+import { fetchAccess } from '../../store/slices/accessSlice';
 import * as ecommerceApi from '../../api/endpoints/ecommerce';
 import D2ITabBar from './D2ITabBar';
 import YourOrdersScreen from '../ecommerce/screens/user/YourOrdersScreen';
@@ -21,7 +22,7 @@ import { D, ctxOf } from './d2i';
 import { PrimaryButton } from './D2IUi';
 import { ContestBanner, CreditPill, goPlans, useContestCredits } from './D2IInfo';
 import { EntryPanel, LeaderboardBlock } from './D2IEntry';
-import useEntered from './useEntered';
+import useEntered, { isOwnImage } from './useEntered';
 import D2IPerformanceScreen from './D2IPerformanceScreen';
 import useCatalog, { money, sortProducts } from './useCatalog';
 
@@ -48,18 +49,37 @@ export default function D2IContestScreen({ navigation, route }) {
   // Bottom-bar tab. Home is this contest; the other four show that screen's content right here, for this
   // contest's exhibition (or store), so the visitor never leaves the contest.
   const [tab, setTab] = useState('Home');
-  const pickTab = (k) => {
-    if (k !== 'Home' && !exId && contest?.org_id) dispatch(setActiveOrg(contest.org_id));
-    setTab(k);
-  };
+  const pickTab = setTab;
+  // A store-created contest is its own place: while this screen is open its cart, wishlist and orders are the
+  // contest's (ecommerceSlice.activeContest). The store is NOT made the active one: that would restart the app on the
+  // store's home.
+  const scopeId = !exId && contest?.org_id ? contest.id : null;
+  const enter = useCallback(() => {
+    if (scopeId) dispatch(enterContest({ id: scopeId, orgId: contest.org_id, title: contest.title }));
+  }, [dispatch, scopeId, contest]);
+  useLayoutEffect(() => {
+    if (!scopeId) return undefined;
+    enter();
+    dispatch(fetchAccess(contest.org_id));
+    return () => dispatch(exitContest(scopeId));
+  }, [dispatch, enter, scopeId, contest]);
+  useFocusEffect(enter);
+  // The phone's Back from Orders, Wishlist, Cart or Profile goes to the contest's Home tab; from there it leaves.
+  usePreventRemove(!!scopeId && tab !== 'Home', () => setTab('Home'));
+  // "Back to the contest" from a screen on top of it (contestNav.js).
+  const homeAt = route.params?.homeAt;
+  useEffect(() => { if (homeAt) setTab('Home'); }, [homeAt]);
   // The hosted screens get a navigation whose Back / "Continue shopping" lead back to this contest's Home tab.
   const hostNav = useMemo(() => ({
     ...navigation,
     goBack: () => setTab('Home'),
     navigate: (name, params) => (name === 'ExhibitionHome' ? setTab('Home') : navigation.navigate(name, params)),
-    popTo: (name, params) => (name === 'ExhibitionHome' ? setTab('Home') : navigation.popTo(name, params)),
-  }), [navigation]);
-  const hostRoute = useMemo(() => ({ key: `d2i-${tab}`, name: `D2I${tab}`, params: { exhibitionId: exId, orgId: contest?.org_id, embedded: true, showBack: true, contests: true, contest } }), [tab, exId, contest]);
+    popTo: (name, params) => (name === 'ExhibitionHome' || (scopeId && name === 'D2IContest') ? setTab('Home') : navigation.popTo(name, params)),
+    // A hosted screen must not replace the contest it sits in: open the next one on top.
+    ...(scopeId ? { replace: (name, params) => navigation.navigate(name, params) } : {}),
+  }), [navigation, scopeId]);
+  const pickedAddressId = route.params?.selectedAddressId; // handed back by the address list, for the Cart tab
+  const hostRoute = useMemo(() => ({ key: `d2i-${tab}`, name: `D2I${tab}`, params: { exhibitionId: exId, orgId: contest?.org_id, embedded: true, showBack: true, contests: true, contest, ...(scopeId ? { addressTarget: 'D2IContest', selectedAddressId: pickedAddressId } : {}) } }), [tab, exId, contest, scopeId, pickedAddressId]);
   // Joined: the visitor has an entry here, joined it just now, is approved / a member of a non-public one, or it is
   // a store contest (only that store's members see those). Anything else has to join, request or enter a code first.
   const joined = !!contest && (!!contest.joined || granted || !exId || (access !== 'public' && action === 'open'));
@@ -143,7 +163,8 @@ export default function D2IContestScreen({ navigation, route }) {
   };
   // Has this visitor submitted a look here? ("joined" alone is not enough: they may have joined and not entered yet.)
   // null until known; a rejected entry does not count, so they can upload again.
-  const { entered } = useEntered(contest, joined, refreshKey);
+  const { entered, entry } = useEntered(contest, joined, refreshKey);
+  const [lookRatio, setLookRatio] = useState(3 / 4); // of the submitted image, so all of it is shown
   if (!contest) return null;
   // A contest whose stalls have no catalogue (e.g. an exhibition with no stalls) carries on with the app's existing
   // "your own outfit photo" Virtual Try-On, which uses the same credits.
@@ -251,8 +272,18 @@ export default function D2IContestScreen({ navigation, route }) {
                 </View>
               </View>
               <PrimaryButton label="Show Scoreboard" icon="chart-bar" style={styles.scoreBtn} onPress={() => navigation.navigate('D2IPerformance', { contest })} />
+              {isOwnImage(entry?.photo_url, contest) ? (
+                <>
+                <Text style={styles.submittedTitle}>Your Submitted Try-on Image</Text>
+                <Image
+                  source={{ uri: resolveImage(entry.photo_url) }} style={[styles.submitted, { aspectRatio: lookRatio }]} resizeMode="cover" accessibilityLabel="Your submitted look"
+                  onLoad={({ nativeEvent: { source: im } }) => { if (im?.width && im?.height) setLookRatio(im.width / im.height); }}
+                />
+                </>
+              ) : null}
               </> : null}
-              <EntryPanel key={`e${refreshKey}`} credits={credits} entered={entered} navigation={navigation} contest={contest} orgId={ctxOf(contest).orgId} />
+              {/* "Your try-ons" after entering, hidden for now: the submitted image above is shown instead. To bring it back, drop the !entered check. */}
+              {!entered ? <EntryPanel key={`e${refreshKey}`} credits={credits} entered={entered} navigation={navigation} contest={contest} orgId={ctxOf(contest).orgId} /> : null}
             </View>
           ) : groups.length === 0 ? (
             noCatalog
@@ -401,6 +432,8 @@ const styles = StyleSheet.create({
   joinedCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: D.tint2, borderRadius: 16, padding: 14, marginBottom: 12 },
   joinedTitle: { fontSize: 15, fontWeight: '800', color: D.ink },
   joinedSub: { fontSize: 12.5, color: D.muted, marginTop: 2 },
+  submittedTitle: { color: D.ink, fontSize: 16, fontWeight: '800', marginBottom: 10 },
+  submitted: { width: '100%', borderRadius: 22, backgroundColor: D.tint },
   scoreBtn: { alignSelf: 'center', paddingHorizontal: 28, marginBottom: 14 },
   page: { flex: 1, backgroundColor: D.paper },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },

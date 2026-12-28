@@ -93,6 +93,8 @@ const initialState = {
   // app then reopens on Discovery Home instead of auto-picking one of their stores. Any org switch
   // (setActiveOrg) turns it off again. Persisted with the rest of auth; missing = false.
   visitorMode: false,
+  // The store that was open when the user left for Visitor Home, so "User Home" there reopens it.
+  lastStoreId: null,
 };
 
 const pending = (s) => {
@@ -141,6 +143,7 @@ const authSlice = createSlice({
     },
     // "Visitor Home": leave the current org for Discovery Home, and stay there on the next launch.
     enterVisitorMode(state) {
+      if (state.activeOrgId) state.lastStoreId = state.activeOrgId;
       state.activeOrgId = null;
       state.justCreatedStoreOrgId = null;
       state.visitorMode = true;

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, RefreshControl, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { backToContest } from './contestNav';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import LinearGradient from 'react-native-linear-gradient';
@@ -138,7 +139,8 @@ export default function D2IPerformanceScreen({ navigation, route }) {
   const [code, setCode] = useState(entry?.entry_code || null);
   const share = () => (code ? shareEntry(code, contest?.title) : showToast(entry ? 'Your entry link is not ready yet' : 'Submit a look to this contest first'));
   // Just submitted: back to Visitor Home (not the finished form). Opened from the contest page or My Score Board: back to it.
-  const back = () => ((entry && !fromList) || !navigation.canGoBack() ? navigation.popTo('VisitorHome') : navigation.goBack());
+  // Inside a store contest, after entering: back to that contest, not out to the Visitor Home.
+  const back = () => (entry && !fromList && backToContest(navigation) ? null : (entry && !fromList) || !navigation.canGoBack() ? navigation.popTo('VisitorHome') : navigation.goBack());
   return (
     <View style={styles.page}>
       <StatusBar barStyle="dark-content" backgroundColor={D.paper} />

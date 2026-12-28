@@ -35,7 +35,7 @@ import { serviceabilityText } from '../../../location';
 
 import { resolveImage } from '../../../imageUrl';
 import { otherPriceLabel } from '../../../otherPrice';
-import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, clearTryAtHome, tryLinesOf, TRY_AT_HOME_MAX_QTY } from '../../../../../store/slices/tryAtHomeSlice';
 import { TRY_COLORS, TRY_LABEL } from '../../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../../components/VirtualTryOnPaywallSheet';
@@ -277,7 +277,7 @@ export default function ExhibitionProductScreen({ navigation, route }) {
   // One seller per Try & Buy list (2026-11-22): the sheet tells the customer up front that
   // adding replaces another seller's items, and its button says "Replace & add".
   const tryOtherSeller = useSelector((st) => {
-    const other = st.tryAtHome.items.find((it) => it.vendorId !== product?.vendor_id);
+    const other = tryLinesOf(st).find((it) => it.vendorId !== product?.vendor_id);
     return other ? other.vendorName || 'another seller' : null;
   });
   // Shared Try & Buy (2026-11-17): ONLY when this screen was opened from the shared store page
@@ -353,7 +353,7 @@ export default function ExhibitionProductScreen({ navigation, route }) {
       return showToast("Couldn't load the shared Try & Buy. Please go back and try again.");
     }
     const vendorId = selections[0].product.vendor_id;
-    if (store.getState().tryAtHome.items.some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
+    if (tryLinesOf(store.getState()).some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
     setTrySheetOpen(false);
     // Same colour + size already in the list -> its quantity goes up (slice, 2026-11-13).
     const counts = { added: 0, increased: 0, max: 0 };

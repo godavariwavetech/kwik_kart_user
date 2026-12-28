@@ -20,7 +20,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { selectActiveContestId } from '../../../../store/slices/ecommerceSlice';
+import { backToContest } from '../../../dress2impress/contestNav';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
@@ -39,6 +41,8 @@ import {
   formatCharge,
 } from '../../components/TryAtHomeCard';
 import {
+  lineIdOf,
+  tryLinesOf,
   removeTryAtHomeItem,
   removeTryAtHomeLines,
   updateTryAtHomeQty,
@@ -115,7 +119,9 @@ const money = n => {
 export default function TryAtHomeCartScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
-  const items = useSelector(s => s.tryAtHome.items);
+  // Inside a store contest: that contest's own list (and no shared carts, which belong to normal shopping).
+  const items = useSelector(tryLinesOf, shallowEqual);
+  const contestId = useSelector(selectActiveContestId);
 
   const [quote, setQuote] = useState(null);
   const [quoting, setQuoting] = useState(false);
@@ -352,9 +358,9 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     () =>
       tryBuyApi
         .myShares()
-        .then(r => setOpenShares(r.data.shares || []))
+        .then(r => setOpenShares(contestId ? [] : r.data.shares || []))
         .catch(() => {}),
-    [],
+    [contestId],
   );
   useFocusEffect(
     useCallback(() => {
@@ -478,7 +484,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
   ) : null;
 
   const continueShopping = () =>
-    navigation.navigate('Ecommerce', { screen: 'StoreHome' });
+    backToContest(navigation) || navigation.navigate('Ecommerce', { screen: 'StoreHome' });
 
   const remove = async it => {
     const ok = await confirm({
@@ -504,7 +510,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     dispatch(updateTryAtHomeVariant({ lineId: it.lineId, ...patch }));
     const variantId = 'variantId' in patch ? patch.variantId : it.variantId;
     const color = 'color' in patch ? patch.color : it.color;
-    setEditingLine(`${it.productId}|${variantId ?? ''}|${color ?? ''}`);
+    setEditingLine(lineIdOf(it.productId, variantId, color, it.scope));
   };
 
   const pickAddress = () =>

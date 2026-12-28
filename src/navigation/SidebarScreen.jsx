@@ -128,12 +128,16 @@ export default function SidebarScreen({ navigation, route }) {
             />
           ) : null}
 
-          <Item
-            icon="swap-horizontal"
-            mci
-            label="My Organizations"
-            onPress={() => go('MyMarts')}
-          />
+          {/* My Organizations is hidden on the User Home menu (2026-12-28): User Home and Visitor Home
+              switch with their own header buttons. To restore it, drop the `from` check. */}
+          {from !== 'user' ? (
+            <Item
+              icon="swap-horizontal"
+              mci
+              label="My Organizations"
+              onPress={() => go('MyMarts')}
+            />
+          ) : null}
         </View>
 
         <View style={styles.logoutSection}>

@@ -10,12 +10,15 @@ import * as visitorApi from '../../api/endpoints/visitor';
 import * as orgsApi from '../../api/endpoints/orgs';
 import * as discoverApi from '../../api/endpoints/discover';
 import { resolveImage } from '../ecommerce/imageUrl';
-import { showToast } from '../ecommerce/toast';
+import { confirm, showToast } from '../ecommerce/toast';
+import { ACCESS_INVITE, ACCESS_PRIVATE, accessMeta, normalizeAccess } from '../ecommerce/accessTypes';
+import CodeJoinModal from '../discover/CodeJoinModal';
 import Skeleton from '../../components/ui/Skeleton';
 import PremiumEmpty from '../../components/ui/PremiumEmpty';
 import { openStore } from '../discover/openStore';
 import { D, dateRange } from './d2i';
 import { D2ILogo } from './D2IUi';
+import StoreTypeIcon, { StoreFrontIcon } from './StoreTypeIcon';
 import { prizeLabel, timeLabel } from './D2IInfo';
 
 const W = Dimensions.get('window').width;
@@ -25,19 +28,30 @@ const BANNER_H = Math.round(BANNER_W * 0.5);
 // Contest rows cycle through these gradients, as in the design (wine / bronze / forest / plum).
 const ROW = [['#7C2A42', '#4A1424'], ['#9A6B43', '#5E3B22'], ['#3F6B4F', '#25402F'], ['#8C5A69', '#4A2A3A']];
 
-// Store-type circles: a tint + icon per kind of store, matched on the type's name.
-const KINDS = [
-  [/grocery|super ?market/i, 'basket-outline', '#FBEFD9'], [/vegetable|fruit/i, 'carrot', '#E4F1DF'], [/fashion|cloth|garment|accessor/i, 'tshirt-crew-outline', '#FBE3EA'],
-  [/pet/i, 'paw', '#EEE6F7'], [/dairy|milk/i, 'cow', '#E3EEF8'], [/meat|non ?veg|chicken|fish/i, 'food-steak', '#FBE9DD'], [/bakery|sweet/i, 'cupcake', '#FBEBD3'],
-  [/medical|pharma/i, 'medical-bag', '#E3F3F0'], [/beauty|personal/i, 'lipstick', '#FBE3EF'], [/electronic|gadget/i, 'cellphone', '#E3E9F8'],
-  [/furniture/i, 'sofa-outline', '#F1E8DC'], [/hardware|tool|construction/i, 'hammer-wrench', '#ECECEC'], [/pooja|puja/i, 'flower-tulip-outline', '#FBE7F0'],
-  [/snack|beverage/i, 'cup-outline', '#FBEDD9'],
-];
 // Label on every contest card. Joined (the visitor has an entry) beats the access type.
 const ACCESS_LABEL = { public: 'Public', private: 'Private', invite_only: 'Invite Only' };
 const accessLabel = (c) => (c.joined ? 'Joined' : (ACCESS_LABEL[c.access_type || 'public'] || 'Public'));
 
-const kindOf = (name) => { const k = KINDS.find((x) => x[0].test(name || '')); return k ? { icon: k[1], bg: k[2] } : { icon: 'storefront-outline', bg: D.tint }; };
+// A contest card's picture: its banner, or a calendar page with the start date when it has none (or it can't be loaded).
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function ContestThumb({ contest }) {
+  const [failed, setFailed] = useState(false);
+  const uri = contest.banner_image ? resolveImage(contest.banner_image) : null;
+  useEffect(() => { setFailed(false); }, [uri]);
+  if (uri && !failed) return <Image source={{ uri }} style={styles.rowImg} resizeMode="cover" onError={() => setFailed(true)} />;
+  const start = contest.start_date ? new Date(contest.start_date) : null;
+  const ok = start && !Number.isNaN(start.getTime());
+  return (
+    <View style={[styles.rowImg, styles.rowNoImg]}>
+      {ok ? (
+        <View style={styles.cal} accessible accessibilityLabel={`Starts ${start.getDate()} ${MONTHS[start.getMonth()]}`}>
+          <View style={styles.calHead}><Text style={styles.calMonth} allowFontScaling={false}>{MONTHS[start.getMonth()]}</Text></View>
+          <Text style={styles.calDay} allowFontScaling={false}>{start.getDate()}</Text>
+        </View>
+      ) : <MaterialCommunityIcons name="calendar-blank-outline" size={28} color="#F2D38A" />}
+    </View>
+  );
+}
 
 export default function VisitorHomeScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -102,16 +116,21 @@ export default function VisitorHomeScreen({ navigation, route }) {
     navigation.navigate('D2IContest', { contest: c });
   };
 
+  const allContests = async () => contests || (await visitorApi.contests()).data?.contests || [];
   const openBanner = async (b) => {
     const l = b.link;
     if (!l) return;
     try {
       if (l.type === 'contest') {
-        const all = contests || [];
-        const hit = all.find((x) => x.id === l.id);
-        return hit ? openContest(hit) : navigation.navigate('DiscoverContestDetail', { id: l.id });
+        const hit = (await allContests()).find((x) => x.id === l.id);
+        return hit ? openContest(hit) : showToast('This contest is not available right now.');
       }
-      if (l.type === 'exhibition') return navigation.navigate('DiscoverExhibitionDetail', { id: l.id });
+      // An exhibition's banner opens its contest (a running one first), not the old exhibition page.
+      if (l.type === 'exhibition') {
+        const its = (await allContests()).filter((x) => x.exhibition_id === l.id);
+        const hit = its.find((x) => x.status === 'active') || its[0];
+        return hit ? openContest(hit) : showToast('No contest in this exhibition right now.');
+      }
       if (l.type === 'store') return openStore(l.id, navigation, dispatch);
     } catch (e) { showToast(e.message || 'Could not open this'); }
   };
@@ -119,29 +138,78 @@ export default function VisitorHomeScreen({ navigation, route }) {
   const types = stores?.store_types || [];
   const mine = useMemo(() => {
     if (!stores) return [];
-    const j = (stores.joined || []).map((o) => ({ key: `o${o.id}`, kind: 'joined', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id }));
+    const j = (stores.joined || []).map((o) => ({ key: `o${o.id}`, kind: 'joined', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id, canExit: o.role_key === 'member' || o.role_key === 'try_buy_guest' }));
     const r = (stores.recommended || []).map((o) => ({ key: `r${o.id}`, kind: 'recommended', id: o.id, name: o.name, sub: o.formatted_address || o.business_name, status: o.status, typeId: o.store_type_id }));
     return [...j, ...r];
   }, [stores]);
   const counts = useMemo(() => { const m = {}; mine.forEach((s) => { if (s.typeId) m[s.typeId] = (m[s.typeId] || 0) + 1; }); return m; }, [mine]);
   // Stores the user has not joined yet (the second half of the My Stores toggle).
-  const available = useMemo(() => (stores?.available || []).map((o) => ({ key: `a${o.id}`, kind: 'available', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id })), [stores]);
+  const available = useMemo(() => (stores?.available || []).map((o) => ({ key: `a${o.id}`, kind: 'available', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id, access: normalizeAccess(o.access_type), requested: o.membership_status === 1 })), [stores]);
   const [storesView, setStoresView] = useState('joined'); // 'joined' | 'available'
   const listed = storesView === 'available' ? available : mine;
   const shown = typeId ? listed.filter((s) => s.typeId === typeId) : listed;
-  // Join a store from the Not joined list: a store that auto-approves joins now; otherwise a request is sent.
+  const [codeStore, setCodeStore] = useState(null); // the invite-only store whose code is being entered
+  const reloadStores = async () => { try { setStores((await visitorApi.myStores()).data); } catch { /* keep the list */ } };
+  // Exit a joined store. The membership is only switched off: joining again brings everything back. Members only -- a
+  // store's own admin, seller or staff can't leave it from here.
+  const exitStore = async (s) => {
+    const ok = await confirm({
+      title: 'Exit store?', message: `You will no longer see ${s.name} or its contests in your list. Your data is kept, and it will all be back if you join again.`,
+      confirmText: 'Yes, Exit', cancelText: 'Cancel', destructive: true,
+    });
+    if (!ok) return;
+    setBusy(s.key);
+    try {
+      await orgsApi.leaveOrg(s.id);
+      showToast(`You exited ${s.name}`);
+      await load(); // its contests and banners leave the lists too
+    } catch (e) {
+      showToast(e.message || 'Could not exit this store');
+    }
+    setBusy(null);
+  };
+  // Not joined list. Public: joins now. Private: asks, then sends a request. Invite only: asks for the store's code.
   const joinStore = async (s) => {
+    if (s.requested) return showToast(`Your request is waiting for ${s.name} to approve it.`);
+    if (s.access === ACCESS_INVITE) return setCodeStore({ kind: 'org', item: { id: s.id, org_name: s.name }, onlyThis: true });
+    if (s.access === ACCESS_PRIVATE) {
+      const ok = await confirm({
+        title: 'Send join request?', message: `${s.name} is a private store. You can shop there once the store approves your request.`,
+        confirmText: 'Send request', cancelText: 'Cancel',
+      });
+      if (!ok) return;
+    }
     setBusy(s.key);
     try {
       const r = await orgsApi.joinOrg(s.id);
       showToast(r.data?.membership_status === 2 ? `You joined ${s.name}` : 'Join request sent');
-      const fresh = await visitorApi.myStores();
-      setStores(fresh.data);
+      await reloadStores();
     } catch (e) {
       showToast(e.message || 'Could not join this store');
     }
     setBusy(null);
   };
+  /* User Home button hidden (2026-12-28), see the header below.
+  // "User Home": back into the store they were last in (else their first one). With no store yet, show the ones to join.
+  const lastStoreId = useSelector((s) => s.auth.lastStoreId);
+  const openUserHome = async () => {
+    setBusy('userHome');
+    try {
+      const joined = (stores || (await visitorApi.myStores()).data)?.joined || [];
+      const store = joined.find((o) => o.id === lastStoreId) || joined[0];
+      if (store) {
+        await openStore(store.id, navigation, dispatch);
+      } else {
+        setTab('stores');
+        setStoresView('available');
+        showToast('Join a store first to open your User Home');
+      }
+    } catch (e) {
+      showToast(e.message || 'Could not open your store');
+    }
+    setBusy(null);
+  };
+  */
   const typeName = (id) => (types.find((t) => t.id === id) || {}).name;
 
   const initial = (user?.name || 'U').trim().slice(0, 1).toUpperCase();
@@ -170,15 +238,23 @@ export default function VisitorHomeScreen({ navigation, route }) {
         </View>
       ) : (
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
+        {/* My Organizations (the menu icon) hidden (2026-12-28): Uncomment to restore.
         <TouchableOpacity onPress={() => navigation.navigate('MyMarts')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Menu">
           <Icon name="menu" size={30} color={D.ink} />
+        </TouchableOpacity>
+        */}
+        {/* User Home button hidden (2026-12-28); stores open from My Stores. To restore, uncomment this and openUserHome above.
+        <TouchableOpacity style={styles.userHome} activeOpacity={0.85} onPress={openUserHome} disabled={busy === 'userHome'} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Go to User Home">
+          {busy === 'userHome' ? <ActivityIndicator size={16} color="#FFFFFF" /> : <Icon name="person" size={15} color="#FFFFFF" />}
+          <Text style={styles.userHomeText}>User Home</Text>
+        </TouchableOpacity>
+        */}
+        <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile', { showBack: true, hideTabs: true })} accessibilityLabel="Profile">
+          <Text style={styles.avatarText}>{initial}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
         <TouchableOpacity onPress={() => navigation.navigate('MyNotifications')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Notifications">
           <Icon name="notifications-outline" size={26} color={D.ink} />
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile')} accessibilityLabel="Profile">
-          <Text style={styles.avatarText}>{initial}</Text>
         </TouchableOpacity>
       </View>
       )}
@@ -228,7 +304,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
             <Icon name="chevron-forward" size={20} color={D.ink} />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.tile, { backgroundColor: D.lav }, tab === 'stores' && styles.tileOn]} activeOpacity={0.88} onPress={() => setTab('stores')}>
-            <MaterialCommunityIcons name="storefront-outline" size={34} color={D.lavInk} />
+            <StoreFrontIcon size={34} color={D.lavInk} fill="#FFFFFF" />
             <Text style={styles.tileText}>My Stores</Text>
             <Icon name="chevron-forward" size={20} color={D.ink} />
           </TouchableOpacity>
@@ -256,7 +332,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
                 {contests.map((c, i) => (
                   <TouchableOpacity key={`${c.exhibition_id ? 'e' : 's'}${c.id}`} activeOpacity={0.9} onPress={() => openContest(c)}>
                     <LinearGradient colors={ROW[i % ROW.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.row}>
-                      {c.banner_image ? <Image source={{ uri: resolveImage(c.banner_image) }} style={styles.rowImg} resizeMode="cover" /> : <View style={[styles.rowImg, styles.rowNoImg]}><MaterialCommunityIcons name="hanger" size={28} color="#F2D38A" /></View>}
+                      <ContestThumb contest={c} />
                       <View style={{ flex: 1, paddingLeft: 12 }}>
                         <View style={styles.rowTag}>
                           <Icon name="time-outline" size={14} color="#F2D38A" />
@@ -301,12 +377,11 @@ export default function VisitorHomeScreen({ navigation, route }) {
             ) : (
               <View style={styles.grid}>
                 {types.map((t) => {
-                  const k = kindOf(t.name);
                   const on = typeId === t.id;
                   return (
                     <TouchableOpacity key={t.id} style={styles.type} activeOpacity={0.85} onPress={() => pickType(on ? null : t.id)}>
-                      <View style={[styles.typeDisc, { backgroundColor: k.bg }, on && styles.typeDiscOn]}>
-                        <MaterialCommunityIcons name={k.icon} size={36} color={D.crimson} />
+                      <View>
+                        <StoreTypeIcon name={t.name} selected={on} />
                         {counts[t.id] ? <View style={styles.typeCount}><Text style={styles.typeCountText}>{counts[t.id]}</Text></View> : null}
                       </View>
                       <Text style={[styles.typeName, on && { color: D.burgundy }]} numberOfLines={2}>{t.name.replace(/ Store$/i, '')}</Text>
@@ -320,7 +395,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
               <Text style={styles.secTitle}>{typeId ? typeName(typeId) : (storesView === 'available' ? 'Stores You Can Join' : 'Your Favorite Stores')}</Text>
             </View>
             <View style={styles.toggle}>
-              {[['joined', 'Joined', (stores?.joined || []).length + (stores?.recommended || []).length], ['available', 'Not joined', available.length]].map(([k, l, n]) => (
+              {[['joined', 'Joined', (stores?.joined || []).length + (stores?.recommended || []).length], ['available', 'Explore New', available.length]].map(([k, l, n]) => (
                 <TouchableOpacity key={k} style={[styles.toggleBtn, storesView === k && styles.toggleOn]} onPress={() => setStoresView(k)} activeOpacity={0.85}>
                   <Text style={[styles.toggleText, storesView === k && styles.toggleTextOn]}>{l} ({n})</Text>
                 </TouchableOpacity>
@@ -350,22 +425,25 @@ export default function VisitorHomeScreen({ navigation, route }) {
                       setBusy(null);
                     }}
                   >
-                    {s.logo ? <Image source={{ uri: resolveImage(s.logo) }} style={styles.storeLogo} /> : (
-                      <View style={[styles.storeLogo, { backgroundColor: kindOf(typeName(s.typeId)).bg, alignItems: 'center', justifyContent: 'center' }]}>
-                        <MaterialCommunityIcons name={kindOf(typeName(s.typeId)).icon} size={24} color={D.crimson} />
-                      </View>
-                    )}
+                    {s.logo ? <Image source={{ uri: resolveImage(s.logo) }} style={styles.storeLogo} /> : <StoreTypeIcon name={typeName(s.typeId)} size={48} radius={14} />}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.storeName} numberOfLines={1}>{s.name}</Text>
-                      <Text style={styles.storeSub} numberOfLines={1}>{[typeName(s.typeId), s.sub].filter(Boolean).join(' · ')}</Text>
+                      <Text style={styles.storeSub} numberOfLines={1}>{[s.kind === 'available' && accessMeta(s.access).label, typeName(s.typeId), s.sub].filter(Boolean).join(' · ')}</Text>
                     </View>
                     {s.kind === 'available' ? (
-                      <View style={styles.joinPill}><Text style={styles.joinPillText}>Join</Text></View>
+                      busy === s.key ? <ActivityIndicator color={D.burgundy} />
+                        : s.requested ? <View style={styles.pill}><Text style={styles.pillText}>Requested</Text></View>
+                          : <View style={styles.joinPill}><Text style={styles.joinPillText}>{s.access === ACCESS_INVITE ? 'Enter Code' : s.access === ACCESS_PRIVATE ? 'Request' : 'Join'}</Text></View>
                     ) : s.kind === 'recommended' ? (
                       <View style={[styles.pill, s.status === 'live' && { backgroundColor: '#E4F1DF' }]}>
                         <Text style={[styles.pillText, s.status === 'live' && { color: D.ok }]}>{s.status === 'live' ? 'Live' : s.status === 'rejected' ? 'Not added' : 'Pending'}</Text>
                       </View>
-                    ) : busy === s.key ? <ActivityIndicator color={D.burgundy} /> : <Icon name="chevron-forward" size={18} color={D.muted} />}
+                    ) : busy === s.key ? <ActivityIndicator color={D.burgundy} /> : s.canExit ? (
+                      <TouchableOpacity style={styles.exitPill} onPress={() => exitStore(s)} activeOpacity={0.8} hitSlop={{ top: 12, bottom: 12, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={`Exit ${s.name}`}>
+                        <Icon name="exit-outline" size={15} color={D.burgundy} />
+                        <Text style={styles.exitPillText}>Exit</Text>
+                      </TouchableOpacity>
+                    ) : <Icon name="chevron-forward" size={18} color={D.muted} />}
                   </TouchableOpacity>
                 ))}
                 <TouchableOpacity style={styles.addMore} activeOpacity={0.88} onPress={() => navigation.navigate('D2IRecommend', { typeId })}>
@@ -377,7 +455,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
           </View>
         )}
       </ScrollView>
-
+      <CodeJoinModal target={codeStore} onClose={() => setCodeStore(null)} onJoined={reloadStores} />
     </View>
   );
 }
@@ -388,10 +466,14 @@ const styles = StyleSheet.create({
   toggleOn: { backgroundColor: D.burgundy },
   toggleText: { color: D.ink, fontWeight: '700', fontSize: 13.5 },
   toggleTextOn: { color: '#FFFFFF' },
+  exitPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: D.rose, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
+  exitPillText: { color: D.burgundy, fontWeight: '700', fontSize: 12 },
   joinPill: { backgroundColor: D.burgundy, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 5 },
   joinPillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   page: { flex: 1, backgroundColor: D.paper },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingBottom: 10 },
+  userHome: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: D.burgundy, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 9 },
+  userHomeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   avatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: D.burgundy, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: D.rose },
   avatarText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
   banner: { width: W, paddingHorizontal: 16 },
@@ -412,6 +494,10 @@ const styles = StyleSheet.create({
   viewAllText: { color: D.burgundy, fontWeight: '700', fontSize: 14.5 },
   row: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, padding: 7, minHeight: 66 },
   rowImg: { width: 74, height: 52, borderRadius: 12 },
+  cal: { width: 44, height: 44, borderRadius: 9, backgroundColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center' },
+  calHead: { alignSelf: 'stretch', height: 16, backgroundColor: '#F2D38A', alignItems: 'center', justifyContent: 'center' },
+  calMonth: { color: D.ink, fontSize: 10, lineHeight: 13, fontWeight: '800', letterSpacing: 0.8 },
+  calDay: { color: D.burgundy, fontSize: 20, lineHeight: 27, fontWeight: '800' },
   rowNoImg: { backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
   rowPrize: { flex: 1, color: '#F7E7C4', fontSize: 12, fontWeight: '800' },
   rowTag: { flexDirection: 'row', alignItems: 'center', gap: 5 },
@@ -429,9 +515,7 @@ const styles = StyleSheet.create({
   promoText: { color: D.burgundy, fontSize: 15, fontWeight: '800', lineHeight: 21, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 6, marginBottom: 14 },
   type: { width: '33.33%', alignItems: 'center', paddingVertical: 10 },
-  typeDisc: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },
-  typeDiscOn: { borderColor: D.burgundy },
-  typeCount: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: D.burgundy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 2, borderColor: D.paper },
+  typeCount: { position: 'absolute', top: -2, right: -2, minWidth: 22, height: 22, borderRadius: 11, backgroundColor: D.burgundy, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, elevation: 5, borderWidth: 2, borderColor: D.paper },
   typeCountText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   typeName: { fontSize: 14, fontWeight: '700', color: D.ink, marginTop: 8, textAlign: 'center', paddingHorizontal: 4 },
   store: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: D.white, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: D.border },

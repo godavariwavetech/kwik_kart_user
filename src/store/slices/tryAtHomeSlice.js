@@ -14,7 +14,9 @@ import { createSlice } from "@reduxjs/toolkit";
 export const TRY_AT_HOME = "TRY_AT_HOME";
 export const TRY_AT_HOME_MAX_QTY = 5; // same bound the server checks (utils/tryBuy MAX_QTY)
 
-export const lineIdOf = (productId, variantId, color) => `${productId}|${variantId ?? ""}|${color ?? ""}`;
+// scope: the store contest the line was added inside (its own list there), 0 / none = the normal list.
+export const lineIdOf = (productId, variantId, color, scope) =>
+  `${productId}|${variantId ?? ""}|${color ?? ""}${scope ? `|c${scope}` : ""}`;
 
 const initialState = {
   items: [],
@@ -35,7 +37,7 @@ const tryAtHomeSlice = createSlice({
       const p = action.payload;
       const variantId = p.variantId ?? null;
       const color = p.color ?? null;
-      const lineId = lineIdOf(p.productId, variantId, color);
+      const lineId = lineIdOf(p.productId, variantId, color, p.scope);
       // qty (optional, 2026-11-17): how many to add -- the selection sheet's quantity stepper.
       const addQty = Math.max(1, Math.round(Number(p.qty) || 1));
       const existing = state.items.find((it) => it.lineId === lineId);
@@ -68,6 +70,7 @@ const tryAtHomeSlice = createSlice({
         quantity: Math.min(addQty, TRY_AT_HOME_MAX_QTY),
         fulfillmentType: TRY_AT_HOME,
         ...(p.contest ? { contest: p.contest } : {}),
+        ...(p.scope ? { scope: p.scope } : {}),
         addedAt: Date.now(),
       });
       state.lastAddResult = "added";
@@ -91,7 +94,7 @@ const tryAtHomeSlice = createSlice({
       if (!it) return;
       const variantId = "variantId" in action.payload ? action.payload.variantId : it.variantId;
       const color = "color" in action.payload ? action.payload.color : it.color;
-      const nextId = lineIdOf(it.productId, variantId, color);
+      const nextId = lineIdOf(it.productId, variantId, color, it.scope);
       if (nextId === lineId) return;
       const existing = state.items.find((x) => x.lineId === nextId);
       if (existing) {
@@ -115,8 +118,10 @@ const tryAtHomeSlice = createSlice({
       const ids = new Set(action.payload);
       state.items = state.items.filter((x) => !ids.has(x.lineId));
     },
-    clearTryAtHome() {
-      return initialState;
+    // payload: the contest whose list to clear; none = the normal list. The other lists are untouched.
+    clearTryAtHome(state, action) {
+      state.items = state.items.filter((x) => (x.scope || 0) !== (action.payload || 0));
+      state.lastAddResult = null;
     },
   },
   extraReducers: (builder) => {
@@ -125,8 +130,12 @@ const tryAtHomeSlice = createSlice({
   },
 });
 
+// The list on screen: the open contest's own, or the normal one.
+export const tryLinesOf = (s) =>
+  (s.tryAtHome?.items || []).filter((it) => (it.scope || 0) === (s.ecommerce?.activeContest?.id || 0));
+
 export const selectTryAtHomeCount = (s) =>
-  (s.tryAtHome?.items || []).reduce((n, it) => n + it.quantity, 0);
+  tryLinesOf(s).reduce((n, it) => n + it.quantity, 0);
 
 // The request/quote payload for a set of lines -- ids, colour and qty only.
 export const toQuoteItems = (items) =>

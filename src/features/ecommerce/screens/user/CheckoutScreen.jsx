@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { backToContest } from '../../../dress2impress/contestNav';
 import { useDispatch, useSelector } from 'react-redux';
 import RazorpayCheckout from 'react-native-razorpay';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -29,7 +30,7 @@ import * as packagesApi from '../../../../api/endpoints/packages';
 import { formatRupees, tenureLabel, RENT_LABEL } from '../../components/RentSelectSheet';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 import { getOrg } from '../../../../api/endpoints/orgs';
-import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId } from '../../../../store/slices/ecommerceSlice';
+import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId, selectShopOrgId } from '../../../../store/slices/ecommerceSlice';
 import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
 import StoreClosedNotice from '../../components/StoreClosedNotice';
 
@@ -143,7 +144,7 @@ export default function CheckoutScreen({ navigation, route }) {
   // The cart (and with it serviceability for the chosen address and each item's stock) is being
   // re-checked with the server -- after load, an address change or a quantity change.
   const checking = cartStatus === 'loading';
-  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeOrgId = useSelector(selectShopOrgId); // the contest's store while inside a store contest
 
   const [slots, setSlots] = useState([]);
   const [selectedSlotId, setSelectedSlotId] = useState(null);
@@ -521,7 +522,7 @@ export default function CheckoutScreen({ navigation, route }) {
     if (codOnly && paymentMethod !== 'cod') setPaymentMethod('cod');
   }, [codOnly, paymentMethod]);
   const changeAddress = () =>
-    navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+    navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' });
 
   // Order confirmation (2026-12-10): asked before anything is sent, for Buy and Rent alike.
   // Cancel stays on checkout. The ref stops a second tap opening a second popup.
@@ -877,7 +878,7 @@ export default function CheckoutScreen({ navigation, route }) {
   // stacking a second copy of it; adds it if it isn't in the stack.
   const continueShopping = () => {
     setPlacedOrder(null);
-    navigation.popTo('Ecommerce');
+    if (!backToContest(navigation)) navigation.popTo('Ecommerce');
   };
 
   // + respects the server's stock (2026-10-09). At the limit it stays tappable but dimmed, and says
@@ -1190,7 +1191,7 @@ export default function CheckoutScreen({ navigation, route }) {
               // Same destination as "Add More Items": the exhibition's home when opened from one, else the store's products.
               onPress={() => (route?.params?.exhibitionId
                 ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-                : navigation.navigate('Ecommerce'))}
+                : backToContest(navigation) || navigation.navigate('Ecommerce'))}
             >
               <Text style={styles.emptyCartBtnText}>Continue Shopping</Text>
             </TouchableOpacity>
@@ -1366,7 +1367,7 @@ export default function CheckoutScreen({ navigation, route }) {
           // Opened from an exhibition: go back to that exhibition's home, not the store home.
           onPress={() => (route?.params?.exhibitionId
             ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-            : navigation.navigate('Ecommerce'))}
+            : backToContest(navigation) || navigation.navigate('Ecommerce'))}
         >
           <Icon name="add" size={16} color={COLORS.primaryGreen} />
           <Text style={styles.addMoreText}>Add More Items</Text>
@@ -1533,7 +1534,7 @@ export default function CheckoutScreen({ navigation, route }) {
         <TouchableOpacity
           style={styles.actionCard}
           activeOpacity={0.7}
-          onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' })}
+          onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' })}
         >
           <View style={styles.iconCircleBg}>
             <Icon name="home-outline" size={16} color={COLORS.primaryGreen} />
@@ -2083,7 +2084,7 @@ export default function CheckoutScreen({ navigation, route }) {
               activeOpacity={0.8}
               onPress={() => {
                 setAddressModalOpen(false);
-                navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+                navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' });
               }}
             >
               <Text style={styles.modalPrimaryText}>Add Address</Text>
