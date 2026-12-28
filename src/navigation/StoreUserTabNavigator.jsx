@@ -159,7 +159,10 @@ export default function StoreUserTabNavigator({ route }) {
           />
         ) : null}
       </Tab.Navigator>
-      <LocationGate />
+      {/* App Review build: location is asked for but never required (guideline 5.1.1 -- the app must
+          stay usable when a permission is refused). Without it browsing shows no delivery badge and
+          checkout goes by the delivery address (server utils/serviceability.js). */}
+      {!STORE_ONLY_BUILD ? <LocationGate /> : null}
     </View>
   );
 }

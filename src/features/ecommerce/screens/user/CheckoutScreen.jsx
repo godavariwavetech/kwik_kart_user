@@ -1533,6 +1533,7 @@ export default function CheckoutScreen({ navigation, route }) {
           style={styles.actionCard}
           activeOpacity={0.7}
           onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' })}
+          testID={selectedAddress ? 'checkout-address' : 'checkout-address-missing'}
         >
           <View style={styles.iconCircleBg}>
             <Icon name="home-outline" size={16} color={COLORS.primaryGreen} />
@@ -2018,6 +2019,7 @@ export default function CheckoutScreen({ navigation, route }) {
           activeOpacity={0.8}
           onPress={() => placeOrder()}
           disabled={orderDisabled}
+          testID="checkout-place-order"
         >
           <View style={styles.placeOrderLeft}>
             <Text style={styles.placeOrderTotal}>₹{toPay.toFixed(2)}</Text>
@@ -2133,7 +2135,7 @@ export default function CheckoutScreen({ navigation, route }) {
               </Reveal>
             ) : null}
             <Reveal delay={750} style={{ alignSelf: 'stretch' }}>
-              <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder}>
+              <TouchableOpacity style={styles.modalPrimaryBtn} activeOpacity={0.8} onPress={viewPlacedOrder} testID="order-placed-view">
                 <Text style={styles.modalPrimaryText}>View Order</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.modalSecondaryBtn} activeOpacity={0.7} onPress={continueShopping}>

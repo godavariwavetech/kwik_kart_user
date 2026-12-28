@@ -11,7 +11,9 @@ import {
   StatusBar,
   Image,
   Keyboard,
+  Linking,
 } from 'react-native';
+import { TERMS_URL, PRIVACY_URL } from '../../../../config/config';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -212,11 +214,11 @@ export default function LoginScreen({ navigation }) {
                       By continuing, you agree to our
                     </Text>
                     <View style={styles.legalLinksRow}>
-                      <TouchableOpacity activeOpacity={0.7}>
+                      <TouchableOpacity activeOpacity={0.7} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})} testID="login-terms">
                         <Text style={styles.legalLink}>Terms of Service</Text>
                       </TouchableOpacity>
                       <Text style={styles.disclaimerText}> and </Text>
-                      <TouchableOpacity activeOpacity={0.7}>
+                      <TouchableOpacity activeOpacity={0.7} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})} testID="login-privacy">
                         <Text style={styles.legalLink}>Privacy Policy</Text>
                       </TouchableOpacity>
                     </View>

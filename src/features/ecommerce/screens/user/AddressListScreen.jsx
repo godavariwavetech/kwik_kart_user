@@ -86,7 +86,7 @@ export default function AddressListScreen({ navigation, route }) {
   };
 
   const renderAddressCard = ({ item }) => (
-    <TouchableOpacity style={styles.card} activeOpacity={0.92} onPress={() => openAddress(item)}>
+    <TouchableOpacity style={styles.card} activeOpacity={0.92} onPress={() => openAddress(item)} testID="address-card">
       <View style={styles.cardHeader}>
         <View style={styles.typeRow}>
           <View style={styles.typeTile}>

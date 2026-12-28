@@ -124,6 +124,7 @@ export default function OverlayHost() {
                   ]}
                   scale={0.96}
                   onPress={() => answer(false)}
+                  testID="dialog-cancel"
                 >
                   <Text
                     style={[
@@ -150,6 +151,7 @@ export default function OverlayHost() {
                 ]}
                 scale={0.96}
                 onPress={() => answer(true)}
+                testID="dialog-confirm"
               >
                 <Text style={[styles.confirmText, dialog.stacked && styles.btnTextStacked]}>
                   {dialog.confirmText || t("common.ok")}

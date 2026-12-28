@@ -7,7 +7,9 @@ import {
   ScrollView,
   Image,
   StatusBar,
+  Linking,
 } from 'react-native';
+import { TERMS_URL, PRIVACY_URL, ABOUT_URL, SUPPORT_EMAIL } from '../../../../config/config';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
@@ -54,14 +56,16 @@ const GENERAL_MENU = [
 // Screens that can show one exhibition's data only (they read route.params.exhibitionId).
 const EXHIBITION_AWARE = ['EcommerceYourOrders', 'EcommerceWishlist'];
 
+// `url` rows open in the browser / mail app. Language and Settings have no screen yet: rows with
+// neither `go` nor `url` are left out rather than shown doing nothing (give one a `go` to bring it back).
 const SUPPORT_MENU = [
-  { id: '1', title: 'Help & Support', icon: 'face-agent', type: 'mci' },
-  { id: '2', title: 'About Us', icon: 'information-outline', type: 'mci' },
-  { id: '3', title: 'Terms & Conditions', icon: 'file-document-outline', type: 'mci' },
-  { id: '4', title: 'Privacy Policy', icon: 'shield-check-outline', type: 'mci' },
+  { id: '1', title: 'Help & Support', icon: 'face-agent', type: 'mci', url: `mailto:${SUPPORT_EMAIL}` },
+  { id: '2', title: 'About Us', icon: 'information-outline', type: 'mci', url: ABOUT_URL },
+  { id: '3', title: 'Terms & Conditions', icon: 'file-document-outline', type: 'mci', url: TERMS_URL },
+  { id: '4', title: 'Privacy Policy', icon: 'shield-check-outline', type: 'mci', url: PRIVACY_URL },
   { id: '5', title: 'Language', icon: 'translate', type: 'mci' },
   { id: '6', title: 'Settings', icon: 'cog', type: 'mci' },
-];
+].filter((item) => item.go || item.url);
 
 export default function ProfileScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -110,7 +114,7 @@ export default function ProfileScreen({ navigation, route }) {
       <TouchableOpacity
         style={styles.menuRow}
         activeOpacity={0.7}
-        onPress={() => item.go && navigation.navigate(
+        onPress={() => item.url ? Linking.openURL(item.url).catch(() => showToast(item.url)) : item.go && navigation.navigate(
           item.go[0],
           // From an exhibition, My Orders and Wishlist show only THAT exhibition's data (Wallet and Address
           // belong to the person, not to a store, so they stay as they are).
@@ -178,20 +182,19 @@ export default function ProfileScreen({ navigation, route }) {
             {GENERAL_MENU.map((item, index) => renderMenuItem(item, index, GENERAL_MENU))}
           </View>
 
-          {/* Help & Support Section — hidden until these screens exist
+          {/* Help & Support: mail, website, Terms and Privacy (App Store asks for the last two in-app). */}
           <Text style={styles.sectionHeader}>Help & Support</Text>
           <View style={styles.card}>
             {SUPPORT_MENU.map((item, index) => renderMenuItem(item, index, SUPPORT_MENU))}
           </View>
-          */}
 
-          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
+          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout} testID="profile-logout">
             <Icon name="log-out-outline" size={19} color={COLORS.danger} />
             <Text style={styles.logoutText}>{t("auth.logout")}</Text>
           </TouchableOpacity>
 
           {/* Required by the App Store: the account can be deleted from inside the app. */}
-          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmDeleteAccount}>
+          <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmDeleteAccount} testID="profile-delete-account">
             <Icon name="trash-outline" size={19} color={COLORS.danger} />
             <Text style={styles.logoutText}>Delete account</Text>
           </TouchableOpacity>

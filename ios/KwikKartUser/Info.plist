@@ -95,6 +95,9 @@
 	<string>Kwik Kart saves generated images to your photo library when you choose to save them.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Kwik Kart uses your location to show stores that deliver to you and to pin your delivery address on the map.</string>
+	<!-- Only HTTPS / OS-provided encryption: skips App Store Connect's export-compliance question on every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

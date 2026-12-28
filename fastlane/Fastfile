@@ -137,6 +137,21 @@ platform :ios do
     capture_screenshots
   end
 
+  desc "End-to-end UI test of the App Review build: COD order, Profile legal rows, delete-account dialog, logout"
+  lane :e2e do
+    ensure_ui_test_target
+    run_tests(
+      workspace: WORKSPACE,
+      scheme: SCHEME,
+      configuration: "Release", # JS bundled into the app, no Metro
+      device: ENV.fetch("E2E_DEVICE", "iPhone 17 Pro"),
+      only_testing: ["#{UITEST}/KwikKartUserE2ETests"],
+      output_directory: "fastlane/test_output",
+      result_bundle: true,
+      reset_simulator: false # the workflow grants location first; keep it
+    )
+  end
+
   # The screenshot UI test target is added to the project here, at run time, instead of being committed
   # to project.pbxproj (hand-editing that file from Windows is error prone, and the normal build does
   # not need the target). SnapshotHelper.swift comes from the installed fastlane gem so it always matches
@@ -159,10 +174,11 @@ platform :ios do
     proj = Xcodeproj::Project.open(project_path)
     app_target = proj.targets.find { |t| t.name == SCHEME }
     target = proj.targets.find { |t| t.name == UITEST }
+    sources = %w[KwikKartUserUITests.swift KwikKartUserE2ETests.swift SnapshotHelper.swift]
     unless target
       target = proj.new_target(:ui_test_bundle, UITEST, :ios, "15.1")
       group = proj.main_group.new_group(UITEST, UITEST)
-      refs = %w[KwikKartUserUITests.swift SnapshotHelper.swift].map { |f| group.new_reference(f) }
+      refs = sources.map { |f| group.new_reference(f) }
       target.add_file_references(refs)
       target.add_dependency(app_target)
       target.build_configurations.each do |c|
@@ -179,6 +195,15 @@ platform :ios do
       end
       proj.save
       UI.message("Added the #{UITEST} target to #{XCODEPROJ}")
+    end
+    # A target added by an older run (local Mac) may lack a newer test file.
+    group = proj.main_group[UITEST]
+    have = target.source_build_phase.files_references.map { |r| File.basename(r.path.to_s) }
+    missing = sources - have
+    unless missing.empty?
+      target.add_file_references(missing.map { |f| group.new_reference(f) })
+      proj.save
+      UI.message("Added #{missing.join(', ')} to #{UITEST}")
     end
 
     scheme_path = File.join(Xcodeproj::XCScheme.shared_data_dir(project_path), "#{SCHEME}.xcscheme")

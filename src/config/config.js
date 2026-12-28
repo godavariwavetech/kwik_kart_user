@@ -57,6 +57,12 @@ export const SHOW_CREATE_STORE = false;
 // org_types_t server-side).
 export const MART_ORG_TYPE = 7;
 
+// Public legal / support pages (Login disclaimer, Profile Support menu). App Store review opens these.
+export const TERMS_URL = "https://kwikkart.in/terms/";
+export const PRIVACY_URL = "https://kwikkart.in/privacy-policy/";
+export const ABOUT_URL = "https://kwikkart.in/";
+export const SUPPORT_EMAIL = "hello@kwikkart.in";
+
 // STORE_ONLY_BUILD (featureFlags.js) only: the org_id of the store every login lands on. Set this to the
 // store the App Store review should see (its id in organizations_t). Null = the test build falls back to
 // the normal landing (the user's own store, else Discovery Home), which is not a store home for a new user.
