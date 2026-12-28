@@ -69,6 +69,9 @@ final class KwikKartUserUITests: XCTestCase {
     let phone = el("login-phone")
     // Already signed in on this simulator (an earlier run): the store home comes up instead.
     guard phone.waitForExistence(timeout: 30) else { return }
+    // 0. Login screen (only on a simulator that is not signed in yet -- always the case on CI).
+    settle(2)
+    snapshot("00_Login", timeWaitingForIdle: 0)
     phone.tap()
     phone.typeText(mobile)
     el("login-send-otp").tap()
