@@ -1,0 +1,1 @@
+grocery,groceries,local store,shopping,supermarket,essentials,cash on delivery,order,kirana,daily
