@@ -17,7 +17,8 @@ jobs:
     name: TestFlight
     # Only build/upload from the ios-deploy and ios-test-deploy branches (ios-test-deploy = the App Review build, staging API).
     if: github.ref == 'refs/heads/ios-deploy' || github.ref == 'refs/heads/ios-test-deploy'
-    runs-on: macos-15
+    # macos-15-intel: the arm64 macOS pool keeps cancelling jobs ("not acquired by Runner", Dec 23 / 26 / 28).
+    runs-on: macos-15-intel
     timeout-minutes: 90
     env:
       APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
