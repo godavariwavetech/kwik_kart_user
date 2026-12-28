@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, Image, StyleSheet } from "react-native";
 import Icon from "react-native-vector-icons/Ionicons";
 import Press from "../../../components/ui/Press";
@@ -47,6 +47,22 @@ function Tile({ tile, weight, height, onSelect }) {
     cutoutSize = { width: w, height: w / ratio };
   }
 
+  // The cutout's aspect ratio is read up front with Image.getSize, and the <Image> is only created
+  // once its final size is known. It used to be mounted at 1x1 px to measure it via onLoad -- iOS
+  // decodes a network image at the size of the view it first loads into, so every PNG tile was
+  // decoded at ~1 px and then stretched up: a blurred blob on iPhone (Android re-decodes, so it
+  // looked fine there).
+  useEffect(() => {
+    if (!isCutout || !tile.image) return undefined;
+    let live = true;
+    Image.getSize(
+      tile.image,
+      (w, h) => { if (live && w && h) setRatio(w / h); },
+      () => { if (live) setFailed(true); },
+    );
+    return () => { live = false; };
+  }, [isCutout, tile.image]);
+
   return (
     <Press
       style={[styles.tile, { flex: weight, height }]}
@@ -69,16 +85,14 @@ function Tile({ tile, weight, height, onSelect }) {
         }}
       >
         {showImage ? (
-          <Image
-            source={{ uri: tile.image }}
-            style={isCutout ? cutoutSize || styles.imageHidden : styles.image}
-            resizeMode={isCutout ? "contain" : "cover"}
-            onLoad={(e) => {
-              const src = e.nativeEvent?.source;
-              if (src?.width && src?.height) setRatio(src.width / src.height);
-            }}
-            onError={() => setFailed(true)}
-          />
+          isCutout && !cutoutSize ? null : (
+            <Image
+              source={{ uri: tile.image }}
+              style={isCutout ? cutoutSize : styles.image}
+              resizeMode={isCutout ? "contain" : "cover"}
+              onError={() => setFailed(true)}
+            />
+          )
         ) : (
           <View style={styles.iconWrap}>
             <Icon name={tile.icon || "basket-outline"} size={34} color={ECOM.accent} />
@@ -154,7 +168,5 @@ const styles = StyleSheet.create({
   imageSlotNarrow: { width: "100%" },
   photoSlot: { borderTopLeftRadius: radius.m, overflow: "hidden" },
   image: { width: "100%", height: "100%" },
-  // Keeps the image mounted (so onLoad fires) until its aspect ratio is known.
-  imageHidden: { width: 1, height: 1, opacity: 0 },
   iconWrap: { flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
 });
