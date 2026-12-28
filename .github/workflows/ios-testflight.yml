@@ -6,6 +6,10 @@ name: iOS TestFlight
 on:
   push:
     branches: [ios-deploy, ios-test-deploy]
+    # Pushes that only touch these CI files do not build or upload an app.
+    paths-ignore:
+      - .github/workflows/ios-screenshots.yml
+      - .github/workflows/ios-e2e.yml
   workflow_dispatch:
 
 concurrency:

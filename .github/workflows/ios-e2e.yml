@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: ios-e2e
-  cancel-in-progress: true
+  cancel-in-progress: false # a later push whose run is skipped must not cancel a run in progress
 
 jobs:
   e2e:
@@ -27,6 +27,14 @@ jobs:
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
     steps:
       - uses: actions/checkout@v4
+
+      # The test places a real COD order: never against the live API.
+      - name: Refuse to run against the live API
+        run: |
+          if grep -qE "^export const baseURL = \"https://api.kwikkart.in" src/config/config.js; then
+            echo "::error::src/config/config.js points at the LIVE API; the E2E test would place a real order. Switch to staging to run it."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:

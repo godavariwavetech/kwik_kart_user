@@ -18,7 +18,7 @@ on:
 
 concurrency:
   group: ios-screenshots
-  cancel-in-progress: true
+  cancel-in-progress: false # a later push whose run is skipped must not cancel a run in progress
 
 jobs:
   screenshots:
