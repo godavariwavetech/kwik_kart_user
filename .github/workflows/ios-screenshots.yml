@@ -4,7 +4,8 @@ name: iOS Screenshots
 # the run's "app-store-screenshots" artifact.
 #
 # Runs when a push to ios-test-deploy has [screenshots] in its commit message (the newest commit of the
-# push), and by hand (Actions -> "iOS Screenshots" -> Run workflow) once this file is on main.
+# push), and by hand (Actions -> "iOS Screenshots" -> Run workflow) once this file is on main. Add "[ipad]" for the
+# 13-inch iPad set as well (an iPhone-only app shows in its compatibility window there).
 # Signs in with the static App Review login (9999999999 / 1234) against the staging API.
 on:
   push:
