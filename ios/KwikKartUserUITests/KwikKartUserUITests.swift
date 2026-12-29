@@ -74,8 +74,7 @@ final class KwikKartUserUITests: XCTestCase {
     snapshot("00_Login", timeWaitingForIdle: 0)
     phone.tap()
     settle(1)
-    phone.typeText(mobile)
-    settle(1)
+    typeSlowly(mobile, into: phone)
 
     // Run 52461731816 (CI): the OTP step never appeared after one tap, though the API answered from the
     // runner's network. Try twice, then save a screenshot and the element tree before failing.
@@ -84,6 +83,12 @@ final class KwikKartUserUITests: XCTestCase {
       print("[login] attempt \(attempt): phone field value = \(String(describing: phone.value))")
       let send = el("login-send-otp")
       guard send.exists else { break } // left the phone step (e.g. an error screen): report below
+      if attempt > 1 { // a key may have been dropped: clear the field and type the number again
+        phone.tap()
+        phone.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 14))
+        settle(1)
+        typeSlowly(mobile, into: phone)
+      }
       if !send.isHittable { app.swipeDown(); settle(1) } // keyboard covering the button
       send.tap()
       if code.waitForExistence(timeout: 25) { break }
@@ -99,7 +104,7 @@ final class KwikKartUserUITests: XCTestCase {
     XCTAssertTrue(code.exists, "OTP step did not appear")
     code.tap() // focuses the hidden input behind the cells
     settle(1)
-    app.typeText(otp)
+    typeSlowly(otp)
     el("login-verify").tap()
   }
 
@@ -116,6 +121,17 @@ final class KwikKartUserUITests: XCTestCase {
   }
 
   // MARK: - Helpers
+
+  // typeText() sends keys faster than the React Native controlled input keeps up with: run 52470767919
+  // typed 10 digits and the field kept only "9999". One key at a time, then check what the field shows
+  // (the field's accessibility value still said all 10 digits, so it cannot be used to check).
+  private func typeSlowly(_ text: String, into field: XCUIElement? = nil) {
+    for ch in text {
+      if let field { field.typeText(String(ch)) } else { app.typeText(String(ch)) }
+      settle(0.4)
+    }
+    settle(1)
+  }
 
   private func el(_ id: String) -> XCUIElement {
     app.descendants(matching: .any).matching(identifier: id).firstMatch

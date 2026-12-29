@@ -112,14 +112,18 @@ final class KwikKartUserE2ETests: XCTestCase {
     let phone = el("login-phone")
     guard phone.waitForExistence(timeout: 30) else { return } // already signed in
     phone.tap()
-    phone.typeText(mobile)
+    settle(1)
+    // One key at a time: fast typeText() drops keys in the React Native input (CI kept "9999" of 10 digits).
+    for ch in mobile { phone.typeText(String(ch)); settle(0.4) }
+    settle(1)
     el("login-send-otp").tap()
 
     let code = el("login-otp")
     XCTAssertTrue(code.waitForExistence(timeout: 30), "OTP step did not appear")
     code.tap()
     settle(1)
-    app.typeText(otp)
+    for ch in otp { app.typeText(String(ch)); settle(0.4) }
+    settle(1)
     el("login-verify").tap()
   }
 
