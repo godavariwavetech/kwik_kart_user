@@ -113,6 +113,18 @@ jobs:
         working-directory: ios
         run: bundle exec pod install
 
+      # Newer Xcode (26.6 on macos-26, run 52511581949) rejects fmt 11's compile-time format checks
+      # ("call to consteval function ... is not a constant expression"). Turn them off in the CI copy of
+      # the pod; the app's Podfile is unchanged. Harmless on Xcode 26.2.
+      - name: Patch fmt for newer Xcode
+        working-directory: ios
+        run: |
+          for h in Pods/fmt/include/fmt/base.h Pods/fmt/include/fmt/core.h; do
+            [ -f "$h" ] || continue
+            perl -0pi -e 's/define FMT_USE_CONSTEVAL 1/define FMT_USE_CONSTEVAL 0/g; s/define FMT_CONSTEVAL consteval/define FMT_CONSTEVAL/g' "$h"
+            echo "$h:"; grep -nE "define FMT_USE_CONSTEVAL|define FMT_CONSTEVAL" "$h" || true
+          done
+
       # App Store Connect sizes: 6.9" iPhone (16/17 Pro Max; 6.7" as a fallback) and 13" iPad.
       - name: Pick simulators
         run: |
