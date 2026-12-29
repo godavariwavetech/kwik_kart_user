@@ -50,6 +50,7 @@ jobs:
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
       INCLUDE_IPAD: ${{ inputs.include_ipad || contains(github.event.head_commit.message, '[ipad]') }}
+      IPAD_ONLY: ${{ contains(github.event.head_commit.message, '[ipad-only]') }}
     steps:
       # The test signs in with the review login; fail in a minute (not after the ~40 min build) when
       # the API does not answer from this runner. Run 52461731816 timed out at "OTP step did not appear".
@@ -114,6 +115,11 @@ jobs:
           if [ "$INCLUDE_IPAD" = "true" ]; then
             ipad=$(grep -oE "iPad Pro 13-inch \([^)]*\)" <<<"$list" | head -1 || true)
             if [ -n "$ipad" ]; then devices="$devices,$ipad"; else echo "::warning::No 13-inch iPad simulator"; fi
+          fi
+          if [ "$IPAD_ONLY" = "true" ]; then # "[ipad-only]": just the 13-inch iPad set
+            ipad=$(grep -oE "iPad Pro 13-inch \([^)]*\)" <<<"$list" | head -1 || true)
+            if [ -z "$ipad" ]; then echo "::error::No 13-inch iPad simulator"; echo "$list"; exit 1; fi
+            devices="$ipad"
           fi
           echo "Devices: $devices"
           echo "SNAPSHOT_DEVICES=$devices" >> "$GITHUB_ENV"
