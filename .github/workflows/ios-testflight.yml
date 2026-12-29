@@ -10,6 +10,8 @@ on:
     paths-ignore:
       - .github/workflows/ios-screenshots.yml
       - .github/workflows/ios-e2e.yml
+      - fastlane/Snapfile
+      - ios/KwikKartUserUITests/**
   workflow_dispatch:
 
 concurrency:

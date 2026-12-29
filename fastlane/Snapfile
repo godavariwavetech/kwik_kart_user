@@ -22,3 +22,5 @@ concurrent_simulators(false)
 # Build for the Apple Silicon simulator only. Without this a Release build compiles everything twice
 # (arm64 + x86_64, "Create Universal Binary"): 48 minutes on the CI runner (run 52451061762).
 xcargs("ARCHS=arm64 ONLY_ACTIVE_ARCH=YES")
+# Fixed path so the workflow can upload the test result bundle (failure screenshots) when a run fails.
+derived_data_path("build/snapshot_derived")

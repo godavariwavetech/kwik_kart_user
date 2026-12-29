@@ -170,4 +170,5 @@ jobs:
             ci-output.log
             /Users/runner/Library/Logs/snapshot
             /Users/runner/Library/Developer/Xcode/DerivedData/**/Logs/Test/*.xcresult
+            build/snapshot_derived/Logs/Test/*.xcresult
           retention-days: 7

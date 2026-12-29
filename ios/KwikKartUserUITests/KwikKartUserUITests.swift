@@ -73,11 +73,30 @@ final class KwikKartUserUITests: XCTestCase {
     settle(2)
     snapshot("00_Login", timeWaitingForIdle: 0)
     phone.tap()
+    settle(1)
     phone.typeText(mobile)
-    el("login-send-otp").tap()
+    settle(1)
 
+    // Run 52461731816 (CI): the OTP step never appeared after one tap, though the API answered from the
+    // runner's network. Try twice, then save a screenshot and the element tree before failing.
     let code = el("login-otp")
-    XCTAssertTrue(code.waitForExistence(timeout: 30), "OTP step did not appear")
+    for attempt in 1...2 {
+      print("[login] attempt \(attempt): phone field value = \(String(describing: phone.value))")
+      let send = el("login-send-otp")
+      guard send.exists else { break } // left the phone step (e.g. an error screen): report below
+      if !send.isHittable { app.swipeDown(); settle(1) } // keyboard covering the button
+      send.tap()
+      if code.waitForExistence(timeout: 25) { break }
+    }
+    if !code.exists {
+      snapshot("zz_debug_login", timeWaitingForIdle: 0)
+      print("[login] element tree:\n\(app.debugDescription)")
+      let shot = XCTAttachment(screenshot: app.screenshot())
+      shot.name = "login-failed"
+      shot.lifetime = .keepAlways
+      add(shot)
+    }
+    XCTAssertTrue(code.exists, "OTP step did not appear")
     code.tap() // focuses the hidden input behind the cells
     settle(1)
     app.typeText(otp)
