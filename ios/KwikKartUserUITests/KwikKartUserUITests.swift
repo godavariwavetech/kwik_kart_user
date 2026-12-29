@@ -26,6 +26,9 @@ final class KwikKartUserUITests: XCTestCase {
 
   func testScreenshots() throws {
     signInIfNeeded()
+    // Past login, a screen that fails must not cost the others (each CI run is ~1 hour): record the
+    // failure and carry on to the next screenshot.
+    continueAfterFailure = true
     waitForStoreHome()
 
     // 1. Store home with products.
@@ -102,9 +105,7 @@ final class KwikKartUserUITests: XCTestCase {
       add(shot)
     }
     XCTAssertTrue(code.exists, "OTP step did not appear")
-    code.tap() // focuses the hidden input behind the cells
-    settle(1)
-    typeSlowly(otp)
+    enterCode(otp, row: code)
     el("login-verify").tap()
   }
 
@@ -121,6 +122,27 @@ final class KwikKartUserUITests: XCTestCase {
   }
 
   // MARK: - Helpers
+
+  // The OTP boxes are drawn over one invisible TextInput (CodeInput). Run 52480796022: tapping the row and
+  // app.typeText() failed with "Neither element nor any descendant has keyboard focus". Tap the hidden
+  // field itself by coordinate (it is not "hittable" at opacity 0), then press the number-pad keys.
+  private func enterCode(_ digits: String, row: XCUIElement) {
+    let input = app.textFields.firstMatch // the only text field on the OTP step
+    if input.waitForExistence(timeout: 5) {
+      input.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    } else {
+      row.tap()
+    }
+    settle(1)
+    for ch in digits {
+      let key = app.keys[String(ch)]
+      if key.waitForExistence(timeout: 3) { key.tap() }
+      else if input.exists { input.typeText(String(ch)) }
+      else { app.typeText(String(ch)) }
+      settle(0.4)
+    }
+    settle(1)
+  }
 
   // typeText() sends keys faster than the React Native controlled input keeps up with: run 52470767919
   // typed 10 digits and the field kept only "9999". One key at a time, then check what the field shows

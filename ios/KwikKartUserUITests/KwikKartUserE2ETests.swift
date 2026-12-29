@@ -120,9 +120,17 @@ final class KwikKartUserE2ETests: XCTestCase {
 
     let code = el("login-otp")
     XCTAssertTrue(code.waitForExistence(timeout: 30), "OTP step did not appear")
-    code.tap()
+    // Hidden input behind the OTP boxes: tap it by coordinate, then press number-pad keys (CI: typeText
+    // had no keyboard focus after tapping the row).
+    let input = app.textFields.firstMatch
+    if input.waitForExistence(timeout: 5) { input.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+    else { code.tap() }
     settle(1)
-    for ch in otp { app.typeText(String(ch)); settle(0.4) }
+    for ch in otp {
+      let key = app.keys[String(ch)]
+      if key.waitForExistence(timeout: 3) { key.tap() } else { app.typeText(String(ch)) }
+      settle(0.4)
+    }
     settle(1)
     el("login-verify").tap()
   }
