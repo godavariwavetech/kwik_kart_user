@@ -42,9 +42,19 @@ jobs:
           curl -sS -m 10 https://ipinfo.io/json || true
 
   screenshots:
-    name: Screenshots
+    name: Screenshots (${{ matrix.runner }})
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[screenshots]')
-    runs-on: macos-15
+    # macOS runners were unavailable for hours on 2026-12-29 (macos-15 queue): ask two runner types at
+    # once, whichever is free first does the work (both upload, under different artifact names).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            xcode: "26.2"
+          - runner: macos-26
+            xcode: latest-stable
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
       FASTLANE_SKIP_UPDATE_CHECK: "1"
@@ -90,7 +100,7 @@ jobs:
 
       - uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.2"
+          xcode-version: ${{ matrix.xcode }}
 
       - name: Cache CocoaPods
         uses: actions/cache@v4
@@ -162,7 +172,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-store-screenshots
+          name: app-store-screenshots-${{ matrix.runner }}
           path: fastlane/screenshots
           if-no-files-found: warn
           retention-days: 30
@@ -171,7 +181,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-logs
+          name: screenshots-logs-${{ matrix.runner }}
           path: |
             ci-output.log
             /Users/runner/Library/Logs/snapshot
