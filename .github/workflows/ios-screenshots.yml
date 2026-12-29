@@ -22,6 +22,25 @@ concurrency:
   cancel-in-progress: false # a later push whose run is skipped must not cancel a run in progress
 
 jobs:
+  # Quick check (Linux runner, ~1 min) that the API answers the review login from GitHub's network.
+  # "[api-probe]" in the commit message runs it alone.
+  api_probe:
+    name: API probe
+    if: contains(github.event.head_commit.message, '[api-probe]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: send_otp for the review login
+        run: |
+          for host in api.kwikkart.in stagingapi.kwikkart.in; do
+            echo "== $host"
+            curl -sS -m 30 -o body.txt -w "HTTP %{http_code} in %{time_total}s (ip %{remote_ip})\n" \
+              -X POST "https://$host/public_app/auth/send_otp" -H "Content-Type: application/json" \
+              -d '{"mobile":"9999999999"}' || echo "curl failed: $?"
+            head -c 400 body.txt 2>/dev/null; echo
+          done
+          curl -sS -m 10 https://ipinfo.io/json || true
+
   screenshots:
     name: Screenshots
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[screenshots]')
@@ -32,6 +51,15 @@ jobs:
       FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: "180"
       INCLUDE_IPAD: ${{ inputs.include_ipad || contains(github.event.head_commit.message, '[ipad]') }}
     steps:
+      # The test signs in with the review login; fail in a minute (not after the ~40 min build) when
+      # the API does not answer from this runner. Run 52461731816 timed out at "OTP step did not appear".
+      - name: Check the API answers the review login
+        run: |
+          code=$(curl -sS -m 30 -o body.txt -w "%{http_code}" -X POST https://api.kwikkart.in/public_app/auth/send_otp \
+            -H "Content-Type: application/json" -d '{"mobile":"9999999999"}' || echo "000")
+          echo "HTTP $code"; head -c 400 body.txt 2>/dev/null; echo
+          [ "$code" = "200" ] || { echo "::error::api.kwikkart.in send_otp returned $code from this runner"; exit 1; }
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
