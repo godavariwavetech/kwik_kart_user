@@ -90,19 +90,33 @@ jobs:
           echo "Devices: $devices"
           echo "SNAPSHOT_DEVICES=$devices" >> "$GITHUB_ENV"
 
-      # The store needs location (LocationGate). Boot each simulator, set its position (Kakinada, where
-      # the test store is) and grant location up front; the UI test also taps through any prompt.
+      # Boot each simulator, set its position (Kakinada) and grant location up front; the UI test also taps
+      # through any prompt. Best effort: the store-only build does not need location, and snapshot boots the
+      # simulators itself. `simctl bootstatus` once hung for 40+ minutes on a fresh runner (run 52294271618),
+      # so each wait is capped and the whole step may fail without failing the job.
       - name: Prepare simulators
+        timeout-minutes: 15
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          # run a command, killing it after $1 seconds; returns non-zero on timeout
+          capped() { local s=$1; shift; "$@" & local p=$!; ( sleep "$s"; kill "$p" 2>/dev/null ) & local w=$!; wait "$p"; local rc=$?; kill "$w" 2>/dev/null; return $rc; }
           IFS=',' read -ra names <<<"$SNAPSHOT_DEVICES"
           for name in "${names[@]}"; do
-            udid=$(xcrun simctl list devices available | grep -F "    $name (" | head -1 | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
-            echo "$name -> $udid"
-            xcrun simctl boot "$udid" || true
-            xcrun simctl bootstatus "$udid" -b
-            xcrun simctl location "$udid" set 16.9891,82.2475
-            xcrun simctl privacy "$udid" grant location com.kwikkart.user || true
+            udid=$(xcrun simctl list devices available | grep -F "    $name (" | head -1 | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}' || true)
+            echo "$name -> ${udid:-not found}"
+            [ -n "$udid" ] || continue
+            booted=no
+            for attempt in 1 2; do
+              xcrun simctl boot "$udid" 2>/dev/null || true
+              if capped 300 xcrun simctl bootstatus "$udid" -b; then booted=yes; break; fi
+              echo "::warning::$name did not finish booting in 5 min (attempt $attempt); restarting it"
+              xcrun simctl shutdown "$udid" 2>/dev/null || true
+            done
+            if [ "$booted" = yes ]; then
+              xcrun simctl location "$udid" set 16.9891,82.2475 || true
+              xcrun simctl privacy "$udid" grant location com.kwikkart.user || true
+            fi
           done
 
       - name: Take screenshots
