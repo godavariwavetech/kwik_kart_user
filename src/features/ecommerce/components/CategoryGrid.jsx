@@ -68,6 +68,7 @@ function Tile({ tile, weight, height, onSelect }) {
       style={[styles.tile, { flex: weight, height }]}
       scale={0.96}
       onPress={() => onSelect?.(tile)}
+      testID="category-tile"
     >
       <Text style={[styles.tileLabel, weight < 1.2 && styles.tileLabelNarrow]} numberOfLines={4}>
         {tile.label}

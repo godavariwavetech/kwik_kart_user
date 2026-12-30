@@ -22,7 +22,8 @@ jobs:
   testflight:
     name: TestFlight
     # Only build/upload from the ios-deploy and ios-test-deploy branches (ios-test-deploy = the App Review build, staging API).
-    if: github.ref == 'refs/heads/ios-deploy' || github.ref == 'refs/heads/ios-test-deploy'
+    # "[no-testflight]" in the commit message skips the build (a testID added only for the UI tests).
+    if: (github.ref == 'refs/heads/ios-deploy' || github.ref == 'refs/heads/ios-test-deploy') && !contains(github.event.head_commit.message, '[no-testflight]')
     runs-on: macos-15
     timeout-minutes: 90
     env:

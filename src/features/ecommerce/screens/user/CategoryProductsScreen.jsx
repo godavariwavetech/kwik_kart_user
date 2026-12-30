@@ -344,6 +344,7 @@ export default function CategoryProductsScreen({ navigation, route }) {
       style={styles.productCard}
       activeOpacity={0.9}
       onPress={() => navigation.navigate('EcommerceProductDetail', { id: item.id })}
+      testID="product-card"
     >
       <View style={styles.productImageContainer}>
         <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />

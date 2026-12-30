@@ -31,12 +31,24 @@ final class KwikKartUserUITests: XCTestCase {
     continueAfterFailure = true
     waitForStoreHome()
 
-    // 1. Store home with products.
-    XCTAssertTrue(el("product-card").waitForExistence(timeout: 60), "No products on the store home")
-    settle(4) // product images
+    // 1. Store home. Run 52516275083: the home shows category tiles (CategoryGrid), not product cards.
+    XCTAssertTrue(el("category-tile").waitForExistence(timeout: 60), "No categories on the store home")
+    settle(4) // tile images
     snapshot("01_Home", timeWaitingForIdle: 0)
 
-    // 2. Product detail.
+    // 2. Category -> product list -> product detail. Try the first few tiles in case one is empty.
+    let tiles = app.descendants(matching: .any).matching(identifier: "category-tile")
+    var opened = false
+    for i in 0..<min(4, max(tiles.count, 1)) {
+      if i > 0 { app.terminate(); app.launch(); waitForStoreHome() }
+      let tile = tiles.element(boundBy: i)
+      guard tile.waitForExistence(timeout: 30) else { continue }
+      tile.tap()
+      if el("product-card").waitForExistence(timeout: 30) { opened = true; break }
+    }
+    XCTAssertTrue(opened, "No category with products")
+    settle(4) // product images
+    snapshot("01b_Category", timeWaitingForIdle: 0)
     el("product-card").tap()
     XCTAssertTrue(el("product-add").waitForExistence(timeout: 30), "Product detail did not open")
     settle(3)
