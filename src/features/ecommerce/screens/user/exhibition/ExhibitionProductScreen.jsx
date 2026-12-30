@@ -406,7 +406,10 @@ export default function ExhibitionProductScreen({ navigation, route }) {
     setTrySheetOpen(false);
     const ok = await addToCartWithStoreCheck(
       dispatch,
-      { product_id: p.id, variant_id: size?.id ?? undefined, qty },
+      {
+        product_id: p.id, variant_id: size?.id ?? undefined, qty, cart_org_id: p.org_id || product.org_id,
+        exhibition_id: route?.params?.exhibitionId, exhibition_stall_id: route?.params?.stallId,
+      },
       p.vendor_name,
     );
     if (ok) showToast('Added to bag');

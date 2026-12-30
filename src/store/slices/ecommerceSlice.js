@@ -25,11 +25,13 @@ export const fetchCart = createAsyncThunk("ecommerce/fetchCart", async (orgId, {
 // another store) so the caller can ask the user before replacing it.
 export const addToCartThunk = createAsyncThunk(
   "ecommerce/addToCart",
-  async (payload, { dispatch, rejectWithValue }) => {
+  // cart_org_id (not sent to the server): the product's store. Its cart is the one the item went into, so it is the one
+  // opened next -- without it the cart of the store browsed last would show, without the item.
+  async ({ cart_org_id: cartOrgId, ...payload }, { dispatch, rejectWithValue }) => {
     try {
       // No location sent: adding is never refused for delivery -- Checkout's address decides.
       await ecommerceApi.addToCart(payload);
-      await dispatch(fetchCart());
+      await dispatch(fetchCart(cartOrgId || undefined));
       return { conflict: false };
     } catch (e) {
       if (e.status === 409) return { conflict: true, ...e.payload };

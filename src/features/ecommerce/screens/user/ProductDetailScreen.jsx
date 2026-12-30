@@ -195,7 +195,7 @@ export default function ProductDetailScreen({ navigation, route }) {
     try {
       const ok = await addToCartWithStoreCheck(
         dispatch,
-        { product_id: product.id, variant_id: selectedVariant?.id, qty: 1 },
+        { product_id: product.id, variant_id: selectedVariant?.id, qty: 1, cart_org_id: product.org_id },
         product.vendor_name,
       );
       if (ok) navigation.navigate('EcommerceCheckout');
@@ -418,7 +418,7 @@ export default function ProductDetailScreen({ navigation, route }) {
     setTrySheetOpen(false);
     const ok = await addToCartWithStoreCheck(
       dispatch,
-      { product_id: p.id, variant_id: size?.id ?? undefined, qty },
+      { product_id: p.id, variant_id: size?.id ?? undefined, qty, cart_org_id: p.org_id },
       p.vendor_name,
     );
     if (ok) showToast('Added to bag');

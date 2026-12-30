@@ -4,7 +4,8 @@ jest.mock('../src/api/endpoints/auth', () => ({}));
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import * as api from '../src/api/endpoints/ecommerce';
 import auth, { setActiveOrg, logout } from '../src/store/slices/authSlice';
-import ecommerce, { enterContest, exitContest, fetchCart, selectShopOrgId } from '../src/store/slices/ecommerceSlice';
+import { contestCartOrg } from '../src/features/dress2impress/contestCart';
+import ecommerce, { addToCartThunk, enterContest, exitContest, fetchCart, selectShopOrgId } from '../src/store/slices/ecommerceSlice';
 import tryAtHome, { addTryAtHomeItem, clearTryAtHome, tryLinesOf } from '../src/store/slices/tryAtHomeSlice';
 
 const A = { id: 29, orgId: 984, title: 'A' };
@@ -14,6 +15,27 @@ const cartOf = (name) => ({ data: { items: [{ id: name, qty: 1 }], items_total: 
 const ids = (s) => s.getState().ecommerce.cart.items.map((i) => i.id);
 
 beforeEach(() => jest.clearAllMocks());
+
+describe('exhibition contest cart', () => {
+  it('opens the cart of the store the item went into, not the store browsed last', async () => {
+    const s = make();
+    api.getCart.mockImplementation((org) => Promise.resolve(cartOf(`${org}`)));
+    api.addToCart.mockResolvedValue({});
+    await s.dispatch(fetchCart(979));
+    await s.dispatch(addToCartThunk({ product_id: 1, qty: 1, cart_org_id: 976 }));
+    expect(ids(s)).toEqual(['976']);
+    expect(api.addToCart).toHaveBeenCalledWith({ product_id: 1, qty: 1 }); // the hint stays in the app
+    await s.dispatch(addToCartThunk({ product_id: 2, qty: 1 })); // no hint: the open cart, as before
+    expect(ids(s)).toEqual(['976']);
+  });
+
+  it('picks which stall store cart the Cart tab shows', () => {
+    const items = [{ id: 1, vendor_id: 510, org_id: 976 }, { id: 2, vendor_id: 600, org_id: 977 }, { id: 3, vendor_id: 9, org_id: 979 }];
+    expect(contestCartOrg(items, [510, 600], 979)).toBe(977); // last added; the unrelated store is ignored
+    expect(contestCartOrg(items, [510, 600], 976)).toBe(976); // already open and not empty
+    expect(contestCartOrg(items, [700], 979)).toBeNull();
+  });
+});
 
 describe('contest shopping', () => {
   it('asks for the cart of the open contest, and the normal one outside', async () => {

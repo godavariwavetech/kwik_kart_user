@@ -157,14 +157,25 @@ export default function D2ITryOnScreen({ navigation, route }) {
   proceedRef.current = proceed;
   // No photo yet: ask for one (camera / gallery), then carry on straight to the confirm step for this outfit.
   // Try & Buy lives on the product page (sizes sheet opens there); the cart adds a plain item or sends you there to pick a size.
-  const openTryBuy = () => { const p = product; setProduct(null); navigation.navigate('EcommerceProductDetail', { id: p.id, openTry: true }); };
+  // In an exhibition contest a product is bought as that exhibition's (its stall's), so the order shows in the contest's Orders.
+  const stallOf = (p) => (exhibitionId ? p.exhibition_stall_id || cat.products.find((x) => x.id === p.id)?.exhibition_stall_id || null : null);
+  const openPage = (p, extra) => {
+    const stallId = stallOf(p);
+    setProduct(null);
+    if (stallId) navigation.navigate('ExhibitionProduct', { id: p.id, exhibitionId, stallId, ...extra });
+    else navigation.navigate('EcommerceProductDetail', { id: p.id, ...extra });
+  };
+  const openTryBuy = () => openPage(product, { openTry: true });
   const addCart = async () => {
     const p = product;
     if (!p || adding) return;
-    if (detail?.variants?.length) { setProduct(null); showToast('Pick an option first'); return navigation.navigate('EcommerceProductDetail', { id: p.id }); }
+    if (detail?.variants?.length) { showToast('Pick an option first'); return openPage(p); }
     setAdding(true);
     try {
-      const ok = await addToCartWithStoreCheck(dispatch, { product_id: p.id, qty: 1 }, p.vendor_name);
+      const ok = await addToCartWithStoreCheck(dispatch, {
+        product_id: p.id, qty: 1, cart_org_id: detail?.org_id || p.org_id,
+        ...(stallOf(p) ? { exhibition_id: exhibitionId, exhibition_stall_id: stallOf(p) } : {}),
+      }, p.vendor_name);
       if (ok) showToast('Added to cart');
     } catch (e) { showToast(e.message || 'Could not add to cart'); }
     setAdding(false);

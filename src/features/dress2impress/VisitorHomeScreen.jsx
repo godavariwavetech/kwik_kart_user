@@ -330,7 +330,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
             ) : (
               <View style={{ paddingHorizontal: 16, gap: 10 }}>
                 {contests.map((c, i) => (
-                  <TouchableOpacity key={`${c.exhibition_id ? 'e' : 's'}${c.id}`} activeOpacity={0.9} onPress={() => openContest(c)}>
+                  <TouchableOpacity key={`${c.exhibition_id ? 'e' : `s${c.org_id}-`}${c.id}`} activeOpacity={0.9} onPress={() => openContest(c)}>
                     <LinearGradient colors={ROW[i % ROW.length]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.row}>
                       <ContestThumb contest={c} />
                       <View style={{ flex: 1, paddingLeft: 12 }}>

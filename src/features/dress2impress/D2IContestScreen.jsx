@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import * as discoverApi from '../../api/endpoints/discover';
+import * as orgsApi from '../../api/endpoints/orgs';
 import { showToast, confirm } from '../ecommerce/toast';
-import { useDispatch } from 'react-redux';
-import { enterContest, exitContest } from '../../store/slices/ecommerceSlice';
+import { useDispatch, useStore } from 'react-redux';
+import { enterContest, exitContest, fetchCart } from '../../store/slices/ecommerceSlice';
 import { fetchAccess } from '../../store/slices/accessSlice';
 import * as ecommerceApi from '../../api/endpoints/ecommerce';
 import D2ITabBar from './D2ITabBar';
@@ -24,6 +25,7 @@ import { ContestBanner, CreditPill, goPlans, useContestCredits } from './D2IInfo
 import { EntryPanel, LeaderboardBlock } from './D2IEntry';
 import useEntered, { isOwnImage } from './useEntered';
 import D2IPerformanceScreen from './D2IPerformanceScreen';
+import { contestCartOrg } from './contestCart';
 import useCatalog, { money, sortProducts } from './useCatalog';
 
 const PRICES = [['all', 'Any price', 0, Infinity], ['u500', 'Under ₹500', 0, 500], ['m', '₹500 – ₹1,000', 500, 1000], ['o1k', 'Above ₹1,000', 1000, Infinity]];
@@ -49,11 +51,12 @@ export default function D2IContestScreen({ navigation, route }) {
   // Bottom-bar tab. Home is this contest; the other four show that screen's content right here, for this
   // contest's exhibition (or store), so the visitor never leaves the contest.
   const [tab, setTab] = useState('Home');
-  const pickTab = setTab;
   // A store-created contest is its own place: while this screen is open its cart, wishlist and orders are the
   // contest's (ecommerceSlice.activeContest). The store is NOT made the active one: that would restart the app on the
   // store's home.
-  const scopeId = !exId && contest?.org_id ? contest.id : null;
+  // Someone who has not joined the store yet only looks at it; the scope starts once they join.
+  const mustJoinStore = !exId && contest?.action === 'join' && !granted;
+  const scopeId = !exId && contest?.org_id && !mustJoinStore ? contest.id : null;
   const enter = useCallback(() => {
     if (scopeId) dispatch(enterContest({ id: scopeId, orgId: contest.org_id, title: contest.title }));
   }, [dispatch, scopeId, contest]);
@@ -79,12 +82,29 @@ export default function D2IContestScreen({ navigation, route }) {
     ...(scopeId ? { replace: (name, params) => navigation.navigate(name, params) } : {}),
   }), [navigation, scopeId]);
   const pickedAddressId = route.params?.selectedAddressId; // handed back by the address list, for the Cart tab
-  const hostRoute = useMemo(() => ({ key: `d2i-${tab}`, name: `D2I${tab}`, params: { exhibitionId: exId, orgId: contest?.org_id, embedded: true, showBack: true, contests: true, contest, ...(scopeId ? { addressTarget: 'D2IContest', selectedAddressId: pickedAddressId } : {}) } }), [tab, exId, contest, scopeId, pickedAddressId]);
+  const hostRoute = useMemo(() => ({ key: `d2i-${tab}`, name: `D2I${tab}`, params: { exhibitionId: exId, orgId: contest?.org_id, embedded: true, showBack: true, contests: true, contest, addressTarget: 'D2IContest', selectedAddressId: pickedAddressId } }), [tab, exId, contest, pickedAddressId]);
   // Joined: the visitor has an entry here, joined it just now, is approved / a member of a non-public one, or it is
   // a store contest (only that store's members see those). Anything else has to join, request or enter a code first.
-  const joined = !!contest && (!!contest.joined || granted || !exId || (access !== 'public' && action === 'open'));
+  const joined = !!contest && !mustJoinStore && (!!contest.joined || granted || !exId || (access !== 'public' && action === 'open'));
   // Before joining, a public contest still shows its collection (look only); a tap on a product asks to join.
   const cat = useCatalog(contest, joined ? true : (access === 'public' ? 'preview' : false));
+  // Exhibition contest: open its own stalls' cart, not the cart of the store browsed last. Chosen before the Cart tab shows.
+  const store = useStore();
+  const openingCart = useRef(false);
+  const pickTab = async (next) => {
+    if (next !== 'Cart' || !exId || !cat.products.length) { openingCart.current = false; return setTab(next); }
+    if (openingCart.current) return;
+    openingCart.current = true;
+    try {
+      const { data } = await ecommerceApi.getCart();
+      const vendorIds = [...new Set(cat.products.map((p) => Number(p.vendor_id)))];
+      const orgId = contestCartOrg(data?.items, vendorIds, store.getState().ecommerce.cartOrgId)
+        || cat.products[0].org_id;
+      if (orgId) await dispatch(fetchCart(orgId));
+    } catch { /* the Cart tab shows what it can */ }
+    if (openingCart.current) setTab('Cart'); // another tab may have been tapped meanwhile
+    openingCart.current = false;
+  };
   const [vendorId, setVendorId] = useState(null); // null = All
   const [sort, setSort] = useState('new');
   const [sortOpen, setSortOpen] = useState(false);
@@ -172,8 +192,16 @@ export default function D2IContestScreen({ navigation, route }) {
   const joinNow = async () => {
     setBusy(true);
     try {
-      await discoverApi.joinExhibition(exId);
+      if (mustJoinStore) {
+        const r = await orgsApi.joinOrg(contest.org_id).catch((e) => {
+          if (e.status === 409 && /already a member/i.test(e.message || '')) return null; // joined meanwhile
+          throw e;
+        });
+        if (r && r.data?.membership_status !== 2) { showToast('Join request sent to the store'); setBusy(false); return false; }
+        showToast(`You joined ${contest.org_name || 'the store'}`);
+      } else await discoverApi.joinExhibition(exId);
       setGranted(true);
+      credits.refresh();
       setBusy(false);
       return true;
     } catch (e) { showToast(e.message || 'Could not join. Please try again.'); }
@@ -182,7 +210,7 @@ export default function D2IContestScreen({ navigation, route }) {
   };
   const tapProduct = (p) => {
     if (joined) return openProduct(p);
-    return confirm({ title: 'Join to view', message: 'Join this contest to see the product details and try outfits on.', confirmText: 'Join', cancelText: 'Not now' })
+    return confirm({ title: 'Join to view', message: mustJoinStore ? `Join ${contest.org_name || 'this store'} to see the product details and try outfits on.` : 'Join this contest to see the product details and try outfits on.', confirmText: 'Join', cancelText: 'Not now' })
       .then(async (ok) => { if (ok && (await joinNow())) openProduct(p); });
   };
   const requestNow = async () => {
@@ -319,8 +347,8 @@ export default function D2IContestScreen({ navigation, route }) {
       <View style={[styles.foot, { bottom: joined ? 16 : insets.bottom + 16 }]} pointerEvents="box-none">
         {joined && noCatalog ? null : joined ? (
           <PrimaryButton label="Continue" style={styles.fab} onPress={go} disabled={cat.loading || !!cat.error} />
-        ) : access === 'public' ? (
-          <PrimaryButton label="Join to Continue" style={styles.fab} onPress={joinNow} busy={busy} />
+        ) : mustJoinStore || access === 'public' ? (
+          <PrimaryButton label={mustJoinStore ? 'Join Store to Continue' : 'Join to Continue'} style={styles.fab} onPress={joinNow} busy={busy} />
         ) : access === 'private' ? (
           action === 'pending' ? <PrimaryButton label="Request Pending" style={styles.fab} disabled onPress={() => {}} />
             : action === 'rejected' ? <PrimaryButton label="Not approved" style={styles.fab} disabled onPress={() => {}} />

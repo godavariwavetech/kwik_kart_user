@@ -160,7 +160,7 @@ export function WishlistGridSkeleton({ rows = 3 }) {
     <View style={styles.grid}>
       {Array.from({ length: rows * 2 }, (_, i) => (
         <View key={i} style={styles.wishCard}>
-          <Skeleton width="100%" height={CARD_WIDTH * 0.9} radius={12} style={TONE} />
+          <Skeleton width="100%" height={CARD_WIDTH / 0.78} radius={16} style={TONE} />
           <View style={styles.wishLines}>
             <Skeleton width={56} height={16} radius={4} style={TONE} />
             <Skeleton width="85%" height={12} style={TONE} />
