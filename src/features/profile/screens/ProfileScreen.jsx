@@ -10,6 +10,7 @@ import { colors, spacing, type, radius, elevation } from "../../../theme";
 import { t } from "../../../i18n";
 import { showToast, confirm } from "../../../utils/toast";
 import { updateProfile, fetchMe, logout } from "../../../store/slices/authSlice";
+import { unregisterPush } from '../../../lib/push';
 import { pickAndUploadPhoto } from "../../../utils/profilePhoto";
 
 export default function ProfileScreen({ navigation }) {
@@ -46,7 +47,10 @@ export default function ProfileScreen({ navigation }) {
       message: t("auth.logoutConfirm"),
       confirmText: t("auth.logout"),
       destructive: true,
-    })) dispatch(logout());
+    })) {
+      await unregisterPush();
+      dispatch(logout());
+    }
   };
 
   return (

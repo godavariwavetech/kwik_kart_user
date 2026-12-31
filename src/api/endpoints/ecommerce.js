@@ -69,6 +69,8 @@ export const photoroomProductPhoto = (body) =>
 // Photoroom Virtual Try-On (test): same body as virtualTryOn -> { image: base64 jpeg }.
 export const photoroomTryOn = (body) =>
   api.post("/ecommerce/ai/photoroom-try-on", body, { timeout: 180000 });
+// The sellers of a store the caller belongs to. params: { org_id, q?, page?, limit? (max 50) }
+export const searchVendors = (params) => api.get("/ecommerce/vendors", { params });
 export const searchProducts = (params) =>
   api.get("/ecommerce/products", { params }).then((response) => {
     console.log("[Ecommerce] Product list data:", response.data?.products);

@@ -8,6 +8,7 @@ import { ECOM } from '../features/ecommerce/palette';
 import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
+import { unregisterPush } from '../lib/push';
 import useStoreAccess from '../hooks/useStoreAccess';
 import { SHOW_SELLER_ADMIN_VIEW } from '../features/ecommerce/featureFlags';
 
@@ -53,6 +54,7 @@ export default function SidebarScreen({ navigation, route }) {
       destructive: true,
     })) {
       navigation.goBack();
+      await unregisterPush();
       dispatch(logout());
     }
   };
@@ -138,6 +140,8 @@ export default function SidebarScreen({ navigation, route }) {
               onPress={() => go('MyMarts')}
             />
           ) : null}
+
+          <Item icon="face-agent" mci label="Help & Support" onPress={() => go('HelpSupport')} />
         </View>
 
         <View style={styles.logoutSection}>

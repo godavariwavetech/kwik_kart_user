@@ -29,6 +29,7 @@ import DiscoverStoreDetailScreen from "../features/discover/screens/DiscoverStor
 import { MART_ORG_TYPE } from "../config/config";
 import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
+import ChatFab from "./ChatFab";
 import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
@@ -75,6 +76,12 @@ import AddressListScreen from "../features/ecommerce/screens/user/AddressListScr
 import AddressFormScreen from "../features/ecommerce/screens/user/AddressFormScreen";
 import EcommerceMapSelectionScreen from "../features/ecommerce/screens/user/MapSelectionScreen";
 import WishlistScreen from "../features/ecommerce/screens/user/Wishlist";
+import MyChatsScreen from "../features/ecommerce/screens/user/MyChatsScreen";
+import ChatThreadScreen from "../features/ecommerce/screens/user/ChatThreadScreen";
+import HelpSupportScreen from "../features/support/screens/HelpSupportScreen";
+import HelpOrdersScreen from "../features/support/screens/HelpOrdersScreen";
+import HelpExhibitionsScreen from "../features/support/screens/HelpExhibitionsScreen";
+import StaffChatsScreen from "../features/support/screens/StaffChatsScreen";
 
 // Mart membership (join / switch / create)
 import MartHomeScreen from "../features/ecommerce/screens/user/JoinSupermart";
@@ -455,6 +462,7 @@ export default function RootNavigator() {
   // Hold the splash until the landing is resolved, instead of flashing MartHome for a beat and
   // then jumping into the store once /my/orgs settles.
   const resolvingLanding = token && profileComplete && !martDone;
+  const [routeName, setRouteName] = useState(null);
   const showSplash = booting || resolvingLanding;
   const authed = !showSplash && token && profileComplete;
 
@@ -611,8 +619,12 @@ export default function RootNavigator() {
     <NavigationContainer
       key={authed ? String(!!activeOrgId) : "anon"}
       ref={navRef}
-      onReady={() => setNavReady((n) => n + 1)}
+      onReady={() => {
+        setNavReady((n) => n + 1);
+        setRouteName(navRef.getCurrentRoute()?.name);
+      }}
       onStateChange={() => {
+        setRouteName(navRef.getCurrentRoute()?.name);
         routePendingTryBuy();
         routePendingContest();
         routePendingFContest();
@@ -705,6 +717,13 @@ export default function RootNavigator() {
             <Stack.Screen name="EcommerceWallet" component={WalletScreen} />
             <Stack.Screen name="EcommerceAddresses" component={AddressListScreen} />
             <Stack.Screen name="EcommerceWishlist" component={WishlistScreen} />
+            {/* Help & Support, and the customer <-> seller chat it leads to. */}
+            <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
+            <Stack.Screen name="HelpOrders" component={HelpOrdersScreen} />
+            <Stack.Screen name="HelpExhibitions" component={HelpExhibitionsScreen} />
+            <Stack.Screen name="StaffChats" component={StaffChatsScreen} />
+            <Stack.Screen name="MyChats" component={MyChatsScreen} />
+            <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
             <Stack.Screen name="EcommerceAddressForm" component={AddressFormScreen} />
             <Stack.Screen name="EcommerceMapSelection" component={EcommerceMapSelectionScreen} />
 
@@ -871,6 +890,9 @@ export default function RootNavigator() {
           </Stack.Group>
         )}
       </Stack.Navigator>
+      {authed ? (
+        <ChatFab routeName={routeName} onPress={() => navRef.navigate("HelpSupport")} />
+      ) : null}
     </NavigationContainer>
   );
 }

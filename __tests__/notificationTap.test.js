@@ -133,3 +133,15 @@ describe("openTap: other types", () => {
     expect(n.navigate).toHaveBeenLastCalledWith("VendorHome", { orgId: 365 });
   });
 });
+
+describe('openTap: chat', () => {
+  it('opens the chat from the side the push was for', async () => {
+    const nav = { navigate: jest.fn() };
+    await openTap(nav, { type: 'CHAT_MESSAGE', chat_id: '11', vendor_id: '3', audience: 'customer' });
+    expect(nav.navigate).toHaveBeenLastCalledWith('ChatThread', { chatId: 11, vendorId: 3 });
+    await openTap(nav, { type: 'CHAT_MESSAGE', chat_id: '11', vendor_id: '3', audience: 'admin' });
+    expect(nav.navigate).toHaveBeenLastCalledWith('ChatThread', { chatId: 11, vendorId: 3, as: 'admin' });
+    await openTap(nav, { type: 'CHAT_MESSAGE', chat_id: '11', vendor_id: '3', audience: 'seller' });
+    expect(nav.navigate).toHaveBeenLastCalledWith('ChatThread', { chatId: 11, vendorId: 3, as: 'seller' });
+  });
+});
