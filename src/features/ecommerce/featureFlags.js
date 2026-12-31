@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 // Release switches for features that are built but not shipped yet. Flip a flag to true to bring
 // the feature's UI back -- no other code changes needed.
 //   SHOW_STORE_REOPEN          Store Active/Inactive "reopening time": the picker sheet, the
@@ -19,7 +21,8 @@
 //                              to the one store in config.js TEST_STORE_ORG_ID (set it, or no store home opens);
 //                              no store switching, no fashion-contest tab. Store tabs: Home, Orders, Wishlist, Profile.
 //                              false = the full user app (ios-deploy / main).
-export const STORE_ONLY_BUILD = true;
+//                              iOS only: an Android build from this branch stays the full user app.
+export const STORE_ONLY_BUILD = Platform.OS === "ios";
 export const SHOW_DISCOVERY_HOME = true;
 export const SHOW_SELLER_ADMIN_VIEW = false;
 export const SHOW_PROFILE_TAB = true;

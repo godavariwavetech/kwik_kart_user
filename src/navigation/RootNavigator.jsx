@@ -330,6 +330,12 @@ export default function RootNavigator() {
         if (STORE_ONLY_BUILD && TEST_STORE_ORG_ID) {
           // iOS test build: every login lands on the one store, whatever was persisted before.
           orgId = TEST_STORE_ORG_ID;
+          // Any number (not only the review login) must be able to shop it: the catalog/cart/order
+          // APIs need an approved membership (perm.canShopOrg), so join it now, while the splash is
+          // still up. 409 = already a member; any other failure is left to the store home's own errors.
+          // Needs the store set to open + auto-approve joins (organizations_t access_type not
+          // 'invite_only', join_type = 1), or the join stays a pending request.
+          await orgsApi.joinOrg(TEST_STORE_ORG_ID).catch(() => {});
           dispatch(setActiveOrg(orgId));
         } else if (!orgId && visitorMode && SHOW_DISCOVERY_HOME) {
           // The user last chose Visitor Home (Switch Organizations): stay there, don't auto-pick a store.
