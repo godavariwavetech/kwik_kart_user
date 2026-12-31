@@ -7,7 +7,7 @@ import { ECOM } from '../palette';
 
 // The "Your orders" header (YourOrdersScreen): burgundy bar, round back button, title with a small line under it.
 // The light status bar is set only while the screen is focused: tabs stay mounted and would keep it on other pages.
-export default function BurgundyHeader({ title, subtitle, onBack }) {
+export default function BurgundyHeader({ title, subtitle, onBack, right }) {
   const insets = useSafeAreaInsets();
   const focused = useIsFocused();
   return (
@@ -20,6 +20,7 @@ export default function BurgundyHeader({ title, subtitle, onBack }) {
         <Text style={styles.title}>{title}</Text>
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
+      {right || null}
     </View>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image, Modal, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
@@ -13,6 +13,9 @@ import D2ITabBar from './D2ITabBar';
 import YourOrdersScreen from '../ecommerce/screens/user/YourOrdersScreen';
 import WishlistScreen from '../ecommerce/screens/user/Wishlist';
 import CheckoutScreen from '../ecommerce/screens/user/CheckoutScreen';
+import BurgundyHeader from '../ecommerce/components/BurgundyHeader';
+import { CheckoutSkeleton } from '../ecommerce/components/StoreSkeletons';
+import { ECOM } from '../ecommerce/palette';
 import ProfileScreen from '../ecommerce/screens/user/UserProfile';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -77,7 +80,7 @@ export default function D2IContestScreen({ navigation, route }) {
     ...navigation,
     goBack: () => setTab('Home'),
     navigate: (name, params) => (name === 'ExhibitionHome' ? setTab('Home') : navigation.navigate(name, params)),
-    popTo: (name, params) => (name === 'ExhibitionHome' || (scopeId && name === 'D2IContest') ? setTab('Home') : navigation.popTo(name, params)),
+    popTo: (name, ...rest) => (name === 'ExhibitionHome' || name === 'D2IContest' ? setTab('Home') : navigation.popTo(name, ...rest)),
     // A hosted screen must not replace the contest it sits in: open the next one on top.
     ...(scopeId ? { replace: (name, params) => navigation.navigate(name, params) } : {}),
   }), [navigation, scopeId]);
@@ -88,22 +91,28 @@ export default function D2IContestScreen({ navigation, route }) {
   const joined = !!contest && !mustJoinStore && (!!contest.joined || granted || !exId || (access !== 'public' && action === 'open'));
   // Before joining, a public contest still shows its collection (look only); a tap on a product asks to join.
   const cat = useCatalog(contest, joined ? true : (access === 'public' ? 'preview' : false));
-  // Exhibition contest: open its own stalls' cart, not the cart of the store browsed last. Chosen before the Cart tab shows.
+  // Exhibition contest: the Cart tab shows its own stalls' cart, not the cart of the store browsed last. The tab opens
+  // at once; when the cart already loaded is not these stalls', a skeleton shows until the right one is found.
   const store = useStore();
-  const openingCart = useRef(false);
+  const [findingCart, setFindingCart] = useState(false);
   const pickTab = async (next) => {
-    if (next !== 'Cart' || !exId || !cat.products.length) { openingCart.current = false; return setTab(next); }
-    if (openingCart.current) return;
-    openingCart.current = true;
+    setTab(next);
+    if (next !== 'Cart' || !exId || !cat.products.length || findingCart) return;
+    const vendorIds = [...new Set(cat.products.map((p) => Number(p.vendor_id)))];
+    const { cart, cartOrgId } = store.getState().ecommerce;
+    // Stalls all in one store: that store's cart, nothing to look for.
+    const orgIds = [...new Set(cat.products.map((p) => Number(p.org_id)).filter(Boolean))];
+    const onlyOrg = orgIds.length === 1 ? orgIds[0] : null;
+    // Already the right cart: it refreshes itself on opening.
+    if ((onlyOrg && Number(cartOrgId) === onlyOrg) || (cart?.items || []).some((i) => vendorIds.includes(Number(i.vendor_id)))) return;
+    setFindingCart(true);
     try {
-      const { data } = await ecommerceApi.getCart();
-      const vendorIds = [...new Set(cat.products.map((p) => Number(p.vendor_id)))];
-      const orgId = contestCartOrg(data?.items, vendorIds, store.getState().ecommerce.cartOrgId)
+      const orgId = onlyOrg
+        || contestCartOrg((await ecommerceApi.getCart()).data?.items, vendorIds, cartOrgId)
         || cat.products[0].org_id;
       if (orgId) await dispatch(fetchCart(orgId));
     } catch { /* the Cart tab shows what it can */ }
-    if (openingCart.current) setTab('Cart'); // another tab may have been tapped meanwhile
-    openingCart.current = false;
+    setFindingCart(false);
   };
   const [vendorId, setVendorId] = useState(null); // null = All
   const [sort, setSort] = useState('new');
@@ -234,7 +243,12 @@ export default function D2IContestScreen({ navigation, route }) {
   const Hosted = { Orders: YourOrdersScreen, Wishlist: WishlistScreen, Cart: CheckoutScreen, Scoreboard: D2IPerformanceScreen, Profile: ProfileScreen }[tab];
   return (
     <View style={styles.page}>
-      {tab !== 'Home' && joined ? <View style={{ flex: 1 }}><Hosted navigation={hostNav} route={hostRoute} /></View> : null}
+      {tab !== 'Home' && joined ? <View style={{ flex: 1 }}>{tab === 'Cart' && findingCart ? (
+        <View style={{ flex: 1, backgroundColor: ECOM.bg }}>
+          <BurgundyHeader title="Checkout" onBack={() => setTab('Home')} />
+          <View style={{ padding: 16 }}><CheckoutSkeleton /></View>
+        </View>
+      ) : <Hosted navigation={hostNav} route={hostRoute} />}</View> : null}
       {tab === 'Home' || !joined ? <View style={{ flex: 1 }}>
       <View style={[styles.head, { paddingTop: insets.top + 8 }]}>
         <View style={styles.headSide}>

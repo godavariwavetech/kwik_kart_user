@@ -23,8 +23,14 @@ export default function CartTypeSwitch({ navigation, value }) {
   const tryBuyOnly = useTryBuyOnly();
   const orgId = useSelector(selectShopOrgId);
   const isFashion = useIsFashionStore(orgId);
+  // No Try & Buy slots in this store: nothing can be booked, so the normal cart doesn't offer it. (Not known yet
+  // counts as none while the cart loads. The Try & Buy screen keeps the switch: it is the way back to the cart.)
+  const slots = useSelector((s) => s.ecommerce.cart.tryBuySlots);
+  const cartStatus = useSelector((s) => s.ecommerce.cartStatus);
+  const noSlots = slots === false || (slots === undefined && cartStatus === 'loading');
   // Try & Buy belongs to Fashion stores only: a grocery store's cart shows no switch. (Kept if the
   // Try & Buy cart already holds items, so nothing becomes unreachable.)
+  if (value === 'cart' && noSlots) return null;
   if (tryBuyOnly || (!isFashion && tryCount === 0)) return null;
 
   const tabs = [

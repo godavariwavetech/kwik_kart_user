@@ -14,9 +14,13 @@ import { createSlice } from "@reduxjs/toolkit";
 export const TRY_AT_HOME = "TRY_AT_HOME";
 export const TRY_AT_HOME_MAX_QTY = 5; // same bound the server checks (utils/tryBuy MAX_QTY)
 
-// scope: the store contest the line was added inside (its own list there), 0 / none = the normal list.
+// scope: the store contest the line was added inside, 0 / none = added in the store. A contest shows only its own lines;
+// the store shows its own and its contests' (tryLinesOf).
 export const lineIdOf = (productId, variantId, color, scope) =>
   `${productId}|${variantId ?? ""}|${color ?? ""}${scope ? `|c${scope}` : ""}`;
+
+// The server's key for a line (its quote lines carry it): the item alone, whichever list it is in.
+export const quoteKeyOf = (it) => lineIdOf(it.productId, it.variantId, it.color);
 
 const initialState = {
   items: [],
@@ -40,7 +44,11 @@ const tryAtHomeSlice = createSlice({
       const lineId = lineIdOf(p.productId, variantId, color, p.scope);
       // qty (optional, 2026-11-17): how many to add -- the selection sheet's quantity stepper.
       const addQty = Math.max(1, Math.round(Number(p.qty) || 1));
-      const existing = state.items.find((it) => it.lineId === lineId);
+      const itemId = lineIdOf(p.productId, variantId, color);
+      const existing =
+        state.items.find((it) => it.lineId === lineId) ||
+        // Added in the store while a contest's line of the same item is there: that line grows, not a second one.
+        (p.scope ? undefined : state.items.find((it) => quoteKeyOf(it) === itemId));
       if (existing) {
         if (p.contest) existing.contest = p.contest;
         if (existing.quantity >= TRY_AT_HOME_MAX_QTY) {
@@ -130,21 +138,29 @@ const tryAtHomeSlice = createSlice({
   },
 });
 
-// The list on screen: the open contest's own, or the normal one.
-export const tryLinesOf = (s) =>
-  (s.tryAtHome?.items || []).filter((it) => (it.scope || 0) === (s.ecommerce?.activeContest?.id || 0));
+// The list on screen: the open contest's own; outside, the normal one plus what was added in the current store's contests.
+export const tryLinesOf = (s) => {
+  const contestId = s.ecommerce?.activeContest?.id || 0;
+  const storeId = Number(s.auth?.activeOrgId) || 0;
+  return (s.tryAtHome?.items || []).filter(
+    (it) => (it.scope || 0) === contestId || (!contestId && storeId > 0 && Number(it.orgId) === storeId),
+  );
+};
 
 export const selectTryAtHomeCount = (s) =>
   tryLinesOf(s).reduce((n, it) => n + it.quantity, 0);
 
-// The request/quote payload for a set of lines -- ids, colour and qty only.
-export const toQuoteItems = (items) =>
-  items.map((it) => ({
-    product_id: it.productId,
-    variant_id: it.variantId,
-    color: it.color,
-    qty: it.quantity,
-  }));
+// The request/quote payload for a set of lines -- ids, colour and qty only. The same item in two lists (the store's and
+// a contest's) is sent once with both quantities: the server refuses duplicates.
+export const toQuoteItems = (items) => {
+  const byKey = new Map();
+  items.forEach((it) => {
+    const same = byKey.get(quoteKeyOf(it));
+    if (same) same.qty += it.quantity;
+    else byKey.set(quoteKeyOf(it), { product_id: it.productId, variant_id: it.variantId, color: it.color, qty: it.quantity });
+  });
+  return [...byKey.values()];
+};
 
 // Persist migration (store/index.js, version 1): the static phase's mock lines ("FASHION001",
 // size/colour strings) aren't real products and can't be quoted -- they're dropped. Every other

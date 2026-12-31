@@ -162,7 +162,7 @@ export default function D2ITryOnScreen({ navigation, route }) {
   const openPage = (p, extra) => {
     const stallId = stallOf(p);
     setProduct(null);
-    if (stallId) navigation.navigate('ExhibitionProduct', { id: p.id, exhibitionId, stallId, ...extra });
+    if (exhibitionId) navigation.navigate('ExhibitionProduct', { id: p.id, exhibitionId, stallId: stallId || undefined, ...extra });
     else navigation.navigate('EcommerceProductDetail', { id: p.id, ...extra });
   };
   const openTryBuy = () => openPage(product, { openTry: true });
@@ -174,7 +174,8 @@ export default function D2ITryOnScreen({ navigation, route }) {
     try {
       const ok = await addToCartWithStoreCheck(dispatch, {
         product_id: p.id, qty: 1, cart_org_id: detail?.org_id || p.org_id,
-        ...(stallOf(p) ? { exhibition_id: exhibitionId, exhibition_stall_id: stallOf(p) } : {}),
+        // Always say which exhibition; without a known stall the server finds it, so the order never loses its place here.
+        ...(exhibitionId ? { exhibition_id: exhibitionId, exhibition_stall_id: stallOf(p) || undefined } : {}),
       }, p.vendor_name);
       if (ok) showToast('Added to cart');
     } catch (e) { showToast(e.message || 'Could not add to cart'); }

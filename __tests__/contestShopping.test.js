@@ -6,7 +6,7 @@ import * as api from '../src/api/endpoints/ecommerce';
 import auth, { setActiveOrg, logout } from '../src/store/slices/authSlice';
 import { contestCartOrg } from '../src/features/dress2impress/contestCart';
 import ecommerce, { addToCartThunk, enterContest, exitContest, fetchCart, selectShopOrgId } from '../src/store/slices/ecommerceSlice';
-import tryAtHome, { addTryAtHomeItem, clearTryAtHome, tryLinesOf } from '../src/store/slices/tryAtHomeSlice';
+import tryAtHome, { addTryAtHomeItem, clearTryAtHome, toQuoteItems, tryLinesOf } from '../src/store/slices/tryAtHomeSlice';
 
 const A = { id: 29, orgId: 984, title: 'A' };
 const B = { id: 30, orgId: 984, title: 'B' }; // same store as A
@@ -86,6 +86,22 @@ describe('contest shopping', () => {
     s.dispatch(enterContest(A));
     s.dispatch(logout());
     expect(s.getState().ecommerce.activeContest).toBe(null);
+  });
+
+  it('shows a contest\'s Try & Buy lines in its store too, never in another store or contest', () => {
+    const s = make();
+    const line = { productId: 1, vendorId: 5, orgId: 984, name: 'Dress' };
+    s.dispatch(setActiveOrg(984));
+    s.dispatch(addTryAtHomeItem({ ...line, scope: 29 }));
+    s.dispatch(addTryAtHomeItem(line)); // added again in the store: the same line grows
+    expect(tryLinesOf(s.getState()).map((l) => [l.scope, l.quantity])).toEqual([[29, 2]]);
+    s.dispatch(addTryAtHomeItem({ ...line, scope: 30 }));
+    expect(toQuoteItems(tryLinesOf(s.getState()))).toEqual([{ product_id: 1, variant_id: null, color: null, qty: 3 }]);
+    s.dispatch(enterContest(A));
+    expect(tryLinesOf(s.getState()).map((l) => l.scope)).toEqual([29]);
+    s.dispatch(exitContest(29));
+    s.dispatch(setActiveOrg(7));
+    expect(tryLinesOf(s.getState())).toEqual([]);
   });
 
   it('keeps the Try & Buy list of each contest apart', () => {

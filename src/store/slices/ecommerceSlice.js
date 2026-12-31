@@ -174,6 +174,7 @@ const ecommerceSlice = createSlice({
           vendors: a.payload.vendors || [],
           deliveryTotal: a.payload.delivery_total || 0,
           grandTotal: a.payload.grand_total ?? a.payload.items_total ?? 0,
+          tryBuySlots: a.payload.try_buy_slots, // false = the store has no Try & Buy slots (CartTypeSwitch)
         };
         s.cartAddressLocationMissing = !!a.payload.address_location_missing;
       })

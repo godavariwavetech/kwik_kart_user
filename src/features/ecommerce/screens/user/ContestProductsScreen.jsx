@@ -8,7 +8,7 @@ import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
-import { addTryAtHomeItem, clearTryAtHome, tryLinesOf } from '../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, removeTryAtHomeLines, tryLinesOf } from '../../../../store/slices/tryAtHomeSlice';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import ContestTryOnGallerySheet, { useContestTryOns } from '../../components/ContestTryOnGallerySheet';
 import { resolveImage } from '../../imageUrl';
@@ -124,7 +124,7 @@ export default function ContestProductsScreen() {
         "This contest only allows its own product(s) in a Try & Buy booking. Your current Try & Buy cart will be cleared to add them.",
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Clear & continue', onPress: () => { dispatch(clearTryAtHome()); loadAndQueue(fresh); } },
+          { text: 'Clear & continue', onPress: () => { dispatch(removeTryAtHomeLines(tryItems.map((it) => it.lineId))); loadAndQueue(fresh); } },
         ],
       );
       return;

@@ -27,7 +27,7 @@ import { TRY_AT_HOME_MAX_QTY } from '../../../store/slices/tryAtHomeSlice';
 // getProduct(colour's product_id), and its Try & Buy sizes are what that response's try_buy
 // says, never guessed.
 
-const GREEN = '#4E7D5B';
+const GREEN = '#4E7D5B'; // money off only
 const PINK = '#641E32';
 const LOW_STOCK = 3; // "N left" under a size at or below this
 
@@ -230,9 +230,9 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
             <Icon
               name={destination.shared ? 'people' : 'person'}
               size={14}
-              color={destination.shared ? GREEN : PINK}
+              color={PINK}
             />
-            <Text style={[styles.destText, { color: destination.shared ? GREEN : PINK }]} numberOfLines={2}>
+            <Text style={[styles.destText, { color: PINK }]} numberOfLines={2}>
               {destination.text}
             </Text>
           </View>
@@ -266,7 +266,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
                     )}
                     {!d ? (
                       <View style={styles.colourLoading}>
-                        <ActivityIndicator size="small" color={GREEN} />
+                        <ActivityIndicator size="small" color={PINK} />
                       </View>
                     ) : null}
                   </View>
@@ -279,7 +279,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
           </ScrollView>
 
           {!active ? (
-            <ActivityIndicator style={styles.loader} color={GREEN} />
+            <ActivityIndicator style={styles.loader} color={PINK} />
           ) : active === 'error' ? (
             <Text style={styles.note}>Couldn't load this colour. Try another or reopen.</Text>
           ) : !offered ? (
@@ -384,7 +384,7 @@ export default function TryBuySelectSheet({ product, locParams, otherSeller, des
 
         <TouchableOpacity activeOpacity={0.9} onPress={confirm} style={styles.ctaWrap}>
           <LinearGradient
-            colors={['#B3402F', '#BD96A1']}
+            colors={[PINK, PINK]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.cta, !offered && styles.ctaOff]}
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#F1E3E7',
   },
-  destBannerShared: { backgroundColor: '#EAF1EA' },
+  destBannerShared: { backgroundColor: '#F1E3E7' },
   destText: { flex: 1, fontSize: 12.5, fontWeight: '700' },
 
   body: { flexGrow: 0 },
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  colourThumbOn: { borderWidth: 2, borderColor: GREEN },
+  colourThumbOn: { borderWidth: 2, borderColor: PINK },
   dim: { opacity: 0.4 },
   colourImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   colourLoading: {
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
   },
-  sizeChipOn: { backgroundColor: GREEN, borderColor: GREEN },
+  sizeChipOn: { backgroundColor: PINK, borderColor: PINK },
   sizeChipOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   sizeText: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   sizeTextOn: { color: '#FFFFFF' },
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: GREEN,
+    backgroundColor: PINK,
     borderRadius: 8,
     paddingHorizontal: 6,
     height: 40,
@@ -564,5 +564,5 @@ const styles = StyleSheet.create({
   ctaOff: { opacity: 0.5 },
   ctaText: { color: '#FFFFFF', fontWeight: '700', fontSize: 16 },
   bagLink: { alignSelf: 'center', marginTop: 12 },
-  bagText: { fontSize: 12.5, fontWeight: '600', color: GREEN },
+  bagText: { fontSize: 12.5, fontWeight: '600', color: PINK },
 });

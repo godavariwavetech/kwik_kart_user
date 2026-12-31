@@ -6,18 +6,17 @@ import {
   FlatList,
   TouchableOpacity,
   Image,
-  StatusBar,
   ActivityIndicator,
   RefreshControl,
   Linking,
 } from 'react-native';
 import { splitMeetNote } from '../../meetLink';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
 import { ECOM } from '../../palette';
+import BurgundyHeader from '../../components/BurgundyHeader';
 import { showToast, confirm } from '../../toast';
 import { resolveImage } from '../../imageUrl';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
@@ -54,7 +53,6 @@ const fmtDate = (v) => {
 
 // The customer's own Try & Buy requests (GET /ecommerce/try-buy/requests), one per seller.
 export default function TryBuyRequestsScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [requests, setRequests] = useState(null); // null = loading
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -195,13 +193,7 @@ export default function TryBuyRequestsScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-back" size={20} color="#2B1A1F" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My {TRY_LABEL} bookings</Text>
-      </View>
+      <BurgundyHeader title={`My ${TRY_LABEL} bookings`} onBack={() => navigation.goBack()} />
 
       {requests === null ? (
         <ActivityIndicator style={styles.loading} color={TRY_COLORS.main} />
@@ -237,18 +229,6 @@ export default function TryBuyRequestsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
-  backBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#EADFD0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  headerTitle: { fontSize: 16, fontWeight: '600', color: '#2B1A1F' },
   loading: { marginTop: 40 },
   list: { padding: 16, paddingBottom: 40 },
   errorBanner: { backgroundColor: '#F8E9E6', borderRadius: 12, padding: 12, marginBottom: 12 },

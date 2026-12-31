@@ -34,7 +34,7 @@ import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
-import { addTryAtHomeItem, clearTryAtHome, tryLinesOf, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, removeTryAtHomeLines, tryLinesOf, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
@@ -364,7 +364,8 @@ export default function ProductDetailScreen({ navigation, route }) {
     }
     const vendorId = selections[0].product.vendor_id;
     const scope = store.getState().ecommerce.activeContest?.id || 0; // inside a store contest: its own list
-    if (tryLinesOf(store.getState()).some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome(scope));
+    const others = tryLinesOf(store.getState()).filter((it) => it.vendorId !== vendorId);
+    if (others.length) dispatch(removeTryAtHomeLines(others.map((it) => it.lineId)));
     setTrySheetOpen(false);
     // Same colour + size already in the list -> its quantity goes up (slice, 2026-11-13).
     const counts = { added: 0, increased: 0, max: 0 };
@@ -693,9 +694,9 @@ export default function ProductDetailScreen({ navigation, route }) {
               <Icon
                 name={tryDest.shared ? 'people' : 'person'}
                 size={14}
-                color={tryDest.shared ? '#4E7D5B' : TRY_COLORS.main}
+                color={TRY_COLORS.main}
               />
-              <Text style={[styles.destText, { color: tryDest.shared ? '#4E7D5B' : TRY_COLORS.main }]}>
+              <Text style={[styles.destText, { color: TRY_COLORS.main }]}>
                 {tryDest.text}
               </Text>
             </View>
@@ -1321,7 +1322,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: TRY_COLORS.soft,
   },
-  destBannerShared: { backgroundColor: '#EAF1EA' },
+  destBannerShared: { backgroundColor: '#F1E3E7' },
   destText: { fontSize: 12, fontWeight: '700' },
   tryBtn: {
     borderWidth: 1.5,

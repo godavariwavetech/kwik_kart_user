@@ -13,7 +13,7 @@ export default function D2IThankYouScreen({ navigation }) {
   const home = () => navigation.popTo('VisitorHome', { tab: 'stores' });
   return (
     <View style={styles.page}>
-      <D2IHeader onBack={home} sub="Recommend a Store" paddingTop={insets.top + 6} />
+      <D2IHeader onBack={home} title="Add Favorite Store" paddingTop={insets.top + 6} />
       <View style={styles.body}>
         <View style={styles.illu}>
           <MaterialCommunityIcons name="storefront" size={120} color={D.danger} />

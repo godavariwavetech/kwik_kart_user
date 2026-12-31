@@ -24,14 +24,15 @@ export function D2ILogo({ sub, size = 22 }) {
   );
 }
 
-// Page header: round back button, centred logo, optional right slot (bell etc.).
-export function D2IHeader({ onBack, right, sub, paddingTop = 0 }) {
+// Page header: round back button, centred logo (or a plain `title` on pages that are not about Dress 2 Impress), optional
+// right slot (bell etc.).
+export function D2IHeader({ onBack, right, sub, title, paddingTop = 0 }) {
   return (
     <View style={[styles.header, { paddingTop }]}>
       <TouchableOpacity style={styles.headSide} onPress={onBack} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Back">
         {onBack ? <Icon name="chevron-back" size={26} color={D.burgundy} /> : null}
       </TouchableOpacity>
-      <View style={styles.headMid}><D2ILogo sub={sub} /></View>
+      <View style={styles.headMid}>{title ? <Text style={styles.headTitle} numberOfLines={1}>{title}</Text> : <D2ILogo sub={sub} />}</View>
       <View style={[styles.headSide, { alignItems: 'flex-end' }]}>{right || null}</View>
     </View>
   );
@@ -82,6 +83,7 @@ export function Chip({ label, on, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  headTitle: { fontSize: 20, fontWeight: '800', color: D.ink, textAlign: 'center', paddingVertical: 8 },
   logo: { alignItems: 'center' },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   logoText: { fontFamily: SERIF, fontWeight: '700', color: D.burgundy, letterSpacing: 0.2 },

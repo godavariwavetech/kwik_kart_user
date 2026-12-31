@@ -23,7 +23,7 @@ import { useDispatch, useStore } from 'react-redux';
 import { addTryAtHomeItem, lineIdOf } from '../../../../store/slices/tryAtHomeSlice';
 import { dayLabel } from '../../tryBuySlots';
 import {
-  SHARE_GREEN,
+  SHARE_ACCENT,
   Avatar,
   AvatarStack,
   firstNameOf,
@@ -277,7 +277,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
             <Text style={styles.retry}>Tap to retry</Text>
           </TouchableOpacity>
         ) : (
-          <ActivityIndicator color={SHARE_GREEN} />
+          <ActivityIndicator color={SHARE_ACCENT} />
         )}
       </View>
     );
@@ -320,7 +320,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Shared {label}</Text>
         <TouchableOpacity style={styles.peopleBtn} onPress={() => setPeopleOpen(true)} hitSlop={8}>
-          <Icon name="people-outline" size={17} color={SHARE_GREEN} />
+          <Icon name="people-outline" size={17} color={SHARE_ACCENT} />
           <Text style={styles.peopleBtnText}>People</Text>
         </TouchableOpacity>
       </View>
@@ -330,7 +330,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
       >
         <View style={styles.infoBanner}>
-          <Icon name="checkmark-circle" size={16} color={SHARE_GREEN} />
+          <Icon name="checkmark-circle" size={16} color={SHARE_ACCENT} />
           <Text style={styles.infoText}>
             {isOwner
               ? 'Friends add their own items here. Review everything and confirm the booking when ready.'
@@ -348,7 +348,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
                 <Text style={styles.setByText}>Set by owner</Text>
               </View>
             ) : busy === 'details' ? (
-              <ActivityIndicator size="small" color={SHARE_GREEN} />
+              <ActivityIndicator size="small" color={SHARE_ACCENT} />
             ) : null}
           </View>
           <DetailRow icon="storefront-outline" text={share.vendor_name} />
@@ -394,7 +394,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
                   </Text>
                   {m.role === 'owner' ? (
                     <View style={[styles.badge, styles.badgeOwner]}>
-                      <Icon name="star" size={10} color={SHARE_GREEN} />
+                      <Icon name="star" size={10} color={SHARE_ACCENT} />
                       <Text style={styles.badgeOwnerText}>Owner</Text>
                     </View>
                   ) : m.is_you ? (
@@ -438,7 +438,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
                   </View>
                   {it.can_edit ? (
                     busy === it.id ? (
-                      <ActivityIndicator color={SHARE_GREEN} style={styles.stepperBusy} />
+                      <ActivityIndicator color={SHARE_ACCENT} style={styles.stepperBusy} />
                     ) : (
                       <View style={styles.stepper}>
                         <TouchableOpacity style={styles.stepBtn} onPress={() => setQty(it, it.qty - 1)} hitSlop={6}>
@@ -474,7 +474,7 @@ export default function SharedTryBuyCartScreen({ navigation, route }) {
             <Text style={styles.sumValue}>{rupees(s.items_value)}</Text>
           </View>
           <View style={styles.feeBox}>
-            <MaterialCommunityIcons name="truck-outline" size={20} color={SHARE_GREEN} />
+            <MaterialCommunityIcons name="truck-outline" size={20} color={SHARE_ACCENT} />
             <View style={styles.flex1}>
               <Text style={styles.feeTitle}>One delivery charge · {feeText(s.delivery_charge)}</Text>
               <Text style={styles.feeSub}>Paid by {isOwner ? 'you' : ownerFirst} for everyone</Text>
@@ -653,7 +653,7 @@ function SlotSheet({ visible, share, insets, onClose, onPicked }) {
         </View>
         {err ? <Text style={styles.errorText}>{err}</Text> : null}
         {!data ? (
-          err ? null : <ActivityIndicator color={SHARE_GREEN} style={styles.sheetLoader} />
+          err ? null : <ActivityIndicator color={SHARE_ACCENT} style={styles.sheetLoader} />
         ) : !data.days.length ? (
           <Text style={styles.memberSub}>This seller has no delivery slots open right now.</Text>
         ) : (
@@ -679,10 +679,10 @@ function SlotSheet({ visible, share, insets, onClose, onPicked }) {
                     disabled={!ok || !!saving}
                     onPress={() => pickSlot(x)}
                   >
-                    <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={19} color={on ? SHARE_GREEN : '#B3A6A1'} />
+                    <Icon name={on ? 'radio-button-on' : 'radio-button-off'} size={19} color={on ? SHARE_ACCENT : '#B3A6A1'} />
                     <Text style={[styles.slotText, !ok && styles.detailMuted]}>{x.label}</Text>
                     {saving === x.slot_id ? (
-                      <ActivityIndicator size="small" color={SHARE_GREEN} />
+                      <ActivityIndicator size="small" color={SHARE_ACCENT} />
                     ) : (
                       <Text style={[styles.slotLeft, !ok && styles.detailMuted]}>
                         {ok ? `${x.remaining} left` : SLOT_OFF_TEXT[x.state] || 'Unavailable'}
@@ -711,7 +711,7 @@ function Booked({ share, insets, onHome, navigation }) {
   const req = share.request;
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <StatusBar barStyle="dark-content" backgroundColor="#EAF1EA" />
+      <StatusBar barStyle="dark-content" backgroundColor="#F1E3E7" />
       <ScrollView contentContainerStyle={styles.bookedScroll}>
         <View style={styles.bookedTop}>
           <View style={styles.bookedCheck}>
@@ -851,9 +851,9 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   flex1: { flex: 1 },
   dim: { opacity: 0.45 },
-  green: { color: SHARE_GREEN },
+  green: { color: SHARE_ACCENT },
   errorText: { fontSize: 13, fontWeight: '600', color: '#B3402F', textAlign: 'center', marginVertical: 8 },
-  retry: { fontSize: 13, fontWeight: '700', color: SHARE_GREEN },
+  retry: { fontSize: 13, fontWeight: '700', color: SHARE_ACCENT },
 
   header: {
     flexDirection: 'row',
@@ -865,7 +865,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
   peopleBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  peopleBtnText: { fontSize: 13.5, fontWeight: '700', color: SHARE_GREEN },
+  peopleBtnText: { fontSize: 13.5, fontWeight: '700', color: SHARE_ACCENT },
   scroll: { paddingBottom: 130 },
 
   infoBanner: {
@@ -875,14 +875,14 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: '#EAF1EA',
+    backgroundColor: '#F1E3E7',
     borderWidth: 1,
-    borderColor: '#4E7D5B',
+    borderColor: '#641E32',
   },
-  infoText: { flex: 1, fontSize: 12.5, color: '#4E7D5B', lineHeight: 17 },
+  infoText: { flex: 1, fontSize: 12.5, color: '#641E32', lineHeight: 17 },
 
   section: { backgroundColor: '#FFFFFF', paddingHorizontal: 14, paddingVertical: 12, marginTop: 8 },
-  sectionMine: { borderLeftWidth: 3, borderLeftColor: SHARE_GREEN },
+  sectionMine: { borderLeftWidth: 3, borderLeftColor: SHARE_ACCENT },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   sectionTitle: { fontSize: 14.5, fontWeight: '700', color: '#2B1A1F' },
   setBy: { flexDirection: 'row', alignItems: 'center', gap: 3 },
@@ -891,15 +891,15 @@ const styles = StyleSheet.create({
   detailRowLine: { borderBottomWidth: 1, borderBottomColor: '#EEE4D6' },
   detailText: { flex: 1, fontSize: 13.5, color: '#2B1A1F' },
   detailMuted: { color: '#7D6F70' },
-  detailAction: { fontSize: 13, fontWeight: '700', color: SHARE_GREEN },
+  detailAction: { fontSize: 13, fontWeight: '700', color: SHARE_ACCENT },
 
   memberHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 6 },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   memberName: { fontSize: 14, fontWeight: '700', color: '#2B1A1F', flexShrink: 1 },
   memberSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 7, paddingVertical: 2 },
-  badgeOwner: { backgroundColor: '#EAF1EA' },
-  badgeOwnerText: { fontSize: 11, fontWeight: '700', color: SHARE_GREEN },
+  badgeOwner: { backgroundColor: '#F1E3E7' },
+  badgeOwnerText: { fontSize: 11, fontWeight: '700', color: SHARE_ACCENT },
   badgeYou: { backgroundColor: '#F1E3E7' },
   badgeYouText: { fontSize: 11, fontWeight: '700', color: '#2B1A1F' },
   badgeJoined: { backgroundColor: '#EEE4D6' },
@@ -914,7 +914,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: SHARE_GREEN,
+    backgroundColor: SHARE_ACCENT,
     borderRadius: 8,
     height: 36,
     paddingHorizontal: 4,
@@ -938,9 +938,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: '#EAF1EA',
+    backgroundColor: '#F1E3E7',
   },
-  feeTitle: { fontSize: 13.5, fontWeight: '700', color: SHARE_GREEN },
+  feeTitle: { fontSize: 13.5, fontWeight: '700', color: SHARE_ACCENT },
   feeSub: { fontSize: 11.5, color: '#7D6F70', marginTop: 1 },
   feeYou: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
 
@@ -963,16 +963,16 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: SHARE_GREEN,
+    borderColor: SHARE_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  outlineBtnText: { fontSize: 15, fontWeight: '700', color: SHARE_GREEN },
+  outlineBtnText: { fontSize: 15, fontWeight: '700', color: SHARE_ACCENT },
   primaryBtn: {
     flex: 1.3,
     height: 50,
     borderRadius: 12,
-    backgroundColor: SHARE_GREEN,
+    backgroundColor: SHARE_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
@@ -1001,17 +1001,17 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#4E7D5B',
+    borderColor: '#641E32',
     alignItems: 'center',
   },
   codeLabel: { fontSize: 12, color: '#7D6F70' },
-  codeValue: { fontSize: 22, fontWeight: '700', letterSpacing: 4, color: SHARE_GREEN, marginTop: 2 },
+  codeValue: { fontSize: 22, fontWeight: '700', letterSpacing: 4, color: SHARE_ACCENT, marginTop: 2 },
   leaveBtn: { alignSelf: 'center', marginTop: 14 },
   leaveText: { fontSize: 13.5, fontWeight: '700', color: '#B3402F' },
 
   dayRow: { gap: 8, paddingBottom: 10 },
   dayChip: { borderWidth: 1, borderColor: '#EADFD0', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
-  dayChipOn: { backgroundColor: SHARE_GREEN, borderColor: SHARE_GREEN },
+  dayChipOn: { backgroundColor: SHARE_ACCENT, borderColor: SHARE_ACCENT },
   dayChipText: { fontSize: 13, fontWeight: '700', color: '#2B1A1F' },
   dayChipTextOn: { color: '#FFFFFF' },
   slotList: { maxHeight: 320 },
@@ -1025,18 +1025,18 @@ const styles = StyleSheet.create({
     padding: 13,
     marginBottom: 8,
   },
-  slotRowOn: { borderColor: SHARE_GREEN, backgroundColor: '#EAF1EA' },
+  slotRowOn: { borderColor: SHARE_ACCENT, backgroundColor: '#F1E3E7' },
   slotRowOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   slotText: { flex: 1, fontSize: 14, fontWeight: '600', color: '#2B1A1F' },
-  slotLeft: { fontSize: 12, fontWeight: '600', color: SHARE_GREEN },
+  slotLeft: { fontSize: 12, fontWeight: '600', color: SHARE_ACCENT },
 
   bookedScroll: { paddingBottom: 120, backgroundColor: '#FFFFFF', flexGrow: 1 },
-  bookedTop: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 28, paddingBottom: 22, backgroundColor: '#EAF1EA' },
+  bookedTop: { alignItems: 'center', paddingHorizontal: 24, paddingTop: 28, paddingBottom: 22, backgroundColor: '#F1E3E7' },
   bookedCheck: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: SHARE_GREEN,
+    backgroundColor: SHARE_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1050,13 +1050,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#EAF1EA',
+    backgroundColor: '#F1E3E7',
     borderRadius: 14,
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
-  sharedDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: SHARE_GREEN },
-  sharedPillText: { fontSize: 11.5, fontWeight: '700', color: SHARE_GREEN },
+  sharedDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: SHARE_ACCENT },
+  sharedPillText: { fontSize: 11.5, fontWeight: '700', color: SHARE_ACCENT },
   bookedPeople: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 6 },
   bookedPeopleText: { flex: 1, fontSize: 12.5, color: '#7D6F70' },
   reqStatus: { fontSize: 12, fontWeight: '700', color: '#8C5A69', marginBottom: 4 },

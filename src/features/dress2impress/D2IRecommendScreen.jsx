@@ -140,7 +140,7 @@ export default function D2IRecommendScreen({ navigation, route }) {
 
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <D2IHeader onBack={() => navigation.goBack()} sub="Recommend a Store" paddingTop={insets.top + 6} />
+      <D2IHeader onBack={() => navigation.goBack()} title="Add Favorite Store" paddingTop={insets.top + 6} />
       <ScrollView ref={scroller} contentContainerStyle={{ paddingBottom: 150 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.illu}>

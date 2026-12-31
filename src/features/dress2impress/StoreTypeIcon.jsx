@@ -1,141 +1,139 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import Svg, { Path, Rect, Circle, Ellipse } from 'react-native-svg';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
 import { D } from './d2i';
 
-// My Stores: one hand-drawn icon set for the store types -- burgundy line, gold accent, blush fill (48 x 48 box).
-const GOLD = '#E3BC66';
-const BLUSH = '#F6DDE3';
-const line = (ink) => ({ stroke: ink, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' });
-
+// My Stores: the store types' icons, from Tabler Icons 3.64 (tabler.io/icons, MIT licence), 24 x 24 outline. Only the ones
+// used are kept here (the paths of each icon), so the app does not carry the whole library.
 const ART = {
-  // Paper bag with a loaf and a leaf
-  grocery: (p) => <>
-    <Path d="M16 19V11a4 4 0 0 1 8 0v8" fill={GOLD} {...p} />
-    <Path d="M28 19c-1-6 2-10 8-11 1 5-1 9-4 11" fill="#BFD3B4" {...p} />
-    <Path d="M11 19h26l2 20a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" fill={BLUSH} {...p} />
-    <Path d="M18 27a6 6 0 0 0 12 0" fill="none" {...p} />
-  </>,
-  // Trolley
-  supermarket: (p) => <>
-    <Path d="M12 14h30l-4 16H16z" fill={BLUSH} {...p} />
-    <Path d="M5 8h5l6 22-2 5h23" fill="none" {...p} />
-    <Path d="M22 14l1.500 16M32 14l-1.500 16M14 22h26" fill="none" {...p} />
-    <Circle cx="18" cy="40" r="3" fill={GOLD} {...p} />
-    <Circle cx="34" cy="40" r="3" fill={GOLD} {...p} />
-  </>,
-  // Apple
-  fruits: (p) => <>
-    <Path d="M24 17c-4-4-15-3-15 9 0 9 6 16 11 16 2 0 2.500-1 4-1s2 1 4 1c5 0 11-7 11-16 0-12-11-13-15-9z" fill={BLUSH} {...p} />
-    <Path d="M24 17c0-4 0-7-2-10" fill="none" {...p} />
-    <Path d="M25 12c2-5 7-7 11-6-1 5-6 8-11 6z" fill="#BFD3B4" {...p} />
-    <Path d="M15 26c0-3 1.500-4.500 4-5" fill="none" {...p} />
-  </>,
-  // Lipstick
-  beauty: (p) => <>
-    <Path d="M19 20V11l10-5v14z" fill="#D9849A" {...p} />
-    <Rect x="17" y="20" width="14" height="7" rx="1.500" fill={GOLD} {...p} />
-    <Rect x="14" y="27" width="20" height="15" rx="2.500" fill={BLUSH} {...p} />
-    <Path d="M19 32v5" fill="none" {...p} />
-  </>,
-  // Milk bottle
-  dairy: (p) => <>
-    <Path d="M19 11v5l-5 8v15a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V24l-5-8v-5z" fill="#FFFFFF" {...p} />
-    <Path d="M14 29c3.500-3 6.500 2 10 0s6.500-3 10 0v10a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill={BLUSH} {...p} />
-    <Rect x="17" y="6" width="14" height="5" rx="2" fill={GOLD} {...p} />
-  </>,
-  // Cupcake
-  bakery: (p) => <>
-    <Path d="M12 27h24l-3.500 15h-17z" fill={GOLD} {...p} />
-    <Path d="M20 31l1 7M28 31l-1 7" fill="none" {...p} />
-    <Path d="M12 27c-4-1-4-8 2-8 0-6 5-9 10-9s10 3 10 9c6 0 6 7 2 8z" fill={BLUSH} {...p} />
-    <Circle cx="24" cy="8" r="3" fill="#D9849A" {...p} />
-    <Path d="M19 17c2-1.500 4-2 6-2" fill="none" {...p} />
-  </>,
-  // Cup with a straw
-  snacks: (p) => <>
-    <Path d="M25 13l3-9h6" fill="none" {...p} />
-    <Path d="M13 18h22l-2.500 22a2.500 2.500 0 0 1-2.500 2H18a2.500 2.500 0 0 1-2.500-2z" fill={BLUSH} {...p} />
-    <Path d="M14 26h20l-1 9H15z" fill="#FFFFFF" {...p} />
-    <Rect x="11" y="13" width="26" height="5" rx="2" fill={GOLD} {...p} />
-  </>,
-  // Lit diya
-  pooja: (p) => <>
-    <Path d="M24 5c5 5 7 8 7 12a7 7 0 0 1-14 0c0-4 2-7 7-12z" fill={GOLD} {...p} />
-    <Path d="M24 14c2 2 2.500 3 2.500 4.500a2.500 2.500 0 0 1-5 0c0-1.500.5-2.500 2.500-4.500z" fill="#FFFFFF" {...p} />
-    <Path d="M6 27h36c0 7-7 12-18 12S6 34 6 27z" fill={BLUSH} {...p} />
-    <Path d="M16 43h16M15 32c2.500 1.500 5.500 2 9 2" fill="none" {...p} />
-  </>,
-  // First-aid case
-  medical: (p) => <>
-    <Path d="M17 14v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" fill="none" {...p} />
-    <Rect x="6" y="14" width="36" height="27" rx="5" fill={BLUSH} {...p} />
-    <Path d="M21.500 19.500h5v5.500h5.500v5h-5.500v5.500h-5V30H16v-5h5.500z" fill={GOLD} {...p} />
-  </>,
-  // Dress
-  fashion: (p) => <>
-    <Path d="M17 5v5l-1 3 3 8-9 19c4 2 9 3 14 3s10-1 14-3l-9-19 3-8-1-3V5c-1 4-4 6-7 6s-6-2-7-6z" fill={BLUSH} {...p} />
-    <Path d="M19 20h10l1.500 4h-13z" fill={GOLD} {...p} />
-    <Path d="M21 29l-3 9M27 29l3 9" fill="none" {...p} />
-  </>,
-  // Handbag
-  accessories: (p) => <>
-    <Path d="M15 20v-4a9 9 0 0 1 18 0v4" fill="none" {...p} />
-    <Path d="M10 19h28l4 20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill={BLUSH} {...p} />
-    <Path d="M9 25c4 4 9 5 15 5s11-1 15-5" fill="none" {...p} />
-    <Rect x="20" y="26" width="8" height="8" rx="2" fill={GOLD} {...p} />
-  </>,
-  // Hammer
-  hardware: (p) => <>
-    <Rect x="19" y="18" width="8" height="25" rx="3" fill={BLUSH} {...p} />
-    <Path d="M11 7h19c6 0 10 4 11 10-4-3-7-3-11-2v3H11z" fill={GOLD} {...p} />
-    <Rect x="6" y="6" width="6" height="13" rx="2" fill={GOLD} {...p} />
-    <Path d="M23 32v6" fill="none" {...p} />
-  </>,
-  // Brick wall
-  building: (p) => <>
-    <Rect x="6" y="10" width="21" height="10" rx="1.500" fill={BLUSH} {...p} />
-    <Rect x="27" y="10" width="15" height="10" rx="1.500" fill={GOLD} {...p} />
-    <Rect x="6" y="20" width="12" height="10" rx="1.500" fill={GOLD} {...p} />
-    <Rect x="18" y="20" width="24" height="10" rx="1.500" fill={BLUSH} {...p} />
-    <Rect x="6" y="30" width="21" height="10" rx="1.500" fill={BLUSH} {...p} />
-    <Rect x="27" y="30" width="15" height="10" rx="1.500" fill={BLUSH} {...p} />
-  </>,
-  // Laptop and phone
-  electronics: (p) => <>
-    <Rect x="7" y="9" width="30" height="22" rx="3" fill={BLUSH} {...p} />
-    <Path d="M3 37h24" fill="none" {...p} />
-    <Path d="M7 31l-4 6" fill="none" {...p} />
-    <Rect x="28" y="18" width="16" height="25" rx="3.500" fill={GOLD} {...p} />
-    <Path d="M34 38h4" fill="none" {...p} />
-  </>,
-  // Armchair
-  furniture: (p) => <>
-    <Path d="M12 37v5M36 37v5" fill="none" {...p} />
-    <Path d="M11 27V15a7 7 0 0 1 7-7h12a7 7 0 0 1 7 7v12z" fill={BLUSH} {...p} />
-    <Path d="M5 25a4.500 4.500 0 0 1 9 0v4h20v-4a4.500 4.500 0 0 1 9 0v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill={GOLD} {...p} />
-  </>,
-  // Paw
-  pet: (p) => <>
-    <Path d="M24 23c6 0 12 8 12 13 0 4-3 6-6 6-2 0-4-1-6-1s-4 1-6 1c-3 0-6-2-6-6 0-5 6-13 12-13z" fill={BLUSH} {...p} />
-    <Ellipse cx="9" cy="22" rx="4" ry="5" fill={GOLD} {...p} />
-    <Ellipse cx="18" cy="12" rx="4" ry="5.500" fill={GOLD} {...p} />
-    <Ellipse cx="30" cy="12" rx="4" ry="5.500" fill={GOLD} {...p} />
-    <Ellipse cx="39" cy="22" rx="4" ry="5" fill={GOLD} {...p} />
-  </>,
-  // Drumstick
-  meat: (p) => <>
-    <Path d="M18 28l-8 8a3.500 3.500 0 1 0 1 5 3.500 3.500 0 1 0 5 1l8-8" fill="#FFFFFF" {...p} />
-    <Path d="M42 17c0 10-8 18-18 17l-7-7C16 16 22 6 32 6c6 0 10 5 10 11z" fill={GOLD} {...p} />
-    <Path d="M29 12c-4 1-6 4-7 8" fill="none" {...p} />
-  </>,
-  // Shop front
-  store: (p, fill) => <>
-    <Path d="M9 20v19a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3V20z" fill={fill} {...p} />
-    <Path d="M9 7h30l4 11a4.700 4.700 0 0 1-9.500 0 4.700 4.700 0 0 1-9.500 0 4.700 4.700 0 0 1-9.500 0A4.700 4.700 0 0 1 5 18z" fill={GOLD} {...p} />
-    <Path d="M19 42V31a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v11" fill="#FFFFFF" {...p} />
-  </>,
+  // basket
+  grocery: [
+    'M10 14a2 2 0 1 0 4 0a2 2 0 0 0 -4 0',
+    'M5.001 8h13.999a2 2 0 0 1 1.977 2.304l-1.255 7.152a3 3 0 0 1 -2.966 2.544h-9.512a3 3 0 0 1 -2.965 -2.544l-1.255 -7.152a2 2 0 0 1 1.977 -2.304',
+    'M17 10l-2 -6',
+    'M7 10l2 -6',
+  ],
+  // shopping-cart
+  supermarket: [
+    'M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M17 17h-11v-14h-2',
+    'M6 5l14 1l-1 7h-13',
+  ],
+  // apple
+  fruits: [
+    'M4 11.319c0 3.102 .444 5.319 2.222 7.978c1.351 1.797 3.156 2.247 5.08 .988c.426 -.268 .97 -.268 1.397 0c1.923 1.26 3.728 .809 5.079 -.988c1.778 -2.66 2.222 -4.876 2.222 -7.977c0 -2.661 -1.99 -5.32 -4.444 -5.32c-1.267 0 -2.41 .693 -3.22 1.44a.5 .5 0 0 1 -.672 0c-.809 -.746 -1.953 -1.44 -3.22 -1.44c-2.454 0 -4.444 2.66 -4.444 5.319',
+    'M7 12c0 -1.47 .454 -2.34 1.5 -3',
+    'M12 7c0 -1.2 .867 -4 3 -4',
+  ],
+  // perfume
+  beauty: [
+    'M10 6v3',
+    'M14 6v3',
+    'M5 11a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -8',
+    'M10 15a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M9 3h6v3h-6l0 -3',
+  ],
+  // milk
+  dairy: [
+    'M8 6h8v-2a1 1 0 0 0 -1 -1h-6a1 1 0 0 0 -1 1v2',
+    'M16 6l1.094 1.759a6 6 0 0 1 .906 3.17v8.071a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8.071a6 6 0 0 1 .906 -3.17l1.094 -1.759',
+    'M10 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0',
+    'M10 10h4',
+  ],
+  // cake
+  bakery: [
+    'M3 20h18v-8a3 3 0 0 0 -3 -3h-12a3 3 0 0 0 -3 3v8',
+    'M3 14.803c.312 .135 .654 .204 1 .197a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1a2.4 2.4 0 0 0 2 -1a2.4 2.4 0 0 1 2 -1a2.4 2.4 0 0 1 2 1a2.4 2.4 0 0 0 2 1c.35 .007 .692 -.062 1 -.197',
+    'M12 4l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737',
+  ],
+  // cup
+  snacks: [
+    'M5 11h14v-3h-14l0 3',
+    'M17.5 11l-1.5 10h-8l-1.5 -10',
+    'M6 8v-1a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v1',
+    'M15 5v-2',
+  ],
+  // candle
+  pooja: [
+    'M9 21h6v-10a1 1 0 0 0 -1 -1h-4a1 1 0 0 0 -1 1l0 10',
+    'M12 2l1.465 1.638a2 2 0 1 1 -3.015 .099l1.55 -1.737',
+  ],
+  // first-aid-kit
+  medical: [
+    'M8 8v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2',
+    'M4 10a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -8',
+    'M10 14h4',
+    'M12 12v4',
+  ],
+  // shirt
+  fashion: [
+    'M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0',
+  ],
+  // sunglasses
+  accessories: [
+    'M8 4h-2l-3 10',
+    'M16 4h2l3 10',
+    'M10 16h4',
+    'M21 16.5a3.5 3.5 0 0 1 -7 0v-2.5h7v2.5',
+    'M10 16.5a3.5 3.5 0 0 1 -7 0v-2.5h7v2.5',
+    'M4 14l4.5 4.5',
+    'M15 14l4.5 4.5',
+  ],
+  // hammer
+  hardware: [
+    'M11.414 10l-7.383 7.418a2.091 2.091 0 0 0 0 2.967a2.11 2.11 0 0 0 2.976 0l7.407 -7.385',
+    'M18.121 15.293l2.586 -2.586a1 1 0 0 0 0 -1.414l-7.586 -7.586a1 1 0 0 0 -1.414 0l-2.586 2.586a1 1 0 0 0 0 1.414l7.586 7.586a1 1 0 0 0 1.414 0',
+  ],
+  // wall
+  building: [
+    'M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12',
+    'M4 8h16',
+    'M20 12h-16',
+    'M4 16h16',
+    'M9 4v4',
+    'M14 8v4',
+    'M8 12v4',
+    'M16 12v4',
+    'M11 16v4',
+  ],
+  // devices
+  electronics: [
+    'M13 9a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-10',
+    'M18 8v-3a1 1 0 0 0 -1 -1h-13a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h9',
+    'M16 9h2',
+  ],
+  // armchair
+  furniture: [
+    'M5 11a2 2 0 0 1 2 2v2h10v-2a2 2 0 1 1 4 0v4a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2',
+    'M5 11v-5a3 3 0 0 1 3 -3h8a3 3 0 0 1 3 3v5',
+    'M6 19v2',
+    'M18 19v2',
+  ],
+  // paw
+  pet: [
+    'M14.7 13.5c-1.1 -2 -1.441 -2.5 -2.7 -2.5c-1.259 0 -1.736 .755 -2.836 2.747c-.942 1.703 -2.846 1.845 -3.321 3.291c-.097 .265 -.145 .677 -.143 .962c0 1.176 .787 2 1.8 2c1.259 0 3 -1 4.5 -1s3.241 1 4.5 1c1.013 0 1.8 -.823 1.8 -2c0 -.285 -.049 -.697 -.146 -.962c-.475 -1.451 -2.512 -1.835 -3.454 -3.538',
+    'M20.188 8.082a1.039 1.039 0 0 0 -.406 -.082h-.015c-.735 .012 -1.56 .75 -1.993 1.866c-.519 1.335 -.28 2.7 .538 3.052c.129 .055 .267 .082 .406 .082c.739 0 1.575 -.742 2.011 -1.866c.516 -1.335 .273 -2.7 -.54 -3.052l-.001 0',
+    'M9.474 9c.055 0 .109 0 .163 -.011c.944 -.128 1.533 -1.346 1.32 -2.722c-.203 -1.297 -1.047 -2.267 -1.932 -2.267c-.055 0 -.109 0 -.163 .011c-.944 .128 -1.533 1.346 -1.32 2.722c.204 1.293 1.048 2.267 1.933 2.267',
+    'M16.456 6.733c.214 -1.376 -.375 -2.594 -1.32 -2.722a1.164 1.164 0 0 0 -.162 -.011c-.885 0 -1.728 .97 -1.93 2.267c-.214 1.376 .375 2.594 1.32 2.722c.054 .007 .108 .011 .162 .011c.885 0 1.73 -.974 1.93 -2.267',
+    'M5.69 12.918c.816 -.352 1.054 -1.719 .536 -3.052c-.436 -1.124 -1.271 -1.866 -2.009 -1.866c-.14 0 -.277 .027 -.407 .082c-.816 .352 -1.054 1.719 -.536 3.052c.436 1.124 1.271 1.866 2.009 1.866c.14 0 .277 -.027 .407 -.082',
+  ],
+  // meat
+  meat: [
+    'M13.62 8.382l1.966 -1.967a2 2 0 1 1 3.414 -1.415a2 2 0 1 1 -1.413 3.414l-1.82 1.821',
+    'M5.904 18.596c2.733 2.734 5.9 4 7.07 2.829c1.172 -1.172 -.094 -4.338 -2.828 -7.071c-2.733 -2.734 -5.9 -4 -7.07 -2.829c-1.172 1.172 .094 4.338 2.828 7.071',
+    'M7.5 16l1 1',
+    'M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121',
+  ],
+  // building-store
+  store: [
+    'M3 21l18 0',
+    'M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4',
+    'M5 21l0 -10.15',
+    'M19 21l0 -10.15',
+    'M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4',
+  ],
 };
 
 // Matched on the store type's name; the narrower names come first. The two colours are the medallion's gradient.
@@ -152,26 +150,50 @@ const KINDS = [
 ];
 const kindOf = (name) => { const k = KINDS.find((x) => x[0].test(name || '')); return k ? { art: k[1], bg: k[2] } : { art: 'store', bg: ['#FCF3F5', '#EFD9DF'] }; };
 
-// The shop front on its own (the My Stores tile).
-export function StoreFrontIcon({ size = 34, color = D.crimson, fill = BLUSH }) {
-  return <Svg width={size} height={size} viewBox="0 0 48 48">{ART.store(line(color), fill)}</Svg>;
+function Glyph({ art, size, color }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      {ART[art].map((d) => <Path key={d} d={d} />)}
+    </Svg>
+  );
+}
+
+// One store type in the My Stores grid, as grocery apps show categories: a soft square tile with its name below. The
+// chosen one is burgundy; `count` = how many of the visitor's stores are of this type.
+export function StoreTypeTile({ name, width, count, selected, onPress }) {
+  const { art, bg } = kindOf(name);
+  const label = String(name || '').replace(/ Store$/i, '').replace(/ (Products|Materials)$/i, '').replace(/Personal Care/i, 'Care');
+  return (
+    <TouchableOpacity style={{ width }} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label}>
+      <LinearGradient colors={selected ? ['#8A1A40', D.burgundy] : bg} style={[styles.tile, { height: Math.round(width * 0.92) }]}>
+        <Glyph art={art} size={Math.round(width * 0.46)} color={selected ? '#FFFFFF' : D.burgundy} />
+      </LinearGradient>
+      {count ? <View style={styles.count}><Text style={styles.countText} allowFontScaling={false}>{count}</Text></View> : null}
+      <Text style={[styles.label, selected && styles.labelOn]} numberOfLines={2}>{label}</Text>
+    </TouchableOpacity>
+  );
 }
 
 // A store type's icon on its medallion. `selected` rings it in burgundy; `radius` squares it off for list rows.
 export default function StoreTypeIcon({ name, size = 84, radius = size / 2, selected = false }) {
   const { art, bg } = kindOf(name);
-  const icon = Math.round(size * 0.54);
+  const icon = Math.round(size * 0.5);
   const row = size < 60;
   return (
     <View style={[styles.disc, row ? styles.flat : null, { width: size, height: size, borderRadius: radius }, selected && styles.on]}>
       <LinearGradient colors={bg} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[styles.fill, { borderRadius: radius - 3 }]}>
-        <Svg width={icon} height={icon} viewBox="0 0 48 48">{ART[art](line(D.crimson), BLUSH)}</Svg>
+        <Glyph art={art} size={icon} color={D.burgundy} />
       </LinearGradient>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tile: { borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, lineHeight: 15.5, fontWeight: '600', color: D.ink, textAlign: 'center', marginTop: 6 },
+  labelOn: { color: D.burgundy, fontWeight: '800' },
+  count: { position: 'absolute', top: -5, right: -3, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: D.burgundy, borderWidth: 2, borderColor: D.paper, alignItems: 'center', justifyContent: 'center' },
+  countText: { color: '#FFFFFF', fontSize: 10.5, lineHeight: 14, fontWeight: '800' },
   disc: { backgroundColor: '#FFFFFF', padding: 2, borderWidth: 1.5, borderColor: '#E6CD94', elevation: 4, shadowColor: D.deep, shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
   flat: { elevation: 0, shadowOpacity: 0, borderWidth: 1 },
   on: { borderColor: D.burgundy, borderWidth: 2.5 },

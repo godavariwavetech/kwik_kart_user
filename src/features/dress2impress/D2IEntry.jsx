@@ -179,18 +179,20 @@ export function EntryPanel({ navigation, contest, orgId, credits, entered = fals
         </TouchableOpacity>
       </View>
 
-      <View style={[s.btns, { marginTop: 14 }]}>
-        <TouchableOpacity style={s.btn} onPress={save} activeOpacity={0.85}>
+      {/* Three buttons do not fit side by side next to the stall list: Try It On has its own row, Save / Try Another share one.
+          What can't be used yet is dimmed. */}
+      <TouchableOpacity style={[s.btn, s.btnWide, (busy || !!result) && s.btnOff]} onPress={tryOn} activeOpacity={0.85} disabled={busy || !!result}>
+        <Icon name="sparkles-outline" size={18} color={D.burgundy} />
+        <Text style={s.btnText} numberOfLines={1}>{busy ? 'Working…' : 'Try It On'}</Text>
+      </TouchableOpacity>
+      <View style={s.btns}>
+        <TouchableOpacity style={[s.btn, !result && s.btnOff]} onPress={save} activeOpacity={0.85}>
           <Icon name={downloaded ? 'checkmark-circle' : 'download-outline'} size={17} color={D.burgundy} />
-          <Text style={s.btnText}>{downloaded ? 'Saved' : 'Save'}</Text>
+          <Text style={s.btnText} numberOfLines={1}>{downloaded ? 'Saved' : 'Save'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[s.btn, (busy || !!result) && { opacity: 0.5 }]} onPress={tryOn} activeOpacity={0.85} disabled={busy || !!result}>
-          <Icon name="sparkles-outline" size={17} color={D.burgundy} />
-          <Text style={s.btnText}>{busy ? 'Working…' : 'Try It On'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={s.btn} onPress={tryAnother} activeOpacity={0.85} disabled={busy}>
+        <TouchableOpacity style={[s.btn, (busy || (!result && !outfit)) && s.btnOff]} onPress={tryAnother} activeOpacity={0.85} disabled={busy || (!result && !outfit)}>
           <Icon name="sync-outline" size={17} color={D.burgundy} />
-          <Text style={s.btnText}>Try Another</Text>
+          <Text style={s.btnText} numberOfLines={1} adjustsFontSizeToFit>Try Another</Text>
         </TouchableOpacity>
       </View>
       <PrimaryButton label="Participate" icon="crown-outline" onPress={participate} style={{ marginTop: 14 }} />
@@ -301,8 +303,10 @@ const s = StyleSheet.create({
   preview: { width: '100%', height: '100%' },
   x: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(43,26,31,0.7)', alignItems: 'center', justifyContent: 'center' },
   btns: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1.5, borderColor: D.burgundy, paddingVertical: 10, backgroundColor: '#FFFFFF' },
-  btnText: { color: D.burgundy, fontWeight: '800', fontSize: 13.5 },
+  btn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 12, borderWidth: 1.5, borderColor: D.burgundy, paddingVertical: 11, paddingHorizontal: 8, backgroundColor: '#FFFFFF' },
+  btnWide: { flex: 0, marginTop: 14, paddingVertical: 13, backgroundColor: D.tint2 },
+  btnOff: { opacity: 0.45 },
+  btnText: { flexShrink: 1, color: D.burgundy, fontWeight: '800', fontSize: 13.5 },
   input: { marginTop: 10, backgroundColor: D.paper, borderRadius: 12, borderWidth: 1, borderColor: D.border, paddingHorizontal: 12, paddingVertical: 11, color: D.ink, fontSize: 14 },
   secTitle: { fontSize: 17, fontWeight: '800', color: D.ink },
   thumb: { width: 92, height: 120, borderRadius: 14, overflow: 'hidden', backgroundColor: D.tint },

@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { backToContest } from '../../../dress2impress/contestNav';
+import { backToShopping } from '../../../dress2impress/contestNav';
 import { useDispatch, useSelector } from 'react-redux';
 import RazorpayCheckout from 'react-native-razorpay';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -888,7 +888,8 @@ export default function CheckoutScreen({ navigation, route }) {
   // stacking a second copy of it; adds it if it isn't in the stack.
   const continueShopping = () => {
     setPlacedOrder(null);
-    if (!backToContest(navigation)) navigation.popTo('Ecommerce');
+    // An order from a contest or an exhibition goes back there; only a store order goes to the store's home.
+    if (!backToShopping(navigation, route?.params?.exhibitionId)) navigation.popTo('Ecommerce');
   };
 
   // + respects the server's stock (2026-10-09). At the limit it stays tappable but dimmed, and says
@@ -1181,9 +1182,7 @@ export default function CheckoutScreen({ navigation, route }) {
               style={styles.emptyCartBtn}
               activeOpacity={0.85}
               // Same destination as "Add More Items": the exhibition's home when opened from one, else the store's products.
-              onPress={() => (route?.params?.exhibitionId
-                ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-                : backToContest(navigation) || navigation.navigate('Ecommerce'))}
+              onPress={() => backToShopping(navigation, route?.params?.exhibitionId) || navigation.navigate('Ecommerce')}
             >
               <Text style={styles.emptyCartBtnText}>Continue Shopping</Text>
             </TouchableOpacity>
@@ -1350,9 +1349,7 @@ export default function CheckoutScreen({ navigation, route }) {
           style={styles.addMoreBtn}
           activeOpacity={0.7}
           // Opened from an exhibition: go back to that exhibition's home, not the store home.
-          onPress={() => (route?.params?.exhibitionId
-            ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-            : backToContest(navigation) || navigation.navigate('Ecommerce'))}
+          onPress={() => backToShopping(navigation, route?.params?.exhibitionId) || navigation.navigate('Ecommerce')}
         >
           <Icon name="add" size={16} color={COLORS.primaryGreen} />
           <Text style={styles.addMoreText}>Add More Items</Text>
