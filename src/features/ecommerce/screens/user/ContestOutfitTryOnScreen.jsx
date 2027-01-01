@@ -17,7 +17,7 @@ const cr = (n) => `${n} Credit${n === 1 ? '' : 's'}`;
 
 export default function ContestOutfitTryOnScreen() {
   const navigation = useNavigation();
-  const { orgId, id, title, outfit, person, stallNumber, outfitName } = useRoute().params || {};
+  const { orgId, id, title, outfit, person, stallNumber, outfitName, d2i, contest } = useRoute().params || {};
   const insets = useSafeAreaInsets();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -66,12 +66,15 @@ export default function ContestOutfitTryOnScreen() {
     setBusy(false);
   };
 
-  const goSubmit = () =>
-    navigation.navigate('UserContestSubmit', {
+  const goSubmit = () => {
+    // Dress 2 Impress: the look goes to the new Saved List (then Submit / Your Performance), not the old entry form.
+    if (d2i && contest) return navigation.navigate('D2ISaved', { contest, justMadeId: result.id });
+    return navigation.navigate('UserContestSubmit', {
       orgId, id, title, method: 'virtual_tryon', productName: outfitName || 'Store outfit', tryonResultId: result.id, photoUri: result.url,
-      stallNumber, outfitName,
+      stallNumber, outfitName, d2i, contest,
       creditsUsed: result.used, creditsLeft: result.left,
     });
+  };
 
   // ---- result ----
   if (result) {

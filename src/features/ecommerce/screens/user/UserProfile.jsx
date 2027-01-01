@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   Image,
   StatusBar,
+  Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -17,8 +18,9 @@ import { ECOM } from '../../palette';
 import { DiscoverNav } from '../../../discover/DiscoverUi';
 import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { t } from '../../../../i18n';
-import { confirm } from '../../toast';
-import { logout } from '../../../../store/slices/authSlice';
+import { confirm, showToast } from '../../toast';
+import { fetchMe, logout, updateProfile } from '../../../../store/slices/authSlice';
+import { unregisterPush } from '../../../../lib/push';
 
 const COLORS = {
   primaryGreen: ECOM.primary,
@@ -47,6 +49,7 @@ const GENERAL_MENU = [
   // { id: '3', title: 'Saved Lists', icon: 'bookmark', type: 'mci' },
   { id: '4', title: 'Wishlist', icon: 'heart-outline', type: 'mci', go: ['EcommerceWishlist'] },
   { id: '5', title: 'Address', icon: 'map-marker', type: 'mci', go: ['EcommerceAddresses'] },
+  { id: '8', title: 'My Score Board', icon: 'trophy-outline', type: 'mci', go: ['D2IScoreboards'] },
   { id: '7', title: 'My video calls', icon: 'video-outline', type: 'mci', go: ['EcommerceVideoCalls'] },
 ];
 
@@ -71,7 +74,19 @@ export default function ProfileScreen({ navigation, route }) {
   // Light status-bar icons on this burgundy header (the previous screen may have left them white).
   useFocusEffect(useCallback(() => {
     StatusBar.setBarStyle('light-content');
-  }, []));
+    // The email switch may have been changed on another phone.
+    dispatch(fetchMe());
+  }, [dispatch]));
+  // What was just tapped, shown while it saves; otherwise the saved setting (on unless turned off).
+  const [emailPending, setEmailPending] = useState(null);
+  const emailOn = emailPending ?? user.email_notifications !== false;
+  const setEmails = (on) => {
+    setEmailPending(on);
+    dispatch(updateProfile({ email_notifications: on }))
+      .unwrap()
+      .catch((message) => showToast(message))
+      .finally(() => setEmailPending(null));
+  };
   const mobile = user.mobile ? `+91 ${user.mobile}` : null;
 
   // Same confirm() + logout() action as the main app's ProfileScreen -- this store-tab
@@ -81,7 +96,10 @@ export default function ProfileScreen({ navigation, route }) {
       message: t("auth.logoutConfirm"),
       confirmText: t("auth.logout"),
       destructive: true,
-    })) dispatch(logout());
+    })) {
+      await unregisterPush();
+      dispatch(logout());
+    }
   };
 
   const renderIcon = (iconName, type) => {
@@ -117,12 +135,23 @@ export default function ProfileScreen({ navigation, route }) {
             a white card straddling the band's bottom edge. */}
         <View style={[styles.headerContainer, { paddingTop: insets.top + 12 }]}>
           <View style={styles.watermark} pointerEvents="none" />
-          {/* Opened from the exhibition home (not as a Store Mode tab): needs its own way back. */}
-          {route?.params?.showBack ? (
-            <TouchableOpacity style={styles.backBtn} activeOpacity={0.8} onPress={() => navigation.goBack()}>
-              <Icon name="arrow-back" size={20} color="#FFFFFF" />
+          <View style={styles.topRow}>
+            {/* Opened from the exhibition home (not as a Store Mode tab): needs its own way back. */}
+            {route?.params?.showBack ? (
+              <TouchableOpacity style={styles.backBtn} activeOpacity={0.8} onPress={() => navigation.goBack()}>
+                <Icon name="arrow-back" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+            ) : <View />}
+            <TouchableOpacity
+              style={styles.helpBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('HelpSupport')}
+              accessibilityRole="button"
+            >
+              <MaterialCommunityIcons name="face-agent" size={18} color="#FFFFFF" />
+              <Text style={styles.helpText}>Help & Support</Text>
             </TouchableOpacity>
-          ) : null}
+          </View>
           <View style={styles.profileRow}>
             <View style={styles.avatarRing}>
               <View style={styles.avatarBorder}>
@@ -168,6 +197,24 @@ export default function ProfileScreen({ navigation, route }) {
           </View>
           */}
 
+          {/* Only for someone we could email: their own address, or a seller's store address. */}
+          {user.has_email || user.email ? (
+          <View style={styles.card}>
+            <View style={styles.menuRow}>
+              <View style={styles.iconCol}>{renderIcon('email-outline')}</View>
+              <Text style={styles.menuTitle}>Email notifications</Text>
+              <Switch
+                value={emailOn}
+                onValueChange={setEmails}
+                disabled={emailPending !== null}
+                trackColor={{ false: '#D8CBCD', true: '#BD96A1' }}
+                thumbColor={emailOn ? COLORS.primaryGreen : '#FFFFFF'}
+                accessibilityLabel="Email notifications"
+              />
+            </View>
+          </View>
+          ) : null}
+
           <TouchableOpacity style={styles.logoutRow} activeOpacity={0.7} onPress={confirmLogout}>
             <Icon name="log-out-outline" size={19} color={COLORS.danger} />
             <Text style={styles.logoutText}>{t("auth.logout")}</Text>
@@ -176,7 +223,7 @@ export default function ProfileScreen({ navigation, route }) {
       </ScrollView>
       {/* Opened as its own screen (the Profile tab of the visitor home / an exhibition), so it keeps
           that flow's bottom bar with Profile highlighted. As Store Mode's Profile tab it has none here. */}
-      {route?.name === 'MartProfile' && !exhibitionId ? <DiscoverNav navigation={navigation} active="MartProfile" /> : null}
+      {route?.name === 'MartProfile' && !exhibitionId && !route?.params?.hideTabs ? <DiscoverNav navigation={navigation} active="MartProfile" /> : null}
       {route?.name === 'MartProfile' && exhibitionId ? (
         <ExhibitionTabBar navigation={navigation} exhibitionId={exhibitionId} active="Profile" contests={!!route?.params?.contests} />
       ) : null}
@@ -198,10 +245,16 @@ const styles = StyleSheet.create({
     position: 'absolute', right: -60, top: -50, width: 230, height: 230, borderRadius: 115,
     borderWidth: 26, borderColor: 'rgba(244,236,223,0.07)',
   },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   backBtn: {
-    alignSelf: 'flex-start', width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.14)',
-    alignItems: 'center', justifyContent: 'center', marginBottom: 10,
+    width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.14)',
+    alignItems: 'center', justifyContent: 'center',
   },
+  helpBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, height: 38, borderRadius: 19, paddingHorizontal: 14,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+  },
+  helpText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 4 },
   avatarRing: {
     width: 84, height: 84, borderRadius: 42, padding: 3, borderWidth: 2, borderColor: COLORS.gold,

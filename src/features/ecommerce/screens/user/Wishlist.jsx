@@ -6,33 +6,28 @@ import {
   FlatList,
   TouchableOpacity,
   Image,
-  StatusBar,
   Dimensions,
   Animated,
   Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
+import { selectShopOrgId } from '../../../../store/slices/ecommerceSlice';
+import { backToContest } from '../../../dress2impress/contestNav';
 import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { showToast } from '../../toast';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import { WishlistGridSkeleton } from '../../components/StoreSkeletons';
+import BurgundyHeader from '../../components/BurgundyHeader';
 import { ECOM } from '../../palette';
+import { isOutOfStock } from '../../stockStatus';
+import { D } from '../../../dress2impress/d2i';
 
 import { resolveImage } from '../../imageUrl';
 const { width } = Dimensions.get('window');
 
-const COLORS = {
-  background: '#F4ECDF',
-  textDark: '#641E32',
-  textLight: '#7D6F70',
-  border: '#EADFD0',
-  vegGreen: '#BD96A1',
-  starYellow: '#BD96A1',
-  heartRed: '#B3402F',
-};
+const money = (v) => `₹${Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
 // Same formula as ProductDetailScreen's discountPercent -- computed from price/mrp here rather
 // than trusted off any backend-supplied label, so it comes out right regardless of which surface
@@ -43,12 +38,6 @@ function discountPercent(price, mrp) {
   if (!m || m <= p) return 0;
   return Math.round(((m - p) / m) * 100);
 }
-
-const VegIcon = () => (
-  <View style={styles.vegIconOuter}>
-    <View style={styles.vegIconInner} />
-  </View>
-);
 
 // Empty state: a heart that gently beats inside soft rose rings, a few drifting sparkles, and a way
 // into the store (same destination as the cart's "Continue Shopping").
@@ -102,12 +91,11 @@ function EmptyWishlist({ onBrowse }) {
 }
 
 export default function WishlistScreen({ navigation, route }) {
-  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeOrgId = useSelector(selectShopOrgId); // the contest's store while inside a store contest
   // Opened from an exhibition's profile: only saved products from that exhibition's stalls, opened in the
   // exhibition's own product page (so adding to cart stays inside the exhibition).
   const exhibitionId = route?.params?.exhibitionId || null;
   const [items, setItems] = useState(null); // null = loading
-  const isFocused = useIsFocused();
   // Buyer location -> per-item delivery serviceability (2026-10-05).
   const userLocation = useSelector((s) => s.ecommerce.userLocation);
   const locLat = userLocation?.lat ?? null;
@@ -147,75 +135,50 @@ export default function WishlistScreen({ navigation, route }) {
         ? navigation.navigate('ExhibitionProduct', { id: item.id, exhibitionId, stallId: item.exhibition_stall_id })
         : navigation.navigate('EcommerceProductDetail', { id: item.id }))}
     >
-      <View style={styles.imageContainer}>
-        <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} />
+      <View>
+        <Image source={{ uri: resolveImage(item.image_url) }} style={styles.productImage} resizeMode="cover" />
+        {isOutOfStock(item) ? (
+          <View style={styles.soldOut}><Text style={styles.soldOutText}>Out of stock</Text></View>
+        ) : discountPercent(item.price, item.mrp) > 0 ? (
+          <View style={styles.offBadge}><Text style={styles.offText}>{discountPercent(item.price, item.mrp)}% OFF</Text></View>
+        ) : null}
         <TouchableOpacity
           style={styles.heartButton}
           activeOpacity={0.7}
           onPress={() => toggleWishlist(item.id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${item.name} from wishlist`}
         >
-          <Icon name="heart" size={16} color={COLORS.heartRed} />
+          <Icon name="heart" size={18} color={D.burgundy} />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.detailsContainer}>
-        <View style={styles.weightRow}>
-          <VegIcon />
-          <View style={styles.weightBadge}>
-            <Text style={styles.weightText}>{item.weight_label}</Text>
+      <View style={styles.info}>
+        {item.vendor_name ? <Text style={styles.brand} numberOfLines={1}>{item.vendor_name}</Text> : null}
+        <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
+        {Number(item.rating_count) > 0 ? (
+          <View style={styles.rating}>
+            <Icon name="star" size={12} color={D.gold} />
+            <Text style={styles.ratingText}>{Number(item.rating_avg).toFixed(1)} ({item.rating_count})</Text>
           </View>
-        </View>
-
-        <Text style={styles.titleText} numberOfLines={1}>
-          {item.name}
-        </Text>
-
-        <View style={styles.ratingRow}>
-          <View style={styles.stars}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <MaterialIcons
-                key={star}
-                name="star"
-                size={12}
-                color={star <= Math.round(item.rating_avg) ? COLORS.starYellow : '#EADFD0'}
-              />
-            ))}
-          </View>
-          <Text style={styles.ratingCount}>({item.rating_count})</Text>
-        </View>
-
+        ) : null}
         <View style={styles.priceRow}>
-          <Text style={styles.priceText}>₹{item.price}</Text>
-          {item.mrp && Number(item.mrp) > Number(item.price) ? (
-            <Text style={styles.mrpText}>₹{item.mrp}</Text>
-          ) : null}
-          {discountPercent(item.price, item.mrp) > 0 ? (
-            <Text style={styles.discountText}>{discountPercent(item.price, item.mrp)}% OFF</Text>
-          ) : null}
+          <Text style={styles.price}>{money(item.price)}</Text>
+          {item.mrp && Number(item.mrp) > Number(item.price) ? <Text style={styles.mrp}>{money(item.mrp)}</Text> : null}
+          {item.weight_label ? <Text style={styles.size} numberOfLines={1}>{item.weight_label}</Text> : null}
         </View>
       </View>
     </TouchableOpacity>
   );
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* Only while focused, same as EcommerceScreen: this is a bottom tab, and tabs stay mounted,
-          so the Orders/Profile tabs' light-content bars (white icons for their green headers) won
-          otherwise -- white icons on this white page, i.e. no visible status bar. */}
-      {isFocused ? <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} translucent /> : null}
-
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation?.goBack()}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Icon name="arrow-back" size={24} color={COLORS.textDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Wishlist</Text>
-      </View>
-      <View style={styles.headerDivider} />
+    <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <BurgundyHeader
+        title="Wishlist"
+        subtitle={items ? `${items.length} ${items.length === 1 ? 'item' : 'items'}` : null}
+        onBack={() => navigation?.goBack()}
+      />
 
       {/* Grid */}
       <FlatList
@@ -233,7 +196,7 @@ export default function WishlistScreen({ navigation, route }) {
             <EmptyWishlist
               onBrowse={() => (exhibitionId
                 ? navigation.navigate('ExhibitionHome', { exhibitionId })
-                : navigation.navigate('Ecommerce'))}
+                : backToContest(navigation) || navigation.navigate(activeOrgId ? 'Ecommerce' : 'VisitorHome'))}
             />
           )
         }
@@ -242,37 +205,11 @@ export default function WishlistScreen({ navigation, route }) {
   );
 }
 
-const CARD_WIDTH = (width - 44) / 2;
+const CARD_WIDTH = (width - 32 - 12) / 2;
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backButton: {
-    marginRight: 16,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.textDark,
-  },
-  headerDivider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-  },
-
-  listContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 24,
-  },
+  safeArea: { flex: 1, backgroundColor: D.paper },
+  listContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
   listEmpty: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingBottom: 60 },
   emptyWrap: { alignItems: 'center' },
   emptyArt: { width: 190, height: 190, alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
@@ -284,7 +221,7 @@ const styles = StyleSheet.create({
   },
   spark: { position: 'absolute' },
   emptyTitle: { fontSize: 22, fontWeight: '700', color: '#2B1A1F', textAlign: 'center' },
-  emptySub: { fontSize: 14, color: COLORS.textLight, textAlign: 'center', lineHeight: 21, marginTop: 8, maxWidth: 290 },
+  emptySub: { fontSize: 14, color: D.muted, textAlign: 'center', lineHeight: 21, marginTop: 8, maxWidth: 290 },
   emptyBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 26, backgroundColor: ECOM.primary,
     borderRadius: 999, paddingVertical: 14, paddingHorizontal: 34,
@@ -294,116 +231,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 
-  card: {
-    width: CARD_WIDTH,
-    marginBottom: 20,
-  },
-  imageContainer: {
-    width: '100%',
-    height: CARD_WIDTH * 0.9,
-    borderRadius: 14,
-    backgroundColor: '#EADFD0',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  productImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
+  card: { width: CARD_WIDTH, marginBottom: 14, borderRadius: 16, overflow: 'hidden', backgroundColor: D.white, borderWidth: 1, borderColor: D.border },
+  productImage: { width: '100%', aspectRatio: 0.78, backgroundColor: D.tint },
   heartButton: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 2,
-    shadowColor: '#2B1A1F',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
+    position: 'absolute', top: 8, right: 8, width: 34, height: 34, borderRadius: 17, backgroundColor: D.white,
+    alignItems: 'center', justifyContent: 'center', elevation: 2,
+    shadowColor: D.ink, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.15, shadowRadius: 2,
   },
-
-  detailsContainer: {
-    paddingTop: 8,
-  },
-  weightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  vegIconOuter: {
-    width: 12,
-    height: 12,
-    borderWidth: 1,
-    borderColor: COLORS.vegGreen,
-    borderRadius: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-  },
-  vegIconInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: COLORS.vegGreen,
-  },
-  weightBadge: {
-    backgroundColor: '#EEE4D6',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  weightText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: COLORS.textDark,
-  },
-
-  titleText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: COLORS.textDark,
-    marginBottom: 4,
-  },
-
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  stars: {
-    flexDirection: 'row',
-    marginRight: 4,
-  },
-  ratingCount: {
-    fontSize: 10,
-    color: COLORS.textLight,
-  },
-
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  priceText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.textDark,
-    marginRight: 6,
-  },
-  mrpText: {
-    fontSize: 10,
-    color: COLORS.textLight,
-    textDecorationLine: 'line-through',
-  },
-  discountText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: ECOM.discount,
-    marginLeft: 6,
-  },
+  offBadge: { position: 'absolute', left: 8, bottom: 8, borderRadius: 999, backgroundColor: D.burgundy, paddingHorizontal: 9, paddingVertical: 4 },
+  offText: { fontSize: 11, fontWeight: '800', color: D.white },
+  soldOut: { position: 'absolute', left: 8, bottom: 8, borderRadius: 999, backgroundColor: D.white, paddingHorizontal: 9, paddingVertical: 4 },
+  soldOutText: { fontSize: 11, fontWeight: '800', color: D.danger },
+  info: { paddingHorizontal: 11, paddingTop: 9, paddingBottom: 11 },
+  brand: { fontSize: 11.5, fontWeight: '600', color: D.muted, marginBottom: 2 },
+  name: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: D.ink },
+  rating: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  ratingText: { fontSize: 11.5, color: D.muted },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  price: { fontSize: 15, fontWeight: '800', color: D.burgundy },
+  mrp: { fontSize: 12, color: D.muted, textDecorationLine: 'line-through' },
+  size: { flexShrink: 1, marginLeft: 'auto', fontSize: 11, fontWeight: '700', color: D.burgundy, backgroundColor: D.tint, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, overflow: 'hidden' },
 });

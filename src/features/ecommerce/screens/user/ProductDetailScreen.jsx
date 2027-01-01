@@ -34,7 +34,7 @@ import { serviceabilityText } from '../../location';
 
 import { resolveImage } from '../../imageUrl';
 import { otherPriceLabel } from '../../otherPrice';
-import { addTryAtHomeItem, clearTryAtHome, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, removeTryAtHomeLines, tryLinesOf, TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 import { TRY_COLORS, TRY_LABEL } from '../../components/TryAtHomeCard';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import VirtualTryOnPaywallSheet from '../../components/VirtualTryOnPaywallSheet';
@@ -195,7 +195,7 @@ export default function ProductDetailScreen({ navigation, route }) {
     try {
       const ok = await addToCartWithStoreCheck(
         dispatch,
-        { product_id: product.id, variant_id: selectedVariant?.id, qty: 1 },
+        { product_id: product.id, variant_id: selectedVariant?.id, qty: 1, cart_org_id: product.org_id },
         product.vendor_name,
       );
       if (ok) navigation.navigate('EcommerceCheckout');
@@ -287,7 +287,7 @@ export default function ProductDetailScreen({ navigation, route }) {
   // One seller per Try & Buy list (2026-11-22): the sheet tells the customer up front that
   // adding replaces another seller's items, and its button says "Replace & add".
   const tryOtherSeller = useSelector((st) => {
-    const other = st.tryAtHome.items.find((it) => it.vendorId !== product?.vendor_id);
+    const other = tryLinesOf(st).find((it) => it.vendorId !== product?.vendor_id);
     return other ? other.vendorName || 'another seller' : null;
   });
   // Shared Try & Buy (2026-11-17): ONLY when this screen was opened from the shared store page
@@ -363,7 +363,9 @@ export default function ProductDetailScreen({ navigation, route }) {
       return showToast("Couldn't load the shared Try & Buy. Please go back and try again.");
     }
     const vendorId = selections[0].product.vendor_id;
-    if (store.getState().tryAtHome.items.some((it) => it.vendorId !== vendorId)) dispatch(clearTryAtHome());
+    const scope = store.getState().ecommerce.activeContest?.id || 0; // inside a store contest: its own list
+    const others = tryLinesOf(store.getState()).filter((it) => it.vendorId !== vendorId);
+    if (others.length) dispatch(removeTryAtHomeLines(others.map((it) => it.lineId)));
     setTrySheetOpen(false);
     // Same colour + size already in the list -> its quantity goes up (slice, 2026-11-13).
     const counts = { added: 0, increased: 0, max: 0 };
@@ -371,6 +373,7 @@ export default function ProductDetailScreen({ navigation, route }) {
       dispatch(
         addTryAtHomeItem({
           qty,
+          scope,
           productId: p.id,
           variantId: size.id,
           variantName: size.name || null,
@@ -416,7 +419,7 @@ export default function ProductDetailScreen({ navigation, route }) {
     setTrySheetOpen(false);
     const ok = await addToCartWithStoreCheck(
       dispatch,
-      { product_id: p.id, variant_id: size?.id ?? undefined, qty },
+      { product_id: p.id, variant_id: size?.id ?? undefined, qty, cart_org_id: p.org_id },
       p.vendor_name,
     );
     if (ok) showToast('Added to bag');
@@ -691,9 +694,9 @@ export default function ProductDetailScreen({ navigation, route }) {
               <Icon
                 name={tryDest.shared ? 'people' : 'person'}
                 size={14}
-                color={tryDest.shared ? '#4E7D5B' : TRY_COLORS.main}
+                color={TRY_COLORS.main}
               />
-              <Text style={[styles.destText, { color: tryDest.shared ? '#4E7D5B' : TRY_COLORS.main }]}>
+              <Text style={[styles.destText, { color: TRY_COLORS.main }]}>
                 {tryDest.text}
               </Text>
             </View>
@@ -1319,7 +1322,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: TRY_COLORS.soft,
   },
-  destBannerShared: { backgroundColor: '#EAF1EA' },
+  destBannerShared: { backgroundColor: '#F1E3E7' },
   destText: { fontSize: 12, fontWeight: '700' },
   tryBtn: {
     borderWidth: 1.5,

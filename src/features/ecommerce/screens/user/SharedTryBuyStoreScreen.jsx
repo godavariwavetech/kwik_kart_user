@@ -19,7 +19,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { resolveImage } from '../../imageUrl';
 import { showToast } from '../../toast';
-import { SHARE_GREEN, AvatarStack, firstNameOf, shareAddClosed, SHARE_CUTOFF_MESSAGE } from './sharedTryBuyUi';
+import { SHARE_ACCENT, AvatarStack, firstNameOf, shareAddClosed, SHARE_CUTOFF_MESSAGE } from './sharedTryBuyUi';
 
 function discountPercent(price, mrp) {
   const p = Number(price);
@@ -206,7 +206,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
             </Text>
           </View>
           <View style={styles.peoplePill}>
-            <Icon name="people-outline" size={13} color={SHARE_GREEN} />
+            <Icon name="people-outline" size={13} color={SHARE_ACCENT} />
             <Text style={styles.peopleText}>{share.members.length}</Text>
           </View>
         </TouchableOpacity>
@@ -261,7 +261,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
           <Text style={[styles.storeName, styles.flex1]}>Try & Buy</Text>
         </View>
         <View style={styles.empty}>
-          <Icon name="people-outline" size={42} color={SHARE_GREEN} />
+          <Icon name="people-outline" size={42} color={SHARE_ACCENT} />
           <Text style={styles.emptyTitle}>No open shared Try & Buy</Text>
           <Text style={styles.emptyText}>
             Your access to this store is Try & Buy with friends. Ask a friend for their Try & Buy code, or see your
@@ -293,7 +293,7 @@ export default function SharedTryBuyStoreScreen({ navigation, route }) {
         ListHeaderComponent={header}
         ListEmptyComponent={
           products === null ? (
-            <ActivityIndicator style={styles.loader} color={SHARE_GREEN} />
+            <ActivityIndicator style={styles.loader} color={SHARE_ACCENT} />
           ) : (
             <Text style={styles.emptyList}>No Try & Buy products to show.</Text>
           )
@@ -352,8 +352,8 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#4E7D5B',
-    backgroundColor: '#EAF1EA',
+    borderColor: '#641E32',
+    backgroundColor: '#F1E3E7',
   },
   bannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   bannerSub: { fontSize: 11.5, color: '#7D6F70', marginTop: 1 },
@@ -362,13 +362,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
     borderWidth: 1,
-    borderColor: '#4E7D5B',
+    borderColor: '#641E32',
     backgroundColor: '#FFFFFF',
     borderRadius: 8,
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  peopleText: { fontSize: 12, fontWeight: '700', color: SHARE_GREEN },
+  peopleText: { fontSize: 12, fontWeight: '700', color: SHARE_ACCENT },
   chips: { gap: 8, paddingHorizontal: 12, paddingVertical: 12 },
   chip: {
     borderWidth: 1,
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     backgroundColor: '#FFFFFF',
   },
-  chipOn: { backgroundColor: SHARE_GREEN, borderColor: SHARE_GREEN },
+  chipOn: { backgroundColor: SHARE_ACCENT, borderColor: SHARE_ACCENT },
   chipText: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },
   chipTextOn: { color: '#FFFFFF' },
   note: {
@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: SHARE_GREEN,
+    backgroundColor: SHARE_ACCENT,
     borderRadius: 6,
     paddingHorizontal: 7,
     paddingVertical: 3,
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5, marginTop: 4 },
   price: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   mrp: { fontSize: 11.5, color: '#7D6F70', textDecorationLine: 'line-through' },
-  off: { fontSize: 11.5, fontWeight: '700', color: SHARE_GREEN },
+  off: { fontSize: 11.5, fontWeight: '700', color: '#4E7D5B' },
   loader: { marginTop: 40 },
   emptyList: { textAlign: 'center', color: '#7D6F70', marginTop: 30 },
 
@@ -460,14 +460,14 @@ const styles = StyleSheet.create({
   },
   footerTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   footerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
-  footerBtn: { backgroundColor: SHARE_GREEN, borderRadius: 12, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
+  footerBtn: { backgroundColor: SHARE_ACCENT, borderRadius: 12, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
   footerBtnText: { fontSize: 14.5, fontWeight: '700', color: '#FFFFFF' },
 
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 30 },
   emptyTitle: { fontSize: 17, fontWeight: '700', color: '#2B1A1F', marginTop: 12 },
   emptyText: { fontSize: 13, color: '#7D6F70', marginTop: 6, textAlign: 'center', lineHeight: 19 },
-  emptyBtn: { marginTop: 20, backgroundColor: SHARE_GREEN, borderRadius: 12, paddingHorizontal: 26, paddingVertical: 13 },
+  emptyBtn: { marginTop: 20, backgroundColor: SHARE_ACCENT, borderRadius: 12, paddingHorizontal: 26, paddingVertical: 13 },
   emptyBtnText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
   emptyLink: { marginTop: 14 },
-  emptyLinkText: { fontSize: 14, fontWeight: '700', color: SHARE_GREEN },
+  emptyLinkText: { fontSize: 14, fontWeight: '700', color: SHARE_ACCENT },
 });

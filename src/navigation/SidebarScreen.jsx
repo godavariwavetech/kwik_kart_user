@@ -8,6 +8,7 @@ import { ECOM } from '../features/ecommerce/palette';
 import { t } from '../i18n';
 import { confirm } from '../features/ecommerce/toast';
 import { logout } from '../store/slices/authSlice';
+import { unregisterPush } from '../lib/push';
 import useStoreAccess from '../hooks/useStoreAccess';
 import { SHOW_SELLER_ADMIN_VIEW } from '../features/ecommerce/featureFlags';
 
@@ -53,6 +54,7 @@ export default function SidebarScreen({ navigation, route }) {
       destructive: true,
     })) {
       navigation.goBack();
+      await unregisterPush();
       dispatch(logout());
     }
   };
@@ -128,12 +130,18 @@ export default function SidebarScreen({ navigation, route }) {
             />
           ) : null}
 
-          <Item
-            icon="swap-horizontal"
-            mci
-            label="My Organizations"
-            onPress={() => go('MyMarts')}
-          />
+          {/* My Organizations is hidden on the User Home menu (2026-12-28): User Home and Visitor Home
+              switch with their own header buttons. To restore it, drop the `from` check. */}
+          {from !== 'user' ? (
+            <Item
+              icon="swap-horizontal"
+              mci
+              label="My Organizations"
+              onPress={() => go('MyMarts')}
+            />
+          ) : null}
+
+          <Item icon="face-agent" mci label="Help & Support" onPress={() => go('HelpSupport')} />
         </View>
 
         <View style={styles.logoutSection}>

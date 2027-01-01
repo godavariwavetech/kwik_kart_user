@@ -13,14 +13,15 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-  StatusBar,
   ActivityIndicator,
   Modal,
   Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { useDispatch, useSelector } from 'react-redux';
+import { selectActiveContestId } from '../../../../store/slices/ecommerceSlice';
+import { backToContest } from '../../../dress2impress/contestNav';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
@@ -30,6 +31,7 @@ import { resolveImage } from '../../imageUrl';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import CartTypeSwitch from '../../components/CartTypeSwitch';
+import BurgundyHeader from '../../components/BurgundyHeader';
 import { meetNote } from '../../meetLink';
 import TryBuyVideoConferenceModal from '../../components/TryBuyVideoConferenceModal';
 import {
@@ -39,6 +41,9 @@ import {
   formatCharge,
 } from '../../components/TryAtHomeCard';
 import {
+  lineIdOf,
+  tryLinesOf,
+  quoteKeyOf,
   removeTryAtHomeItem,
   removeTryAtHomeLines,
   updateTryAtHomeQty,
@@ -51,8 +56,9 @@ import { shareTryBuyInvite } from './sharedTryBuyUi';
 import { addBookings } from '../../contestBookings';
 
 // Slot picker sheet (2026-11-17, client mock): green accents, two-line day cards.
-const SLOT_GREEN = '#4E7D5B';
-const CART_GREEN = SLOT_GREEN;
+// The app's burgundy, like the rest of the contest. Only money saved stays green.
+const CART_ACCENT = TRY_COLORS.main;
+const SAVED_GREEN = '#4E7D5B';
 const QTY_OPTIONS = Array.from({ length: TRY_AT_HOME_MAX_QTY }, (_, i) => ({
   key: i + 1,
   label: String(i + 1),
@@ -115,7 +121,10 @@ const money = n => {
 export default function TryAtHomeCartScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
-  const items = useSelector(s => s.tryAtHome.items);
+  // Inside a store contest: that contest's own list (and no shared carts, which belong to normal shopping).
+  // In the store: its list and its contests'.
+  const items = useSelector(tryLinesOf, shallowEqual);
+  const contestId = useSelector(selectActiveContestId);
 
   const [quote, setQuote] = useState(null);
   const [quoting, setQuoting] = useState(false);
@@ -352,9 +361,9 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     () =>
       tryBuyApi
         .myShares()
-        .then(r => setOpenShares(r.data.shares || []))
+        .then(r => setOpenShares(contestId ? [] : r.data.shares || []))
         .catch(() => {}),
-    [],
+    [contestId],
   );
   useFocusEffect(
     useCallback(() => {
@@ -462,7 +471,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           activeOpacity={0.85}
           onPress={() => navigation.navigate('SharedTryBuyCart', { shareId: s.id })}
         >
-          <Icon name="people-outline" size={18} color={CART_GREEN} />
+          <Icon name="people-outline" size={18} color={CART_ACCENT} />
           <View style={styles.flex1}>
             <Text style={styles.cShareBannerTitle} numberOfLines={1}>
               {s.is_owner
@@ -471,14 +480,14 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             </Text>
             <Text style={styles.cShareBannerSub}>Open the shared cart</Text>
           </View>
-          <Icon name="chevron-forward" size={16} color={CART_GREEN} />
+          <Icon name="chevron-forward" size={16} color={CART_ACCENT} />
         </TouchableOpacity>
       ))}
     </View>
   ) : null;
 
   const continueShopping = () =>
-    navigation.navigate('Ecommerce', { screen: 'StoreHome' });
+    backToContest(navigation) || navigation.navigate('Ecommerce', { screen: 'StoreHome' });
 
   const remove = async it => {
     const ok = await confirm({
@@ -504,7 +513,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
     dispatch(updateTryAtHomeVariant({ lineId: it.lineId, ...patch }));
     const variantId = 'variantId' in patch ? patch.variantId : it.variantId;
     const color = 'color' in patch ? patch.color : it.color;
-    setEditingLine(`${it.productId}|${variantId ?? ''}|${color ?? ''}`);
+    setEditingLine(lineIdOf(it.productId, variantId, color, it.scope));
   };
 
   const pickAddress = () =>
@@ -551,6 +560,8 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           slot_id: pick.slot_id,
           slot_date: pick.date,
           ...(contestLines.length ? { contest_id: contestLines[0].contest.id } : {}),
+          // Booked in the store with a contest's items in it: also listed in that contest.
+          ...(!contestId && items.some(it => it.scope) ? { from_contest_id: items.find(it => it.scope).scope } : {}),
           ...(bookingNote ? { note: bookingNote } : {}),
         });
       }
@@ -651,22 +662,19 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 
   const header = (
     <>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-        >
-          <Icon name="arrow-back" size={20} color="#2B1A1F" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{label}</Text>
-        <TouchableOpacity
-          style={styles.headerLink}
-          onPress={() => navigation.navigate('EcommerceTryBuyRequests')}
-        >
-          <Icon name="receipt-outline" size={15} color={TRY_COLORS.main} />
-          <Text style={styles.headerLinkText}>My bookings</Text>
-        </TouchableOpacity>
-      </View>
+      <BurgundyHeader
+        title={label}
+        onBack={() => navigation.goBack()}
+        right={(
+          <TouchableOpacity
+            style={styles.headerLink}
+            onPress={() => navigation.navigate('EcommerceTryBuyRequests')}
+          >
+            <Icon name="receipt-outline" size={15} color="#FFFFFF" />
+            <Text style={styles.headerLinkText}>My bookings</Text>
+          </TouchableOpacity>
+        )}
+      />
       <CartTypeSwitch navigation={navigation} value="try" />
     </>
   );
@@ -674,7 +682,6 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
   if (!items.length) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
         {header}
         {sharesBanner}
         <PremiumEmpty
@@ -699,7 +706,6 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       {header}
 
       {/* Try & Buy cart layout (client mock, 2026-11-17) */}
@@ -766,7 +772,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 <MaterialCommunityIcons
                   name="storefront-outline"
                   size={18}
-                  color={CART_GREEN}
+                  color={CART_ACCENT}
                 />
                 <Text style={styles.cSellerName} numberOfLines={1}>
                   {sellerName} · {count} {count === 1 ? 'item' : 'items'}
@@ -779,7 +785,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               </View>
 
               {g.items.map((it, idx) => {
-                const live = lineByKey[it.lineId];
+                const live = lineByKey[quoteKeyOf(it)];
                 const isOff = live && !live.available;
                 const price = live ? live.price : it.price;
                 const mrp = live ? live.mrp : it.mrp;
@@ -873,7 +879,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                           <Text style={styles.offReason}>{live.reason}</Text>
                         ) : (
                           <View style={styles.cTrialRow}>
-                            <Icon name="home" size={12} color={CART_GREEN} />
+                            <Icon name="home" size={12} color={CART_ACCENT} />
                             <Text style={styles.cTrialText}>
                               Home trial · pay after you try
                             </Text>
@@ -950,7 +956,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
         {friendItems.length ? (
           <View style={styles.cSection}>
             <View style={styles.cSellerHead}>
-              <Icon name="people-outline" size={18} color={CART_GREEN} />
+              <Icon name="people-outline" size={18} color={CART_ACCENT} />
               <Text style={styles.cSellerName} numberOfLines={1}>
                 Added by friends · {friendsCount}{' '}
                 {friendsCount === 1 ? 'item' : 'items'}
@@ -1005,7 +1011,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
           <View style={styles.cSection}>
             <View style={styles.cShareCard}>
               <View style={styles.cShareIcon}>
-                <Icon name="people-outline" size={20} color={CART_GREEN} />
+                <Icon name="people-outline" size={20} color={CART_ACCENT} />
               </View>
               <View style={styles.flex1}>
                 <Text style={styles.cShareTitle}>
@@ -1021,7 +1027,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                     <MaterialCommunityIcons
                       name="truck-outline"
                       size={14}
-                      color={CART_GREEN}
+                      color={CART_ACCENT}
                     />
                     <Text style={styles.cShareFee}>
                       One delivery charge for everyone ·{' '}
@@ -1058,7 +1064,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                 activeOpacity={0.85}
                 onPress={openSlots}
               >
-                <Icon name="time-outline" size={20} color={CART_GREEN} />
+                <Icon name="time-outline" size={20} color={CART_ACCENT} />
                 <View style={styles.flex1}>
                   {slotPick ? (
                     <>
@@ -1097,7 +1103,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
             Delivery address
           </Text>
           {addresses === null ? (
-            <ActivityIndicator color={CART_GREEN} style={styles.addrLoading} />
+            <ActivityIndicator color={CART_ACCENT} style={styles.addrLoading} />
           ) : (
             <TouchableOpacity
               style={styles.cBox}
@@ -1107,7 +1113,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               <Icon
                 name={selectedAddress ? 'location-outline' : 'add-circle-outline'}
                 size={20}
-                color={CART_GREEN}
+                color={CART_ACCENT}
               />
               <View style={styles.flex1}>
                 {selectedAddress ? (
@@ -1164,7 +1170,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               {totals.count + friendsCount === 1 ? 'ITEM' : 'ITEMS'})
             </Text>
             {quoting ? (
-              <ActivityIndicator size="small" color={CART_GREEN} />
+              <ActivityIndicator size="small" color={CART_ACCENT} />
             ) : null}
           </View>
           {quote ? (
@@ -1376,7 +1382,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
               </TouchableOpacity>
             ) : slotData === null ? (
               <ActivityIndicator
-                color={SLOT_GREEN}
+                color={CART_ACCENT}
                 style={styles.addrLoading}
               />
             ) : !slotData.days.length ? (
@@ -1462,7 +1468,7 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
                         <Icon
                           name={on ? 'radio-button-on' : 'radio-button-off'}
                           size={20}
-                          color={on ? SLOT_GREEN : ok ? '#B3A6A1' : '#B3A6A1'}
+                          color={on ? CART_ACCENT : ok ? '#B3A6A1' : '#B3A6A1'}
                         />
                         <Text
                           style={[
@@ -1514,30 +1520,13 @@ export default function TryAtHomeCartScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F4ECDF' },
   flex1: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#EADFD0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: '600', color: '#2B1A1F' },
   headerLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingVertical: 4,
   },
-  headerLinkText: { fontSize: 12.5, fontWeight: '700', color: TRY_COLORS.main },
+  headerLinkText: { fontSize: 12.5, fontWeight: '700', color: '#FFFFFF' },
   scroll: { padding: 16, paddingBottom: 120 },
 
   infoBanner: {
@@ -1712,9 +1701,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   windowRowOn: {
-    borderColor: SLOT_GREEN,
+    borderColor: CART_ACCENT,
     borderWidth: 1.5,
-    backgroundColor: '#EAF1EA',
+    backgroundColor: '#F1E3E7',
   },
   windowText: { fontSize: 14, color: '#2B1A1F', fontWeight: '600' },
   windowRowOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
@@ -1768,7 +1757,7 @@ const styles = StyleSheet.create({
   modeSub: { fontSize: 12, color: '#7D6F70', marginTop: 2, lineHeight: 16 },
   sheetSub: { fontSize: 12, color: '#7D6F70', marginTop: 3 },
   sheetScroll: { flexGrow: 0, marginTop: 6 },
-  slotLeft: { fontSize: 12, fontWeight: '600', color: SLOT_GREEN },
+  slotLeft: { fontSize: 12, fontWeight: '600', color: CART_ACCENT },
   slotLeftLow: { color: '#8C5A69' },
   slotLeftOff: { color: '#B3A6A1', fontWeight: '500' },
   slotsLabel: {
@@ -1789,7 +1778,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
   },
-  dayCardOn: { borderColor: SLOT_GREEN, backgroundColor: SLOT_GREEN },
+  dayCardOn: { borderColor: CART_ACCENT, backgroundColor: CART_ACCENT },
   dayCardOff: { backgroundColor: '#EEE4D6', borderColor: '#EADFD0' },
   dayCardTop: { fontSize: 12, color: '#7D6F70' },
   dayCardBottom: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F', marginTop: 2 },
@@ -1797,7 +1786,7 @@ const styles = StyleSheet.create({
   dayCardTextOff: { color: '#B3A6A1', fontWeight: '500' },
   slotConfirm: {
     marginTop: 16,
-    backgroundColor: SLOT_GREEN,
+    backgroundColor: CART_ACCENT,
     borderRadius: 14,
     paddingVertical: 15,
     alignItems: 'center',
@@ -1940,9 +1929,9 @@ const styles = StyleSheet.create({
   cPriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 8 },
   cPrice: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   cMrp: { fontSize: 12, color: '#7D6F70', textDecorationLine: 'line-through' },
-  cOff: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
+  cOff: { fontSize: 12, fontWeight: '700', color: SAVED_GREEN },
   cTrialRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  cTrialText: { fontSize: 11.5, fontWeight: '600', color: CART_GREEN },
+  cTrialText: { fontSize: 11.5, fontWeight: '600', color: CART_ACCENT },
 
   cShareBanners: { marginHorizontal: 12, marginTop: 10, gap: 8 },
   cShareBanner: {
@@ -1952,8 +1941,8 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#4E7D5B',
-    backgroundColor: '#EAF1EA',
+    borderColor: '#641E32',
+    backgroundColor: '#F1E3E7',
   },
   cShareBannerTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   cShareBannerSub: { fontSize: 12, color: '#7D6F70', marginTop: 1 },
@@ -1961,8 +1950,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     borderWidth: 1,
-    borderColor: '#4E7D5B',
-    backgroundColor: '#EAF1EA',
+    borderColor: '#641E32',
+    backgroundColor: '#F1E3E7',
     borderRadius: 14,
     padding: 12,
   },
@@ -1977,12 +1966,12 @@ const styles = StyleSheet.create({
   cShareTitle: { fontSize: 14, fontWeight: '700', color: '#2B1A1F' },
   cShareSub: { fontSize: 12, color: '#7D6F70', marginTop: 2, lineHeight: 16 },
   cShareFeeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
-  cShareFee: { fontSize: 12, fontWeight: '700', color: CART_GREEN },
+  cShareFee: { fontSize: 12, fontWeight: '700', color: CART_ACCENT },
   cShareBtn: {
     marginTop: 12,
     height: 48,
     borderRadius: 12,
-    backgroundColor: CART_GREEN,
+    backgroundColor: CART_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1999,10 +1988,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  cSlotBox: { borderColor: '#4E7D5B', backgroundColor: '#EAF1EA' },
+  cSlotBox: { borderColor: '#641E32', backgroundColor: '#F1E3E7' },
   cBoxTitle: { fontSize: 13.5, fontWeight: '700', color: '#2B1A1F' },
   cBoxSub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
-  cBoxAction: { fontSize: 13, fontWeight: '700', color: CART_GREEN },
+  cBoxAction: { fontSize: 13, fontWeight: '700', color: CART_ACCENT },
   cNote: {
     minHeight: 64,
     borderWidth: 1,
@@ -2020,7 +2009,7 @@ const styles = StyleSheet.create({
   cRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
   cRowLabel: { flex: 1, fontSize: 13, color: '#2B1A1F' },
   cRowValue: { fontSize: 13, fontWeight: '600', color: '#2B1A1F' },
-  cGreen: { color: CART_GREEN },
+  cGreen: { color: SAVED_GREEN },
   cPayRow: { borderTopWidth: 1, borderTopColor: '#EADFD0', marginTop: 6, paddingTop: 12 },
   cPayLabel: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
   cPayValue: { fontSize: 15, fontWeight: '700', color: '#2B1A1F' },
@@ -2047,12 +2036,12 @@ const styles = StyleSheet.create({
   },
   cFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   cFooterAmount: { fontSize: 17, fontWeight: '700', color: '#2B1A1F' },
-  cFooterLink: { fontSize: 12.5, fontWeight: '700', color: CART_GREEN, marginTop: 1 },
+  cFooterLink: { fontSize: 12.5, fontWeight: '700', color: CART_ACCENT, marginTop: 1 },
   cConfirm: {
     flex: 1,
     height: 50,
     borderRadius: 12,
-    backgroundColor: CART_GREEN,
+    backgroundColor: CART_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },

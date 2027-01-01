@@ -7,10 +7,10 @@ import { TRY_AT_HOME_MAX_QTY } from '../../../../store/slices/tryAtHomeSlice';
 // Shared Try & Buy (2026-11-17) -- bits used by the store page, the shared cart and the normal
 // Try & Buy cart's "Share Try & Buy".
 
-export const SHARE_GREEN = '#4E7D5B';
+export const SHARE_ACCENT = '#641E32';
 export const SHARE_PINK = '#641E32';
 
-const AVATAR_COLORS = ['#4E7D5B', '#641E32', '#641E32', '#BD96A1', '#641E32', '#641E32'];
+const AVATAR_COLORS = ['#8C5A69', '#641E32', '#641E32', '#BD96A1', '#641E32', '#641E32'];
 
 export const initialsOf = (name) => {
   const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);

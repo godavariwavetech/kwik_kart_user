@@ -27,7 +27,7 @@ export const purchasePlan = (planId) => api.post(`/my/ai/plans/${planId}/purchas
 // photo: { uri, name, type } from react-native-image-picker. blob-util because RN's own
 // FormData upload fails on file:// paths (same reason as api/endpoints/productDrafts.js).
 // requestKey stays the same across retries of one user action so credits are never charged twice.
-export async function tryOn({ photo, productId, requestKey, exhibitionId }) {
+export async function tryOn({ photo, productId, requestKey, exhibitionId, contestId }) {
   const token = store.getState()?.auth?.token;
   const res = await ReactNativeBlobUtil.config({ timeout: 180000 }).fetch(
     "POST",
@@ -43,6 +43,7 @@ export async function tryOn({ photo, productId, requestKey, exhibitionId }) {
       { name: "product_id", data: String(productId) },
       { name: "request_key", data: String(requestKey) },
       ...(exhibitionId ? [{ name: "exhibition_id", data: String(exhibitionId) }] : []),
+      ...(contestId ? [{ name: "contest_id", data: String(contestId) }] : []),
     ],
   );
   let body = null;

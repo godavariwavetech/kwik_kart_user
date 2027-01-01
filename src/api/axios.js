@@ -62,10 +62,20 @@ export function storeOfSeller(vendorId) {
   return hit ? Number(hit.slice(prefix.length)) : undefined;
 }
 
+// Inside a store-created contest every cart, wishlist and order request says so, and the server keeps that contest's
+// data apart from every other contest and from normal shopping. One place, so no screen can forget it.
+const CONTEST_SCOPED = /^\/ecommerce\/(cart|wishlist|orders|products|checkout\/delivery-slots|rentals|rent\/orders|try-buy\/requests)(\/|$)/;
+function scopeContestRequest(config) {
+  if (!CONTEST_SCOPED.test(pathOf(config.url))) return;
+  const id = store.getState()?.ecommerce?.activeContest?.id;
+  if (id && config.params?.contest_id == null) config.params = { ...(config.params || {}), contest_id: id };
+}
+
 api.interceptors.request.use((config) => {
   const token = store.getState()?.auth?.token;
   if (token) config.headers.Authorization = `Bearer ${token}`;
   scopeSellerRequest(config);
+  scopeContestRequest(config);
   return config;
 });
 

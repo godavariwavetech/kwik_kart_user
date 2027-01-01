@@ -53,6 +53,7 @@ const KNOWN = new Set([
   "TRY_BUY_STATUS",
   "TRY_BUY_SHARE",
   "STORE_REOPENED",
+  "CHAT_MESSAGE",
 ]);
 
 export function isRoutableTap(d) {
@@ -60,6 +61,7 @@ export function isRoutableTap(d) {
   // These two open one item and have no list to fall back to.
   if (d.type === "ORG_NOTIFICATION") return !!idOf(d.recipient_id);
   if (d.type === "FASHION_CONTEST_VOTE") return !!(idOf(d.contest_id) && idOf(d.org_id));
+  if (d.type === "CHAT_MESSAGE") return !!idOf(d.chat_id);
   return true;
 }
 
@@ -133,6 +135,13 @@ export async function openTap(nav, d, orgId) {
     return openSellerOrder(nav, d.order_id, orgId);
   }
   switch (d.type) {
+    case "CHAT_MESSAGE":
+      // `audience` says which side of the chat this push was for (absent = the customer).
+      return nav.navigate("ChatThread", {
+        chatId: idOf(d.chat_id),
+        vendorId: idOf(d.vendor_id),
+        ...(d.audience === "seller" || d.audience === "admin" ? { as: d.audience } : {}),
+      });
     case "ORG_NOTIFICATION":
       return nav.navigate("MyNotificationDetail", { id: idOf(d.recipient_id) });
     case "FASHION_CONTEST_VOTE":

@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Ionicons';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
 import { normalizeCode } from '../../../onboarding/screens/JoinUtsavScreen';
-import { SHARE_GREEN } from './sharedTryBuyUi';
+import { SHARE_ACCENT } from './sharedTryBuyUi';
 
 // Join a friend's shared Try & Buy (2026-11-17). Opened by the link (route.params.code, after
 // sign-in -- RootNavigator) and joins straight away, or from Switch organization -> "Join shared
@@ -66,7 +66,7 @@ export default function SharedTryBuyJoinScreen({ navigation, route }) {
 
       <View style={styles.body}>
         <View style={styles.iconCircle}>
-          <Icon name="people-outline" size={30} color={SHARE_GREEN} />
+          <Icon name="people-outline" size={30} color={SHARE_ACCENT} />
         </View>
         <Text style={styles.title}>Try together with friends & family</Text>
         <Text style={styles.sub}>
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#EAF1EA',
+    backgroundColor: '#F1E3E7',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     height: 50,
     borderRadius: 14,
-    backgroundColor: SHARE_GREEN,
+    backgroundColor: SHARE_ACCENT,
     alignItems: 'center',
     justifyContent: 'center',
   },

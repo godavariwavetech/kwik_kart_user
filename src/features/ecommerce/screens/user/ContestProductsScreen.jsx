@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/Ionicons';
 import PremiumEmpty from '../../../../components/ui/PremiumEmpty';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import * as contestApi from '../../../../api/endpoints/fashionContestCustomer';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as aiApi from '../../../../api/endpoints/aiCustomer';
-import { addTryAtHomeItem, clearTryAtHome } from '../../../../store/slices/tryAtHomeSlice';
+import { addTryAtHomeItem, removeTryAtHomeLines, tryLinesOf } from '../../../../store/slices/tryAtHomeSlice';
 import TryBuySelectSheet, { trySizesOf } from '../../components/TryBuySelectSheet';
 import ContestTryOnGallerySheet, { useContestTryOns } from '../../components/ContestTryOnGallerySheet';
 import { resolveImage } from '../../imageUrl';
@@ -29,7 +29,7 @@ export default function ContestProductsScreen() {
   const { orgId, id, title, method } = useRoute().params || {};
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch();
-  const tryItems = useSelector((s) => s.tryAtHome?.items || []);
+  const tryItems = useSelector(tryLinesOf, shallowEqual);
   const isTry = method === 'try_and_buy';
   const isAi = method === 'virtual_tryon';
 
@@ -124,7 +124,7 @@ export default function ContestProductsScreen() {
         "This contest only allows its own product(s) in a Try & Buy booking. Your current Try & Buy cart will be cleared to add them.",
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Clear & continue', onPress: () => { dispatch(clearTryAtHome()); loadAndQueue(fresh); } },
+          { text: 'Clear & continue', onPress: () => { dispatch(removeTryAtHomeLines(tryItems.map((it) => it.lineId))); loadAndQueue(fresh); } },
         ],
       );
       return;

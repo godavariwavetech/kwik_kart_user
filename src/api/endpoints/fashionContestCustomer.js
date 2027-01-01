@@ -18,7 +18,7 @@ export const getContest = (id, orgId) => api.get(`/my/fashion-contests/${id}`, {
 export const joinContest = (id, orgId) => api.post(`/my/fashion-contests/${id}/join`, { org_id: orgId });
 
 // Products the customer can enter with (the store's products inside the contest's scope).
-export const listProducts = (id, orgId) => api.get(`/my/fashion-contests/${id}/products`, { params: { org_id: orgId } });
+export const listProducts = (id, orgId, preview) => api.get(`/my/fashion-contests/${id}/products`, { params: { org_id: orgId, ...(preview ? { preview: 1 } : {}) } });
 
 // Virtual Try-On with the customer's own outfit photo, for a contest at a store with NO products.
 //   outfit: the outfit they like in the store,  photo: their own photo   ({ uri, name, type } each)

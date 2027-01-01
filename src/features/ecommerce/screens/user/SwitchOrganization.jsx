@@ -250,7 +250,7 @@ export default function MyOrganizationsScreen({ navigation }) {
   const goVisitorHome = () => {
     dispatch(enterVisitorMode());
     try {
-      navigation.reset({ index: 0, routes: [{ name: 'DiscoveryHome' }] });
+      navigation.reset({ index: 0, routes: [{ name: 'VisitorHome' }] });
     } catch (e) {
       // the navigator re-mounts on the activeOrgId change and lands on Discovery Home by itself
     }

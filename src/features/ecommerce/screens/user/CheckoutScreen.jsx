@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-  StatusBar,
   Modal,
   Pressable,
   ActivityIndicator,
@@ -17,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import { backToShopping } from '../../../dress2impress/contestNav';
 import { useDispatch, useSelector } from 'react-redux';
 import RazorpayCheckout from 'react-native-razorpay';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -29,12 +29,13 @@ import * as packagesApi from '../../../../api/endpoints/packages';
 import { formatRupees, tenureLabel, RENT_LABEL } from '../../components/RentSelectSheet';
 import * as paymentsApi from '../../../../api/endpoints/payments';
 import { getOrg } from '../../../../api/endpoints/orgs';
-import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId } from '../../../../store/slices/ecommerceSlice';
+import { fetchCart, updateCartItemThunk, removeCartItemThunk, setCartAddressId, selectShopOrgId } from '../../../../store/slices/ecommerceSlice';
 import NotServiceableBadge, { isNotServiceable } from '../../components/NotServiceableBadge';
 import StoreClosedNotice from '../../components/StoreClosedNotice';
 
 import { placeEcommerceOrder } from '../../checkoutFlow';
 import { placeRentOnlineOrder } from '../../rentAutoPayFlow';
+import BurgundyHeader from '../../components/BurgundyHeader';
 import { ECOM } from '../../palette';
 import ExhibitionTabBar from '../../components/ExhibitionTabBar';
 import { SuccessBurst, Confetti, Reveal } from '../../components/OrderPlacedAnimation';
@@ -59,6 +60,11 @@ const money = (n) => {
 const RENT_MAX_QTY = 5;
 
 const NOT_DELIVERABLE ='Not deliverable to the selected delivery address. Please change the address.';
+// The seller's side isn't set up, so no address would work: say that instead of asking for another address.
+const STORE_CANT_DELIVER = {
+  no_store_location: "This store hasn't set its delivery location yet, so it can't deliver to any address right now.",
+  no_delivery_radius: "This seller hasn't set a delivery area yet, so it can't deliver to any address right now.",
+};
 
 const COLORS = {
   primaryGreen: ECOM.primary,
@@ -143,7 +149,7 @@ export default function CheckoutScreen({ navigation, route }) {
   // The cart (and with it serviceability for the chosen address and each item's stock) is being
   // re-checked with the server -- after load, an address change or a quantity change.
   const checking = cartStatus === 'loading';
-  const activeOrgId = useSelector((s) => s.auth.activeOrgId);
+  const activeOrgId = useSelector(selectShopOrgId); // the contest's store while inside a store contest
 
   const [slots, setSlots] = useState([]);
   const [selectedSlotId, setSelectedSlotId] = useState(null);
@@ -486,6 +492,11 @@ export default function CheckoutScreen({ navigation, route }) {
   // placeOrder regardless; this only stops the buyer before they try.
   const addressLocationMissing = useSelector((s) => s.ecommerce.cartAddressLocationMissing);
   const unserviceableItems = cart.items.filter(isNotServiceable);
+  const itemCount = cart.items.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+  const itemCountLabel = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+  // Every blocked item is blocked by its store's own setup, not by the address.
+  const storeCantDeliver = unserviceableItems.length > 0 && unserviceableItems.every((it) => STORE_CANT_DELIVER[it.serviceability])
+    ? STORE_CANT_DELIVER[unserviceableItems[0].serviceability] : null;
   const deliveryBlocked = !!selectedAddressId && (addressLocationMissing || unserviceableItems.length > 0);
   // Stock (2026-10-09), from the server's latest read (getCart: max_qty / stock_status). Any item
   // out of stock, switched off, or over what's left blocks Place Order until it's fixed; the server
@@ -521,7 +532,7 @@ export default function CheckoutScreen({ navigation, route }) {
     if (codOnly && paymentMethod !== 'cod') setPaymentMethod('cod');
   }, [codOnly, paymentMethod]);
   const changeAddress = () =>
-    navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+    navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' });
 
   // Order confirmation (2026-12-10): asked before anything is sent, for Buy and Rent alike.
   // Cancel stays on checkout. The ref stops a second tap opening a second popup.
@@ -777,7 +788,7 @@ export default function CheckoutScreen({ navigation, route }) {
     if (addressLocationMissing) {
       return showToast('Set this address\'s location on the map so we can check delivery');
     }
-    if (unserviceableItems.length) return showToast(NOT_DELIVERABLE);
+    if (unserviceableItems.length) return showToast(storeCantDeliver || NOT_DELIVERABLE);
     if (stockBlocked) return showToast(stockNoteFor(stockBlockedItems[0]));
     if (supermart && !supermart.cod_enabled && !supermart.online_payment_enabled) {
       return showToast('No payment method is currently available for this store');
@@ -877,7 +888,8 @@ export default function CheckoutScreen({ navigation, route }) {
   // stacking a second copy of it; adds it if it isn't in the stack.
   const continueShopping = () => {
     setPlacedOrder(null);
-    navigation.popTo('Ecommerce');
+    // An order from a contest or an exhibition goes back there; only a store order goes to the store's home.
+    if (!backToShopping(navigation, route?.params?.exhibitionId)) navigation.popTo('Ecommerce');
   };
 
   // + respects the server's stock (2026-10-09). At the limit it stays tappable but dimmed, and says
@@ -1117,13 +1129,7 @@ export default function CheckoutScreen({ navigation, route }) {
   if (supermartLoading) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
-            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
-        </View>
+        <BurgundyHeader title="Checkout" onBack={() => navigation?.goBack()} />
         {!isRent ? <CartTypeSwitch navigation={navigation} value="cart" /> : null}
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <CheckoutSkeleton />
@@ -1135,13 +1141,7 @@ export default function CheckoutScreen({ navigation, route }) {
   if (supermart && !supermart.access_enabled) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
-            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
-        </View>
+        <BurgundyHeader title="Checkout" onBack={() => navigation?.goBack()} />
         <View style={[styles.centerFill, { padding: 24, gap: 8 }]}>
           <MaterialCommunityIcons name="storefront-outline" size={48} color="#B3A6A1" />
           <Text style={styles.blockedTitle}>Store Unavailable</Text>
@@ -1152,7 +1152,8 @@ export default function CheckoutScreen({ navigation, route }) {
   }
 
   // The exhibition's bottom bar (Cart highlighted) when this checkout was opened from an exhibition.
-  const exhibitionBar = route?.params?.exhibitionId && !isRent ? (
+  // `embedded`: Dress 2 Impress hosts this inside its own contest screen, which draws the one bottom bar.
+  const exhibitionBar = route?.params?.exhibitionId && !isRent && !route?.params?.embedded ? (
     <ExhibitionTabBar navigation={navigation} exhibitionId={route.params.exhibitionId} active="Cart" contests={!!route.params.contests} />
   ) : null;
 
@@ -1162,13 +1163,7 @@ export default function CheckoutScreen({ navigation, route }) {
     const cartLoading = cartStatus !== 'succeeded' && cartStatus !== 'failed';
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
-            <Icon name="arrow-back" size={20} color={COLORS.textDark} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
-        </View>
+        <BurgundyHeader title="Checkout" onBack={() => navigation?.goBack()} />
         <CartTypeSwitch navigation={navigation} value="cart" />
         {cartLoading ? (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -1187,9 +1182,7 @@ export default function CheckoutScreen({ navigation, route }) {
               style={styles.emptyCartBtn}
               activeOpacity={0.85}
               // Same destination as "Add More Items": the exhibition's home when opened from one, else the store's products.
-              onPress={() => (route?.params?.exhibitionId
-                ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-                : navigation.navigate('Ecommerce'))}
+              onPress={() => backToShopping(navigation, route?.params?.exhibitionId) || navigation.navigate('Ecommerce')}
             >
               <Text style={styles.emptyCartBtnText}>Continue Shopping</Text>
             </TouchableOpacity>
@@ -1202,14 +1195,7 @@ export default function CheckoutScreen({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
-
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation?.goBack()}>
-          <Icon name="arrow-back" size={20} color={COLORS.textDark} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Checkout</Text>
-      </View>
+      <BurgundyHeader title="Checkout" subtitle={isRent ? null : itemCountLabel} onBack={() => navigation?.goBack()} />
       {/* Cart | Try at Home (2026-11-11): only switches screens -- the Try at Home list has its
           own state and never enters this cart, its coupons or its totals. */}
       {!isRent ? <CartTypeSwitch navigation={navigation} value="cart" /> : null}
@@ -1363,9 +1349,7 @@ export default function CheckoutScreen({ navigation, route }) {
           style={styles.addMoreBtn}
           activeOpacity={0.7}
           // Opened from an exhibition: go back to that exhibition's home, not the store home.
-          onPress={() => (route?.params?.exhibitionId
-            ? navigation.navigate('ExhibitionHome', { exhibitionId: route.params.exhibitionId })
-            : navigation.navigate('Ecommerce'))}
+          onPress={() => backToShopping(navigation, route?.params?.exhibitionId) || navigation.navigate('Ecommerce')}
         >
           <Icon name="add" size={16} color={COLORS.primaryGreen} />
           <Text style={styles.addMoreText}>Add More Items</Text>
@@ -1532,7 +1516,7 @@ export default function CheckoutScreen({ navigation, route }) {
         <TouchableOpacity
           style={styles.actionCard}
           activeOpacity={0.7}
-          onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' })}
+          onPress={() => navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' })}
         >
           <View style={styles.iconCircleBg}>
             <Icon name="home-outline" size={16} color={COLORS.primaryGreen} />
@@ -1906,9 +1890,9 @@ export default function CheckoutScreen({ navigation, route }) {
                   ? 'This address has no map location, so delivery can\'t be checked.'
                   : unserviceableItems.length && unserviceableItems.every((it) => it.serviceability === 'pincode_not_serviceable')
                     ? 'Delivery unavailable. This seller cannot deliver to this pincode currently.'
-                    : NOT_DELIVERABLE}
+                    : storeCantDeliver || NOT_DELIVERABLE}
               </Text>
-              {selectedAddress ? (
+              {selectedAddress && (addressLocationMissing || !storeCantDeliver) ? (
                 <Text style={styles.serviceBannerAddress} numberOfLines={2}>
                   {selectedAddress.label}: {selectedAddress.address_line}, {selectedAddress.city}
                 </Text>
@@ -1929,9 +1913,11 @@ export default function CheckoutScreen({ navigation, route }) {
                     <Text style={styles.serviceBannerBtnText}>Set Location</Text>
                   </TouchableOpacity>
                 ) : null}
-                <TouchableOpacity style={styles.serviceBannerBtn} activeOpacity={0.8} onPress={changeAddress}>
-                  <Text style={styles.serviceBannerBtnText}>Change Address</Text>
-                </TouchableOpacity>
+                {addressLocationMissing || !storeCantDeliver ? (
+                  <TouchableOpacity style={styles.serviceBannerBtn} activeOpacity={0.8} onPress={changeAddress}>
+                    <Text style={styles.serviceBannerBtnText}>Change Address</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             </View>
           </View>
@@ -2082,7 +2068,7 @@ export default function CheckoutScreen({ navigation, route }) {
               activeOpacity={0.8}
               onPress={() => {
                 setAddressModalOpen(false);
-                navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: 'EcommerceCheckout' });
+                navigation.navigate('EcommerceAddresses', { selectMode: true, targetRoute: route?.params?.addressTarget || 'EcommerceCheckout' });
               }}
             >
               <Text style={styles.modalPrimaryText}>Add Address</Text>
@@ -2257,32 +2243,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
-  },
-  headerTitle: {
-    fontSize: 21,
-    fontWeight: '700',
-    color: COLORS.textDark,
-    letterSpacing: 0.2,
-  },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingTop: 6,
+    paddingTop: 16,
     paddingBottom: 28,
   },
 
@@ -2779,7 +2742,7 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
-  serviceBannerText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#B3402F', fontWeight: '600' },
+  serviceBannerText: { fontSize: 12, lineHeight: 17, color: '#B3402F', fontWeight: '600' },
   serviceBannerBody: { flex: 1 },
   serviceBannerAddress: { fontSize: 11.5, lineHeight: 16, color: '#B3402F', marginTop: 4 },
   serviceBannerActions: { flexDirection: 'row', gap: 8, marginTop: 8 },

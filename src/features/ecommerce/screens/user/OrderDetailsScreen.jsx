@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -489,6 +489,7 @@ function SingleOrderView({ navigation, route }) {
   const [rating, setRating] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const reviewEdited = useRef(false); // unsent stars / text: a refresh must not wipe them
   const [refreshing, setRefreshing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const me = useSelector((s) => s.auth.user);
@@ -501,7 +502,7 @@ function SingleOrderView({ navigation, route }) {
       .getOrderDetail(orderId)
       .then((res) => {
         setOrder(res.data.order);
-        if (res.data.order.review) {
+        if (res.data.order.review && !reviewEdited.current) {
           setRating(res.data.order.review.rating);
           setFeedback(res.data.order.review.feedback || '');
         }
@@ -520,12 +521,19 @@ function SingleOrderView({ navigation, route }) {
     load().finally(() => setRefreshing(false));
   };
 
-  const submitReview = async (stars) => {
-    setRating(stars);
+  // Stars and text are only sent with the Submit button.
+  const rate = (stars) => { reviewEdited.current = true; setRating(stars); };
+  const writeFeedback = (text) => { reviewEdited.current = true; setFeedback(text); };
+  const submitReview = async () => {
     if (submitting) return;
+    if (!rating) return showToast('Tap the stars to rate this order');
     setSubmitting(true);
     try {
-      await ecommerceApi.submitReview(orderId, stars, feedback);
+      const text = feedback.trim();
+      await ecommerceApi.submitReview(orderId, rating, text);
+      reviewEdited.current = false;
+      setFeedback(text);
+      setOrder((cur) => ({ ...cur, review: { ...cur.review, rating, feedback: text } }));
       showToast('Thank you for your feedback');
     } catch (e) {
       showToast(e.message);
@@ -535,6 +543,8 @@ function SingleOrderView({ navigation, route }) {
   };
 
   if (!order) return <View style={styles.container} />;
+
+  const reviewUnchanged = !!order.review && Number(order.review.rating) === rating && (order.review.feedback || '') === feedback.trim();
 
   const isTry = !!order.try_buy_request_id || isTryBuyOrder(order);
   const meet = splitMeetNote(order.try_buy_note);
@@ -651,16 +661,31 @@ function SingleOrderView({ navigation, route }) {
                   placeholder="Feedback on this..."
                   placeholderTextColor={COLORS.textLight}
                   value={feedback}
-                  onChangeText={setFeedback}
+                  onChangeText={writeFeedback}
+                  editable={!submitting}
+                  maxLength={1000}
                   multiline
                 />
               </View>
               <View style={styles.rateOrderContainer}>
-                <StarRating rating={rating} size={20} style={styles.largeStarsRow} onRate={submitReview} />
+                <StarRating rating={rating} size={20} style={styles.largeStarsRow} onRate={submitting ? undefined : rate} />
                 <Text style={styles.rateOrderText}>
                   {order.review ? 'Update your rating' : 'Rate this order now'}
                 </Text>
               </View>
+              <TouchableOpacity
+                style={[styles.feedbackBtn, (!rating || reviewUnchanged || submitting) && styles.feedbackBtnOff]}
+                activeOpacity={0.85}
+                onPress={submitReview}
+                disabled={submitting || reviewUnchanged}
+                accessibilityRole="button"
+              >
+                {submitting ? <ActivityIndicator size="small" color="#FFFFFF" /> : (
+                  <Text style={styles.feedbackBtnText}>
+                    {reviewUnchanged ? 'Feedback Submitted' : order.review ? 'Update Feedback' : 'Submit Feedback'}
+                  </Text>
+                )}
+              </TouchableOpacity>
             </View>
           ) : null}
         </View>
@@ -957,6 +982,9 @@ const styles = StyleSheet.create({
   largeStarsRow: {
     marginBottom: 6,
   },
+  feedbackBtn: { height: 46, borderRadius: 12, backgroundColor: COLORS.primaryGreen, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  feedbackBtnOff: { opacity: 0.5 },
+  feedbackBtnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
   rateOrderText: { fontSize: 12, color: '#8C5A69', fontWeight: '600' },
 
   infoRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 14 },

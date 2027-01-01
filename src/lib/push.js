@@ -8,7 +8,9 @@ import { APP_VERSION_CODE } from "../config/config";
 
 // Must match `android.notification.channel_id` in the backend's notification/fcm.js — a
 // notification naming a channel that does not exist is dropped by Android, not queued.
-const CHANNEL_ID = "default";
+// "general", not the earlier "default": that one was created without a sound, and Android freezes a
+// channel's sound at creation.
+const CHANNEL_ID = "general";
 // Super Mart new-order alerts (2026-10-03) — their own channel so they can buzz. Android fixes a
 // channel's sound at creation, which is why this is a separate channel rather than a sound swap
 // on "default". The sound is res/raw/order_buzzer.wav (ios/Utsav/order_buzzer.wav on iOS); the
@@ -38,8 +40,10 @@ export async function ensureChannels() {
   try {
     await notifee.createChannel({
       id: CHANNEL_ID,
-      name: "Kwik Kart",
+      name: "General",
       importance: AndroidImportance.HIGH,
+      sound: "default",
+      vibration: true,
     });
     // "orders" was the first id: on the 2026-10-03 device pass it got created by a JS build that
     // ran before the APK carrying res/raw/order_buzzer was installed, so it fell back to the
@@ -223,6 +227,22 @@ export function setNotificationTapHandler(fn) {
   };
 }
 
+// The chat on screen right now: its new messages show in the thread, so no banner for them.
+let openChatId = null;
+export const setOpenChat = (chatId) => { openChatId = chatId; };
+
+// Logout: stop this phone ringing for the account. Call while still signed in. Never throws, and
+// gives up after a few seconds so a bad network cannot hold up logging out.
+export function unregisterPush() {
+  const run = async () => {
+    const token = await messaging().getToken();
+    if (token) await authApi.unregisterDevice({ device_token: token });
+  };
+  let timer;
+  const giveUp = new Promise((resolve) => { timer = setTimeout(resolve, 4000); });
+  return Promise.race([run(), giveUp]).catch(() => {}).finally(() => clearTimeout(timer));
+}
+
 const isOrderAlert = (data) => typeof data?.type === "string" && data.type.startsWith("NEW_ORDER");
 
 let listenersAttached = false;
@@ -265,6 +285,7 @@ async function attachListeners() {
     // Foreground only — the system draws the notification itself in every other state.
     messaging().onMessage(async (msg) => {
       try {
+        if (msg.data?.type === "CHAT_MESSAGE" && openChatId && Number(msg.data.chat_id) === openChatId) return;
         const order = isOrderAlert(msg.data);
         // Store notifications carry an image (2026-11-06): the system shows it by itself in the
         // background / closed states; in the foreground we draw it, as a big picture.
