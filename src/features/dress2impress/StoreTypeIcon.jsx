@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import LinearGradient from 'react-native-linear-gradient';
 import { D } from './d2i';
 
 // My Stores: the store types' icons, from Tabler Icons 3.64 (tabler.io/icons, MIT licence), 24 x 24 outline. Only the ones
@@ -126,6 +125,13 @@ const ART = {
     'M7.5 16l1 1',
     'M12.975 21.425c3.905 -3.906 4.855 -9.288 2.121 -12.021c-2.733 -2.734 -8.115 -1.784 -12.02 2.121',
   ],
+  // layout-grid
+  all: [
+    'M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+    'M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+    'M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+    'M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4',
+  ],
   // building-store
   store: [
     'M3 21l18 0',
@@ -136,19 +142,19 @@ const ART = {
   ],
 };
 
-// Matched on the store type's name; the narrower names come first. The two colours are the medallion's gradient.
+// Matched on the store type's name; the narrower names come first. The colour is the tile behind the icon.
 const KINDS = [
-  [/super ?market/i, 'supermarket', ['#FFF8EA', '#F8E3BC']], [/grocery/i, 'grocery', ['#F6FAF1', '#DCEBD2']],
-  [/vegetable|fruit/i, 'fruits', ['#F4FAF1', '#D5E9CC']], [/accessor/i, 'accessories', ['#F8F3FC', '#E3D6F1']],
-  [/fashion|cloth|garment/i, 'fashion', ['#FFF3F6', '#F7D3DE']], [/pet/i, 'pet', ['#F8F3FC', '#E3D6F1']],
-  [/dairy|milk/i, 'dairy', ['#F3F8FD', '#D2E4F5']], [/meat|chicken|fish/i, 'meat', ['#FFF5EE', '#F8DAC4']],
-  [/bakery|sweet/i, 'bakery', ['#FFF7EA', '#F9DFB6']], [/medical|pharma/i, 'medical', ['#F1FAF8', '#CDE9E3']],
-  [/beauty|personal/i, 'beauty', ['#FFF3F8', '#F7D2E3']], [/electronic|gadget/i, 'electronics', ['#F3F6FD', '#D3DDF4']],
-  [/furniture/i, 'furniture', ['#FBF6EE', '#EADCC6']], [/building|construction/i, 'building', ['#FFF4EE', '#F3D7C8']],
-  [/hardware|tool/i, 'hardware', ['#F8F8F8', '#DFE1E5']], [/pooja|puja/i, 'pooja', ['#FFF6EC', '#FBDDBE']],
-  [/snack|beverage/i, 'snacks', ['#FFF7EA', '#FADFC0']],
+  [/super ?market/i, 'supermarket', '#F8E3BC'], [/grocery/i, 'grocery', '#DCEBD2'],
+  [/vegetable|fruit/i, 'fruits', '#D5E9CC'], [/accessor/i, 'accessories', '#E3D6F1'],
+  [/fashion|cloth|garment/i, 'fashion', '#F7D3DE'], [/pet/i, 'pet', '#E3D6F1'],
+  [/dairy|milk/i, 'dairy', '#D2E4F5'], [/meat|chicken|fish/i, 'meat', '#F8DAC4'],
+  [/bakery|sweet/i, 'bakery', '#F9DFB6'], [/medical|pharma/i, 'medical', '#CDE9E3'],
+  [/beauty|personal/i, 'beauty', '#F7D2E3'], [/electronic|gadget/i, 'electronics', '#D3DDF4'],
+  [/furniture/i, 'furniture', '#EADCC6'], [/building|construction/i, 'building', '#F3D7C8'],
+  [/hardware|tool/i, 'hardware', '#DFE1E5'], [/pooja|puja/i, 'pooja', '#FBDDBE'],
+  [/snack|beverage/i, 'snacks', '#FADFC0'],
 ];
-const kindOf = (name) => { const k = KINDS.find((x) => x[0].test(name || '')); return k ? { art: k[1], bg: k[2] } : { art: 'store', bg: ['#FCF3F5', '#EFD9DF'] }; };
+const kindOf = (name) => { const k = KINDS.find((x) => x[0].test(name || '')); return k ? { art: k[1], bg: k[2] } : { art: 'store', bg: '#EFD9DF' }; };
 
 function Glyph({ art, size, color }) {
   return (
@@ -158,44 +164,40 @@ function Glyph({ art, size, color }) {
   );
 }
 
-// One store type in the My Stores grid, as grocery apps show categories: a soft square tile with its name below. The
-// chosen one is burgundy; `count` = how many of the visitor's stores are of this type.
-export function StoreTypeTile({ name, width, count, selected, onPress }) {
-  const { art, bg } = kindOf(name);
-  const label = String(name || '').replace(/ Store$/i, '').replace(/ (Products|Materials)$/i, '').replace(/Personal Care/i, 'Care');
+export const TYPE_TILE = 62;
+
+// One store type in My Stores: a soft square tile with its name below. The chosen one is burgundy; `count` = how many of
+// the visitor's stores are of this type; `all` = the "All types" tile.
+export function StoreTypeTile({ name, all, width, count, selected, onPress }) {
+  const { art, bg } = all ? { art: 'all', bg: D.tint } : kindOf(name);
+  const label = all ? 'All types' : String(name || '').replace(/ Store$/i, '').replace(/ (Products|Materials)$/i, '').replace(/Personal Care/i, 'Care');
   return (
-    <TouchableOpacity style={{ width }} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label}>
-      <LinearGradient colors={selected ? ['#8A1A40', D.burgundy] : bg} style={[styles.tile, { height: Math.round(width * 0.92) }]}>
-        <Glyph art={art} size={Math.round(width * 0.46)} color={selected ? '#FFFFFF' : D.burgundy} />
-      </LinearGradient>
-      {count ? <View style={styles.count}><Text style={styles.countText} allowFontScaling={false}>{count}</Text></View> : null}
+    <TouchableOpacity style={[styles.type, { width }]} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!selected }} accessibilityLabel={label}>
+      <View style={[styles.tile, { backgroundColor: selected ? D.burgundy : bg }]}>
+        <Glyph art={art} size={26} color={selected ? '#FFFFFF' : D.burgundy} />
+        {count ? <View style={styles.count}><Text style={styles.countText} allowFontScaling={false}>{count}</Text></View> : null}
+      </View>
       <Text style={[styles.label, selected && styles.labelOn]} numberOfLines={2}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-// A store type's icon on its medallion. `selected` rings it in burgundy; `radius` squares it off for list rows.
-export default function StoreTypeIcon({ name, size = 84, radius = size / 2, selected = false }) {
+// A store's type icon on its tile, for list rows (a store without a logo).
+export default function StoreTypeIcon({ name, size = 46 }) {
   const { art, bg } = kindOf(name);
-  const icon = Math.round(size * 0.5);
-  const row = size < 60;
   return (
-    <View style={[styles.disc, row ? styles.flat : null, { width: size, height: size, borderRadius: radius }, selected && styles.on]}>
-      <LinearGradient colors={bg} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={[styles.fill, { borderRadius: radius - 3 }]}>
-        <Glyph art={art} size={icon} color={D.burgundy} />
-      </LinearGradient>
+    <View style={[styles.icon, { width: size, height: size, backgroundColor: bg }]}>
+      <Glyph art={art} size={Math.round(size * 0.48)} color={D.burgundy} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  type: { alignItems: 'center' },
+  tile: { width: TYPE_TILE, height: TYPE_TILE, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, lineHeight: 15.5, fontWeight: '600', color: D.ink, textAlign: 'center', marginTop: 6 },
   labelOn: { color: D.burgundy, fontWeight: '800' },
-  count: { position: 'absolute', top: -5, right: -3, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: D.burgundy, borderWidth: 2, borderColor: D.paper, alignItems: 'center', justifyContent: 'center' },
+  count: { position: 'absolute', top: -6, right: -6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, backgroundColor: D.burgundy, borderWidth: 2, borderColor: D.white, alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#FFFFFF', fontSize: 10.5, lineHeight: 14, fontWeight: '800' },
-  disc: { backgroundColor: '#FFFFFF', padding: 2, borderWidth: 1.5, borderColor: '#E6CD94', elevation: 4, shadowColor: D.deep, shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
-  flat: { elevation: 0, shadowOpacity: 0, borderWidth: 1 },
-  on: { borderColor: D.burgundy, borderWidth: 2.5 },
-  fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  icon: { borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
 });

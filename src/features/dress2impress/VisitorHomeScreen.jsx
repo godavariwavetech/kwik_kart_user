@@ -11,22 +11,21 @@ import * as orgsApi from '../../api/endpoints/orgs';
 import * as discoverApi from '../../api/endpoints/discover';
 import { resolveImage } from '../ecommerce/imageUrl';
 import { confirm, showToast } from '../ecommerce/toast';
-import { ACCESS_INVITE, ACCESS_PRIVATE, accessMeta, normalizeAccess } from '../ecommerce/accessTypes';
+import { ACCESS_INVITE, ACCESS_PRIVATE, normalizeAccess } from '../ecommerce/accessTypes';
 import CodeJoinModal from '../discover/CodeJoinModal';
 import Skeleton from '../../components/ui/Skeleton';
 import PremiumEmpty from '../../components/ui/PremiumEmpty';
 import { openStore } from '../discover/openStore';
 import { D } from './d2i';
 import { D2ILogo } from './D2IUi';
-import StoreTypeIcon, { StoreTypeTile } from './StoreTypeIcon';
+import StoreTypeIcon, { StoreTypeTile, TYPE_TILE } from './StoreTypeIcon';
 import EntryTile from './EntryTile';
 import { prizeLabel, timeLabel } from './D2IInfo';
 
 const W = Dimensions.get('window').width;
-// Store types: four tiles in a row; two rows until "See all".
+// Store types: one sliding row; "See all" opens them as a grid, four in a row.
 const TYPE_GAP = 12;
 const TYPE_W = Math.floor((W - 32 - TYPE_GAP * 3) / 4);
-const TYPES_SHORT = 8;
 const BANNER_W = W - 32;
 const BANNER_H = Math.round(BANNER_W * 0.5);
 
@@ -88,15 +87,16 @@ export default function VisitorHomeScreen({ navigation, route }) {
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
   const [typeId, setTypeId] = useState(null);
+  const [allTypes, setAllTypes] = useState(false);
   const [busy, setBusy] = useState(null);
   const [slide, setSlide] = useState(0);
   const listRef = useRef(null);
   const scrollRef = useRef(null);
   const storesTitleRef = useRef(null);
-  // Tapping a store type jumps down to the filtered list, so the result is in view.
+  // With the types opened as a grid, picking one jumps down to the filtered list, so the result is in view.
   const pickType = (id) => {
     setTypeId(id);
-    setTimeout(() => {
+    if (allTypes) setTimeout(() => {
       const node = storesTitleRef.current;
       if (!node || !scrollRef.current) return;
       node.measureLayout(scrollRef.current, (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), () => {});
@@ -153,9 +153,6 @@ export default function VisitorHomeScreen({ navigation, route }) {
   };
 
   const types = stores?.store_types || [];
-  const [allTypes, setAllTypes] = useState(false);
-  // The chosen type stays in view when the rest is folded away.
-  const shownTypes = allTypes ? types : types.filter((t, i) => i < TYPES_SHORT || t.id === typeId);
   const mine = useMemo(() => {
     if (!stores) return [];
     const j = (stores.joined || []).map((o) => ({ key: `o${o.id}`, kind: 'joined', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id, canExit: o.role_key === 'member' || o.role_key === 'try_buy_guest' }));
@@ -167,7 +164,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
   const available = useMemo(() => (stores?.available || []).map((o) => ({ key: `a${o.id}`, kind: 'available', id: o.id, name: o.name, sub: o.city, logo: o.logo, typeId: o.store_type_id, access: normalizeAccess(o.access_type), requested: o.membership_status === 1 })), [stores]);
   // Filter pills above the stores, as for the contests. The counts follow the chosen store type; an access type shows only
   // when some store the user can join has it.
-  const [storeTab, setStoreTab] = useState('Joined');
+  const [storeTab, setStoreTab] = useState('All');
   const storeLists = useMemo(() => {
     const ofType = (l) => (typeId ? l.filter((s) => s.typeId === typeId) : l);
     const mineHere = ofType(mine);
@@ -185,7 +182,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
   const onStoreTab = storeTabs.includes(storeTab) ? storeTab : 'All';
   const shown = storeLists[onStoreTab];
   const typeName = (id) => (types.find((t) => t.id === id) || {}).name;
-  const storesTitle = typeId ? typeName(typeId) : onStoreTab === 'All' ? 'All Stores' : onStoreTab === 'Joined' ? 'Your Favorite Stores' : 'Stores You Can Join';
+  const storesTitle = typeId ? typeName(typeId) : onStoreTab === 'All' ? 'All stores' : onStoreTab === 'Joined' ? 'Joined stores' : 'Stores you can join';
   // Nothing joined of this type, but there are some to join: say so instead of "no stores".
   const onlyToJoin = !!typeId && onStoreTab === 'Joined' && storeLists['Explore New'].length > 0;
   const [codeStore, setCodeStore] = useState(null); // the invite-only store whose code is being entered
@@ -251,7 +248,14 @@ export default function VisitorHomeScreen({ navigation, route }) {
   };
   */
 
+  const loadFailed = !!error && !contests && !stores;
+  const onStores = tab === 'stores' && !listOnly && !loadFailed; // its white panel runs to the bottom of the screen
   const initial = (user?.name || 'U').trim().slice(0, 1).toUpperCase();
+
+  const typeTiles = (width) => [
+    <StoreTypeTile key="all" all width={width} selected={!typeId} onPress={() => pickType(null)} />,
+    ...types.map((t) => <StoreTypeTile key={t.id} name={t.name} width={width} count={counts[t.id]} selected={typeId === t.id} onPress={() => pickType(typeId === t.id ? null : t.id)} />),
+  ];
 
   const renderBanner = ({ item }) => (
     <TouchableOpacity activeOpacity={item.link ? 0.9 : 1} onPress={() => openBanner(item)} style={styles.banner}>
@@ -300,7 +304,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 30 }}
+        contentContainerStyle={onStores ? styles.fill : { paddingBottom: insets.bottom + 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={D.burgundy} />}
         showsVerticalScrollIndicator={false}
       >
@@ -341,7 +345,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
           <EntryTile kind="stores" label={'My\nStores'} selected={tab === 'stores'} onPress={() => setTab('stores')} />
         </View>}
 
-        {error && !contests && !stores ? (
+        {loadFailed ? (
           <View>
             <PremiumEmpty icon="cloud-offline-outline" title="Couldn't load" text={error} cta="Try again" onPress={load} />
           </View>
@@ -409,41 +413,46 @@ export default function VisitorHomeScreen({ navigation, route }) {
             </LinearGradient>}
           </View>
         ) : (
-          <View>
+          <View style={[styles.sheet, { paddingBottom: insets.bottom + 30 }]}>
             <View style={styles.secRow}>
-              <Text style={styles.secTitle}>Shop by Category</Text>
-              {types.length > TYPES_SHORT ? (
-                <TouchableOpacity onPress={() => setAllTypes((v) => !v)} style={styles.viewAll} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                  <Text style={styles.viewAllText}>{allTypes ? 'Show less' : 'See all'}</Text>
-                  <Icon name={allTypes ? 'chevron-up' : 'chevron-down'} size={16} color={D.burgundy} />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-            <View style={styles.grid}>
-              {stores === null
-                ? Array.from({ length: TYPES_SHORT }, (_, i) => <Skeleton key={i} width={TYPE_W} height={Math.round(TYPE_W * 0.92)} radius={18} />)
-                : shownTypes.map((t) => (
-                  <StoreTypeTile key={t.id} name={t.name} width={TYPE_W} count={counts[t.id]} selected={typeId === t.id} onPress={() => pickType(typeId === t.id ? null : t.id)} />
-                ))}
-            </View>
-
-            <View ref={storesTitleRef} collapsable={false} style={styles.secRow}>
-              <Text style={[styles.secTitle, { flex: 1 }]} numberOfLines={1}>{storesTitle}</Text>
+              <Text style={styles.secTitle}>Stores</Text>
               <TouchableOpacity style={styles.addFav} activeOpacity={0.85} onPress={() => navigation.navigate('D2IRecommend', { typeId })} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel="Add your favorite store">
-                <Icon name="add" size={16} color="#FFFFFF" />
-                <Text style={styles.addFavText}>Add Favorite</Text>
+                <Icon name="add" size={18} color="#FFFFFF" />
+                <Text style={styles.addFavText}>Add favorite</Text>
               </TouchableOpacity>
             </View>
-            {stores === null ? null : (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cTabs} contentContainerStyle={styles.cTabsIn}>
+            <View style={styles.sTabsWrap}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sTabsIn}>
                 {storeTabs.map((k) => (
-                  <TouchableOpacity key={k} style={[styles.cTab, onStoreTab === k && styles.cTabOn]} activeOpacity={0.85} onPress={() => setStoreTab(k)} accessibilityRole="tab" accessibilityState={{ selected: onStoreTab === k }}>
-                    <Text style={[styles.cTabText, onStoreTab === k && styles.cTabTextOn]}>{k} ({storeLists[k].length})</Text>
+                  <TouchableOpacity key={k} style={[styles.sTab, onStoreTab === k && styles.sTabOn]} activeOpacity={0.7} onPress={() => setStoreTab(k)} accessibilityRole="tab" accessibilityState={{ selected: onStoreTab === k }}>
+                    <Text style={[styles.sTabText, onStoreTab === k && styles.sTabTextOn]}>{k}{stores ? ` (${storeLists[k].length})` : ''}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
+            </View>
+
+            <View style={styles.typeHead}>
+              <Text style={styles.typeTitle}>Store type</Text>
+              {types.length > 4 ? (
+                <TouchableOpacity onPress={() => setAllTypes((v) => !v)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button">
+                  <Text style={styles.seeAll}>{allTypes ? 'Show less' : 'See all'}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            {stores === null ? (
+              <View style={styles.typeRow}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} width={TYPE_TILE} height={TYPE_TILE} radius={16} />)}</View>
+            ) : allTypes ? (
+              <View style={styles.grid}>{typeTiles(TYPE_W)}</View>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typeScroll} contentContainerStyle={styles.typeRow}>{typeTiles(TYPE_TILE + 8)}</ScrollView>
             )}
-            {stores === null ? null : shown.length === 0 ? (
+
+            <View ref={storesTitleRef} collapsable={false}>
+              <Text style={styles.listTitle} numberOfLines={1}>{storesTitle}</Text>
+            </View>
+            {stores === null ? (
+              <View style={{ paddingHorizontal: 16, gap: 14 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={46} radius={12} />)}</View>
+            ) : shown.length === 0 ? (
               <PremiumEmpty
                 icon="storefront-outline"
                 title={onlyToJoin ? 'None joined of this type yet' : typeId ? 'No stores of this type yet' : (onStoreTab === 'Joined' ? 'No favorite stores yet' : 'No stores to join right now')}
@@ -452,11 +461,11 @@ export default function VisitorHomeScreen({ navigation, route }) {
                 onPress={() => navigation.navigate('D2IRecommend', { typeId })}
               />
             ) : (
-              <View style={{ paddingHorizontal: 16, gap: 10 }}>
-                {shown.map((s) => (
+              <View style={{ paddingHorizontal: 16 }}>
+                {shown.map((s, i) => (
                   <TouchableOpacity
                     key={s.key}
-                    style={styles.store}
+                    style={[styles.store, i > 0 && styles.storeRule]}
                     activeOpacity={s.kind === 'recommended' ? 1 : 0.88}
                     disabled={busy === s.key}
                     onPress={async () => {
@@ -467,10 +476,10 @@ export default function VisitorHomeScreen({ navigation, route }) {
                       setBusy(null);
                     }}
                   >
-                    {s.logo ? <Image source={{ uri: resolveImage(s.logo) }} style={styles.storeLogo} /> : <StoreTypeIcon name={typeName(s.typeId)} size={48} radius={14} />}
+                    {s.logo ? <Image source={{ uri: resolveImage(s.logo) }} style={styles.storeLogo} /> : <StoreTypeIcon name={typeName(s.typeId)} />}
                     <View style={{ flex: 1 }}>
                       <Text style={styles.storeName} numberOfLines={1}>{s.name}</Text>
-                      <Text style={styles.storeSub} numberOfLines={1}>{[s.kind === 'available' && accessMeta(s.access).label, typeName(s.typeId), s.sub].filter(Boolean).join(' · ')}</Text>
+                      <Text style={styles.storeSub} numberOfLines={1}>{[typeName(s.typeId), s.sub].filter(Boolean).join(' · ')}</Text>
                     </View>
                     {s.kind === 'available' ? (
                       busy === s.key ? <ActivityIndicator color={D.burgundy} />
@@ -482,16 +491,11 @@ export default function VisitorHomeScreen({ navigation, route }) {
                       </View>
                     ) : busy === s.key ? <ActivityIndicator color={D.burgundy} /> : s.canExit ? (
                       <TouchableOpacity style={styles.exitPill} onPress={() => exitStore(s)} activeOpacity={0.8} hitSlop={{ top: 12, bottom: 12, left: 8, right: 12 }} accessibilityRole="button" accessibilityLabel={`Exit ${s.name}`}>
-                        <Icon name="exit-outline" size={15} color={D.burgundy} />
                         <Text style={styles.exitPillText}>Exit</Text>
                       </TouchableOpacity>
                     ) : <Icon name="chevron-forward" size={18} color={D.muted} />}
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity style={styles.addMore} activeOpacity={0.88} onPress={() => navigation.navigate('D2IRecommend', { typeId })}>
-                  <Icon name="add-circle-outline" size={20} color={D.burgundy} />
-                  <Text style={styles.addMoreText}>Add Your Favorite Store</Text>
-                </TouchableOpacity>
               </View>
             )}
           </View>
@@ -503,12 +507,27 @@ export default function VisitorHomeScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  addFav: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: D.burgundy, borderRadius: 99, paddingLeft: 9, paddingRight: 13, paddingVertical: 7, marginLeft: 10 },
-  addFavText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12.5 },
-  exitPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: D.rose, borderRadius: 99, paddingHorizontal: 11, paddingVertical: 5 },
-  exitPillText: { color: D.burgundy, fontWeight: '700', fontSize: 12 },
-  joinPill: { backgroundColor: D.burgundy, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 5 },
-  joinPillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  fill: { flexGrow: 1 },
+  // My Stores: a white panel with underlined tabs, a row of store types and plain rows.
+  sheet: { flexGrow: 1, backgroundColor: D.white, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 20 },
+  addFav: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: D.burgundy, borderRadius: 99, paddingLeft: 13, paddingRight: 17, paddingVertical: 10, marginLeft: 10 },
+  addFavText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 },
+  sTabsWrap: { borderBottomWidth: 1, borderBottomColor: D.border },
+  sTabsIn: { paddingHorizontal: 16, gap: 22 },
+  sTab: { paddingHorizontal: 4, paddingTop: 6, paddingBottom: 11, borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
+  sTabOn: { borderBottomColor: D.burgundy },
+  sTabText: { color: D.muted, fontSize: 13.5, fontWeight: '600' },
+  sTabTextOn: { color: D.burgundy, fontWeight: '800' },
+  typeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginTop: 16, marginBottom: 6 },
+  typeTitle: { color: D.muted, fontSize: 13.5, fontWeight: '600' },
+  seeAll: { color: D.burgundy, fontSize: 13.5, fontWeight: '700' },
+  typeScroll: { flexGrow: 0 }, // a short list must not stretch it
+  typeRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingTop: 6 },
+  listTitle: { color: D.ink, fontSize: 14, fontWeight: '800', paddingHorizontal: 16, marginTop: 20, marginBottom: 4 },
+  exitPill: { minWidth: 72, alignItems: 'center', borderWidth: 1, borderColor: D.rose, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 },
+  exitPillText: { color: D.burgundy, fontWeight: '700', fontSize: 13 },
+  joinPill: { minWidth: 72, alignItems: 'center', backgroundColor: D.burgundy, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 9 },
+  joinPillText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13 },
   page: { flex: 1, backgroundColor: D.paper },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingBottom: 10 },
   userHome: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: D.burgundy, borderRadius: 99, paddingHorizontal: 13, paddingVertical: 9 },
@@ -554,13 +573,12 @@ const styles = StyleSheet.create({
   promo: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 18, borderRadius: 16, padding: 14 },
   promoRule: { width: 1, alignSelf: 'stretch', backgroundColor: '#E6B9C2' },
   promoText: { color: D.burgundy, fontSize: 15, fontWeight: '800', lineHeight: 21, marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TYPE_GAP, rowGap: 14, paddingHorizontal: 16, marginBottom: 24 },
-  store: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: D.white, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: D.border },
-  storeLogo: { width: 48, height: 48, borderRadius: 14, backgroundColor: D.tint },
-  storeName: { fontSize: 15.5, fontWeight: '700', color: D.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TYPE_GAP, rowGap: 14, paddingHorizontal: 16, paddingTop: 6 },
+  store: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
+  storeRule: { borderTopWidth: 1, borderTopColor: '#F3ECE2' },
+  storeLogo: { width: 46, height: 46, borderRadius: 13, backgroundColor: D.tint },
+  storeName: { fontSize: 14.5, fontWeight: '700', color: D.ink },
   storeSub: { fontSize: 12.5, color: D.muted, marginTop: 2 },
   pill: { backgroundColor: D.tint, borderRadius: 99, paddingHorizontal: 10, paddingVertical: 4 },
   pillText: { fontSize: 11.5, fontWeight: '700', color: D.crimson },
-  addMore: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 99, borderWidth: 1.5, borderColor: D.burgundy, borderStyle: 'dashed', marginTop: 4 },
-  addMoreText: { color: D.burgundy, fontWeight: '700', fontSize: 15 },
 });
