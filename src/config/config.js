@@ -10,11 +10,17 @@
 
 // export const baseURL = "https://api.kwikkart.in/public_app";
 
-// Local backend (staging DB) on this PC, reached from a USB phone via `adb reverse tcp:2407 tcp:2407`.
-// export const baseURL = "https://stagingapi.kwikkart.in/public_app";
+// Staging server (2027-01-02: live for deep-link testing).
+export const baseURL = "https://stagingapi.kwikkart.in/public_app";
+
+// Host of the shared invite links (lib/share.js): the backend's /invite landing pages, which hand
+// off to the app through utsav://. Switch together with baseURL, and back to production before a
+// store build -- these URLs go into other people's chats and outlive the build.
+// export const INVITE_BASE_URL = "https://api.kwikkart.in/invite";
+export const INVITE_BASE_URL = "https://stagingapi.kwikkart.in/invite";
 
 // Exhibition Mode testing (2026-12-10): the exhibition API is only on the exhibition-user-api branch.
- export const baseURL = "http://127.0.0.1:2407/public_app";
+//  export const baseURL = "http://127.0.0.1:2407/public_app";
 
 // Same local backend over Wi-Fi (this PC's LAN IP), so a flaky USB cable doesn't cut the app off.
 // export const baseURL = "http://192.168.0.122:2407/public_app";
@@ -23,7 +29,7 @@
 
 // Sent as a header on every request; the server replies with the minimum it still supports and
 // api/updateCheck.js raises the update prompt. Bump this with each store release.
-export const APP_VERSION_CODE = 14;
+export const APP_VERSION_CODE = 15;
 
 // This app's Play Store listing (2026-10-29). Used by the update prompt and by Super Mart invite
 // links / QR codes (lib/share.js martInviteUrl), which used to point at the Utsav app.

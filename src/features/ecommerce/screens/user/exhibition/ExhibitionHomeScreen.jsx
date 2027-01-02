@@ -24,6 +24,7 @@ import { resolveImage } from '../../../imageUrl';
 import { showToast } from '../../../toast';
 import { fmtRange, APPROVAL } from './exhibitionUi';
 import ExhibitionHomeSkeleton, { StallGridSkeleton } from './ExhibitionSkeletons';
+import { INVITE_BASE_URL } from '../../../../../config/config';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
@@ -127,7 +128,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       dates: fmtRange(e.start_date, e.end_date),
       venue: e.venue_address || 'Venue to be announced',
       status: e.phase,
-      shareUrl: 'https://kwikkart.in/exhibition/' + e.code,
+      shareUrl: INVITE_BASE_URL + '/exhibition/' + e.code,
       totalStalls: data.stats.approved_stalls,
       cartCount: cartCount,
     };
@@ -246,7 +247,7 @@ const ExhibitionHomeScreen = ({ navigation, route }) => {
       exhibitionId: exhibition.id,
       exhibitionStatus: exhibition.status,
       stallId: stall.id,
-      stall: { ...stall, exhibitionName: exhibition.name, shareUrl: `${exhibition.shareUrl}/stall/${stall.stallNumber}` },
+      stall: { ...stall, exhibitionName: exhibition.name, shareUrl: exhibition.shareUrl },
     });
   };
 
