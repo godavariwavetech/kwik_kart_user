@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "react-native-vector-icons/Ionicons";
 import { normalizeCode } from "./JoinUtsavScreen";
 import { linkFromUrl } from "../../../lib/deepLink";
+import { openExhibitionInvite } from "../../../lib/inviteResolve";
 
 // No Figma spec for this screen (not part of join-context.md) — a minimal full-screen
 // scanner + back control is enough. Camera permission is requested by the caller
@@ -25,7 +26,14 @@ export default function ScanCodeScreen({ navigation, route }) {
     // Invite QRs hold a link (Play Store referrer or an old utsavz.com/mart/ URL), not the bare
     // code — pull the code out of it; normalizing the whole URL gave "HTTPSPLAYG"-style junk.
     const raw = event.nativeEvent.codeStringValue;
-    const scanned = linkFromUrl(raw)?.code || normalizeCode(raw);
+    const link = linkFromUrl(raw);
+    // An exhibition QR (2027-01) opens the exhibition's contest the same way a shared link does
+    // (openExhibitionInvite), not the Join Super Mart screen.
+    if (link?.kind === "exhibition") {
+      openExhibitionInvite(navigation, link.code);
+      return;
+    }
+    const scanned = link?.code || normalizeCode(raw);
     navigation.popTo(target, { scanned }, { merge: true });
   };
 

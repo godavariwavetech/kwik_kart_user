@@ -221,11 +221,30 @@ export default function VisitorHomeScreen({ navigation, route }) {
       const r = await orgsApi.joinOrg(s.id);
       showToast(r.data?.membership_status === 2 ? `You joined ${s.name}` : 'Join request sent');
       await reloadStores();
+      setBusy(null);
+      return r.data?.membership_status === 2; // true only when the person is now a member
     } catch (e) {
       showToast(e.message || 'Could not join this store');
     }
     setBusy(null);
   };
+  // Store link (2027-01): the store the link was for is highlighted, and its membership flow runs once
+  // per visit. Not joined: invite-only asks for the code, private sends a request, public joins and then
+  // opens that store's Store Home. Already a member: it is only highlighted.
+  const highlightOrgId = route?.params?.highlightOrgId != null ? Number(route.params.highlightOrgId) : null;
+  const highlightRan = useRef(false);
+  useEffect(() => {
+    if (!highlightOrgId || highlightRan.current || !stores) return;
+    highlightRan.current = true;
+    const a = available.find((o) => o.id === highlightOrgId);
+    if (!a) return;
+    if (a.access === ACCESS_INVITE || a.access === ACCESS_PRIVATE) { joinStore(a); return; }
+    joinStore(a)
+      .then((ok) => { if (ok) return openStore(a.id, navigation, dispatch); })
+      .catch((e) => showToast(e?.message || 'Could not open the store'));
+    // joinStore and available are rebuilt each render; the ref keeps this to one run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stores, highlightOrgId]);
   /* User Home button hidden (2026-12-28), see the header below.
   // "User Home": back into the store they were last in (else their first one). With no store yet, show the ones to join.
   const lastStoreId = useSelector((s) => s.auth.lastStoreId);
@@ -462,10 +481,13 @@ export default function VisitorHomeScreen({ navigation, route }) {
               />
             ) : (
               <View style={{ paddingHorizontal: 16 }}>
+                {highlightOrgId && shown.some((s) => s.id === highlightOrgId) ? (
+                  <Text style={styles.highlightNote}>This is the store you came from</Text>
+                ) : null}
                 {shown.map((s, i) => (
                   <TouchableOpacity
                     key={s.key}
-                    style={[styles.store, i > 0 && styles.storeRule]}
+                    style={[styles.store, i > 0 && styles.storeRule, s.id === highlightOrgId && styles.storeHighlight]}
                     activeOpacity={s.kind === 'recommended' ? 1 : 0.88}
                     disabled={busy === s.key}
                     onPress={async () => {
@@ -576,6 +598,8 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TYPE_GAP, rowGap: 14, paddingHorizontal: 16, paddingTop: 6 },
   store: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
   storeRule: { borderTopWidth: 1, borderTopColor: '#F3ECE2' },
+  storeHighlight: { backgroundColor: '#FBF3F5', borderRadius: 12, borderWidth: 1.5, borderColor: D.burgundy, paddingHorizontal: 10, marginVertical: 4 },
+  highlightNote: { fontSize: 12.5, fontWeight: '700', color: D.burgundy, marginTop: 4, marginBottom: 2 },
   storeLogo: { width: 46, height: 46, borderRadius: 13, backgroundColor: D.tint },
   storeName: { fontSize: 14.5, fontWeight: '700', color: D.ink },
   storeSub: { fontSize: 12.5, color: D.muted, marginTop: 2 },
