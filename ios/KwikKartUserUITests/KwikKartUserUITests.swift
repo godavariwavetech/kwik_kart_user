@@ -8,6 +8,7 @@
 // (testID = accessibilityIdentifier on iOS).
 
 import XCTest
+import CoreLocation
 
 // @MainActor: SnapshotHelper's functions and XCUIApplication/XCUIElement are main-actor isolated.
 @MainActor
@@ -21,6 +22,12 @@ final class KwikKartUserUITests: XCTestCase {
   override func setUpWithError() throws {
     continueAfterFailure = false
     setupSnapshot(app)
+    // Run 53275099117: the store opened behind the app's "Turn on your location" gate (no fix on the
+    // iPad simulator; the workflow's `simctl location set` did not survive into the test run). Simulate
+    // the position from the test itself (Kakinada, where store 1032 delivers).
+    if #available(iOS 16.4, *) {
+      XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 16.9891, longitude: 82.2475))
+    }
     app.launch()
   }
 
@@ -106,7 +113,7 @@ final class KwikKartUserUITests: XCTestCase {
     // 7-9. Tabs.
     for (tab, name) in [("tab-Orders", "07_Orders"), ("tab-Wishlist", "08_Wishlist"), ("tab-Profile", "09_Profile")] {
       let button = el(tab)
-      guard button.waitForExistence(timeout: 20) else { XCTFail("(tab) not found"); continue }
+      guard button.waitForExistence(timeout: 20) else { XCTFail("\(tab) not found"); continue }
       button.tap()
       settle(4)
       snapshot(name, timeWaitingForIdle: 0)
