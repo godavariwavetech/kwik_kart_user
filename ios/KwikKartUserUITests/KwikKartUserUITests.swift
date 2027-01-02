@@ -46,17 +46,39 @@ final class KwikKartUserUITests: XCTestCase {
       settle(4) // banner and images
       snapshot("01_Home", timeWaitingForIdle: 0)
 
-      // 2. A contest's collection. Prefer a public one (a private contest shows a join button only).
-      let publicCard = app.descendants(matching: .any)
-        .matching(NSPredicate(format: "identifier == 'd2i-contest-card' AND label CONTAINS[c] 'Public'")).firstMatch
-      let card = publicCard.exists ? publicCard : el("d2i-contest-card")
-      if card.exists {
+      // 2. A contest's collection. Run 53275099117 opened "QA Multi Contest Two", which has no products
+      //    ("No products yet"): try the public contests first, then the rest, and use the first one that
+      //    shows products. If none does, shoot the first public (or first) contest anyway.
+      let cards = app.descendants(matching: .any).matching(identifier: "d2i-contest-card")
+      let publicCards = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier == 'd2i-contest-card' AND label CONTAINS[c] 'Public'"))
+      let total = min(cards.count, 8)
+      var order: [(XCUIElementQuery, Int)] = (0..<min(publicCards.count, 8)).map { (publicCards, $0) }
+      order += (0..<total).map { (cards, $0) }
+      var shot = false
+      for (n, (query, i)) in order.prefix(8).enumerated() {
+        if n > 0 { app.terminate(); app.launch(); _ = waitForVisitorHome() }
+        let card = query.element(boundBy: i)
+        guard card.waitForExistence(timeout: 20) else { continue }
+        if !card.isHittable { app.swipeUp(); settle(1) }
         card.tap()
-        _ = el("d2i-product-card").waitForExistence(timeout: 30)
-        settle(4)
-        snapshot("02_Contest", timeWaitingForIdle: 0)
-      } else {
-        XCTFail("No contests on the Visitor Home")
+        if el("d2i-product-card").waitForExistence(timeout: 20) {
+          settle(4) // product images
+          snapshot("02_Contest", timeWaitingForIdle: 0)
+          shot = true
+          break
+        }
+      }
+      if !shot {
+        app.terminate(); app.launch(); _ = waitForVisitorHome()
+        let card = publicCards.count > 0 ? publicCards.element(boundBy: 0) : el("d2i-contest-card")
+        if card.waitForExistence(timeout: 20) {
+          card.tap()
+          settle(5)
+          snapshot("02_Contest", timeWaitingForIdle: 0)
+        } else {
+          XCTFail("No contests on the Visitor Home")
+        }
       }
 
       // Back to the Visitor Home: a relaunch keeps the session.

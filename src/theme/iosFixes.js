@@ -73,4 +73,51 @@ if (Platform.OS === 'ios') {
   } catch (e) {
     console.warn('[iosFixes] Modal not patched:', e?.message);
   }
+
+  // ---------------------------------------------------------------------------------------------
+  // 3. Gradients with padding. On iOS (new architecture) react-native-linear-gradient draws the
+  //    gradient inset by the view's own padding and clips the children to that smaller box: the
+  //    Visitor Home's Dress 2 Impress / My Stores tiles showed a pill inside the card with the second
+  //    line of the label cut off, the banner caption was cut in half and the contest cards lost their
+  //    bottom edge (iPad screenshots, run 53275099117). On iOS every LinearGradient becomes a plain
+  //    View that keeps the style (size, padding, radius, children), with the gradient drawn behind the
+  //    children as an unpadded absolute-fill layer that copies the corner radii.
+  // ---------------------------------------------------------------------------------------------
+  try {
+    const { View, StyleSheet: RNStyleSheet } = require('react-native');
+    const mod = require('react-native-linear-gradient');
+    const Original = mod.default;
+    if (Original && !Original.__padFix) {
+      const RADII = [
+        'borderRadius', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius',
+        'borderBottomRightRadius', 'borderTopStartRadius', 'borderTopEndRadius', 'borderBottomStartRadius',
+        'borderBottomEndRadius', 'borderCurve',
+      ];
+      const PaddedGradient = React.forwardRef(
+        ({ style, children, colors, start, end, locations, useAngle, angle, angleCenter, ...rest }, ref) => {
+          const flat = RNStyleSheet.flatten(style) || {};
+          const radii = {};
+          RADII.forEach((k) => {
+            if (flat[k] != null) radii[k] = flat[k];
+          });
+          return React.createElement(
+            View,
+            { ...rest, ref, style },
+            React.createElement(Original, {
+              colors, start, end, locations, useAngle, angle, angleCenter,
+              pointerEvents: 'none',
+              style: [RNStyleSheet.absoluteFill, radii],
+            }),
+            children,
+          );
+        },
+      );
+      PaddedGradient.displayName = 'LinearGradient';
+      PaddedGradient.__padFix = true;
+      mod.default = PaddedGradient;
+      try { if (mod.LinearGradient) mod.LinearGradient = PaddedGradient; } catch (_) {} // named export may be read-only
+    }
+  } catch (e) {
+    console.warn('[iosFixes] LinearGradient not patched:', e?.message);
+  }
 }
