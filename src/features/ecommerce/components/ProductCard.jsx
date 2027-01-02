@@ -47,7 +47,7 @@ export default function ProductCard({
   const Container = onPress ? Press : View;
   const off = discountPercent(price, mrp);
   return (
-    <Container style={[styles.card, style]} scale={0.98} onPress={onPress}>
+    <Container style={[styles.card, style]} scale={0.98} onPress={onPress} testID="product-card">
       <View style={styles.imageWrap}>
         <Image source={image} style={styles.image} resizeMode="cover" />
 

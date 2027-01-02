@@ -6,6 +6,11 @@ name: iOS TestFlight
 on:
   push:
     branches: [ios-deploy]
+    # Pushes that only touch the screenshot CI files do not build or upload an app.
+    paths-ignore:
+      - .github/workflows/ios-screenshots.yml
+      - fastlane/Snapfile
+      - ios/KwikKartUserUITests/**
   workflow_dispatch:
 
 concurrency:
@@ -15,8 +20,9 @@ concurrency:
 jobs:
   testflight:
     name: TestFlight
-    # Only build/upload from the ios-deploy branch.
-    if: github.ref == 'refs/heads/ios-deploy'
+    # Only build/upload from the ios-deploy branch. "[no-testflight]" in the commit message skips the
+    # build (e.g. testIDs added only for the screenshot UI test).
+    if: github.ref == 'refs/heads/ios-deploy' && !contains(github.event.head_commit.message, '[no-testflight]')
     runs-on: macos-15
     timeout-minutes: 90
     env:
