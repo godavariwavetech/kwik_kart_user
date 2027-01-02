@@ -14,6 +14,11 @@
 // iOS TestFlight builds (ios-deploy) talk to the staging API -- a device can't reach 127.0.0.1, and iOS blocks plain http.
 export const baseURL = "https://stagingapi.kwikkart.in/public_app";
 
+// Host of the shared invite links (lib/share.js): the backend's /invite landing pages, which hand
+// off to the app through utsav://. Staging here, like baseURL, so deep links can be tested end to end.
+// export const INVITE_BASE_URL = "https://api.kwikkart.in/invite";
+export const INVITE_BASE_URL = "https://stagingapi.kwikkart.in/invite";
+
 // Exhibition Mode testing (2026-12-10): the exhibition API is only on the exhibition-user-api branch.
 // export const baseURL = "http://127.0.0.1:2407/public_app";
 

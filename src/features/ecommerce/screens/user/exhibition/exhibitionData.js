@@ -1,4 +1,5 @@
 // UI-only placeholder data for Exhibition Mode. Replace with the API once the endpoints exist.
+import { INVITE_BASE_URL } from '../../../../../config/config';
 export const EXHIBITION_STATUS = {
   live: { label: 'Live now', color: '#4E7D5B', bg: '#EAF1EA' },
   upcoming: { label: 'Upcoming', color: '#8C5A69', bg: '#F1E3E7' },
@@ -132,4 +133,4 @@ export const MY_STALL = {
   ],
 };
 
-export const shareLinkOf = (x) => `https://kwikkart.in/exhibition/${x.code}`;
+export const shareLinkOf = (x) => `${INVITE_BASE_URL}/exhibition/${x.code}`;

@@ -1,6 +1,7 @@
 import { Share } from "react-native";
 import { format } from "date-fns";
 import { fmtTime } from "../utils/time";
+import { INVITE_BASE_URL } from "../config/config";
 
 // The public invite URL. Hardcoded to production rather than derived from config.baseURL:
 // this string is pasted into other people's chats and outlives the session, so a devtunnel
@@ -14,22 +15,22 @@ export const inviteUrl = (code) => `https://utsavz.com/join/${encodeURIComponent
 // (installReferrerLink). The in-app scanner reads the code out of the URL (linkFromUrl).
 // Older Play Store and https://utsavz.com/mart/<CODE> links/QRs are still parsed there too.
 export const martInviteUrl = (code) =>
-  `https://api.kwikkart.in/invite/mart/${encodeURIComponent(code)}`;
+  `${INVITE_BASE_URL}/mart/${encodeURIComponent(code)}`;
 // Shared Try & Buy link (2026-11-17): same hand-off as martInviteUrl (inviteCtrl.tryBuyPage) --
 // the app via utsav://trybuy/<CODE>, else Play with referrer "trybuy_code=<CODE>".
 export const tryBuyShareUrl = (code) =>
-  `https://api.kwikkart.in/invite/trybuy/${encodeURIComponent(code)}`;
+  `${INVITE_BASE_URL}/trybuy/${encodeURIComponent(code)}`;
 
 // Shared Fashion Contest entry (2026-12): inviteCtrl.contestPage -- the app via utsav://contest/<CODE>,
 // else Play with referrer "contest_code=<CODE>"; the app joins the entry's store and opens its voting screen.
 export const contestShareUrl = (code) =>
-  `https://api.kwikkart.in/invite/contest/${encodeURIComponent(code)}`;
+  `${INVITE_BASE_URL}/contest/${encodeURIComponent(code)}`;
 
 // Shared Fashion Contest itself (2026-12): inviteCtrl.fcontestPage -- code C<contestId>O<orgId> carries
 // both ids through the Play install and sign-in (lib/deepLink.js, kind "fcontest").
 export const fcontestCode = (contestId, orgId) => `C${Number(contestId)}O${Number(orgId)}`;
 export const fcontestShareUrl = (contestId, orgId) =>
-  `https://api.kwikkart.in/invite/fcontest/${fcontestCode(contestId, orgId)}`;
+  `${INVITE_BASE_URL}/fcontest/${fcontestCode(contestId, orgId)}`;
 export async function shareFashionContest(contest, orgId) {
   try {
     await Share.share({

@@ -20,7 +20,8 @@ import { PLAY_PACKAGE } from "../config/config";
 const HOSTS = ["utsavz.com", "www.utsavz.com"];
 // Kwik Kart join link (lib/share.js martInviteUrl, 2026-10-30): the backend serves the landing
 // page under /invite, so https://api.kwikkart.in/invite/mart/<CODE> reads as /mart/<CODE>.
-const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite" };
+// stagingapi (2027-01-02): staging builds share staging links (config.INVITE_BASE_URL).
+const PREFIXED_HOSTS = { "api.kwikkart.in": "/invite", "stagingapi.kwikkart.in": "/invite" };
 
 // First path segment -> link kind.
 // trybuy (2026-11-17): a shared Try & Buy (lib/share.js tryBuyShareUrl).
