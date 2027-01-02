@@ -311,7 +311,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
           <Text style={styles.userHomeText}>User Home</Text>
         </TouchableOpacity>
         */}
-        <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile', { showBack: true, hideTabs: true })} accessibilityLabel="Profile">
+        <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MartProfile', { showBack: true, hideTabs: true })} accessibilityLabel="Profile" testID="visitor-profile">
           <Text style={styles.avatarText}>{initial}</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }} />
@@ -395,7 +395,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
             ) : (
               <View style={{ paddingHorizontal: 16, gap: 10 }}>
                 {shownContests.map((c) => { const t = ROW[contests.indexOf(c) % ROW.length]; return (
-                  <TouchableOpacity key={`${c.exhibition_id ? 'e' : `s${c.org_id}-`}${c.id}`} activeOpacity={0.9} onPress={() => openContest(c)}>
+                  <TouchableOpacity key={`${c.exhibition_id ? 'e' : `s${c.org_id}-`}${c.id}`} activeOpacity={0.9} onPress={() => openContest(c)} testID="d2i-contest-card">
                     <LinearGradient colors={t.bg} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.row}>
                       <ContestDate contest={c} accent={t.accent} />
                       <View style={[styles.rowRule, { backgroundColor: t.accent }]} />
@@ -490,6 +490,7 @@ export default function VisitorHomeScreen({ navigation, route }) {
                     style={[styles.store, i > 0 && styles.storeRule, s.id === highlightOrgId && styles.storeHighlight]}
                     activeOpacity={s.kind === 'recommended' ? 1 : 0.88}
                     disabled={busy === s.key}
+                    testID={`store-row-${s.kind}`}
                     onPress={async () => {
                       if (s.kind === 'available') return joinStore(s);
                       if (s.kind !== 'joined') return showToast('We will notify you once this store is live.');

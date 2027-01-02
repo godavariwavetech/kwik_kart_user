@@ -339,7 +339,7 @@ export default function D2IContestScreen({ navigation, route }) {
               </View>
               <View style={styles.grid}>
                 {g.products.map((p) => (
-                  <TouchableOpacity key={p.id} style={styles.card} activeOpacity={0.88} onPress={() => tapProduct(p)}>
+                  <TouchableOpacity key={p.id} style={styles.card} activeOpacity={0.88} onPress={() => tapProduct(p)} testID="d2i-product-card">
                     <Image source={{ uri: resolveImage(p.image_url) }} style={styles.cardImg} resizeMode="cover" />
                     <View style={styles.cardInfo}>
                       <Text style={styles.cardName} numberOfLines={1}>{p.name}</Text>

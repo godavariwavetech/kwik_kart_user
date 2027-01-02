@@ -3,8 +3,8 @@
 // project by fastlane/Fastfile (ensure_ui_test_target) at run time; SnapshotHelper.swift is copied in
 // from the installed fastlane gem, so it always matches the fastlane version.
 //
-// Flow: static App Review login (9999999999 / 1234, staging API) -> store home -> product -> cart ->
-// Wishlist, Orders and Profile tabs. Elements are found by the testIDs set in the React Native screens
+// Flow (ios-deploy, full app): review login (9999999999 / 1234, staging API) -> Visitor Home -> a contest ->
+// My Stores -> store home -> category -> product -> Orders, Wishlist and Profile tabs. Elements are found by the testIDs set in the React Native screens
 // (testID = accessibilityIdentifier on iOS).
 
 import XCTest
@@ -29,14 +29,56 @@ final class KwikKartUserUITests: XCTestCase {
     // Past login, a screen that fails must not cost the others (each CI run is ~1 hour): record the
     // failure and carry on to the next screenshot.
     continueAfterFailure = true
+
+    // ios-deploy is the full app: a signed-in visitor lands on the Visitor Home (Dress 2 Impress tab),
+    // not inside a store (run 53266826656). A simulator that already opened a store boots into it, so
+    // the visitor screens are skipped there.
+    if waitForVisitorHome() {
+      // 1. Visitor Home: banners, Dress 2 Impress / My Stores, contest list.
+      _ = el("d2i-contest-card").waitForExistence(timeout: 30)
+      settle(4) // banner and images
+      snapshot("01_Home", timeWaitingForIdle: 0)
+
+      // 2. A contest's collection. Prefer a public one (a private contest shows a join button only).
+      let publicCard = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier == 'd2i-contest-card' AND label CONTAINS[c] 'Public'")).firstMatch
+      let card = publicCard.exists ? publicCard : el("d2i-contest-card")
+      if card.exists {
+        card.tap()
+        _ = el("d2i-product-card").waitForExistence(timeout: 30)
+        settle(4)
+        snapshot("02_Contest", timeWaitingForIdle: 0)
+      } else {
+        XCTFail("No contests on the Visitor Home")
+      }
+
+      // Back to the Visitor Home: a relaunch keeps the session.
+      app.terminate()
+      app.launch()
+      XCTAssertTrue(waitForVisitorHome(), "Visitor Home did not come back")
+
+      // 3. My Stores.
+      let stores = el("entry-stores")
+      if stores.waitForExistence(timeout: 20) {
+        stores.tap()
+        settle(4)
+        snapshot("03_Stores", timeWaitingForIdle: 0)
+        // Open a store this login has joined (staging store 1032).
+        let joined = el("store-row-joined")
+        if joined.waitForExistence(timeout: 20) { joined.tap() } else { XCTFail("No joined store in My Stores") }
+      } else {
+        XCTFail("My Stores tile not found")
+      }
+    }
+
     waitForStoreHome()
 
-    // 1. Store home. Run 52516275083: the home shows category tiles (CategoryGrid), not product cards.
+    // 4. Store home: category tiles.
     XCTAssertTrue(el("category-tile").waitForExistence(timeout: 60), "No categories on the store home")
     settle(4) // tile images
-    snapshot("01_Home", timeWaitingForIdle: 0)
+    snapshot("04_Store", timeWaitingForIdle: 0)
 
-    // 2. Category -> product list -> product detail. Try the first few tiles in case one is empty.
+    // 5. Category -> product list -> product detail. Try the first few tiles in case one is empty.
     let tiles = app.descendants(matching: .any).matching(identifier: "category-tile")
     var opened = false
     for i in 0..<min(4, max(tiles.count, 1)) {
@@ -47,35 +89,40 @@ final class KwikKartUserUITests: XCTestCase {
       if el("product-card").waitForExistence(timeout: 30) { opened = true; break }
     }
     XCTAssertTrue(opened, "No category with products")
-    settle(4) // product images
-    snapshot("01b_Category", timeWaitingForIdle: 0)
-    el("product-card").tap()
-    XCTAssertTrue(el("product-add").waitForExistence(timeout: 30), "Product detail did not open")
-    settle(3)
-    snapshot("02_Product", timeWaitingForIdle: 0)
+    if opened {
+      settle(4) // product images
+      snapshot("05_Category", timeWaitingForIdle: 0)
+      el("product-card").tap()
+      XCTAssertTrue(el("product-add").waitForExistence(timeout: 30), "Product detail did not open")
+      settle(3)
+      snapshot("06_Product", timeWaitingForIdle: 0)
+    }
 
-    // Wishlist it (only when not already, so a second device's run does not un-wishlist it).
-    if el("product-wishlist").exists { el("product-wishlist").tap(); settle(2) }
-
-    // 3. Cart: Add to cart opens it.
-    el("product-add").tap()
-    allowSystemAlerts()
-    settle(4)
-    snapshot("03_Cart", timeWaitingForIdle: 0)
-
-    // Back to the tabs: a relaunch keeps the session and lands on the store home.
+    // Back to the store tabs: a relaunch keeps the session and the open store.
     app.terminate()
     app.launch()
     waitForStoreHome()
 
-    // 4-6. Tabs.
-    for (tab, name) in [("tab-Wishlist", "04_Wishlist"), ("tab-Orders", "05_Orders"), ("tab-Profile", "06_Profile")] {
+    // 7-9. Tabs.
+    for (tab, name) in [("tab-Orders", "07_Orders"), ("tab-Wishlist", "08_Wishlist"), ("tab-Profile", "09_Profile")] {
       let button = el(tab)
-      XCTAssertTrue(button.waitForExistence(timeout: 20), "\(tab) not found")
+      guard button.waitForExistence(timeout: 20) else { XCTFail("(tab) not found"); continue }
       button.tap()
       settle(4)
       snapshot(name, timeWaitingForIdle: 0)
     }
+  }
+
+  // true when the Visitor Home shows up (false: the app opened inside a store instead).
+  private func waitForVisitorHome() -> Bool {
+    let deadline = Date().addingTimeInterval(90)
+    while Date() < deadline {
+      allowSystemAlerts()
+      if el("entry-dress").exists || el("entry-stores").exists { return true }
+      if el("tab-Home").exists { return false }
+      settle(1)
+    }
+    return false
   }
 
   // MARK: - Steps

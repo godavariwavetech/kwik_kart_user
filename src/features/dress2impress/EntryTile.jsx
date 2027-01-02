@@ -51,7 +51,7 @@ function Skirt() {
 
 export default function EntryTile({ kind, label, selected, onPress }) {
   return (
-    <TouchableOpacity style={[styles.wrap, selected && styles.wrapOn]} activeOpacity={0.88} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected }}>
+    <TouchableOpacity style={[styles.wrap, selected && styles.wrapOn]} activeOpacity={0.88} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected }} testID={`entry-${kind}`}>
       <LinearGradient colors={selected ? ON : OFF} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
         {selected && kind === 'dress' ? <Skirt /> : null}
         {kind === 'dress' ? <Hanger color={selected ? '#FFF1DC' : D.crimson} /> : <Shop />}
