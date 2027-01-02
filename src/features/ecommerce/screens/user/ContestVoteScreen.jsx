@@ -91,6 +91,14 @@ export default function ContestVoteScreen() {
     setVoting(true);
     try {
       const r = (await contestApi.voteEntry(code)).data;
+      if (fromLink) {
+        // Voting link (2027-01): show the success screen, which invites the person into the contest.
+        navigation.replace('UserContestVoteSuccess', {
+          contestId: e?.contest?.id || null, orgId: e?.org_id || null, exhibitionId: e?.exhibition_id || null,
+          contestTitle: e?.contest?.title || e?.contest_title || '', storeName: e?.org_name || '', votes: r.votes_count,
+        });
+        return;
+      }
       setE((cur) => ({ ...cur, votes_count: r.votes_count, has_voted: true, can_vote: false, vote_message: 'Thanks! Your vote is counted.' }));
       showToast('Vote counted');
     } catch (err) {

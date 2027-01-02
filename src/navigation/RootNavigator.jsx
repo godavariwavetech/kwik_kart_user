@@ -31,6 +31,9 @@ import { initPush, setNotificationTapHandler } from "../lib/push";
 import { isRoutableTap, openTap, storeOfTap } from "./notificationTap";
 import ChatFab from "./ChatFab";
 import { subscribeToInviteLinks, clearStoredInvite, parseFContestCode } from "../lib/deepLink";
+import { resolveStoreInvite, openExhibitionInvite } from "../lib/inviteResolve";
+import ExhibitionContestPickerScreen from "../features/ecommerce/screens/user/exhibition/ExhibitionContestPickerScreen";
+import ContestVoteSuccessScreen from "../features/ecommerce/screens/user/ContestVoteSuccessScreen";
 // Boot / auth
 import SplashScreen from "../features/ecommerce/screens/user/Splashscreen";
 import LoginScreen from "../features/ecommerce/screens/user/Login";
@@ -596,20 +599,23 @@ export default function RootNavigator() {
     // the next render — one tap of a link means one attempt.
     const { kind, code } = pendingInvite;
     setPendingInvite(null);
+    // (2027-01) Exhibition link: the backend resolves the code to the exhibition's Fashion Contest(s).
+    // One contest -> its details (membership runs there: public / private / invite-only); several -> the
+    // contest list for that exhibition. Shared with the scanner (lib/inviteResolve.js). Never Join Super Mart.
     if (kind === "exhibition") {
-      // Exhibition link: open Join Super Mart in Exhibition Mode with the code filled in (prefill
-      // only -- the visitor taps Join Exhibition). The on-disk copy is deliberately KEPT: it carries
-      // the code through a closed app / failed attempt and is dropped by the join itself on
-      // success or on an invalid code (ExhibitionModeSection), or after a week (deepLink.js).
-      navRef.navigate("MartHome", { mode: "exhibition", exhibitionCode: code });
+      openExhibitionInvite(navRef, code).finally(() => clearStoredInvite());
       return;
     }
     if (kind !== "mart") return;
-    // `inviteCode` only PREFILLS MartHome — the user reviews it and taps Join themselves; a
-    // link is never consent to join a store. Delivered now, so drop the on-disk copy that
-    // carried it through install/login.
-    clearStoredInvite();
-    navRef.navigate("MartHome", { inviteCode: code });
+    // (2027-01) Store link: the backend resolves the join code to its store. Visitor Home opens on My
+    // Stores with that store highlighted, and the normal membership flow runs from its card. An
+    // unresolvable code keeps the old prefilled Join Super Mart screen, which reports it as invalid.
+    (async () => {
+      const s = await resolveStoreInvite(code);
+      clearStoredInvite();
+      if (!s) return navRef.navigate("MartHome", { inviteCode: code });
+      navRef.navigate("VisitorHome", { tab: "stores", highlightOrgId: s.org_id, highlightCode: code });
+    })();
   }, [authed, pendingInvite, navReady]);
 
   return (
@@ -677,6 +683,8 @@ export default function RootNavigator() {
                   : undefined
               }
             />
+            {/* Shared exhibition link with more than one Fashion Contest (2027-01): pick one. */}
+            <Stack.Screen name="ExhibitionContestPicker" component={ExhibitionContestPickerScreen} />
             {/* Participate: method + product -> (Virtual Try-On | photo) -> Submit -> Success -> Scoreboard. */}
             <Stack.Screen name="UserContestParticipate" component={ContestParticipateScreen} />
             <Stack.Screen name="UserContestProducts" component={ContestProductsScreen} />
@@ -692,6 +700,8 @@ export default function RootNavigator() {
               component={ContestVoteScreen}
               initialParams={pendingContest ? { code: pendingContest, fromLink: true } : undefined}
             />
+            {/* After a vote from a shared voting link (2027-01): celebrate, then open the contest. */}
+            <Stack.Screen name="UserContestVoteSuccess" component={ContestVoteSuccessScreen} options={{ animation: "fade" }} />
             <Stack.Screen name="UserContestSubmit" component={ContestSubmitScreen} />
             {/* Customer-facing Virtual Try-On, static UI for now (opened from the product page). */}
             <Stack.Screen name="VirtualTryOnPreview" component={VirtualTryOnPreviewScreen} />

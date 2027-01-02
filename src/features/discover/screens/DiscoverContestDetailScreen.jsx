@@ -1,7 +1,9 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import * as discoverApi from '../../../api/endpoints/discover';
+import * as exhibitionsApi from '../../../api/endpoints/exhibitions';
+import CodeJoinModal from '../CodeJoinModal';
 import { resolveImage } from '../../ecommerce/imageUrl';
 import { showToast, confirm } from '../../ecommerce/toast';
 import { C, ActionButton, EmptyState, fmtRange, fmtDay } from '../DiscoverUi';
@@ -16,6 +18,8 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
   const [c, setC] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false); // invite-only exhibition: ask for its code
+  const autoRan = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +57,12 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
       return run(async () => { if (c.exhibition_id) await discoverApi.joinExhibition(c.exhibition_id).catch(() => {}); },
         () => navigation.navigate('ExhibitionHome', { exhibitionId: c.exhibition_id }));
     }
+    // Public: join the exhibition this contest belongs to (membership, not a store join).
+    if (c.action === 'join') {
+      return run(() => discoverApi.joinExhibition(c.exhibition_id), async () => { showToast('You are now a member of this contest.'); await load(); });
+    }
+    // Invite-only: the exhibition's code, entered in place.
+    if (c.action === 'code') return setCodeOpen(true);
     if (c.action === 'request') return run(() => discoverApi.requestContest(c.id), async () => { showToast('Request sent. We will notify you.'); await load(); });
     if (c.action === 'pending') {
       return confirm({ title: 'Cancel request?', message: 'The organiser will no longer see your request.', confirmText: 'Cancel request', cancelText: 'Keep it', destructive: true })
@@ -60,6 +70,24 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
     }
     return null;
   };
+
+  // Opened from a shared exhibition link or the scanner (2027-01): run the membership step once.
+  // Public -> join the exhibition. Invite-only -> use the code from the link, else ask for it.
+  // Private -> nothing automatic: the person taps Request to Join, as before.
+  useEffect(() => {
+    if (!c || !route.params?.autoJoin || autoRan.current) return;
+    autoRan.current = true;
+    if (c.action === 'join') return onPrimary();
+    if (c.action === 'code') {
+      const linkCode = route.params?.code;
+      if (!linkCode) return setCodeOpen(true);
+      exhibitionsApi.joinExhibition(linkCode)
+        .then(async () => { showToast('You are now a member of this contest.'); await load(); })
+        .catch(() => setCodeOpen(true));
+    }
+    // onPrimary and load are rebuilt each render; the ref keeps this to one run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c]);
 
   if (error && !c) {
     return (
@@ -119,6 +147,11 @@ export default function DiscoverContestDetailScreen({ navigation, route }) {
           <ActionButton action={c.action} noun="contest" onPress={onPrimary} busy={busy} />
         )}
       </DetailBar>
+      <CodeJoinModal
+        target={codeOpen ? { kind: 'exhibition', item: { id: c.exhibition_id, title: c.exhibition_title || c.title } } : null}
+        onClose={() => setCodeOpen(false)}
+        onJoined={() => { setCodeOpen(false); load(); }}
+      />
     </View>
   );
 }
