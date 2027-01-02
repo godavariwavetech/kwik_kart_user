@@ -24,3 +24,6 @@ export const adminOpen = (chatId) => api.get(`/my/store-admin/chats/${chatId}`);
 export const adminReply = (chatId, message) => api.post(`/my/store-admin/chats/${chatId}/messages`, { message });
 // Internal note: only Store Admins and the Super Admin ever see it.
 export const adminNote = (chatId, message) => api.post(`/my/store-admin/chats/${chatId}/notes`, { message });
+// Closes a waiting chat without a reply; the customer's next message reopens it.
+export const sellerResolve = (chatId, vendorId) => api.post(`/my/vendor/chats/${chatId}/resolve`, {}, { params: { store_id: vendorId } });
+export const adminResolve = (chatId) => api.post(`/my/store-admin/chats/${chatId}/resolve`, {});

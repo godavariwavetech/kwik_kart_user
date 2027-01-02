@@ -44,6 +44,8 @@ import TryBuyConfigSection, {
   toTryBuySettings,
 } from '../../components/TryBuyConfigSection';
 import { showToast } from '../../toast';
+import ReturnPolicyFields from '../../components/ReturnPolicyFields';
+import { emptyReturnSettings, returnSettingsError, returnSettingsPayload } from '../../returnSettings';
 import { MART_ORG_TYPE } from '../../../../config/config';
 import { showStoreExists, storeForNumber } from '../../createStoreGuard';
 
@@ -181,6 +183,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     // own Shop Timings fields edit; optional here too, Date | null (see toDate/toHHMM above).
     openTime: null,
     closeTime: null,
+    // Return settings -- part of formData so the draft keeps them.
+    returns: emptyReturnSettings(),
   });
 
   // Which of openTime/closeTime the native clock picker below is currently open for -- 'open' |
@@ -530,6 +534,8 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
     if (step === 3) {
       const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
       if (tryBuyError) return tryBuyError;
+      const returnsError = returnSettingsError(formData.returns);
+      if (returnsError) return returnsError;
     }
     return null;
   };
@@ -710,6 +716,7 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
           close_time: toHHMM(formData.closeTime) || undefined,
           terms_accepted: true,
           auto_approve: true,
+          ...returnSettingsPayload(formData.returns),
         })
         .then((res) => res.data?.id || null)
         .catch((e) => {
@@ -1402,6 +1409,12 @@ export default function CreateStoreOnboardingScreen({ navigation }) {
         loading={tryBuyLoading}
         accent={COLORS.primaryGreen}
         common
+      />
+
+      <ReturnPolicyFields
+        value={formData.returns}
+        onChange={(returns) => setFormData((prev) => ({ ...prev, returns }))}
+        accent={COLORS.primaryGreen}
       />
 
       {/* Store Timings -- optional; vendors_t.open_time/close_time, the same fields

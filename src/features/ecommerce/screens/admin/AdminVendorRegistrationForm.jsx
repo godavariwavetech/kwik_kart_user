@@ -20,6 +20,8 @@ import { Dropdown } from 'react-native-element-dropdown';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { showToast, confirm } from '../../toast';
+import ReturnPolicyFields from '../../components/ReturnPolicyFields';
+import { emptyReturnSettings, returnSettingsError, returnSettingsPayload } from '../../returnSettings';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
 import * as tryBuyApi from '../../../../api/endpoints/tryBuy';
@@ -119,6 +121,7 @@ export default function AdminVendorRegistrationForm() {
   const [closeTime, setCloseTime] = useState(null);
   const [timePicker, setTimePicker] = useState(null); // 'open' | 'close' | null
   const [agreed, setAgreed] = useState(false);
+  const [returns, setReturns] = useState(emptyReturnSettings);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
   // Try & Buy (2026-11-12): same single on/off + delivery charge as Create Your Store, shown only
@@ -240,6 +243,8 @@ export default function AdminVendorRegistrationForm() {
       return showToast('Pick the shop location on the map');
     }
     if (errors.email) return showToast('Enter a valid email address');
+    const returnsError = returnSettingsError(returns);
+    if (returnsError) return showToast(returnsError);
     if (errors.indiaCharge) return showToast(indiaChargeError(indiaCharge));
     if (invalid) return showToast('Please fill all required fields');
     const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, true);
@@ -269,6 +274,7 @@ export default function AdminVendorRegistrationForm() {
       open_time: toHHMM(openTime) || undefined,
       close_time: toHHMM(closeTime) || undefined,
       terms_accepted: true,
+      ...returnSettingsPayload(returns),
       ...(tryBuyRows ? { try_buy_settings: tryBuyRows } : {}),
     };
     if (selfMode) {
@@ -610,6 +616,8 @@ export default function AdminVendorRegistrationForm() {
               />
             ) : null}
           </View>
+
+          <ReturnPolicyFields value={returns} onChange={setReturns} accent={COLORS.green} />
 
           <TouchableOpacity style={styles.termsRow} onPress={() => setAgreed(!agreed)} activeOpacity={0.7}>
             <View style={[styles.checkbox, agreed && styles.checkboxOn, show('terms') && styles.checkboxError]}>

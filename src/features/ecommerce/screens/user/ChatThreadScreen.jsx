@@ -20,11 +20,8 @@ import { chatTime } from './chatTime';
 const REFRESH_MS = 30000;
 const SUPPORT_TAGS = ['App Bug', 'Payment Issue', 'Account Help', 'General Enquiry'];
 const ROLE = { customer: 'Customer', seller: 'Seller', admin: 'Store Admin', support: 'Kwikkart Support', note: 'Internal note' };
-// Who the customer can move the chat to from each level (0 seller, 1 Store Admin, 2 Super Admin).
-const NEXT = ['Store Admin', 'Super Admin'];
-// Who it can be handed back to, by level.
-const BACK = [[], ['Seller'], ['Seller', 'Store Admin']];
-const HANDLER = [null, 'With the Store Admin', 'With Kwikkart Support'];
+// Levels: 0 seller, 1 Store Admin (or Exhibition Organiser), 2 Super Admin.
+const levelName = (level, adminLabel) => ['Seller', adminLabel, 'Super Admin'][level];
 
 const merge = (list, more) => {
   const byId = new Map([...list, ...more].map((m) => [m.id, m]));
@@ -44,6 +41,9 @@ function Thread({ route }) {
   const as = route.params?.as || 'customer';
   const isCustomer = as === 'customer';
   const [level, setLevel] = useState(0);
+  // From the server: the admin's title, where the customer can move the chat, and whether it waits on
+  // this side. next/back stay undefined against a server that does not send them.
+  const [options, setOptions] = useState({});
   const [readOnly, setReadOnly] = useState(false);
   const [escalating, setEscalating] = useState(false);
   const [asNote, setAsNote] = useState(false); // Store Admin only
@@ -53,6 +53,8 @@ function Thread({ route }) {
   // The order this chat is about, 0 for the general one. Unknown (null) until an existing chat is read.
   const [orderId, setOrderId] = useState(route.params?.orderId ?? (route.params?.chatId ? null : 0));
   const [orderNumber, setOrderNumber] = useState(null);
+  // A seller's thread with their own admin (thread number -1), seen from either side.
+  const isSellerThread = !!route.params?.sellerThread || orderId === -1;
   const [tag, setTag] = useState(null);
   const token = useSelector((s) => s.auth.token);
   // A new chat has no id until its first message is sent.
@@ -66,6 +68,11 @@ function Thread({ route }) {
 
   const load = useCallback(() => {
     if (!chatId) {
+      // A first message to the admin: there is no earlier chat to look for among the customer chats.
+      if (route.params?.sellerThread) {
+        setLoading(false);
+        return;
+      }
       // Opened by seller (e.g. from a contest stall): continue the earlier chat, if there is one.
       chatApi
         .listMine()
@@ -86,6 +93,13 @@ function Thread({ route }) {
         errorShown.current = false;
         setStoreName((as === 'customer' ? res.data.store_name : res.data.customer_name) || 'Chat');
         setLevel(res.data.level || 0);
+        setOptions({
+          adminLabel: res.data.admin_label,
+          next: res.data.next_level,
+          back: res.data.back_levels,
+          ownStore: res.data.own_store,
+          waiting: res.data.waiting,
+        });
         setReadOnly(!!res.data.read_only);
         setVendorId(res.data.vendor_id);
         setOrderId(res.data.thread_order_id || 0);
@@ -98,7 +112,7 @@ function Thread({ route }) {
         errorShown.current = true;
       })
       .finally(() => setLoading(false));
-  }, [chatId, vendorId, orderId, as, route.params?.vendorId]);
+  }, [chatId, vendorId, orderId, as, route.params?.vendorId, route.params?.sellerThread]);
 
   useFocusEffect(
     useCallback(() => {
@@ -132,7 +146,9 @@ function Thread({ route }) {
       : chatApi.send({
           message,
           // From an order, the server takes the seller from the order itself.
-          ...(isSupport ? { support: true, tag } : { vendor_id: vendorId, order_id: orderId || undefined }),
+          ...(isSupport ? { support: true, tag }
+            : isSellerThread ? { seller_thread: true, vendor_id: vendorId }
+              : { vendor_id: vendorId, order_id: orderId || undefined }),
           app_platform: Platform.OS === 'ios' ? 'iOS' : 'Android',
         });
     request
@@ -140,8 +156,13 @@ function Thread({ route }) {
         setText('');
         setChatId(res.data.chat_id);
         setMessages((prev) => merge(prev, [res.data.message]));
+        if (!isCustomer && !asNote) setOptions((o) => ({ ...o, waiting: false }));
       })
-      .catch((e) => showToast(e.message))
+      .catch((e) => {
+        showToast(e.message);
+        // The server refuses a chat with your own store.
+        if (isCustomer && !isSupport && !isSellerThread && e.status === 409) setOptions((o) => ({ ...o, ownStore: true }));
+      })
       .finally(() => setSending(false));
   };
 
@@ -157,12 +178,25 @@ function Thread({ route }) {
       .finally(() => setEscalating(false));
   };
 
+  const resolve = () => {
+    setEscalating(true);
+    (as === 'admin' ? chatApi.adminResolve(chatId) : chatApi.sellerResolve(chatId, vendorId))
+      .then(() => load())
+      .catch((e) => showToast(e.message))
+      .finally(() => setEscalating(false));
+  };
+
+  const adminLabel = options.adminLabel || 'Store Admin';
+  const next = options.next !== undefined ? options.next : level < 2 ? level + 1 : null;
+  const back = options.back || [0, 1].slice(0, level);
+  const ownStore = isCustomer && !!options.ownStore;
+
   const renderItem = ({ item }) => {
-    if (item.sender === 'system') return <Text style={styles.system}>{item.body}</Text>;
+    if (item.sender === 'system') return <Text style={styles.system}>{item.body.replace('Store Admin', adminLabel)}</Text>;
     const note = item.sender === 'note';
     const mine = item.sender === as || note;
     // With more than one person on the other side, say who wrote each message.
-    const who = note || (!mine && (level > 0 || !isCustomer || item.sender !== 'seller')) ? ROLE[item.sender] : null;
+    const who = note || (!mine && (level > 0 || !isCustomer || item.sender !== 'seller')) ? (item.sender === 'admin' ? adminLabel : isSellerThread && item.sender === 'customer' ? 'Seller' : ROLE[item.sender]) : null;
     return (
       <View style={[styles.bubble, mine ? styles.mine : styles.theirs, note && styles.note]}>
         {who ? <Text style={[styles.who, note && styles.noteText]}>{who}</Text> : null}
@@ -182,7 +216,8 @@ function Thread({ route }) {
         <View style={styles.flex}>
           <Text style={styles.headerTitle} numberOfLines={1}>{storeName}</Text>
           {orderNumber ? <Text style={styles.headerSub}>Order #{orderNumber}</Text> : null}
-          {isCustomer && HANDLER[level] ? <Text style={styles.headerSub}>{HANDLER[level]}</Text> : null}
+          {isCustomer && level === 1 ? <Text style={styles.headerSub}>With the {adminLabel}</Text> : null}
+          {isCustomer && level === 2 ? <Text style={styles.headerSub}>With Kwikkart Support</Text> : null}
         </View>
       </View>
 
@@ -223,34 +258,40 @@ function Thread({ route }) {
 
       {isCustomer && !isSupport && chatId && messages.length ? (
         <View style={styles.levels}>
-          {NEXT[level] ? (
+          {next ? (
             <TouchableOpacity
               style={[styles.pill, styles.nextPill]}
               disabled={escalating}
-              onPress={() => moveTo(chatApi.escalate, level + 1)}
+              onPress={() => moveTo(chatApi.escalate, next)}
               accessibilityRole="button"
             >
               <Icon name="warning-outline" size={16} color={ECOM.primary} />
-              <Text style={styles.nextText}>Not Solved? Contact {NEXT[level]}</Text>
+              <Text style={styles.nextText}>Not Solved? Contact {levelName(next, adminLabel)}</Text>
             </TouchableOpacity>
           ) : null}
-          {BACK[level]?.length ? (
+          {back.length ? (
             <View style={styles.backRow}>
-              {BACK[level].map((name, to) => (
+              {back.map((to) => (
                 <TouchableOpacity
-                  key={name}
+                  key={to}
                   style={styles.pill}
                   disabled={escalating}
                   onPress={() => moveTo(chatApi.moveBack, to)}
                   accessibilityRole="button"
                 >
                   <Icon name="return-up-back-outline" size={16} color={ECOM.ink} />
-                  <Text style={styles.backText}>Back to {name}</Text>
+                  <Text style={styles.backText}>Back to {levelName(to, adminLabel)}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           ) : null}
         </View>
+      ) : null}
+
+      {!isCustomer && !readOnly && options.waiting ? (
+        <TouchableOpacity style={styles.escalate} onPress={resolve} disabled={escalating} accessibilityRole="button">
+          <Text style={styles.escalateText}>Mark as resolved</Text>
+        </TouchableOpacity>
       ) : null}
 
       {as === 'admin' && !readOnly ? (
@@ -263,8 +304,19 @@ function Thread({ route }) {
 
       {readOnly ? (
         <Text style={[styles.closed, { paddingBottom: Math.max(insets.bottom, 14) }]}>
-          Escalated to {as === 'admin' ? 'the Super Admin' : 'the Store Admin'}. You can read this chat up to that point.
+          This chat was escalated. You can read it up to that point.
         </Text>
+      ) : ownStore ? (
+        <View style={{ paddingBottom: Math.max(insets.bottom, 14) }}>
+          <Text style={styles.closed}>This is your own store, so there is no seller to chat with.</Text>
+          <TouchableOpacity
+            style={styles.escalate}
+            onPress={() => navigation.push('ChatThread', { support: true, vendorId: 0, storeName: 'Kwikkart Support' })}
+            accessibilityRole="button"
+          >
+            <Text style={styles.escalateText}>Contact Kwikkart Support</Text>
+          </TouchableOpacity>
+        </View>
       ) : (
       <View style={[styles.inputBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <TextInput

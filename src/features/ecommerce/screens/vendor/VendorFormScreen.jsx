@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { launchImageLibrary } from "react-native-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import ReturnPolicyFields from "../../components/ReturnPolicyFields";
+import { returnSettingsOf, returnSettingsError, returnSettingsPayload } from "../../returnSettings";
 import Screen from "../../../../components/ui/Screen";
 import FormScreen from "../../../../components/ui/FormScreen";
 import Button from "../../../../components/ui/Button";
@@ -103,6 +105,16 @@ export default function VendorFormScreen({ navigation, route }) {
     : "";
   const [radiusCharge, setRadiusCharge] = useState(initialRadiusCharge);
   const [saving, setSaving] = useState(false);
+  // Return settings. The row passed in by the lists doesn't carry them, so an existing store's are
+  // loaded here; a choice already made on screen is never overwritten.
+  const [returns, setReturns] = useState(() => returnSettingsOf(vendor));
+  useEffect(() => {
+    if (!vendor?.id) return;
+    vendorsApi
+      .get(vendor.id)
+      .then((r) => setReturns((cur) => (cur.enabled == null ? returnSettingsOf(r.data.vendor) : cur)))
+      .catch((e) => showToast(e.message));
+  }, [vendor?.id]);
   const [categories, setCategories] = useState(null);
   const resolvedOrgId = orgId || vendor?.org_id;
 
@@ -190,6 +202,8 @@ export default function VendorFormScreen({ navigation, route }) {
     if (indiaError) return showToast(indiaError);
     const tryBuyError = validateTryBuy(tryBuyDepts, tryBuyValue, tryBuyCommon);
     if (tryBuyError) return showToast(tryBuyError);
+    const returnsError = returnSettingsError(returns);
+    if (returnsError) return showToast(returnsError);
     setSaving(true);
     try {
       const payload = {
@@ -203,6 +217,7 @@ export default function VendorFormScreen({ navigation, route }) {
         image_url: image,
         open_time: toHHMM(openTime),
         close_time: toHHMM(closeTime),
+        ...returnSettingsPayload(returns),
         latitude: latitude ?? undefined,
         longitude: longitude ?? undefined,
         ...deliveryAreaPayload(coverage, radius),
@@ -396,6 +411,10 @@ export default function VendorFormScreen({ navigation, route }) {
             onPress={() => setPicker("close")}
             onClear={() => setCloseTime(null)}
           />
+        </View>
+
+        <View style={{ marginTop: 16 }}>
+          <ReturnPolicyFields value={returns} onChange={setReturns} accent={VENDOR_GREEN} />
         </View>
 
         {vendor?.id ? (

@@ -20,7 +20,8 @@ export default function StaffChatsScreen({ navigation }) {
       .then(([a, s]) =>
         setSections(
           [
-            { title: 'Escalated to you (Store Admin)', as: 'admin', data: a.data || [] },
+            { title: 'From your sellers', as: 'admin', data: (a.data || []).filter((c) => c.from_seller) },
+            { title: 'Escalated to you (Store Admin)', as: 'admin', data: (a.data || []).filter((c) => !c.from_seller) },
             { title: 'As seller', as: 'seller', data: s.data || [] },
           ].filter((x) => x.data.length),
         ),
@@ -68,7 +69,9 @@ export default function StaffChatsScreen({ navigation }) {
                   {item.store_name}
                   {item.order_number ? ` · Order #${item.order_number}` : ''}
                   {(section.as === 'seller' && item.escalated) || item.read_only ? ' · Escalated (read only)' : ''}
+                  {section.as === 'admin' && item.admin_label === 'Exhibition Organiser' ? ' · Exhibition Organiser' : ''}
                 </Text>
+                {item.waiting ? <Text style={styles.waiting}>Waiting for reply</Text> : null}
                 <Text style={[styles.sub, item.unread > 0 && styles.unread]} numberOfLines={1}>{item.last_message}</Text>
               </View>
               <View style={styles.meta}>
@@ -96,6 +99,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, fontWeight: '700', color: ECOM.ink },
   sub: { fontSize: 12, color: '#7D6F70', marginTop: 2 },
   unread: { color: ECOM.ink, fontWeight: '600' },
+  waiting: { alignSelf: 'flex-start', marginTop: 6, fontSize: 11, fontWeight: '700', color: '#B3402F' },
   meta: { alignItems: 'flex-end', gap: 6 },
   time: { fontSize: 11, color: '#7D6F70' },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: ECOM.primary, alignItems: 'center', justifyContent: 'center' },

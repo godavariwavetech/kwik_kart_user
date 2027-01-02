@@ -16,6 +16,8 @@ import { useSelector } from 'react-redux';
 import Icon from 'react-native-vector-icons/Ionicons';
 import { Dropdown } from 'react-native-element-dropdown';
 import { showToast } from '../../toast';
+import ReturnPolicyFields from '../../components/ReturnPolicyFields';
+import { emptyReturnSettings, returnSettingsError, returnSettingsPayload } from '../../returnSettings';
 import * as ecommerceApi from '../../../../api/endpoints/ecommerce';
 import * as orgsApi from '../../../../api/endpoints/orgs';
 import * as vendorsApi from '../../../../api/endpoints/vendors';
@@ -90,6 +92,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
   // Across India delivery charge (2026-12-19) -- separate from the radius charge above.
   const [indiaCharge, setIndiaCharge] = useState('');
   const [agreed, setAgreed] = useState(false);
+  const [returns, setReturns] = useState(emptyReturnSettings);
   const [submitting, setSubmitting] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -169,6 +172,8 @@ export default function VendorRegistrationForm({ navigation, route }) {
   const submit = async () => {
     setTried(true);
     if (invalid) return showToast('Please fill all required fields');
+    const returnsError = returnSettingsError(returns);
+    if (returnsError) return showToast(returnsError);
     setSubmitting(true);
     const details = {
       business_name: businessName.trim(),
@@ -184,6 +189,7 @@ export default function VendorRegistrationForm({ navigation, route }) {
         ? { india_delivery_charge: freeDelivery ? '0' : indiaCharge.trim() }
         : {}),
       terms_accepted: true,
+      ...returnSettingsPayload(returns),
     };
     try {
       if (useCode) {
@@ -462,6 +468,8 @@ export default function VendorRegistrationForm({ navigation, route }) {
                 ) : null}
               </View>
             ) : null}
+
+            <ReturnPolicyFields value={returns} onChange={setReturns} accent={COLORS.green} />
 
             <TouchableOpacity style={styles.termsRow} onPress={() => setAgreed(!agreed)} activeOpacity={0.7}>
               <View style={[styles.checkbox, agreed && styles.checkboxOn, show('terms') && styles.checkboxError]}>
